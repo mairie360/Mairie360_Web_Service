@@ -1,10 +1,12 @@
 import axios, { type AxiosAdapter } from 'axios';
+import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { getBffMairie360 } from '@mairie360/bff-mairie360-openapi/endpoints/bffMairie360';
 import { isExpiredJwt, publicOrigin } from '@mairie360/lib-components/shared';
 import { proxyBffRequest } from '@/lib/bff-proxy';
 import { parseProjectsPageReceipt, PROJECT_INITIAL_UNAVAILABLE, type InitialProjectsPage } from './project-page-receipt';
-import { projectPageQuery, type ProjectPageUrlState } from './project-page-query';
+import { readPageUrlState } from '@/lib/page-url-state';
+import { projectPageQuery, projectUrlSchema, searchFromPageParams, type ProjectPageUrlState } from './project-page-query';
 
 /** Request-local SDK transport; the existing proxy owns published paths and session handling. */
 export async function loadInitialProjectsPage(accessToken: string | undefined, query: ProjectPageUrlState): Promise<InitialProjectsPage> {
@@ -25,4 +27,10 @@ export async function loadInitialProjectsPage(accessToken: string | undefined, q
     const { data } = await api.getProjectsPage(projectPageQuery(query));
     return { status: 'confirmed', query, data: parseProjectsPageReceipt(data, Number(query.page)) };
   } catch { return unavailable; }
+}
+
+/** The first page of projects for a document render of `/projets`, read with the session cookie of the request. */
+export async function loadProjectsRoute(searchParams: Record<string, string | string[] | undefined> | undefined) {
+  const query = readPageUrlState(searchFromPageParams(searchParams ?? {}), projectUrlSchema);
+  return loadInitialProjectsPage((await cookies()).get('accessToken')?.value, query);
 }

@@ -1,3 +1,8 @@
 // Test environment ownership is declared here, independently of coverage scores.
 // Additional React hooks can be listed explicitly after rendered interaction tests exist.
-module.exports = { reactSources: [], serverTsxSources: ["src/app/page.tsx", "src/app/loading.tsx"], lineThresholdExceptions: [] };
+// One page and one loading file per mounted section: server-rendered, measured by the node run.
+module.exports = {
+  reactSources: [],
+  serverTsxSources: ["src/app/page.tsx", "src/app/loading.tsx", "src/app/projets/page.tsx", "src/app/projets/loading.tsx"],
+  lineThresholdExceptions: [],
+};
