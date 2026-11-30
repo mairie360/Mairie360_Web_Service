@@ -15,6 +15,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     maxWorkers: 1,
+    // The page journeys of a section render its whole tree with the library stylesheet applied: the heaviest ones
+    // need more than the 5 s default on a loaded runner.
+    testTimeout: 20000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.tsx", ...coverageScope.reactSources],

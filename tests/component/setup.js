@@ -6,7 +6,12 @@ import { afterEach } from "vitest";
 
 import { resetNavigation } from "./next-navigation";
 
-afterEach(() => { cleanup(); resetNavigation(); });
+afterEach(() => {
+  cleanup();
+  resetNavigation();
+  // A section writes its state into the history (`?project=…&tab=…`): each test starts from `/`.
+  window.history.replaceState(null, "", "/");
+});
 
 // Component visibility includes consumer styling; geometry is checked in the browser.
 const consumerStyles = document.createElement("style");
