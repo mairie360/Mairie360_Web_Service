@@ -154,7 +154,8 @@ describe('MAIR-1230 global search in the shared header', () => {
       const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
       expect(url).toBe('/search?q=budget');
       expect(init.credentials).toBe('same-origin');
-      expect(option).toHaveAttribute('data-href', 'https://projects.test/?project=7&task=9');
+      // The projects section is mounted in the single front: the result opens its route, not the former front.
+      expect(option).toHaveAttribute('data-href', '/projets?project=7&task=9');
       expect(screen.getByRole('option', { name: /Réunion budget/ })).toHaveAttribute('data-href', 'https://messages.test/?conversation=4&message=12');
       expect(screen.getByRole('option', { name: /Budget communal/ })).toHaveAttribute('data-href', 'https://elearning.test/?course=5');
       // An agent account gets no link into Administration, and the module that did not answer is named.

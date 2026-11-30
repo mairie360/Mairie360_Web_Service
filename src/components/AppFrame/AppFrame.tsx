@@ -70,7 +70,7 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
       searchSource={frameSearchSource}
       onNavigate={(href) => router.push(href)}
       // The lib Header confirms first; the returned promise keeps « Se déconnecter » loading.
-      onLogout={() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED))}
+      onLogout={slot?.onLogout ?? (() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED)))}
     >
       <FrameContext.Provider value={context}>{children}</FrameContext.Provider>
     </AccessibleShell>

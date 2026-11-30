@@ -45,7 +45,7 @@ flowchart LR
 | Section | Route | Mounted |
 | --- | --- | --- |
 | Dashboard | `/` | yes |
-| Projects | `/projets` | not yet (former front, `PROJECT_FRONT_URL`) |
+| Projects | `/projets` | yes |
 | Calendar | `/calendrier` | not yet (`CALENDAR_FRONT_URL`) |
 | Messaging | `/messagerie` | not yet (`MESSAGE_FRONT_URL`) |
 | E-learning | `/e-learning` | not yet (`ELEARNING_FRONT_URL`) |

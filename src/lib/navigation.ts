@@ -1,5 +1,6 @@
 import { frontUrl, type FrontUrlKey } from "@/lib/front-urls";
 import { SECTIONS, type Section } from "@/lib/sections";
+import { settingsProfileUrl } from "@/lib/settings-profile";
 
 export function validatedFrontHref(input: string | undefined): string | undefined {
   const value = input?.trim();
@@ -33,7 +34,9 @@ export function getActiveFrontHrefs() {
     const section = SECTIONS.find((entry) => entry.id === id)!;
     return section.mounted ? section.route : configuredFrontUrl(section.urlKey);
   };
-  const settings = href("settings");
+  // Until the settings section is mounted, only a bare Settings origin is a valid destination of the profile.
+  const settingsSection = SECTIONS.find((entry) => entry.id === "settings")!;
+  const settings = settingsSection.mounted ? settingsSection.route : settingsProfileUrl(frontUrl("SETTINGS_FRONT_URL"));
   return {
     dashboard: href("dashboard"),
     projects: href("projects"),
@@ -44,4 +47,18 @@ export function getActiveFrontHrefs() {
     settings,
     profile: settings,
   };
+}
+
+/** Destination of a shell entry (`projects`, `calendar`…), or `null` when it has none. */
+export function getNavigationHref(page: string) {
+  const destinations: Record<string, string | undefined> = getActiveFrontHrefs();
+  return destinations[page] ?? null;
+}
+
+export function navigateToPage(page: string) {
+  const href = getNavigationHref(page);
+
+  if (href) {
+    window.location.assign(href);
+  }
 }

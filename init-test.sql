@@ -8,7 +8,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Core API >= 1.1.1 exige au moins un rôle sur l'utilisateur pour GET /user/me
 -- (sinon 502 côté BFF User, donc sur /dashboard/bootstrap via BFF Dashboard).
 INSERT INTO user_roles (user_id, role_id)
-SELECT 2, r.id FROM roles r WHERE lower(r.name) = 'user'
+SELECT 2, r.id FROM roles r WHERE lower(r.name) IN ('user', 'admin')
 ON CONFLICT DO NOTHING;
 -- End-to-end journeys (MAIR-603): user 2 carries the "Admin" role instead, so Project API lets it
 -- create the project and the task its widgets show (the journeys create them through the API).

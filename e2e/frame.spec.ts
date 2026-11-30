@@ -19,14 +19,36 @@ test('MAIR-1235 the shared shell shows the signed-in account and the current sec
   await expect(page).toHaveTitle('Tableau de bord | Mairie360');
 });
 
-test('MAIR-1235 a section that is not mounted and has no configured front is not offered', async ({ page, context, baseURL }) => {
+test('MAIR-1235 only the mounted sections are offered when no former front is configured', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   await page.goto('/');
 
   await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
-  // The stack configures no former front: only the mounted section is linked, never a dead entry.
+  // The stack configures no former front: the mounted sections are linked, never a dead entry.
   const entries = page.locator('aside[aria-label="Navigation principale"] nav button');
-  await expect(entries).toHaveText(['Tableau de bord']);
+  await expect(entries).toHaveText(['Tableau de bord', 'Projets']);
+});
+
+test('MAIR-1235 going from one section to another keeps the shell in place', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/');
+  await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
+
+  // A marker on the document: a full page load would drop it, a client navigation keeps it.
+  await page.evaluate(() => { (window as unknown as { __m360Shell?: string }).__m360Shell = 'kept'; });
+  const navigation = page.locator('aside[aria-label="Navigation principale"]');
+  await navigation.locator('nav button', { hasText: 'Projets' }).click();
+
+  await expect(page).toHaveURL(/\/projets$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible();
+  await expect(navigation.locator('[aria-current="page"]')).toHaveText('Projets');
+  await expect(page).toHaveTitle('Projets | Mairie360');
+  expect(await page.evaluate(() => (window as unknown as { __m360Shell?: string }).__m360Shell)).toBe('kept');
+
+  await navigation.locator('nav button', { hasText: 'Tableau de bord' }).click();
+  await expect(page).toHaveURL(new RegExp(`^${baseURL!.replace(/\/$/, '')}/?$`));
+  await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __m360Shell?: string }).__m360Shell)).toBe('kept');
 });
 
 test('MAIR-1235 the one proxy serves the session and the data of every module of the single BFF', async ({ request }) => {

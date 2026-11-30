@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mairie360/CICD/main/tests/a11y/rgaa.schema.json
-# RGAA 4.1.2 scope of the dashboard front (MAIR-316), checked by the RGAA job of mairie360/CICD
-# frontend-cicd.yml in release-prod, on the staging-<sha> image (format: CICD README, "RGAA scope").
+# RGAA 4.1.2 scope of the single front (MAIR-316), one block of states per section, checked by the rgaa job of mairie360/CICD
+# promote-prod.yml on the staging image (format: CICD README, "RGAA scope").
 version: 1
 target: http://mairie360-front:5000
 
@@ -10,31 +10,52 @@ target: http://mairie360-front:5000
 session:
   jwt_timeout: 3600
 
-# The dashboard only reads data (no state writes anything) and the role does not change the page.
 users:
-  # init-test.sql + init-accessibility.sql: projects, open tasks and upcoming events.
+  # Responsable (init-accessibility.sql): owns the projects of the board, can create and manage
+  # projects. Used by every non-mutating state.
+  manager:
+    id: 10
+    role: responsable
+  # Responsable owning only project 111, for project-duplicated (writes a project): the states run
+  # in parallel, the ones played as manager must not see the copy.
+  creator:
+    id: 11
+    role: responsable
+  # Seed user of init-test.sql (role User). Dashboard: projects, open tasks and upcoming events of
+  # init-accessibility.sql. Projects: member of two projects, read-only board.
   agent:
     id: 2
     role: user
-  # init-accessibility.sql: same role, no project, task or event.
+  # Dashboard: same role, no project, task or event.
   empty:
     id: 3
     role: user
+  # Role User without any project: empty board.
+  newcomer:
+    id: 12
+    role: user
 
 criteria:
-  # Images: the logo, the avatar and the icons of the shell.
+  # Images: the icons of the shell, the toolbar, the cards and the dialogs.
   - "1.1"
   - "1.2"
   - "1.3"
   # 1.4-1.9: no CAPTCHA, chart, image of text or figure caption.
-  # 2.x: no frame. 4.x: no media. 5.x: no data table.
+  # 2.x: no frame. 4.x: no media.
   - "3.1"
   - "3.2"
   - "3.3"
-  # Links: the navigation of the shell (lib-components AppShell) and the profile link of the menu.
+  # Data table of the "Tableau" view. 5.1-5.2: simple table (one header row), no summary needed;
+  # 5.3, 5.8: no layout table.
+  - "5.4"
+  - "5.5"
+  - "5.6"
+  - "5.7"
+  # Links: the navigation of the shell (lib-components AppShell).
   - "6.1"
   - "6.2"
-  # Scripts: the header menu, the card buttons, the status messages (loading, unavailable data).
+  # Scripts: tabs of the views, filter listboxes, card menus, dialogs, status messages.
+  # 7.2: no script with an alternative; 7.4: filters and views update the page, no change of context.
   - "7.1"
   - "7.3"
   - "7.5"
@@ -62,18 +83,41 @@ criteria:
   - "10.10"
   - "10.11"
   - "10.12"
-  # 11.1-11.8, 11.10-11.13: no form field (the page only has buttons).
+  # Tooltips of the icon buttons (lib-components ToolTip).
+  - "10.13"
+  - "10.14"
+  # Search, filters, project and task forms, comments.
+  - "11.1"
+  - "11.2"
+  - "11.3"
+  - "11.4"
+  - "11.5"
+  - "11.6"
+  - "11.7"
+  - "11.8"
   - "11.9"
-  # Navigation of the shell, landmarks, skip link, focus order.
+  - "11.10"
+  - "11.11"
+  - "11.12"
+  - "11.13"
+  # 12.1-12.5: one page per section, the navigation between sections is the shell (12.6); no site map
+  # nor site search. 12.10: no keyboard shortcut.
   - "12.6"
   - "12.7"
   - "12.8"
   - "12.9"
-  # 13.3: no downloadable file.
+  - "12.11"
+  # 13.1: the success / error alerts close themselves after 3 s.
+  - "13.1"
+  # 13.2: no new window; 13.3-13.8: no document, cryptic or moving content.
   - "13.9"
+  # Drag and drop of the cards between the columns of the board (path-based gesture).
+  - "13.10"
   - "13.11"
+  # 13.12: no device motion.
 
 states:
+  # ---- Dashboard section (/) ----
   - id: dashboard
     description: Cards filled with the projects, open tasks and upcoming events of the user
     as: agent
@@ -102,3 +146,163 @@ states:
       - wait_for: { text: Déconnexion }
   # No anonymous state: since MAIR-404 the middleware sends a page without a session to Login (or
   # answers 503 when the Login URL is not usable), so the dashboard itself is never rendered.
+
+  # ---- Projects section (/projets) ----
+  # Board of a Responsable: Kanban view (default), the other views, filters and empty result. The view switch is the
+  # lib SegmentedControl (radios), the filters are native selects (MAIR-828): a filtered board replaces an open list.
+  - id: board-kanban
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+  - id: board-grid
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Grille }
+      - wait_for: { text: 1/3 tâches }
+  - id: board-table
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Tableau }
+      - wait_for: { role: columnheader, name: Progression }
+  - id: status-filter-applied
+    description: Board filtered on one status
+    as: manager
+    route: /projets?status=in-progress
+    steps:
+      - wait_for: { role: combobox, name: Tous les statuts }
+  - id: priority-filter-applied
+    description: Board filtered on one priority
+    as: manager
+    route: /projets?priority=high
+    steps:
+      - wait_for: { role: combobox, name: Toutes les priorités }
+  - id: search-no-result
+    description: Grid view with a search that matches no project (empty state)
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Grille }
+      - fill: { role: searchbox, value: introuvable }
+      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }
+  # Card menu and the dialogs it opens (the deletion stops at the confirmation).
+  - id: card-menu-open
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - wait_for: { role: menu }
+  - id: delete-confirmation
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - click: { role: menuitem, name: Supprimer }
+      - wait_for: { role: dialog, name: Supprimer le projet }
+  - id: edit-project-dialog
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - click: { role: menuitem, name: Modifier }
+      - wait_for: { role: heading, name: Modifier le projet }
+  # New project dialog in four steps (MAIR-1136): empty, then « Suivant » on an empty first step.
+  - id: new-project-dialog
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Nouveau projet }
+      - wait_for: { role: heading, name: Nouveau projet }
+  - id: new-project-errors
+    description: « Suivant » on an empty first step (messages under the fields)
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Nouveau projet }
+      - click: { selector: 'button[type="submit"]:text-is("Suivant")' }
+      - wait_for: { text: Le titre est obligatoire. }
+  # Project page (MAIR-846) and its tabs.
+  - id: project-detail
+    as: manager
+    route: /projets?project=project-101
+    steps:
+      - wait_for: { role: navigation, name: Fil d’Ariane }
+  - id: project-detail-edit
+    description: « Modifier » of the project page (modal)
+    as: manager
+    route: /projets?project=project-101
+    steps:
+      - click: { role: button, name: Modifier }
+      - wait_for: { role: heading, name: Modifier le projet }
+  - id: project-tasks
+    description: « Tâches » tab of the project page (board of the tasks)
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - wait_for: { role: button, name: Ouvrir la tâche Remplacement des fenêtres }
+  - id: new-task-dialog
+    description: « Nouvelle tâche » window, first step
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Nouvelle tâche }
+      - wait_for: { role: dialog, name: Nouvelle tâche }
+  - id: task-delete-confirmation
+    description: Confirmation of a task deletion from its « … » menu (stops there)
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Actions pour Remplacement des fenêtres }
+      - click: { role: menuitem, name: Supprimer la tâche }
+      - wait_for: { role: dialog, name: "Supprimer la tâche ?" }
+  - id: deep-link-task
+    description: Link to a task (?project=&task=), the board highlights the task
+    as: manager
+    route: /projets?project=project-101&task=task-1002
+    steps:
+      - wait_for: { selector: 'article[aria-current="true"]' }
+  - id: task-collaboration
+    description: Page of a task with its comments and history
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Ouvrir la tâche Remplacement des fenêtres }
+      - wait_for: { text: Aucun commentaire. }
+  - id: deep-link-invalid
+    description: Invalid project link (error alert)
+    as: manager
+    route: /projets?project=a&project=b
+    steps:
+      - wait_for: { text: Lien de projet invalide. }
+  # Writing state, with its own user.
+  - id: project-duplicated
+    description: Success message after a duplication
+    as: creator
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Marché de Noël }
+      - click: { role: menuitem, name: Dupliquer }
+      - wait_for: { text: dupliqué }
+  # Role User: read-only board and project page.
+  - id: agent-board
+    as: agent
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+  - id: agent-project-detail
+    as: agent
+    route: /projets?project=project-101
+    steps:
+      - wait_for: { role: navigation, name: Fil d’Ariane }
+  # No project at all.
+  - id: empty-board
+    as: newcomer
+    route: /projets
+    steps:
+      - click: { role: radio, name: Grille }
+      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }

@@ -7,3 +7,4 @@
 10111	IGNORE	Authentication Request Identified
 10112	IGNORE	Session Management Response Identified
 90005	IGNORE	Sec-Fetch-* Headers Not Present (requetes emises par ZAP, non applicable)
+10031	OUTOFSCOPE	^https?://[^/?#]+/projets\?(view=(kanban|grid|table)|status=(all|todo|in-progress|review|on-hold|done)|priority=(all|high|medium|low))(&(view=(kanban|grid|table)|status=(all|todo|in-progress|review|on-hold|done)|priority=(all|high|medium|low)))*$

@@ -1,0 +1,94 @@
+'use client';
+
+import { AvatarStack, PriorityPill, ProgressMeter, StatusBadge, StatusPill, TagList } from '@mairie360/lib-components/primitives';
+import { CalendarDays } from 'lucide-react';
+
+import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { ProjectActionsMenu } from './components/ProjectActionsMenu';
+import type { ProjectCardProps } from './project-card-types';
+
+const CARD_PILL_STYLE = { height: 24, borderRadius: 6 } as const;
+
+/**
+ * Project card of the Kanban and grid views (MAIR-829, Figma F1): key and « … » menu, title, description,
+ * labels, priority, « En retard », due date, progress, team and « x/y tâches ». The grid also shows the status.
+ * Tasks are added from the project sheet, not from the card.
+ */
+export function ProjectCard({
+  project,
+  variant = 'kanban',
+  duplicationPending,
+  duplicationVerificationRequired,
+  onOpen,
+  onDuplicate,
+  onDelete,
+  onEdit,
+  onChangeStatus,
+}: ProjectCardProps) {
+  const overdue = isProjectOverdue(project);
+  const Heading = variant === 'grid' ? 'h3' : 'h4';
+
+  return (
+    <article
+      data-variant={variant}
+      data-project-card className="cursor-pointer rounded-xl border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-4 shadow-sm transition hover:shadow-md"
+      onClick={() => onOpen?.(project)}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[var(--mairie-muted)]">{getProjectNumber(project)}</span>
+        <ProjectActionsMenu
+          project={project}
+          duplicationPending={duplicationPending}
+          duplicationVerificationRequired={duplicationVerificationRequired}
+          onOpen={onOpen}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+          onEdit={onEdit}
+          onChangeStatus={onChangeStatus}
+        />
+      </div>
+
+      {variant === 'grid' && <StatusBadge status={projectStatusBadge[project.status]} className="mb-2" />}
+
+      {/* MAIR-487 (RGAA 9.1): under a Kanban column (lib h3) the card is an h4, in the grid an h3 under the h2 of the view. */}
+      <Heading className="text-base font-semibold leading-snug text-[var(--mairie-text)]">
+        <button
+          type="button"
+          aria-label={`Ouvrir la fiche du projet ${project.title}`}
+          className="text-left focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]"
+          onClick={(event) => { event.stopPropagation(); onOpen?.(project); }}
+          disabled={!onOpen}
+        >
+          {project.title}
+        </button>
+      </Heading>
+      {/* MAIR-487 (RGAA 10.4, 10.12): the whole description, never cut at 200 % or with the WCAG spacing. */}
+      <p className="mt-1 whitespace-pre-line break-words text-sm leading-5 text-[var(--mairie-muted)]">{project.description}</p>
+
+      {project.labels.length > 0 && (
+        <TagList label="Étiquettes du projet" items={project.labels} size="s" className="mt-3" />
+      )}
+
+      {/* MAIR-1254 (artifact): priority and « En retard » on the left, the due date pushed to the right. */}
+      <div data-project-card-meta className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--mairie-text)]">
+        <span className="flex flex-wrap items-center gap-1.5">
+          {/* MAIR-1254 (29/11 pass): the card priority is a 24 px pill with a 6 px radius, like the artifact. */}
+          <PriorityPill level={project.priority} style={CARD_PILL_STYLE} />
+          {overdue && <StatusPill label="En retard" tone="danger" dot />}
+        </span>
+        <span className="inline-flex items-center gap-1 text-[var(--mairie-muted)]">
+          <CalendarDays aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+          <span className="sr-only">Échéance : </span>
+          {formatProjectDueDate(project.dueDate)}
+        </span>
+      </div>
+
+      <ProgressMeter label="Progression" value={project.progress} size="s" className="mt-3" />
+
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--mairie-border)] pt-3">
+        <AvatarStack label="Équipe du projet" people={project.assignees.map((assignee) => ({ name: assignee.name }))} max={3} size="s" />
+        <span className="text-sm text-[var(--mairie-muted)]">{project.tasks.completed} / {project.tasks.total} tâches</span>
+      </div>
+    </article>
+  );
+}
