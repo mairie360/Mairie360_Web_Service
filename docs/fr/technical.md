@@ -51,7 +51,7 @@ flowchart LR
 | Calendrier | `/calendrier` | oui |
 | Messagerie | `/messagerie` | oui |
 | E-learning | `/e-learning` (écran de lecture : `/e-learning/lecture`, sans la coque) | oui |
-| Paramètres | `/parametres` | pas encore (`SETTINGS_FRONT_URL`) |
+| Paramètres | `/parametres` | oui |
 | Administration | `/administration` | pas encore (`ADMINISTRATION_FRONT_URL`) |
 
 - Le registre est `src/lib/sections.ts`. Les routes sont celles, en français, de la maquette : les chemins du BFF sont servis sur la même origine par le proxy, donc une page au nom anglais d'un module (`/projects`) masquerait un chemin de données (`POST /projects`). Un test échoue si la route d'une section correspond à un chemin du contrat.

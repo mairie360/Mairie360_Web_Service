@@ -184,7 +184,14 @@ function readOperation(operationId: string, fn: ts.ArrowFunction, models: Models
     },
   };
   if (bodyParameter?.type) {
-    operation.requestBody = { required: !bodyParameter.questionToken, content: { [multipart ? 'multipart/form-data' : 'application/json']: { schema: typeSchema(bodyParameter.type) } } };
+    // A `Blob` body is raw bytes (a photo), not a JSON document.
+    const binary = !multipart && bodyParameter.type.getText() === 'Blob';
+    operation.requestBody = {
+      required: !bodyParameter.questionToken,
+      content: binary
+        ? { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } }
+        : { [multipart ? 'multipart/form-data' : 'application/json']: { schema: typeSchema(bodyParameter.type) } },
+    };
   }
   return { method, template, operation };
 }

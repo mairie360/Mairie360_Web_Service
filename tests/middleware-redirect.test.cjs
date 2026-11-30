@@ -43,17 +43,10 @@ test('a current access token reaches the protected document with a fresh nonce p
   assert.equal(first.status, 200); assert.equal(first.headers.get('location'), null); assert.equal(first.headers.get('set-cookie'), null);
   assert.match(first.headers.get('content-security-policy'), /'nonce-[^']+'/); assert.notEqual(first.headers.get('content-security-policy'), second.headers.get('content-security-policy'));
 });
-test('authenticated legacy profile bookmarks open the configured Settings destination', () => {
+test('authenticated legacy profile bookmarks open the settings section of this front', () => {
   for (const path of ['/profile', '/profile/security?legacy=1']) {
     const response = middleware(request(path, current));
-    assert.equal(response.status, 307); assert.equal(response.headers.get('location'), 'https://settings.mairie.test/account/'); assert.equal(response.headers.get('cache-control'), 'no-store');
-  }
-});
-test('unsafe Settings profile destinations return an uncached unavailable state', async () => {
-  for (const value of [undefined, 'javascript:alert(1)', 'https://user:pass@settings.mairie.test/', 'https://settings.mairie.test/profile']) {
-    value === undefined ? delete process.env.SETTINGS_FRONT_URL : process.env.SETTINGS_FRONT_URL = value;
-    const response = middleware(request('/profile', current));
-    assert.equal(response.status, 503); assert.equal(response.headers.get('location'), null); assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.match(await response.text(), /Paramètres indisponibles/);
+    assert.equal(response.status, 307); assert.equal(new URL(response.headers.get('location')).pathname, '/parametres'); assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(new URL(response.headers.get('location')).origin, new URL(process.env.MAIRIE360_FRONT_URL).origin);
   }
 });

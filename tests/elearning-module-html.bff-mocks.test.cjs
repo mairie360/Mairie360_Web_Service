@@ -11,6 +11,8 @@ const { installReactRuntime, mount } = require('./support/elearning/server-view.
 
 const { router } = installReactRuntime({ pathname: '/e-learning' });
 const React = require('react');
+// The navigation journeys of this file follow « Paramètres » to the former settings front.
+require('./support/former-settings.cjs').formerSettings();
 const f = require('./support/elearning/elearning-fixtures.ts');
 const { errorReply, SIDE_READS, useMockedFront } = require('./support/elearning/mocked-front.ts');
 const { ElearningModule } = require('../src/modules/elearning/components/ElearningModule/index.ts');

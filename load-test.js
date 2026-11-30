@@ -16,7 +16,8 @@ import { check, sleep, group } from 'k6';
 //     the event creation and deletion, POST then DELETE /calendar/events;
 //   * messaging: `/messagerie`, the messaging session (/messaging/me) and the reads of the page; then a direct
 //     message and a reply in its conversation, POST /direct-messages then POST /conversations/{id}/messages;
-//   * e-learning: `/e-learning` and the reads of the page; then the seeded course started and its content completed.
+//   * e-learning: `/e-learning` and the reads of the page; then the seeded course started and its content completed;
+//   * settings: `/parametres` and its bootstrap; then a general preference saved (PATCH /settings/general).
 // Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
 // Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
@@ -60,6 +61,8 @@ export const options = {
     'http_req_duration{endpoint:elearning}': ['p(95)<600'], // proxy + BFF aggregation + upstream
     'http_req_duration{endpoint:course-start}': ['p(95)<1000'], // proxy -> BFF -> E-learning API
     'http_req_duration{endpoint:content-complete}': ['p(95)<1000'], // proxy -> BFF -> E-learning API
+    'http_req_duration{endpoint:settings}': ['p(95)<600'], // proxy + BFF aggregation + upstream
+    'http_req_duration{endpoint:settings-write}': ['p(95)<1000'], // proxy -> BFF -> Core API update
   },
 };
 
@@ -330,10 +333,39 @@ function elearningWrites(data) {
   sleep(1);
 }
 
+function settingsReads(data) {
+  sectionReads(data, { route: '/parametres', reads: ['/settings/bootstrap'], endpoint: 'settings' });
+}
+
+function settingsWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('settings write', () => {
+    const timezone = __ITER % 2 === 0 ? 'Europe/Paris' : 'Europe/Brussels';
+    const updated = http.patch(`${BASE_URL}/settings/general`, JSON.stringify({ timezone }), {
+      headers,
+      redirects: 0,
+      tags: { endpoint: 'settings-write' },
+    });
+    check(updated, {
+      'PATCH /settings/general 200': (r) => r.status === 200,
+      'PATCH /settings/general echoes the timezone': (r) => {
+        try {
+          return r.json().timezone === timezone;
+        } catch {
+          return false;
+        }
+      },
+    });
+  });
+
+  sleep(1);
+}
+
 // The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
 // iteration, so every section is read and written during the whole run.
-const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads, elearningReads];
-const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearningWrites];
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads, elearningReads, settingsReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearningWrites, settingsWrites];
 const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
 
 export function reads(data) {

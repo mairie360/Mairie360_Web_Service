@@ -137,7 +137,8 @@ describe('AppFrame', () => {
     vi.mocked(frontUrl).mockImplementation(() => undefined);
     const { container } = render(<AppFrame><Section /></AppFrame>);
     const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
-    const mounted = mountedSections().filter((section) => section.id !== 'settings').map((section) => section.title);
+    // Administration is admin-only: an account without that role is not offered it, mounted or not.
+    const mounted = mountedSections().filter((section) => section.id !== 'admin').map((section) => section.title);
     expect(new Set(entries)).toEqual(new Set(mounted));
     expect(entries).toContain('Tableau de bord');
   });

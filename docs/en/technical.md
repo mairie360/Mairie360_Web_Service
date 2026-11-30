@@ -49,7 +49,7 @@ flowchart LR
 | Calendar | `/calendrier` | yes |
 | Messaging | `/messagerie` | yes |
 | E-learning | `/e-learning` (course screen: `/e-learning/lecture`, without the shell) | yes |
-| Settings | `/parametres` | not yet (`SETTINGS_FRONT_URL`) |
+| Settings | `/parametres` | yes |
 | Administration | `/administration` | not yet (`ADMINISTRATION_FRONT_URL`) |
 
 - The registry is `src/lib/sections.ts`. Routes are the French ones of the mockup: the BFF paths are served on the same origin by the proxy, so a page named after an English module (`/projects`) would shadow a data path (`POST /projects`). A test fails when a section route matches a contract path.

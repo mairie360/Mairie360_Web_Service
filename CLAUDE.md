@@ -17,7 +17,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | yes |
 | `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | yes |
 | `training` | `/e-learning` | `ELEARNING_FRONT_URL` | yes |
-| `settings` | `/parametres` | `SETTINGS_FRONT_URL` | not yet |
+| `settings` | `/parametres` | `SETTINGS_FRONT_URL` | yes |
 | `admin` | `/administration` | `ADMINISTRATION_FRONT_URL` | not yet |
 
 - **Routes are French and never an English module name**: the same-origin proxy serves the BFF paths on this origin, so a page `/projects` would shadow `POST /projects`. `tests/network-contract.test.cjs` fails when a section route matches a contract path.
@@ -58,6 +58,15 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - The shared `usePageUrlState(schema, initialSearch?)` takes the search of the server render, so the first paint already shows the screen state of the address.
 - Tests: support files namespaced in `tests/support/elearning/` (`load-typescript.cjs`, `mocked-front.ts`, `front-runtime.ts`, own `server-view.cjs`); the page journeys mount the section with `framedElearning(router)` (in the shell, or bare with `focus` when `router.pathname` is the course route) and follow a route change with `followNavigation()` of `tests/elearning-module-html.bff-mocks.test.cjs`.
 - Stacks: e-learning blocks in `rgaa.yaml` (states on `/e-learning` and `/e-learning/lecture`, user 23 of `init-accessibility.sql`), `init-test.sql` (course 1, users 2 and 4 enrolled, administrator 5), `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`elearningReads`, `elearningWrites`) and `e2e/elearning.spec.ts`.
+
+### Settings section (`/parametres`)
+
+- Code: `src/modules/settings/{components,lib}` and `settings.css` (rules scoped to `.settings-app-shell` or to the section's own classes; the rules of the settings front that restyled the navigation of the shell are not carried over), routes `src/app/parametres/{page,loading}.tsx`. Functional notes: `docs/en|fr/sections/settings.md`; mockup https://www.figma.com/design/8lGidmyfK2O59e3qvlrKGf.
+- It keeps its own client (`lib/bff-client.ts`) on the generated client of the single contract. `GET /api/auth/role` (`lib/session-role-proxy.ts`) stays the relay of Login's `/me`. The middleware sends a legacy `/profile` bookmark to `/parametres` on this origin.
+- `tests/support/orval-contract.ts` rebuilds a `Blob` body as `application/octet-stream` (`PUT /settings/profile/photo`).
+- `preferences.ts` lists the home page values Core stores (`/dashboard`, `/projects`…): values of a preference, not routes of this front.
+- Tests: support files namespaced in `tests/support/settings/` (`load-ts.cjs` with `requireSrc` + `sectionPath`, `front-harness.cjs`, own `server-view.cjs`). The page tests read the shell (account, sign-out, global search), so they mount the section inside it: `framedSettings()` (node) and `tests/component/settings/framed-settings.jsx` (Vitest).
+- Stacks: settings blocks in `rgaa.yaml` (states on `/parametres`, user 30 and the sessions of user 2 in `init-accessibility.sql`), `gdpr-journey.yaml` / `gdpr-simulation.yaml` (the profile of the journey account is restored after the erased persona), `load-test.js` (`settingsReads`, `settingsWrites`), `e2e/settings.spec.ts` (`COMMUNE_NAME` of the e2e stack).
 
 ## Commands
 
