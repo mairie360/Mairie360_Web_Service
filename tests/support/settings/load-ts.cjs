@@ -40,7 +40,7 @@ function register() {
 /** Charge un module de `src/` (chemin relatif à `src/`, ex. `lib/bff-proxy.ts`). */
 // The settings tests name their sources as in the settings front (`lib/…`, `components/SettingsPage/…`,
 // `app/page.tsx`): this maps those names onto the section's place in the single front.
-const SECTION_LIB = new Set(['bff-client', 'logout', 'profile-form', 'profile-photo', 'server-settings', 'session-date', 'session-role-proxy', 'session-role', 'settings-api', 'settings-bootstrap', 'settings-features', 'settings-port', 'webauthn']);
+const SECTION_LIB = new Set(['bff-client', 'logout', 'profile-form', 'profile-photo', 'server-settings', 'session-date', 'session-role-proxy', 'settings-api', 'settings-bootstrap', 'settings-features', 'settings-port', 'webauthn']);
 function sectionPath(relative) {
   if (relative.startsWith('modules/')) return relative;
   if (/^app\/(page|loading)\.tsx$/.test(relative)) return relative.replace(/^app\//, 'app/parametres/');

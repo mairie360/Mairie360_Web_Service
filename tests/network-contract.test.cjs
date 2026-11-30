@@ -25,7 +25,7 @@ const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
 // the messaging section for its sign-out.
 const FETCH_OWNERS = ['modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts',
   // The settings section: its sign-out, and its relay of Login's `/me` for the administrator flag.
-  'modules/settings/lib/logout.ts', 'modules/settings/lib/session-role-proxy.ts', 'modules/settings/lib/session-role.ts'];
+  'modules/settings/lib/logout.ts', 'modules/settings/lib/session-role-proxy.ts'];
 // axios only carries the generated operations: the shared client, and the projects section's own client and
 // server-side first read (same generated client, their own transport).
 // The messaging WebSocket client is the only socket: it opens the contract's `GET /ws` on this origin.
