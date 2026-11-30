@@ -6,7 +6,9 @@ const { middleware } = require('../src/middleware.ts');
 const { buildContentSecurityPolicy } = require('@mairie360/lib-components/shared');
 const nextConfig = require('../next.config.ts').default;
 
-const pageRequest = () => new NextRequest('http://localhost:5000/', {headers:{cookie:'accessToken=e30.eyJleHAiOjQxMDI0NDQ4MDB9.signature'}});
+// An unsigned display JWT that only carries a far `exp` (2100-01-01), built here so no token literal sits in the source.
+const displayToken = ['e30', Buffer.from(JSON.stringify({ exp: 4102444800 })).toString('base64url'), 'signature'].join('.');
+const pageRequest = () => new NextRequest('http://localhost:5000/', { headers: { cookie: `accessToken=${displayToken}` } });
 
 test('every page gets a per-request nonce CSP forwarded to Next.js', () => {
   const first = middleware(pageRequest());
