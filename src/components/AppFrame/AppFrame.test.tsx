@@ -1,0 +1,127 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+import { AppFrame, LOGOUT_FAILED, frameSidebarItems, unreadBadge, useAppFrame, useFrameSlot, type FrameSlot } from '.';
+import { frontUrl } from '@/lib/front-urls';
+import { navigation, resetNavigation } from '@tests/component/next-navigation';
+
+vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
+
+const fronts: Record<string, string> = {
+  LOGIN_FRONT_URL: 'https://login.test/',
+  PROJECT_FRONT_URL: 'https://projects.test/',
+  CALENDAR_FRONT_URL: 'https://calendar.test/',
+  MESSAGE_FRONT_URL: 'https://messages.test/',
+  ELEARNING_FRONT_URL: 'https://elearning.test/',
+  SETTINGS_FRONT_URL: 'https://settings.test/',
+  ADMINISTRATION_FRONT_URL: 'https://admin.test/',
+};
+
+function Section({ slot }: { slot?: FrameSlot }) {
+  useFrameSlot(slot ?? {});
+  const { logoutError } = useAppFrame();
+  return <p data-testid="section">{logoutError || 'section'}</p>;
+}
+
+const desktopNavigation = (container: HTMLElement) => container.querySelector('aside[aria-label="Navigation principale"]') as HTMLElement;
+
+beforeEach(() => { vi.mocked(frontUrl).mockImplementation((key) => fronts[key]); });
+
+describe('AppFrame', () => {
+  it('renders the section inside the one shared shell, with the header, the navigation and the main area', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+    expect(container.querySelector('header')).toBeInTheDocument();
+    expect(desktopNavigation(container)).toBeInTheDocument();
+    expect(within(container.querySelector('main') as HTMLElement).getByTestId('section')).toHaveTextContent('section');
+  });
+
+  it('marks the dashboard entry current and carries the dashboard shell class on the root route', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector('.dashboard-app-shell')).toBeInTheDocument();
+    const current = desktopNavigation(container).querySelector('[aria-current="page"]');
+    expect(current).toHaveTextContent('Tableau de bord');
+  });
+
+  it('falls back to the dashboard on a route no mounted section owns', () => {
+    resetNavigation('/inconnu');
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(desktopNavigation(container).querySelector('[aria-current="page"]')).toHaveTextContent('Tableau de bord');
+  });
+
+  it('shows the account read by the layout in the user menu', () => {
+    render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin', role: 'Administrateur' }}><Section /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
+  });
+
+  it('uses the account and the commune of the section while the layout has none, and drops them when it leaves', async () => {
+    const slot = { user: { first_name: 'Alice', last_name: 'Martin' }, commune: 'Saint-Pierre' };
+    const { container, rerender } = render(<AppFrame><Section slot={slot} /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Alice Martin/ })).toBeInTheDocument();
+    expect(container.querySelector('header')).toHaveTextContent('Saint-Pierre');
+    rerender(<AppFrame><p>autre section</p></AppFrame>);
+    await waitFor(() => expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre'));
+    expect(screen.queryByRole('button', { name: /Alice Martin/ })).toBeNull();
+  });
+
+  it('keeps the account and the commune of the layout over those of the section', () => {
+    const { container } = render(
+      <AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }} commune="Saint-Denis">
+        <Section slot={{ user: { first_name: 'Alice' }, commune: 'Saint-Pierre' }} />
+      </AppFrame>,
+    );
+    expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
+    expect(container.querySelector('header')).toHaveTextContent('Saint-Denis');
+    expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre');
+  });
+
+  it('shows no commune and no sample name when neither the instance nor the section names one', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector('header')?.textContent).not.toMatch(/Mairie de|Saint-/);
+  });
+
+  it('labels the training entry « E-learning » and badges « Messagerie » with the unread count', () => {
+    expect([12, 0, null, undefined, 100, -1, 1.5].map(unreadBadge)).toEqual(['12', undefined, undefined, undefined, '99+', undefined, undefined]);
+    const items = frameSidebarItems(5);
+    expect(items.find((item) => item.id === 'messages')?.badge).toBe('5');
+    expect(items.find((item) => item.id === 'training')?.label).toBe('E-learning');
+    expect(frameSidebarItems(0).find((item) => item.id === 'messages')).not.toHaveProperty('badge');
+    expect(frameSidebarItems().map((item) => item.id)).toEqual(frameSidebarItems(3).map((item) => item.id));
+  });
+
+  it('shows the entries whose front is configured and hides a section that has no destination', () => {
+    vi.mocked(frontUrl).mockImplementation((key) => (key === 'PROJECT_FRONT_URL' ? fronts[key] : undefined));
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
+    expect(entries).toEqual(['Tableau de bord', 'Projets']);
+  });
+
+  it('sends a destination inside this front through the client router, so the shell stays mounted', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    fireEvent.click([...desktopNavigation(container).querySelectorAll('nav button')].find((button) => button.textContent === 'Tableau de bord') as HTMLElement);
+    expect(navigation.pushes).toEqual(['/']);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+  });
+
+  it('hands a failed sign-out to the section, which shows it with its own notices', async () => {
+    vi.mocked(frontUrl).mockImplementation((key) => (key === 'LOGIN_FRONT_URL' ? undefined : fronts[key]));
+    render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
+    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
+    // The lib header confirms the sign-out first.
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent(LOGOUT_FAILED));
+  });
+
+  it('exposes the global search of the shared header', () => {
+    render(<AppFrame><Section /></AppFrame>);
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+  });
+
+  it('gives a section rendered outside the shell inert frame values', () => {
+    render(<Section slot={{ unreadMessages: 3 }} />);
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+});

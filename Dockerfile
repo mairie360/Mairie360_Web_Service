@@ -1,35 +1,38 @@
-# --- Stage 1: Build ---
+# syntax=docker/dockerfile:1
+# MAIR-436 / #82: align the exact Node release with CI and development.
 ARG NODE_VERSION=24.22.1
-FROM node:${NODE_VERSION}-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
+FROM node:${NODE_VERSION}-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS dependencies
 WORKDIR /app
-
-# On déclare l'argument pour le token (passé via --build-arg dans ta CI)
-ARG NODE_AUTH_TOKEN
-
-# Optimisation du cache pour les dépendances
 COPY package.json package-lock.json ./
+COPY vendor/ ./vendor/
+# The credential and tracked npm policy exist only during install.
+RUN --mount=type=secret,id=node_auth_token,env=NODE_AUTH_TOKEN,required=true \
+    --mount=type=bind,source=.npmrc,target=/app/.npmrc \
+    npm ci
 
-# Configuration temporaire de npm pour le registre GitHub
-# On crée un .npmrc à la volée, on installe, puis on le supprimera
-RUN echo "@mairie360:registry=https://npm.pkg.github.com" > .npmrc && \
-    echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> .npmrc && \
-    npm ci && \
-    rm .npmrc
-
-# Copie du code source et build
+FROM dependencies AS builder
 COPY . .
 RUN npm run build
 
-# --- Stage 2: Runner ---
-FROM node:${NODE_VERSION}-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS runner
+# The standalone app needs Node and curl, not global package managers.
+FROM node:${NODE_VERSION}-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS runtime-base
 WORKDIR /app
 
 # Sécurité & Healthcheck
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
+# Refresh the vulnerable base packages through signed Debian repositories (apt: CVE-2026-109518, libpam: CVE-2025-6020).
+RUN apt-get -o Acquire::Retries=0 update && apt-get -o Acquire::Retries=0 install -y --no-install-recommends curl libpcre2-8-0 perl-base apt \
+       libpam0g libpam-modules libpam-modules-bin libpam-runtime \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpcre2-8-0)" ge '10.42-1+deb12u2' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' perl-base)" ge '5.36.0-7+deb12u4' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.6.2' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpam-modules)" ge '1.5.2-6+deb12u3' \
     && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v1.22.22 \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
     && groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 nextjs
 
+FROM runtime-base AS runner
 # On copie le dossier standalone qui contient déjà son propre node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static

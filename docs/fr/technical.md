@@ -1,0 +1,252 @@
+# Mairie360_Web_Service — Documentation technique
+
+## Maintenance des dépendances d’exécution — MAIR-436
+
+Next et sa configuration lint correspondante passent à la maintenance `16.3.8`,
+avec leurs paquets de plateforme associés, après le délai de sept jours.
+La correction compatible du moteur d’image reste limitée à sharp consommé par
+Next (`^0.35.5`, verrou `0.35.5`, librsvg précompilé `2.63.2`). Le verrou
+transitif source-map-js passe à `1.2.2` dans les plages parentes existantes,
+après son délai de publication de sept jours. L’override global PostCSS
+`8.5.28` est conservé ; aucun paquet sans rapport, contrat, route, source UI ou
+contrôle de sécurité ne change. Les tests `dependency-runtime.test.cjs`
+vérifient les versions installées face au verrou et exercent uniquement un
+SVG ordinaire et une source map bornée, pas une reproduction de faille.
+Quatre assertions de versions échouent avant correction, tandis que les deux
+opérations ordinaires fonctionnent déjà. Les six passent après correction.
+Les alertes d’audit braces ne sont pas contournées : fusion et acceptance
+globale MAIR-436 restent ouvertes, indépendamment des tests/build locaux.
+
+## Pied de page partagé — MAIR-180
+
+L’audit CI inchangé a détecté la dépendance d’outillage transitive
+`brace-expansion@1.1.18`. Son entrée verrouillée passe à la version corrigée
+compatible `1.1.21`, avec l’intégrité vérifiée sur le registre, conformément à
+[l’avis amont](https://github.com/advisories/GHSA-qhr7-859c-m2p7).
+Aucun seuil d’audit, workflow ou contrôle de sécurité n’est assoupli.
+
+Le paquet est épinglé à `@mairie360/lib-components@2.3.0` (MAIR-825, Dashboard V2). Sa provenance
+(archive, intégrité, empreintes des fichiers) est enregistrée dans `tests/fixtures/shared-ui-releases.json` et
+vérifiée par `tests/shared-sidebar-footer.test.cjs`. Le cadre 2.x porte le logo « mairie / 360 » (plus de
+`public/mairie360-logo.png` local), la charte claire, plus de pied de page (MAIR-1092, 2.3), la variante « Accueil » du
+PageHeader (MAIR-1113) et la confirmation de déconnexion du Header (MAIR-834). Les contrats, les API/BFF et les approbations de déploiement
+sont inchangés.
+
+[Présentation du module](module.md) · [English](../en/technical.md) · [README](../../README.md)
+
+## Front unique : sections, routes et coque
+
+Ce dépôt est le front métier unique. Les sept anciens fronts y sont fusionnés section par section ; `Login_Web_Service` reste un front dédié, et le serveur Next.js relaie les données vers le **BFF unique** (`Mairie360_BFF`).
+
+```mermaid
+flowchart LR
+  Browser --> Next["Mairie360_Web_Service"]
+  Next --> BFF["Mairie360_BFF"]
+```
+
+| Section | Route | Montée |
+| --- | --- | --- |
+| Tableau de bord | `/` | oui |
+| Projets | `/projets` | pas encore (ancien front, `PROJECT_FRONT_URL`) |
+| Calendrier | `/calendrier` | pas encore (`CALENDAR_FRONT_URL`) |
+| Messagerie | `/messagerie` | pas encore (`MESSAGE_FRONT_URL`) |
+| E-learning | `/e-learning` | pas encore (`ELEARNING_FRONT_URL`) |
+| Paramètres | `/parametres` | pas encore (`SETTINGS_FRONT_URL`) |
+| Administration | `/administration` | pas encore (`ADMINISTRATION_FRONT_URL`) |
+
+- Le registre est `src/lib/sections.ts`. Les routes sont celles, en français, de la maquette : les chemins du BFF sont servis sur la même origine par le proxy, donc une page au nom anglais d'un module (`/projects`) masquerait un chemin de données (`POST /projects`). Un test échoue si la route d'une section correspond à un chemin du contrat.
+- Le layout racine rend une seule coque (`src/components/AppFrame`, le `AccessibleShell` de la bibliothèque) autour de chaque section. L'entrée active suit la route ; une destination interne passe par le routeur client, la coque n'est donc pas rechargée entre sections. Une section pas encore montée est liée par l'URL de son ancien front, et masquée si cette URL n'est pas configurée.
+- Le compte de l'en-tête est lu une fois par document sur `GET /me` ; la commune vient de `COMMUNE_NAME`. Une section les complète avec ses propres données tant que la coque n'en a pas (le tableau de bord transmet le compte, la commune et les messages non lus de son bootstrap).
+- Le code d'une section est sous `src/modules/<section>/` ; ce que toutes les sections partagent est dans `src/lib/` et `src/components/`.
+
+## Architecture et traitement des requêtes
+
+Application Next.js 15.5.25, React 19 et TypeScript avec App Router. Le navigateur appelle les routes de la même origine; le serveur Next.js relaie les données vers **Mairie360_BFF**.
+
+```mermaid
+flowchart LR
+  Browser --> Next["Mairie360_Web_Service"]
+  Next --> BFF["Mairie360_BFF"]
+```
+
+La page charge une seule réponse bootstrap, mappe ses données vers `DashboardModule` et affiche les indisponibilités. Les actions rapides naviguent vers les interfaces concernées. Les rapports restent annoncés comme indisponibles.
+
+La sélection d’un événement à venir utilise `CALENDAR_FRONT_URL` fourni à l’exécution et ajoute les paramètres `date` (`YYYY-MM-DD`) et `event` (identifiant). Les paramètres existants sont conservés; l’action générale Calendrier ouvre toujours son URL de base. La page ne contient ni événement de démonstration ni hôte de déploiement en dur.
+
+Les six commandes des cartes résolvent leur destination Projets/Calendrier avec
+le helper `validatedFrontHref` existant, comme AppShell : seules les URLs absolues
+HTTP(S) sans identifiants incorporés sont acceptées. La normalisation se fait à
+l'utilisation, sans cache dans l'état React ni valeur figée au build. Une
+configuration invalide/absente conserve le comportement sans navigation existant
+et ne construit plus une URL pouvant lever une exception. Aucun changement de
+variable d'environnement, route serveur, proxy ou contrat.
+
+Le proxy générique lit le contrat OpenAPI versionné pour autoriser chemins et méthodes. Il conserve paramètres de requête, corps binaire, statuts et en-têtes utiles, filtre les en-têtes de transport, désactive le cache et n’effectue pas de suivi automatique des redirections. Son délai est de 15 secondes.
+
+## Données et persistance
+
+Les sources et limites suivantes concernent le BFF associé, dont dépend la sauvegarde des données affichées.
+
+Depuis MAIR-525, Mairie360_BFF lit directement les APIs, jamais un autre BFF : Core API fournit l’identité, Project API les projets et leurs tâches, Calendar API les événements de la période; ses dates d’événements peuvent être au format `YYYY-MM-DD` ou `DD-MM-YYYY` et sont relayées telles quelles, donc `src/lib/dashboard-view.ts` les normalise et ignore un événement dont la date n’est pas affichable. Les échéances des projets et des tâches reprennent le format numérique local (`01/12/2026`) : les instants ISO 8601 de BFF Project gardent le jour Europe/Paris, les dates seules gardent leur jour UTC et une valeur non reconnue est affichée telle quelle. Les formateurs à fuseaux explicites ne dépendent pas du fuseau machine ; le format des événements est inchangé. Le BFF ne dispose pas de base propre ni de mutations métier.
+
+Avant parsing, le mapper valide les jours civils grégoriens, y compris les années bissextiles, et accepte les échéances uniquement dans les formats de dates seuls existants ou en chaîne date-heure ISO. Dates impossibles et textes ambigus restent tels quels ; Date.parse ne doit pas inventer un jour. Une heure d’événement doit être HH:mm,00:00–23:59 (absence conservant00:00). `unusableEventCount` est calculé côté affichage, sans ajout au DTO BFF ni modification du statut de sa source. Les réponses partielles gardent les événements valides et signalent ceux écartés. Si tous les événements reçus sont illisibles, une section d’indisponibilité nommée remplace le faux message vide et conserve l’action Calendrier générale. Le GET bootstrap existant et protégé permet une reprise explicite ; une liste vide confirmée ensuite restitue l’état vide publié. Échéances UTC/Paris et représentation locale des heures d’événement inchangées ; cette validation n’implémente ni préférences de fuseau ni nouvelle interprétation des transitions d’heure.
+
+L’aperçu est limité et ne remplace pas les listes complètes des modules. Une source indisponible est signalée et les statistiques absentes restent nulles ou non affichées. Les rapports et mesures de population ou de performance ne sont pas fournis par ce contrat.
+
+L’état React gère l’affichage et les opérations en cours. Ce dépôt ne définit pas de base métier propre; les garanties de sauvegarde sont celles du BFF et de ses sources décrites ci-dessus.
+
+## Installation et lancement local
+
+Utiliser Node.js 24.21.0 (la version épinglée en CI et dans Docker) pour reproduire le job de contrats et npm avec le fichier de verrouillage versionné. Les versions des autres jobs et de Docker sont précisées plus bas.
+
+Les dépendances privées `@mairie360/*` nécessitent un accès GitHub Packages. Configurer `NODE_AUTH_TOKEN` dans l’environnement avec un jeton autorisé à lire ces packages, conformément à `.npmrc`. Ne pas enregistrer la valeur dans Git.
+
+```bash
+npm ci
+```
+
+Créer `.env.local` à la racine. Exemple pour Mairie360_BFF exécuté sur la même machine:
+
+```dotenv
+MAIRIE360_BFF_URL=http://localhost:4000
+```
+
+Démarrer Mairie360_BFF (et les services dont il dépend), puis lancer le web service. Le port `5007` ci-dessous est un choix local explicite pour éviter les collisions; ce n’est pas une affirmation sur les ports de tous les fichiers Compose.
+
+```bash
+npm run dev -- --port 5007
+```
+
+Ouvrir `http://localhost:5007`. Pour exécuter le build avec le script Next.js:
+
+```bash
+npm run build
+npm run start -- --port 5007
+```
+
+## Configuration
+
+Les valeurs ci-dessous sont des exemples locaux ou des comportements explicitement indiqués, pas des identifiants de production.
+
+| Variable ou priorité | Exemple / repli indiqué | Rôle |
+| --- | --- | --- |
+| `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Priorité de gauche à droite dans le proxy ; configurer explicitement une URL HTTP(S). Une configuration absente ou invalide renvoie un 503 non mis en cache, sans appel réseau. |
+| `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section montée. |
+| `COMMUNE_NAME` | — | Commune nommée par l'en-tête partagé ; masquée si absente. |
+| `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution pour ouvrir `/logout`. |
+| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Destinations des modules actifs lues à l’exécution ; les URL invalides sont masquées. |
+
+Dans un conteneur, `localhost` désigne le conteneur lui-même. Utiliser le nom DNS du service BFF sur le réseau Docker, ou une adresse d’hôte accessible. Les fichiers Compose incluent parfois d’autres services et des paramètres hérités; vérifier les URL et ports effectifs avant de les employer.
+
+## Routes et contrat de données
+
+Inventaire extrait de `contracts/openapi.json`, reconstruit du paquet publié `@mairie360/bff-mairie360-openapi` (version épinglée dans `package.json`). Les paramètres entre accolades sont remplacés par des identifiants réels. Les types détaillés, champs requis, réponses et exemples éventuels sont définis dans ce contrat; le paquet, généré par orval, ne type que les réponses de succès (`2XX`): les erreurs du BFF ne figurent pas dans le contrat et sont relayées telles quelles.
+
+Ces chemins de données sont exposés à la même origine par le proxy; les pages Next.js sont distinctes. `/openapi.json` et `/swagger.json` sont également relayés. L’interface Swagger `/docs` se consulte directement sur le BFF.
+
+| Méthode | Chemin | Corps déclaré | Réponse de succès |
+| --- | --- | --- | --- |
+| GET | `/health` | — | 2XX, sans corps typé |
+| GET | `/check_apis` | — | 2XX, sans corps typé |
+| GET | `/dashboard/bootstrap` | — | 2XX `DashboardBootstrap` |
+| PUT | `/dashboard/onboarding` | — | 2XX (204) |
+| GET | `/search?q=…&limit=…` | — | 2XX `GlobalSearchResponse` (recherche globale de l'en-tête, appelée par `createBffSearchSource` de la lib) |
+
+### Pages et adaptateurs locaux
+
+| Page | Source |
+| --- | --- |
+| `/` | [src/app/page.tsx](../../src/app/page.tsx) |
+
+Le seul route handler est le proxy BFF [src/app/[...path]/route.ts](../../src/app/%5B...path%5D/route.ts) : toutes les données métier passent par les opérations de `contracts/openapi.json`. La déconnexion est une navigation vers `/logout` sur Login, pas une route Dashboard.
+
+## Session, permissions et erreurs
+
+Ce front ne consomme qu’un BFF, Mairie360_BFF, et qu’un contrat OpenAPI; il n’appelle pas BFF User directement (le prénom affiché vient de `/dashboard/bootstrap`). Le proxy générique utilise le Bearer explicite ou, en son absence, le cookie `accessToken`. Les permissions métier restent celles du BFF et de ses sources.
+
+Le menu de compte de l’AppShell valide `LOGIN_FRONT_URL` à l’exécution puis ouvre sa page `/logout`. Le client navigateur utilise ce même handoff une seule fois sur401 courant ; les réponses annulées ne naviguent pas,403/503/pannes ne déconnectent pas. Si cette URL manque ou est invalide, Dashboard reste en place et signale l’erreur ; une configuration corrigée permet un réessai explicite. Login gère l’expiration du cookie partagé et son appel à BFF User ; Dashboard n’envoie aucune requête de déconnexion et ne contacte jamais un deuxième BFF. La déconnexion authentifiée de bout en bout et la révocation Keycloak restent à vérifier dans MAIR-143/MAIR-226.
+
+Le proxy générique répond 400 pour un chemin invalide, 404 pour un chemin hors contrat, 405 pour une méthode interdite et 502 si le service est injoignable ou dépasse le délai. Les réponses amont sont conservées, y compris les corps vides 204/205/304. Sur `/dashboard/bootstrap`, Mairie360_BFF répond 401 pour une session refusée et 502 si le contexte utilisateur est indisponible (et, à partir de sa branche `mair-121`, 503 si une URL amont n’est pas configurée); la page affiche le `error.message` de ces réponses.
+
+Avant rendu, [src/middleware.ts](../../src/middleware.ts) contrôle présence/expiration JWT connue du cookie. Page anonyme→Login validé ; cookie expiré→`/logout` central, sans expiration locale ou nouveau COOKIE_DOMAIN. Login absent/non sûr→503uncached. Données/metadata sans cookie utilisable→401JSON/no-store, jamais redirection cross-origin ; chemins metadataJSON explicitement couverts. Ce contrôle ne valide ni signature ni permissions : un token opaque présent reste à autoriser par le BFF. Les pages autorisées conservent la CSP nonce par requête transmise à Next.js, les en-têtes statiques et X-Powered-By désactivé. Rendu dynamique et règles styles/attributs/eval de développement inchangés ; toute nouvelle ressource externe reste soumise à un changement explicite de CSP.
+
+## Synchronisation et vérifications
+
+### Cartes Dashboard adaptatives (MAIR-371)
+
+La page définit explicitement une colonne `minmax(0, 1fr)` sous le seuil
+desktop existant à deux colonnes. Le CSS limité au Dashboard permet aux cartes
+de se réduire, aux titres longs des projets/tâches/événements de revenir à la
+ligne, conserve les actions des en-têtes sans réduction et rétablit les
+bordures des projets et les ombres de la référence locale. Il ne masque pas
+le débordement horizontal et ne change ni le bootstrap, ni la navigation,
+l’AppShell, les dépendances ou les environnements. La vérification navigateur
+doit mesurer le **main** défilant autant que le document à 390×844, 768×1024
+et 1280×720 ; les contrôles de composants et de CSS ne prouvent pas seuls
+l’absence de débordement. Les événements gardent leurs seuils à 1/2/3 colonnes.
+
+Le seul contrat de ce front est le paquet publié `@mairie360/bff-mairie360-openapi`, épinglé sur une version exacte : une release `X.Y.Z`, ou, tant qu’aucune release n’est coupée, le paquet `0.0.0-dev.<sha>` publié par la CICD pour le commit courant du `main` de Mairie360_BFF (MAIR-509), ou, une fois ce commit livré en staging, le paquet `0.0.0-staging.<sha40>` du même commit, préféré lors d’une release staging pour la lisibilité (MAIR-600 ; ni plage, ni `0.0.0-staging.<sha court>` ; `scripts/contract-version.mjs` porte cette règle ; les stacks démarrent les images amont sur le tag mobile de l’étape testée, `${UPSTREAM_TAG:-dev}`, MAIR-998), jamais le checkout local du BFF. Pour adopter une nouvelle version publiée:
+
+```bash
+npm install --save-exact @mairie360/bff-mairie360-openapi@<version>
+npm run contracts:sync
+npm run contracts:check
+npm run test:contracts
+npm run lint
+npm run build
+```
+
+`contracts:sync` reconstruit `contracts/openapi.json` depuis le paquet installé (sortie orval lue par `tests/support/orval-contract.ts`, partagé avec les BFF). Le code importe ses types directement du paquet (`@mairie360/bff-mairie360-openapi/model`); aucun `.d.ts` n’est généré. `contracts:check` échoue si la version n’est pas `X.X.X`, si le paquet installé diffère de `package.json`, si `contracts/openapi.json` ne correspond plus au paquet. Les stacks de sécurité et de performance utilisent l’image `ghcr.io/mairie360/bff-mairie360` de la même version (vérifié par un test). Ces commandes nécessitent le paquet installé avec `NODE_AUTH_TOKEN` (paquet privé). `test:contracts` exécute les tests Node sans couverture; `npm test` exécute les mêmes tests avec un minimum de 60 % sur les lignes, branches et fonctions (rapporté sur les fichiers `.ts` grâce aux source maps).
+
+### Tests contre un mock serveur piloté par le contrat
+
+- `tests/bff.mock-servers.test.cjs` suit chaque appel de bout en bout: `fetch` same-origin du navigateur (opérations générées `bffMairie360` via `requestBff`) → route handler Next.js → vrai serveur HTTP local simulant Mairie360_BFF, piloté par `contracts/openapi.json`, donc par le contrat publié. Le mock rejette les chemins, méthodes et paramètres de requête absents du contrat et valide les réponses de succès (les erreurs simulées sont marquées `outOfContract`, orval ne les typant pas); Mairie360_BFF est la seule origine joignable, tout autre appel fait échouer le test. Seule exception volontaire: `/openapi.json` / `/swagger.json`, relayés par le proxy.
+- `tests/network-contract.test.cjs` analyse les sources : chaque appel `bffMairie360` est une opération du client généré, aucun chemin n’est écrit à la main, axios n’est utilisé que par `src/lib/bff-client.ts`, et `fetch` n’est appelé que par `src/lib/bff-client.ts` et `src/lib/bff-proxy.ts`. Il vérifie aussi qu’il n’y a qu’un contrat dans `contracts/`, que le proxy catch-all est le seul route handler, que lui seul relaie vers Mairie360_BFF et que le paquet de contrat publié correspond à sa reconstruction. Il charge aussi chaque module `src/**/*.ts` pour que la couverture les compte.
+- `tests/dashboard-view.test.cjs` vérifie le passage de `/dashboard/bootstrap` vers `DashboardModule` (`src/lib/dashboard-view.ts`) avec des données conformes au contrat.
+- `tests/support/openapi-contract.ts`, `contract-mock-server.ts` et `orval-contract.ts` sont des copies à l’identique de celles des BFF (`Mairie360_BFF`, `BFF_Calendar`); les garder identiques.
+
+Pour une modification uniquement documentaire, vérifier les liens, l’exactitude des deux langues et `git diff --check`; ne pas régénérer les contrats sans modification de leur source.
+
+## CI/CD et exécution Docker
+
+Le job `contracts.yml` utilise Node.js 24.21.0 et des références de commit immuables pour `actions/checkout` et `actions/setup-node` (tous deux v7). Il s’exécute sur pull request, lancement manuel et push vers `main` uniquement (MAIR-436); il installe avec `npm ci`, contrôle les contrats et lance les tests dédiés.
+
+`cicd.yml` appelle `mairie360/CICD/.github/workflows/frontend-cicd.yml` épinglé sur un commit CICD, avec le même `cicd_version` et `node_version: "24.21.0"`. Il s’exécute sur les pull requests, au déclenchement manuel et sur les push vers `main` uniquement ; son jeton est en lecture seule par défaut et seul le job qui appelle le pipeline de release reçoit les droits d’écriture `contents`, `packages` et `id-token` (MAIR-436, `tests/workflow-permissions.test.cjs`). Le job Semgrep requis s’exécute avec le lint et l’audit npm ; seuls les secrets Codecov et n8n déclarés par le workflow réutilisable sont transmis. `.npmrc` impose un âge minimal de sept jours aux nouvelles résolutions de paquets, sans exclusion. Les étapes réutilisables et les environnements GitHub déterminent les contrôles, publications et déploiements effectifs.
+
+Le Dockerfile épingle `NODE_VERSION=24.21.0` (image officielle bookworm-slim épinglée par digest) et le build Next.js `standalone` ; la commande de l’image est `["node", "server.js"]`. Le port de l’image et les mappings Compose peuvent différer du port local proposé plus haut.
+
+Avant un lancement Docker, vérifier les variables de service, les secrets de build et les réseaux dans les fichiers du dépôt. Une CI verte valide ses jobs; elle ne prouve pas la disponibilité des services métier dans un environnement distant.
+
+### Parcours de bout en bout (MAIR-603)
+
+`./e2e_test.sh` démarre `docker-compose-e2e.yml` (la stack de performance avec un exécuteur
+Playwright à la place de k6) et lance les parcours de `e2e/` : widgets d'un agent qui affichent son projet et sa tâche (créés par Project API), projet invisible pour un agent qui n'en fait pas partie (vérifié une fois ses panneaux vides chargés), refus d'une session falsifiée, et redirection `307` d'un visiteur sans session. La promotion prod lance
+le même script sur l'image `staging-<sha>` vérifiée (job `e2e_tests`, action `actions/e2e/fronts`
+de mairie360/CICD, MAIR-602) et bloque la release si un parcours échoue ou si le dossier manque.
+Le rapport (HTML, traces et vidéos des parcours en échec) est conservé dans `e2e-report/`. Pour
+itérer en local, démarrer la stack avec `docker compose -f docker-compose-e2e.yml up -d mairie360-front`
+puis lancer `E2E_BASE_URL=http://localhost:5000 npm run e2e` (après `npm run e2e:install`) ; la
+supprimer avec `docker compose -f docker-compose-e2e.yml down -v` avant un nouveau lancement.
+
+## Diagnostic
+
+Diagnostic du BFF associé: Examiner `sources.projects`, `sources.tasks` et `sources.calendar` avant d’interpréter une liste vide. Un compteur `null` signifie une donnée indisponible. Tester la même session dans les BFF métier pour comprendre une différence de visibilité.
+
+En cas d’erreur de proxy, comparer la route et la méthode à l’inventaire, vérifier l’URL du BFF puis la session. Pour un 401 après navigation entre modules, vérifier le cookie `accessToken`, son domaine et le service BFF User. Un 404 sur un besoin décrit dans `BACKEND.md` peut correspondre à une fonctionnalité seulement proposée.
+
+## Repères dans le dépôt
+
+- [src/app/page.tsx](../../src/app/page.tsx)
+- [src/lib/bff-client.ts](../../src/lib/bff-client.ts)
+- [src/lib/bff-proxy.ts](../../src/lib/bff-proxy.ts)
+- [src/app/[...path]/route.ts](../../src/app/%5B...path%5D/route.ts)
+- [contracts/openapi.json](../../contracts/openapi.json)
+- [src/lib/dashboard-view.ts](../../src/lib/dashboard-view.ts)
+- [scripts/contracts.mjs](../../scripts/contracts.mjs)
+- [package.json](../../package.json)
+- [.github/workflows/contracts.yml](../../.github/workflows/contracts.yml)
+- [.github/workflows/cicd.yml](../../.github/workflows/cicd.yml)
+- [Dockerfile](../../Dockerfile)
+- [docker-compose.yml](../../docker-compose.yml)
+
+Compléments historiques: [BFF.md](../../BFF.md), [BACKEND.md](../../BACKEND.md). Les besoins proposés doivent rester distincts du comportement effectivement implémenté.

@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 ARG NODE_VERSION=24.22.1
 FROM node:${NODE_VERSION}-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
 
@@ -12,8 +13,10 @@ WORKDIR /usr/src/projects
 # Copy package files separately for better caching
 COPY package.json package-lock.json ./
 
-# Install dependencies
-RUN npm ci
+# Credential and tracked npm policy exist only during the locked install.
+RUN --mount=type=secret,id=node_auth_token,env=NODE_AUTH_TOKEN,required=true \
+    --mount=type=bind,source=.npmrc,target=/usr/src/projects/.npmrc \
+    npm ci
 
 # Copy source code
 COPY . .
@@ -26,7 +29,7 @@ RUN chown -R projects:projects /usr/src/projects
 USER projects
 
 # Set environment variables
-ENV NODE_ENV=production
+ENV NODE_ENV=development
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=3000
 

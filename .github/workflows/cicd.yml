@@ -1,19 +1,61 @@
-# name: {Front} Web Service CICD #change front name
+name: Mairie360 Web Service CICD
 
-# on:
-#   push:
-#   pull_request:
-#   workflow_dispatch:
+on:
+  # MAIR-436: branch pushes are covered by their pull_request run; only main
+  # (which releases) runs on push, so a PR branch no longer runs the pipeline twice.
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
-# permissions:
-#   contents: write
-#   packages: write
-#   id-token: write
+# MAIR-436: read-only token by default; write scopes are granted to the release job only.
+permissions:
+  contents: read
 
-# jobs:
-#   CICD:
-#     uses: mairie360/CICD/.github/workflows/frontend-cicd.yml@main
-#     with:
-#       package_name: "{front}-front" #change front name
-#       node_version: 24.22.1
-#     secrets: inherit
+jobs:
+  # MAIR-230 / #82: real blocking scans under the required legacy status.
+  required_security_scan:
+    name: CICD / Code Security Audit (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout frontend history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout reviewed scanner actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mairie360/CICD
+          ref: ccf7d3acc8c6fb9d5f57b95347e6aceb94df6f69 # v5.5.0
+          path: cicd-repo
+          persist-credentials: false
+      - name: Run blocking Semgrep scan
+        uses: ./cicd-repo/actions/security/semgrep-pypi
+        with:
+          config: p/typescript p/react p/owasp-top-ten p/secrets p/dockerfile p/github-actions
+          fail_on_findings: "true"
+          artifact_name: semgrep-required-check-sarif
+      - name: Run blocking redacted Gitleaks scan
+        uses: ./cicd-repo/actions/security/gitleaks-binary
+        with:
+          fail_on_findings: "true"
+
+  CICD:
+    # A reusable workflow cannot exceed its caller job's scopes: release-dev
+    # (packages, id-token for cosign) and release-prod (contents for the tag) need them.
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    uses: mairie360/CICD/.github/workflows/frontend-cicd.yml@8eb6151f5ac29bcd0c5ec058617e80e5a741ecd0 # v5.16.1
+    with:
+      package_name: "mairie360-front"
+      node_version: "24.22.1"
+      cicd_version: "8eb6151f5ac29bcd0c5ec058617e80e5a741ecd0" # v5.16.1
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

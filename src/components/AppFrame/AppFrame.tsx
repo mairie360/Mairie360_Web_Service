@@ -1,0 +1,78 @@
+"use client";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AccessibleShell, createBffSearchSource, defaultSidebarItems } from "@mairie360/lib-components/shell";
+
+import type { FrameUser } from "@/lib/frame-user";
+import { logoutAndRedirect } from "@/lib/logout";
+import { getActiveFrontHrefs } from "@/lib/navigation";
+import { sectionForPath } from "@/lib/sections";
+import { FrameContext, type FrameSlot } from "./frame-context";
+
+/**
+ * Global search of the shared header: the lib source calls the same-origin `GET /search`, which the
+ * contract proxy forwards to the BFF with the session. One instance, so the field keeps a stable source.
+ */
+export const frameSearchSource = createBffSearchSource();
+
+export const LOGOUT_FAILED = "La déconnexion est temporairement indisponible.";
+
+/** The « Messagerie » badge: the unread count, « 99+ » beyond, nothing at 0 or when the count is unknown. */
+export function unreadBadge(unreadMessages: number | null | undefined): string | undefined {
+  if (typeof unreadMessages !== "number" || !Number.isInteger(unreadMessages) || unreadMessages <= 0) return undefined;
+  return unreadMessages > 99 ? "99+" : String(unreadMessages);
+}
+
+/**
+ * Entries of the navigation: the lib defaults, « Formation » labelled « E-learning », and the unread count
+ * on « Messagerie ». Administration stays admin-only (filtered by the shell from the trusted role).
+ */
+export function frameSidebarItems(unreadMessages?: number | null) {
+  const badge = unreadBadge(unreadMessages);
+  return defaultSidebarItems.map((item) => {
+    if (item.id === "training") return { ...item, label: "E-learning" };
+    if (item.id === "messages" && badge) return { ...item, badge };
+    return item;
+  });
+}
+
+export interface AppFrameProps {
+  /** Account read by the root layout (`GET /me`); a section may complete it through its slot. */
+  user?: FrameUser;
+  /** Commune of the instance; a section may complete it through its slot. */
+  commune?: string;
+  children: ReactNode;
+}
+
+/**
+ * The one shell of the single front, rendered by the root layout around every section: shared header,
+ * navigation, global search and sign-out. The active entry and the shell class follow the route, and a
+ * destination inside this front goes through the client router, so the shell stays in place between sections.
+ */
+export function AppFrame({ user, commune, children }: AppFrameProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const section = sectionForPath(pathname);
+  const [slot, setSlotState] = useState<FrameSlot | null>(null);
+  const [logoutError, setLogoutError] = useState("");
+  const setSlot = useCallback((next: FrameSlot | null) => setSlotState(next), []);
+  const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
+  return (
+    <AccessibleShell
+      className={section.shellClassName}
+      activeItem={section.id}
+      hrefs={getActiveFrontHrefs()}
+      user={user ?? slot?.user}
+      // The shared header and navigation name the commune of the instance; without one, neither shows a commune.
+      commune={commune ?? slot?.commune}
+      sidebarProps={{ items: frameSidebarItems(slot?.unreadMessages) }}
+      // Results open in their section, built by the lib from `hrefs`.
+      searchSource={frameSearchSource}
+      onNavigate={(href) => router.push(href)}
+      // The lib Header confirms first; the returned promise keeps « Se déconnecter » loading.
+      onLogout={() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED))}
+    >
+      <FrameContext.Provider value={context}>{children}</FrameContext.Provider>
+    </AccessibleShell>
+  );
+}
