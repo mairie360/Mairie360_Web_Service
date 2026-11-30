@@ -14,6 +14,8 @@ export interface Section {
   title: string;
   /** Class of the shell while the section is shown: the section's own layout rules hang on it. */
   shellClassName: string;
+  /** `fill` for a full-height section whose own panels scroll (the messaging); the page scrolls otherwise. */
+  mainLayout?: 'fill';
   mounted: boolean;
 }
 
@@ -21,7 +23,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'dashboard', route: '/', urlKey: 'DASHBOARD_FRONT_URL', title: 'Tableau de bord', shellClassName: 'dashboard-app-shell', mounted: true },
   { id: 'projects', route: '/projets', urlKey: 'PROJECT_FRONT_URL', title: 'Projets', shellClassName: 'projects-app-shell', mounted: true },
   { id: 'calendar', route: '/calendrier', urlKey: 'CALENDAR_FRONT_URL', title: 'Calendrier', shellClassName: 'calendar-app-shell', mounted: true },
-  { id: 'messages', route: '/messagerie', urlKey: 'MESSAGE_FRONT_URL', title: 'Messagerie', shellClassName: 'messages-app-shell', mounted: false },
+  { id: 'messages', route: '/messagerie', urlKey: 'MESSAGE_FRONT_URL', title: 'Messagerie', shellClassName: 'messages-app-shell', mainLayout: 'fill', mounted: true },
   { id: 'training', route: '/e-learning', urlKey: 'ELEARNING_FRONT_URL', title: 'E-learning', shellClassName: 'training-app-shell', mounted: false },
   { id: 'settings', route: '/parametres', urlKey: 'SETTINGS_FRONT_URL', title: 'Paramètres', shellClassName: 'settings-app-shell', mounted: false },
   { id: 'admin', route: '/administration', urlKey: 'ADMINISTRATION_FRONT_URL', title: 'Administration', shellClassName: 'admin-app-shell', mounted: false },

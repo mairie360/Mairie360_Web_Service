@@ -4,9 +4,9 @@ import { frontUrl } from '@/lib/front-urls';
 const PROJECT_ID = /^(?:project-)?([1-9]\d{0,8})$/;
 
 /**
- * Page of the messaging front that writes a message about a project: `<MESSAGE_FRONT_URL>/?context=project-<n>`.
- * Only the id travels; the messaging front reads the title from its BFF. `undefined` when the messaging front is
- * not configured or the id is not a project id.
+ * Page of the messaging that writes a message about a project: `/messagerie?context=project-<n>` on this front (the
+ * configured `MESSAGE_FRONT_URL` while the messaging section is not mounted). Only the id travels; the messaging
+ * reads the title from the BFF. `undefined` when the messaging has no address or the id is not a project id.
  */
 export function projectMessageHref(projectId: string): string | undefined {
   const base = parseFrontUrl(frontUrl('MESSAGE_FRONT_URL'));

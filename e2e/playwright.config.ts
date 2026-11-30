@@ -3,6 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 // Journeys run against an already started front (E2E_BASE_URL): ./e2e_test.sh starts the
 // docker-compose-e2e.yml stack and runs them from the `playwright` service, and a developer
 // iterates with `npm run e2e` against that same stack published on localhost.
+// One stamp per run, inherited by every worker: the messaging journeys share no variable (a failed journey
+// restarts its worker) but must name the same message.
+process.env.E2E_RUN_ID ??= Date.now().toString(36);
+
 const reportDir = process.env.E2E_REPORT_DIR ?? '../e2e-report';
 
 export default defineConfig({

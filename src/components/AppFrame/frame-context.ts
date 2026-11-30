@@ -17,6 +17,8 @@ export interface FrameSlot {
    * « Rechercher « q » dans <scopeLabel> » as its first option, while the section filters on every keystroke.
    */
   search?: { scopeLabel: string; value: string; onChange: (query: string) => void; onSearch?: (query: string) => void };
+  /** The section's own alerts: their count on the header bell, and the panel the section opens when it is clicked. */
+  notifications?: { count: number; onOpen: () => void };
 }
 
 export interface FrameContextValue {
@@ -44,6 +46,9 @@ export function useFrameSlot(slot: FrameSlot) {
   const search = useRef(slot.search);
   useLayoutEffect(() => { search.current = slot.search; });
   const searchScope = slot.search?.scopeLabel, searchValue = slot.search?.value;
+  const openNotifications = useRef(slot.notifications?.onOpen);
+  useLayoutEffect(() => { openNotifications.current = slot.notifications?.onOpen; });
+  const notificationCount = slot.notifications?.count;
   // A layout effect: the shell is updated in the same paint as the section, so the header never lags behind it.
   useLayoutEffect(() => {
     const full = name ?? (first && last ? `${first} ${last}` : undefined);
@@ -58,7 +63,8 @@ export function useFrameSlot(slot: FrameSlot) {
         onChange: (query) => search.current?.onChange(query),
         onSearch: (query) => (search.current?.onSearch ?? search.current?.onChange)?.(query),
       },
+      notifications: notificationCount === undefined ? undefined : { count: notificationCount, onOpen: () => openNotifications.current?.() },
     });
     return () => setSlot(null);
-  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue]);
+  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue, notificationCount]);
 }

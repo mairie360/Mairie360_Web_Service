@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "node server.cjs",
     "build": "next build",
-    "start": "next start",
+    "start": "NODE_ENV=production node server.cjs",
     "lint": "eslint src",
     "contracts:generate": "node scripts/contracts.mjs --generate",
     "contracts:check": "node scripts/contracts.mjs --check",
@@ -30,7 +30,8 @@
     "lucide-react": "1.0.0",
     "next": "16.4.2",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@jridgewell/trace-mapping": "0.3.31",

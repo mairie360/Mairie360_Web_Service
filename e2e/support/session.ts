@@ -30,11 +30,17 @@ function signingKey() {
 }
 
 /** Seeded users of init-test.sql, by what they may do in this front. */
-export const users: Record<'manager' | 'member', SeededUser> = {
+export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider', SeededUser> = {
   /** Admin: owns the project the journeys create, and its task. */
   manager: { id: process.env.E2E_MANAGER_USER_ID ?? '2', role: 'Admin' },
   /** User: is not a member of that project and is not assigned its task. */
   member: { id: process.env.E2E_MEMBER_USER_ID ?? '3', role: 'User' },
+  /** Messaging, "Perf Tester" (the manager): writes the direct message. */
+  sender: { id: process.env.E2E_MANAGER_USER_ID ?? '2', role: 'Admin' },
+  /** Messaging, "Membre Lecteur" (the member): receives it. */
+  recipient: { id: process.env.E2E_MEMBER_USER_ID ?? '3', role: 'User' },
+  /** Messaging, "Agent Externe": takes part in no conversation. */
+  outsider: { id: process.env.E2E_OUTSIDER_USER_ID ?? '4', role: 'User' },
 };
 
 function base64url(value: string | Buffer) {

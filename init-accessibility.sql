@@ -164,6 +164,8 @@ ON CONFLICT DO NOTHING;
 -- Admin needs no approval, so the Responsable could not validate event 901 (state event-to-validate,
 -- MAIR-1003): the RGAA states run user 2 as a plain User, as rgaa.yaml declares.
 UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE name = 'User') WHERE user_id = 2;
+-- init-test.sql also seeds user 4 as a plain User for the messaging journeys: here he is the Responsable.
+UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE name = 'Responsable') WHERE user_id = 4;
 SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT max(id) FROM users), 1000));
 
 -- One service shared by users 2 and 4: an event of user 2 with user 4 assigned needs his approval.
@@ -208,3 +210,72 @@ INSERT INTO event_members (event_id, user_id, validation_status) VALUES
     (903, 2, 'validated'),
     (904, 2, 'validated')
 ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------------------------------
+-- Messaging section (/messagerie)
+-- ---------------------------------------------------------------------------------------------
+-- Data of the messaging states of rgaa.yaml. Fixed dates: the engine fixes the browser clock at
+-- 2026-01-15T09:00:00+01:00. Message API lists the conversations of a user through conversation_members
+-- (newest created_at first), its messages from messages, and the unread counts from unread_counters, which
+-- the messages insert trigger fills for the other members.
+--
+-- Users of their own (role User), so that no conversation reaches the accounts the other sections keep empty:
+--   20 Contact Sample   direct conversation with user 2, member of the group
+--   21 Camille Martin   third member of the group conversation of user 2
+--   22 Rgaa Courrier    only for message-sent, which posts a message (the states run in parallel, the ones
+--                       played as user 2 must not see it): it has a conversation of its own
+-- User 12 (no conversation at all) plays empty-inbox.
+BEGIN;
+INSERT INTO users (id, first_name, last_name, email, password, status)
+VALUES
+  (20, 'Contact', 'Sample', 'contact-sample@mairie360.fr', NULL, 'active'),
+  (21, 'Camille', 'Martin', 'camille-martin@mairie360.fr', NULL, 'active'),
+  (22, 'Rgaa', 'Courrier', 'rgaa-courrier@mairie360.fr', NULL, 'active')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id FROM roles r CROSS JOIN (VALUES (20), (21), (22)) AS u(id)
+WHERE lower(r.name) = 'user'
+ON CONFLICT DO NOTHING;
+COMMIT;
+
+-- Explicit ids, then the sequence is moved past them so that the conversations created by the application
+-- never collide. Messages keep their generated ids. A direct conversation names its pair (lowest id first,
+-- chk_conversations_direct_pair); any other kind has none.
+INSERT INTO conversations (id, title, kind, direct_user_low, direct_user_high, created_at)
+VALUES
+  -- Direct conversation of user 2 with user 20 (older: second in the list).
+  (101, 'Planning de la semaine', 'direct', 2, 20, '2026-01-12T08:00:00Z'),
+  -- Group conversation of users 2, 20 and 21 (newest: first in the list, selected on load).
+  (102, 'Équipe accueil', 'group', NULL, NULL, '2026-01-13T09:00:00Z'),
+  -- Conversation of the writer (user 22) with user 20, invisible to user 2.
+  (103, 'Courrier entrant', 'direct', 20, 22, '2026-01-10T10:00:00Z')
+ON CONFLICT (id) DO NOTHING;
+SELECT setval(pg_get_serial_sequence('conversations', 'id'), 1000);
+
+INSERT INTO conversation_members (conversation_id, user_id, joined_at)
+VALUES
+  (101, 2, '2026-01-12T08:00:00Z'),
+  (101, 20, '2026-01-12T08:00:00Z'),
+  (102, 2, '2026-01-13T09:00:00Z'),
+  (102, 20, '2026-01-13T09:00:00Z'),
+  (102, 21, '2026-01-13T09:00:00Z'),
+  (103, 22, '2026-01-10T10:00:00Z'),
+  (103, 20, '2026-01-10T10:00:00Z')
+ON CONFLICT (conversation_id, user_id) DO NOTHING;
+
+-- Incoming and outgoing messages for user 2; the ones of users 20 and 21 leave unread counts (trigger).
+-- Idempotent: a seeder run again on a kept database must not duplicate the messages.
+INSERT INTO messages (conversation_id, owner_id, content, created_at)
+SELECT v.conversation_id, v.owner_id, v.content, v.created_at::timestamptz
+FROM (VALUES
+  (101, 20, 'Bonjour, pouvez-vous me transmettre le planning de la semaine ?', '2026-01-12T08:05:00Z'),
+  (101, 2, 'Oui, je vous l''envoie dans la matinée.', '2026-01-12T08:20:00Z'),
+  (102, 21, 'Bonjour à tous, la réunion d''équipe est avancée à 14 h.', '2026-01-14T08:30:00Z'),
+  (102, 20, 'Merci, je préviens le service état civil.', '2026-01-14T08:45:00Z'),
+  (102, 2, 'Bien noté, à tout à l''heure.', '2026-01-14T09:10:00Z'),
+  (103, 20, 'Le courrier du jour est arrivé.', '2026-01-14T07:30:00Z')
+) AS v(conversation_id, owner_id, content, created_at)
+WHERE NOT EXISTS (
+  SELECT 1 FROM messages m
+  WHERE m.conversation_id = v.conversation_id AND m.owner_id = v.owner_id AND m.created_at = v.created_at::timestamptz
+);
