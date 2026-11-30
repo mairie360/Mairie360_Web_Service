@@ -52,7 +52,7 @@ flowchart LR
 | Messagerie | `/messagerie` | oui |
 | E-learning | `/e-learning` (écran de lecture : `/e-learning/lecture`, sans la coque) | oui |
 | Paramètres | `/parametres` | oui |
-| Administration | `/administration` | pas encore (`ADMINISTRATION_FRONT_URL`) |
+| Administration | `/administration` (administrateurs seulement) | oui |
 
 - Le registre est `src/lib/sections.ts`. Les routes sont celles, en français, de la maquette : les chemins du BFF sont servis sur la même origine par le proxy, donc une page au nom anglais d'un module (`/projects`) masquerait un chemin de données (`POST /projects`). Un test échoue si la route d'une section correspond à un chemin du contrat.
 - Le layout racine rend une seule coque (`src/components/AppFrame`, le `AccessibleShell` de la bibliothèque) autour de chaque section. L'entrée active suit la route ; une destination interne passe par le routeur client, la coque n'est donc pas rechargée entre sections. Une section pas encore montée est liée par l'URL de son ancien front, et masquée si cette URL n'est pas configurée.

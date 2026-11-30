@@ -16,9 +16,18 @@ export interface FrameSlot {
    * The section's own search, driven from the shared header: the header lists the global results and keeps
    * « Rechercher « q » dans <scopeLabel> » as its first option, while the section filters on every keystroke.
    */
-  search?: { scopeLabel: string; value: string; onChange: (query: string) => void; onSearch?: (query: string) => void };
+  search?: {
+    scopeLabel: string; value: string; onChange: (query: string) => void; onSearch?: (query: string) => void;
+    /** Name and placeholder of the field when the section's search has its own wording (« Rechercher un agent… »). */
+    label?: string; placeholder?: string;
+  };
   /** The section's own alerts: their count on the header bell, and the panel the section opens when it is clicked. */
   notifications?: { count: number; onOpen: () => void };
+  /**
+   * Modules the role of the session opens (MAIR-916), once the section knows them: the navigation only offers those
+   * entries; the profile stays reachable whatever the role. Absent: every entry stays.
+   */
+  modules?: readonly string[];
 }
 
 export interface FrameContextValue {
@@ -46,9 +55,11 @@ export function useFrameSlot(slot: FrameSlot) {
   const search = useRef(slot.search);
   useLayoutEffect(() => { search.current = slot.search; });
   const searchScope = slot.search?.scopeLabel, searchValue = slot.search?.value;
+  const searchLabel = slot.search?.label, searchPlaceholder = slot.search?.placeholder;
   const openNotifications = useRef(slot.notifications?.onOpen);
   useLayoutEffect(() => { openNotifications.current = slot.notifications?.onOpen; });
   const notificationCount = slot.notifications?.count;
+  const modules = slot.modules?.join(',');
   // A layout effect: the shell is updated in the same paint as the section, so the header never lags behind it.
   useLayoutEffect(() => {
     const full = name ?? (first && last ? `${first} ${last}` : undefined);
@@ -59,12 +70,15 @@ export function useFrameSlot(slot: FrameSlot) {
       onLogout: ownsLogout ? () => logout.current?.() : undefined,
       search: searchScope === undefined ? undefined : {
         scopeLabel: searchScope,
+        ...(searchLabel ? { label: searchLabel } : {}),
+        ...(searchPlaceholder ? { placeholder: searchPlaceholder } : {}),
         value: searchValue ?? "",
         onChange: (query) => search.current?.onChange(query),
         onSearch: (query) => (search.current?.onSearch ?? search.current?.onChange)?.(query),
       },
       notifications: notificationCount === undefined ? undefined : { count: notificationCount, onOpen: () => openNotifications.current?.() },
+      modules: modules === undefined ? undefined : modules.split(',').filter(Boolean),
     });
     return () => setSlot(null);
-  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue, notificationCount]);
+  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue, searchLabel, searchPlaceholder, notificationCount, modules]);
 }

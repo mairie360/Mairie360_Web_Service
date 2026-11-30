@@ -36,6 +36,13 @@ export function frameSidebarItems(unreadMessages?: number | null) {
   });
 }
 
+/** The destinations of the shell, limited to the modules a role opens; the profile stays reachable whatever the role. */
+export function hrefsForModules<T extends Record<string, string | undefined>>(hrefs: T, modules: readonly string[] | undefined): T {
+  if (!modules) return hrefs;
+  const opened = new Set(modules);
+  return Object.fromEntries(Object.entries(hrefs).map(([entry, href]) => [entry, entry === "profile" || opened.has(entry) ? href : undefined])) as T;
+}
+
 export interface AppFrameProps {
   /** Account read by the root layout (`GET /me`); a section may complete it through its slot. */
   user?: FrameUser;
@@ -63,7 +70,7 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
     <AccessibleShell
       className={section.shellClassName}
       activeItem={section.id}
-      hrefs={getActiveFrontHrefs()}
+      hrefs={hrefsForModules(getActiveFrontHrefs(), slot?.modules)}
       user={user ?? slot?.user}
       // The shared header and navigation name the commune of the instance; without one, neither shows a commune.
       commune={commune ?? slot?.commune}
@@ -73,7 +80,7 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
       // A section with a search of its own drives it from the header field.
       // A section with alerts of its own counts them on the header bell and opens its own panel.
       headerProps={slot?.search || slot?.notifications ? {
-        ...(slot.search ? { searchScopeLabel: slot.search.scopeLabel, searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : {}),
+        ...(slot.search ? { searchScopeLabel: slot.search.scopeLabel, ...(slot.search.label ? { searchLabel: slot.search.label } : {}), ...(slot.search.placeholder ? { searchPlaceholder: slot.search.placeholder } : {}), searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : {}),
         ...(slot.notifications ? { notificationCount: slot.notifications.count, onNotificationsClick: slot.notifications.onOpen } : {}),
       } : undefined}
       // A full-height section (the messaging) fills the main area and scrolls its own panels.

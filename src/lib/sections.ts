@@ -28,7 +28,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'messages', route: '/messagerie', urlKey: 'MESSAGE_FRONT_URL', title: 'Messagerie', shellClassName: 'messages-app-shell', mainLayout: 'fill', mounted: true },
   { id: 'training', route: '/e-learning', urlKey: 'ELEARNING_FRONT_URL', title: 'E-learning', shellClassName: 'training-app-shell', focusRoute: '/e-learning/lecture', mounted: true },
   { id: 'settings', route: '/parametres', urlKey: 'SETTINGS_FRONT_URL', title: 'Paramètres', shellClassName: 'settings-app-shell', mounted: true },
-  { id: 'admin', route: '/administration', urlKey: 'ADMINISTRATION_FRONT_URL', title: 'Administration', shellClassName: 'admin-app-shell', mounted: false },
+  { id: 'admin', route: '/administration', urlKey: 'ADMINISTRATION_FRONT_URL', title: 'Administration', shellClassName: 'admin-app-shell', mounted: true },
 ];
 
 export const mountedSections = () => SECTIONS.filter((section) => section.mounted);

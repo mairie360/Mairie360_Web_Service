@@ -18,6 +18,8 @@
 # the browser. The front offers no deletion the persona could ask for there.
 # Settings: their name and phone are saved in the profile of the account of the journey and shown by the profile and
 # general tabs; the profile is restored after the erased persona.
+# Administration: an account holding their name, e-mail and phone is created and searched in the console; the erased
+# persona's account is archived.
 version: 1
 journey: gdpr-journey.yaml
 personas: 4
@@ -44,9 +46,12 @@ erase:
   - name: delete the persona's group
     request: {method: DELETE, path: "/conversations/{{group_id}}", headers: *session}
     expect: [200, 204]
-  - name: restore the profile of the account, which held the persona's name and phone
-    request: {method: PATCH, path: /settings/profile, headers: *session, json: {first_name: Perf, last_name: Tester, phone: null}}
+  - name: put back the profile the journey read before saving the persona's name and phone in it
+    request: {method: PATCH, path: /settings/profile, headers: *session, json: {first_name: "{{own_first_name}}", last_name: "{{own_last_name}}", phone: null}}
     expect: [200]
+  - name: archive the persona's account
+    request: {method: DELETE, path: "/admin/users/{{user_id}}", headers: *session}
+    expect: [204]
 browser:
   target: http://mairie360-front:5000
   # Session of the journey: the front relays it to its BFF as a Bearer token.
@@ -81,3 +86,7 @@ browser:
       path: "/parametres?tab=profile"
     - name: general settings
       path: "/parametres?tab=general"
+    - name: users searching the persona's e-mail
+      path: "/administration?tab=users&usersSearch={{marker.email}}"
+    - name: users searching the persona
+      path: "/administration?tab=users&usersSearch={{marker.last_name}}"

@@ -313,3 +313,89 @@ VALUES
   ('3a0e6c1e-0000-4000-8000-000000000002', 2, 'rgaa-session-2', 'Safari sur iPhone', '192.0.2.11', '2026-01-12T18:05:00+01:00', '2099-01-01T00:00:00+00:00')
 ON CONFLICT (id) DO NOTHING;
 COMMIT;
+
+-- ---------------------------------------------------------------------------------------------
+-- Administration section (/administration)
+-- ---------------------------------------------------------------------------------------------
+-- The console of an administrator: users 40 (the administrator of the states), 41 and 42 (the row the edit,
+-- suspension and deletion states open), 51 to 75 (enough accounts for two pages, a few Maire / Responsable),
+-- groups 40 and 41 and three sessions of the administrator. Ids of their own: 10 to 30 belong to the other sections.
+BEGIN;
+
+INSERT INTO users (id, first_name, last_name, email, password, phone_number, status, created_at, updated_at)
+VALUES
+    -- Administrator of every read-only state.
+    (40, 'Camille', 'Administratrice', 'rgaa-console-admin@mairie360.fr', NULL, '0102030405', 'active',
+        '2026-01-05 09:00:00+01', '2026-01-05 09:00:00+01'),
+    -- Second administrator, kept for a writing state (none since the password reset was removed).
+    (41, 'Dominique', 'Gestionnaire', 'rgaa-console-writer@mairie360.fr', NULL, NULL, 'active',
+        '2026-01-05 09:00:00+01', '2026-01-05 09:00:00+01'),
+    -- First row of the table (sorted by last name): the user the edit, suspension and deletion states open.
+    (42, 'Rémi', 'Aubert', 'remi.aubert@mairie360.fr', NULL, NULL, 'active',
+        '2026-01-05 09:00:00+01', '2026-01-05 09:00:00+01')
+ON CONFLICT (id) DO NOTHING;
+
+-- 25 agents: with the users above, more than one page of 20 (pagination enabled).
+INSERT INTO users (id, first_name, last_name, email, password, phone_number, status, created_at, updated_at)
+SELECT 50 + n, v.first_name, v.last_name,
+       lower(translate(v.first_name || '.' || v.last_name, 'éèçëï ', 'eecei-')) || '@mairie360.fr',
+       NULL, CASE WHEN n % 3 = 0 THEN '01020304' || lpad(n::text, 2, '0') END,
+       CASE WHEN n % 7 = 0 THEN 'inactive' ELSE 'active' END,
+       '2026-01-06 10:00:00+01'::timestamptz, '2026-01-06 10:00:00+01'::timestamptz
+FROM (VALUES
+    (1, 'Alice', 'Bernard'), (2, 'Bruno', 'Petit'), (3, 'Chloé', 'Robert'), (4, 'David', 'Richard'),
+    (5, 'Emma', 'Durand'), (6, 'François', 'Dubois'), (7, 'Gabrielle', 'Moreau'), (8, 'Hugo', 'Laurent'),
+    (9, 'Inès', 'Simon'), (10, 'Julien', 'Michel'), (11, 'Karima', 'Lefebvre'), (12, 'Louis', 'Leroy'),
+    (13, 'Manon', 'Roux'), (14, 'Nicolas', 'David'), (15, 'Océane', 'Bertrand'), (16, 'Paul', 'Morel'),
+    (17, 'Quitterie', 'Fournier'), (18, 'Rachid', 'Girard'), (19, 'Sophie', 'Bonnet'), (20, 'Thomas', 'Dupont'),
+    (21, 'Ursule', 'Lambert'), (22, 'Victor', 'Fontaine'), (23, 'Wendy', 'Rousseau'), (24, 'Xavier', 'Vincent'),
+    (25, 'Yasmine', 'Muller')
+) AS v(n, first_name, last_name)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u
+JOIN roles r ON r.name = CASE
+    -- Admin only for the two seeded accounts: matched by e-mail too, so an existing row at id
+    -- 10 or 11 (kept by ON CONFLICT DO NOTHING above) never gets the role silently.
+    WHEN (u.id, u.email) IN ((40, 'rgaa-console-admin@mairie360.fr'), (41, 'rgaa-console-writer@mairie360.fr')) THEN 'Admin'
+    WHEN u.id IN (51, 52) THEN 'Maire'
+    WHEN u.id IN (53, 54, 55) THEN 'Responsable'
+    ELSE 'User'
+END
+WHERE (u.id, u.email) IN ((40, 'rgaa-console-admin@mairie360.fr'), (41, 'rgaa-console-writer@mairie360.fr'))
+   OR u.id = 42 OR u.id BETWEEN 51 AND 75
+ON CONFLICT DO NOTHING;
+
+-- Groups (the owner is added as a member by a trigger).
+INSERT INTO groups (id, owner_id, name, description, created_at)
+VALUES
+    (40, 40, 'Services techniques', 'Voirie, bâtiments et espaces verts.', '2026-01-07 09:00:00'),
+    (41, 40, 'Conseil municipal', 'Élus et secrétariat du conseil.', '2026-01-07 09:00:00')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO group_members (group_id, user_id, joined_at)
+-- Typed literals: a UNION resolves untyped ones as text, which a timestamp column refuses.
+SELECT 40, id, '2026-01-08 09:00:00'::timestamp FROM users WHERE id BETWEEN 53 AND 58
+UNION ALL
+SELECT 41, id, '2026-01-08 09:00:00'::timestamp FROM users WHERE id IN (51, 52, 59)
+ON CONFLICT DO NOTHING;
+
+-- Sessions of the main administrator (Sessions tab): one active, one revoked, one expired.
+-- expires_at is set by a BEFORE INSERT trigger (now() + 7 days), hence the UPDATE.
+INSERT INTO sessions (id, user_id, token_hash, device_info, ip_address, created_at)
+VALUES
+    ('00000000-0000-4000-8000-000000000101', 40, 'rgaa-token-hash-active', 'Firefox 133 sur Ubuntu', '192.0.2.10', '2026-01-14 08:30:00+01'),
+    ('00000000-0000-4000-8000-000000000102', 40, 'rgaa-token-hash-revoked', 'Chrome 131 sur Windows 11', '192.0.2.11', '2026-01-10 14:00:00+01'),
+    ('00000000-0000-4000-8000-000000000103', 40, 'rgaa-token-hash-expired', 'Safari 18 sur iPhone', '192.0.2.12', '2025-12-20 18:15:00+01')
+ON CONFLICT (id) DO NOTHING;
+UPDATE sessions SET expires_at = '2030-01-14 08:30:00+01' WHERE id = '00000000-0000-4000-8000-000000000101';
+UPDATE sessions SET expires_at = '2030-01-10 14:00:00+01', revoked_at = '2026-01-12 17:45:00+01'
+    WHERE id = '00000000-0000-4000-8000-000000000102';
+UPDATE sessions SET expires_at = '2025-12-27 18:15:00+01' WHERE id = '00000000-0000-4000-8000-000000000103';
+
+-- Explicit ids do not move the sequences.
+SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT max(id) FROM users), 1000));
+SELECT setval(pg_get_serial_sequence('groups', 'id'), GREATEST((SELECT max(id) FROM groups), 1000));
+
+COMMIT;

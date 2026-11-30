@@ -50,7 +50,7 @@ flowchart LR
 | Messaging | `/messagerie` | yes |
 | E-learning | `/e-learning` (course screen: `/e-learning/lecture`, without the shell) | yes |
 | Settings | `/parametres` | yes |
-| Administration | `/administration` | not yet (`ADMINISTRATION_FRONT_URL`) |
+| Administration | `/administration` (administrators only) | yes |
 
 - The registry is `src/lib/sections.ts`. Routes are the French ones of the mockup: the BFF paths are served on the same origin by the proxy, so a page named after an English module (`/projects`) would shadow a data path (`POST /projects`). A test fails when a section route matches a contract path.
 - The root layout renders one shell (`src/components/AppFrame`, the library `AccessibleShell`) around every section. The active entry follows the route; a destination inside this front goes through the client router, so the shell is not reloaded between sections. A section that is not mounted yet is linked by the URL of its former front and hidden when that URL is not configured.

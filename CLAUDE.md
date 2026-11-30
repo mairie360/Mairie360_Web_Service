@@ -18,7 +18,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | yes |
 | `training` | `/e-learning` | `ELEARNING_FRONT_URL` | yes |
 | `settings` | `/parametres` | `SETTINGS_FRONT_URL` | yes |
-| `admin` | `/administration` | `ADMINISTRATION_FRONT_URL` | not yet |
+| `admin` | `/administration` | `ADMINISTRATION_FRONT_URL` | yes |
 
 - **Routes are French and never an English module name**: the same-origin proxy serves the BFF paths on this origin, so a page `/projects` would shadow `POST /projects`. `tests/network-contract.test.cjs` fails when a section route matches a contract path.
 - **A section that is not `mounted` is still served by its former front**: the shell links it by its configured `*_FRONT_URL` (hidden when unset). Mounting a section = moving its code under `src/modules/<section>/`, adding `src/app/<route>/page.tsx`, flipping `mounted`, and carrying its tests over. `frontUrl(key)` of `src/lib/front-urls.ts` then resolves that key to the route on the single origin (`MAIRIE360_FRONT_URL` on the server, the page origin in the browser), so code that builds a link from a `*_FRONT_URL` key keeps working.
@@ -67,6 +67,16 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - `preferences.ts` lists the home page values Core stores (`/dashboard`, `/projects`…): values of a preference, not routes of this front.
 - Tests: support files namespaced in `tests/support/settings/` (`load-ts.cjs` with `requireSrc` + `sectionPath`, `front-harness.cjs`, own `server-view.cjs`). The page tests read the shell (account, sign-out, global search), so they mount the section inside it: `framedSettings()` (node) and `tests/component/settings/framed-settings.jsx` (Vitest).
 - Stacks: settings blocks in `rgaa.yaml` (states on `/parametres`, user 30 and the sessions of user 2 in `init-accessibility.sql`), `gdpr-journey.yaml` / `gdpr-simulation.yaml` (the profile of the journey account is restored after the erased persona), `load-test.js` (`settingsReads`, `settingsWrites`), `e2e/settings.spec.ts` (`COMMUNE_NAME` of the e2e stack).
+
+### Administration section (`/administration`)
+
+- Code: `src/modules/administration/{components,lib}` and `administration.css` (rules scoped to `.administration-console`; the rules of the administration front that restyled the navigation of the shell are not carried over), routes `src/app/administration/{page,loading}.tsx`. Functional notes: `docs/en|fr/sections/administration.md`; mockup https://www.figma.com/design/DexDzPaw4RFep5J9aqb1fE.
+- **Administrators only**: the server page redirects any other confirmed account to `/` (`loadAdministrationRoute().refused`), the client page does it again once the session is read (`router.replace('/')`), and the shell only offers the entry to the trusted `Admin` role. An unreadable session is not a refusal: the page shows the profile error and its retry.
+- Shell: through `useFrameSlot` the section hands the account, its sign-out, `modules` (MAIR-916: the navigation only offers the modules the role opens, `hrefsForModules` of `AppFrame`; the profile stays reachable) and its agents search (`search` with `label` / `placeholder` « Rechercher un agent… »; the header also lists the global results).
+- It keeps its own client (`lib/bff-client.ts`) on the generated client of the single contract; the single BFF serves no `/auth/*` route. Its session adapter (`user-bff-proxy.ts`) is gone: `/api/user/me`, `/api/auth/me` and `/api/auth/session` are the shared `src/lib/session-routes.ts`.
+- `.zap/rules.tsv` keeps one 10031 rule: an alternation of the `/projets` filters and `/administration?tab=(users|roles|groups)`.
+- Tests: support files namespaced in `tests/support/administration/` (`front-harness.cjs` with `loadTs` + `sectionPath`, `administration-dom.cjs` mounting the section inside `AppFrame` with a stubbed App Router).
+- Stacks: administration blocks in `rgaa.yaml` (states on `/administration`, user 40), `init-accessibility.sql` (users 40 to 42 and 51 to 75, groups 40 and 41: ids of their own), `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`administrationReads`, `administrationWrites`), `e2e/administration.spec.ts`.
 
 ## Commands
 

@@ -23,14 +23,14 @@ const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
 // /api/auth/logout) and its relay of Login's `/me`, both carried over from the projects front.
 // The calendar section does the same for its sign-out, and reads the session identity on the local /api/user/me;
 // the messaging section for its sign-out.
-const FETCH_OWNERS = ['modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts',
+const FETCH_OWNERS = ['modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts',
   // The settings section: its sign-out, and its relay of Login's `/me` for the administrator flag.
   'modules/settings/lib/logout.ts', 'modules/settings/lib/session-role-proxy.ts', 'modules/settings/lib/session-role.ts'];
 // axios only carries the generated operations: the shared client, and the projects section's own client and
 // server-side first read (same generated client, their own transport).
 // The messaging WebSocket client is the only socket: it opens the contract's `GET /ws` on this origin.
 const SOCKET_OWNERS = ['modules/messages/lib/message-socket.ts'];
-const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/calendar/lib/bff-client.ts', 'modules/calendar/lib/server-calendar-page.ts', 'modules/elearning/lib/bff-client.ts', 'modules/messages/lib/bff-client.ts', 'modules/messages/lib/server-messaging-page.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts', 'modules/settings/lib/bff-client.ts'];
+const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/administration/lib/bff-client.ts', 'modules/calendar/lib/bff-client.ts', 'modules/calendar/lib/server-calendar-page.ts', 'modules/elearning/lib/bff-client.ts', 'modules/messages/lib/bff-client.ts', 'modules/messages/lib/server-messaging-page.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts', 'modules/settings/lib/bff-client.ts'];
 // `/me` here is the path of the Login front's relay, not a path of this front's proxy.
 // `lib/session-routes.ts` names the two session operations it forwards under their former /api addresses.
 // The settings relay reads Login's `/me` too, and `preferences.ts` lists the home page values Core stores
@@ -222,7 +222,7 @@ describe('one front, one BFF, one OpenAPI contract', () => {
 
   test('requests are only forwarded to the the single BFF URL', () => {
     const forwards = sources.flatMap(({ file, ast }) => calls(ast, 'forwardToBff').map(node => ({ file, baseUrl: node.arguments[1] })));
-    assert.deepEqual(forwards.map(row => row.file), ['lib/bff-proxy.ts', 'lib/server-bff.ts', 'lib/session-routes.ts', 'lib/session-routes.ts', 'modules/elearning/lib/initial-catalog.ts', 'modules/settings/lib/server-settings.ts']);
+    assert.deepEqual(forwards.map(row => row.file), ['lib/bff-proxy.ts', 'lib/server-bff.ts', 'lib/session-routes.ts', 'lib/session-routes.ts', 'modules/administration/lib/initial-administration.ts', 'modules/elearning/lib/initial-catalog.ts', 'modules/settings/lib/server-settings.ts']);
     assert.ok(forwards.every(row => policy.configuredUrl(row.baseUrl)));
     const bffVariables = [...new Set(sources.flatMap(({ ast }) => policy.envNames(ast).filter(name => name?.includes('BFF'))))].sort();
     assert.deepEqual(bffVariables, ['BFF_MAIRIE360_BASE_URL', 'MAIRIE360_BFF_URL']);
