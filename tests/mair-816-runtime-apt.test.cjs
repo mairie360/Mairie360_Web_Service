@@ -29,3 +29,11 @@ test('MAIR-1255 the runtime image upgrades libzstd1 past CVE-2026-124851', () =>
   assert.match(stage, /apt-get -o Acquire::Retries=0 install -y --no-install-recommends [^]*?\blibzstd1\b[^]*?\n\s*&&/);
   assert.match(stage, /dpkg-query -W -f='\$\{Version\}' libzstd1\)" ge '1\.5\.4\+dfsg2-5\+deb12u1'/);
 });
+
+// The release-dev Trivy gate refused the image for zlib1g 1:1.2.13.dfsg-1 (CVE-2026-85091, HIGH, fixed in
+// 1:1.2.13.dfsg-1+deb12u1), still shipped by the node bookworm-slim base.
+test('the runtime image upgrades zlib1g past CVE-2026-85091', () => {
+  const stage = runtimeBase();
+  assert.match(stage, /apt-get -o Acquire::Retries=0 install -y --no-install-recommends [^]*?\bzlib1g\b[^]*?\n\s*&&/);
+  assert.match(stage, /dpkg-query -W -f='\$\{Version\}' zlib1g\)" ge '1:1\.2\.13\.dfsg-1\+deb12u1'/);
+});
