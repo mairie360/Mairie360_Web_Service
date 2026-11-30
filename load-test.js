@@ -3,9 +3,11 @@ import { check, sleep, group } from 'k6';
 
 // ---------------------------------------------------------------------------
 // k6 load test of the single front (Mairie360_Web_Service).
-// One block of scenarios per section, run side by side against the routes the Next.js server really
-// serves: the page of the section (Next.js render behind the authentication middleware), then the
-// reads and writes that page sends, relayed by the same-origin proxy to the single BFF.
+// Two scenarios, whatever the number of sections: the readers and the writers take the sections in turn, so the
+// load on the stack stays the one of a single front as sections are added (the thresholds keep their meaning).
+// Each turn plays, against the routes the Next.js server really serves, the page of a section (Next.js render
+// behind the authentication middleware), then the reads or the writes that page sends, relayed by the same-origin
+// proxy to the single BFF.
 //   * dashboard: `/`, /health and the /dashboard/bootstrap aggregation. Its only write is the
 //     once-per-account PUT /dashboard/onboarding, so it has no write scenario;
 //   * projects: `/projets` and the /projects-page read; then the project creation and deletion a
@@ -30,17 +32,12 @@ const STAGES = [
   { duration: '1m', target: 20 }, // plateau
   { duration: '10s', target: 0 }, // ramp down
 ];
-const reads = (exec) => ({ executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec, gracefulRampDown: '5s' });
 
 export const options = {
   scenarios: {
-    dashboardReads: reads('dashboardReads'),
-    projectsReads: reads('projectsReads'),
-    // Few VUs on purpose: every iteration writes twice in the Project API database.
-    projectsWrites: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'projectsWrites' },
-    calendarReads: reads('calendarReads'),
-    // Few VUs on purpose: every iteration writes twice in the Calendar API database.
-    calendarWrites: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'calendarWrites' },
+    reads: { executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec: 'reads', gracefulRampDown: '5s' },
+    // Few VUs on purpose: every iteration writes twice in the database of an API.
+    writes: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'writes' },
   },
   thresholds: {
     http_req_failed: ['rate<0.01'], // < 1% of HTTP errors
@@ -103,11 +100,11 @@ function sectionReads(data, { route, reads: paths, endpoint, session }) {
   sleep(1);
 }
 
-export function dashboardReads(data) {
+function dashboardReads(data) {
   sectionReads(data, { route: '/', reads: ['/dashboard/bootstrap'], endpoint: 'dashboard' });
 }
 
-export function projectsReads(data) {
+function projectsReads(data) {
   sectionReads(data, { route: '/projets', reads: ['/projects-page'], endpoint: 'projects' });
 }
 
@@ -121,7 +118,7 @@ function createdProjectId(response) {
   }
 }
 
-export function projectsWrites(data) {
+function projectsWrites(data) {
   const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('project lifecycle', () => {
@@ -169,7 +166,7 @@ function monthRange() {
   };
 }
 
-export function calendarReads(data) {
+function calendarReads(data) {
   const { from, to } = monthRange();
   sectionReads(data, {
     route: '/calendrier',
@@ -179,7 +176,7 @@ export function calendarReads(data) {
   });
 }
 
-export function calendarWrites(data) {
+function calendarWrites(data) {
   const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('event lifecycle', () => {
@@ -218,4 +215,18 @@ export function calendarWrites(data) {
   });
 
   sleep(1);
+}
+
+// The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
+// iteration, so every section is read and written during the whole run.
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites];
+const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
+
+export function reads(data) {
+  turn(SECTION_READS)(data);
+}
+
+export function writes(data) {
+  turn(SECTION_WRITES)(data);
 }
