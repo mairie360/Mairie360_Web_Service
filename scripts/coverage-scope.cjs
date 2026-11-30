@@ -3,6 +3,6 @@
 // One page and one loading file per mounted section: server-rendered, measured by the node run.
 module.exports = {
   reactSources: [],
-  serverTsxSources: ["src/app/page.tsx", "src/app/loading.tsx", "src/app/projets/page.tsx", "src/app/projets/loading.tsx"],
+  serverTsxSources: ["src/app/page.tsx", "src/app/loading.tsx", "src/app/projets/page.tsx", "src/app/projets/loading.tsx", "src/app/calendrier/page.tsx", "src/app/calendrier/loading.tsx"],
   lineThresholdExceptions: [],
 };

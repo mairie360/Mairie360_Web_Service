@@ -6,7 +6,11 @@ export type { FrontUrls, FrontUrlKey } from "@mairie360/lib-components/shared";
 
 /** Public origin of the single front: the page origin in the browser, `MAIRIE360_FRONT_URL` on the server. */
 function singleFrontOrigin(): string | undefined {
-  if (typeof window !== "undefined" && window.location?.origin) return window.location.origin;
+  if (typeof window !== "undefined") {
+    // The origin of the page; from its address when the location exposes no `origin` of its own.
+    const origin = window.location?.origin || publicOrigin(window.location?.href);
+    if (origin) return origin;
+  }
   return publicOrigin(process.env.MAIRIE360_FRONT_URL) || undefined;
 }
 

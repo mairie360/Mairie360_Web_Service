@@ -68,6 +68,8 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
       sidebarProps={{ items: frameSidebarItems(slot?.unreadMessages) }}
       // Results open in their section, built by the lib from `hrefs`.
       searchSource={frameSearchSource}
+      // A section with a search of its own drives it from the header field.
+      headerProps={slot?.search ? { searchScopeLabel: slot.search.scopeLabel, searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : undefined}
       onNavigate={(href) => router.push(href)}
       // The lib Header confirms first; the returned promise keeps « Se déconnecter » loading.
       onLogout={slot?.onLogout ?? (() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED)))}
