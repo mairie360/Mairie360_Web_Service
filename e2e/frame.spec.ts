@@ -26,7 +26,7 @@ test('MAIR-1235 only the mounted sections are offered when no former front is co
   await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
   // The stack configures no former front: the mounted sections are linked, never a dead entry.
   const entries = page.locator('aside[aria-label="Navigation principale"] nav button');
-  await expect(entries).toHaveText(['Tableau de bord', 'Projets']);
+  await expect(entries).toHaveText(['Tableau de bord', 'Projets', 'Calendrier']);
 });
 
 test('MAIR-1235 going from one section to another keeps the shell in place', async ({ page, context, baseURL }) => {

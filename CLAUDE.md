@@ -14,7 +14,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | --- | --- | --- | --- |
 | `dashboard` | `/` | `DASHBOARD_FRONT_URL` | yes |
 | `projects` | `/projets` | `PROJECT_FRONT_URL` | yes |
-| `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | not yet |
+| `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | yes |
 | `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | not yet |
 | `training` | `/e-learning` | `ELEARNING_FRONT_URL` | not yet |
 | `settings` | `/parametres` | `SETTINGS_FRONT_URL` | not yet |
@@ -31,7 +31,15 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - It keeps its own client, `src/modules/projects/lib/bffProjectClient.ts` (`bffProject`, the generated client of the single contract on its own transport: `BffProjectError`, 401 → Login), and reads its role and account from the `access` of `GET /projects-page`. It hands that account and **its own sign-out** to the shell through `useFrameSlot` (`onLogout`: `POST /api/auth/logout`, the lib `createSessionLogoutProxy`); `GET /api/auth/current-user` (Login's `/me` relay) tells which member is the caller.
 - `src/lib/contract-paths.ts` orders the contract paths by specificity for the proxy: in the single contract `/projects/{projectId}` is declared before `/projects/bulk-delete`, and the lib proxy takes the first template that matches (`tests/contract-paths.test.cjs`).
 - Tests: its node tests use `tests/support/front-harness.cjs` + `typescript.cjs` (one contract-driven mock BFF, real route handlers) and mount the section alone with `projectsSection()` of `tests/support/framed-projects.cjs` (no shell: a control of the shell such as « Tableau de bord » or the header search must never be taken for a control of the section); the tests that assert the shell use `framedProjects()` after `installReactRuntime({ pathname: '/projets' })`; the dashboard ones use `front-app.cjs` + `load-ts.cjs`. `tests/dashboard-page.mock-servers.test.cjs` marks the other sections unmounted for its former-front journeys.
-- Stacks: one block per section in `rgaa.yaml` (states on `/projets…`), `init-accessibility.sql`, `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`projectsReads`, `projectsWrites`), `.zap/rules.tsv` (10031 scope of the `/projets` filters) and `e2e/projects.spec.ts`.
+- Stacks: one block per section in `rgaa.yaml` (states on `/projets…`), `init-accessibility.sql`, `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`projectsReads`, `projectsWrites`, taken in turn with the other sections by the two scenarios `reads` and `writes`: the total load does not grow with the number of sections), `.zap/rules.tsv` (10031 scope of the `/projets` filters) and `e2e/projects.spec.ts`.
+
+### Calendar section (`/calendrier`)
+
+- Code: `src/modules/calendar/{components,lib,page}` (`page/` holds the page helpers that lived in `src/app/calendar/` of the calendar front) and `calendar.css` (no rule reshapes the shell; generic rules are scoped to `.calendar-page`), routes `src/app/calendrier/{page,loading}.tsx`. Functional notes: `docs/en|fr/sections/calendar.md`; mockup https://www.figma.com/design/TaP7bHBB2E4uyTEJ5wg6Df.
+- It keeps its own client (`lib/bff-client.ts`, `BffRequestError`) on the generated client of the single contract, and reads its types through `lib/contract-types.ts` (the `components['schemas']` shape over the package models; there is no `bff.d.ts` and no copied contract). Its own proxy, contract reader and BFF User proxy are gone: the shared proxy serves it.
+- Session: `GET /api/user/me` (and `/api/auth/me`, `/api/auth/session`) are thin routes of `src/lib/session-routes.ts` onto `GET /me` / `GET /session/me` of the single BFF. Sign-out is the section's (`POST /api/auth/logout`), handed to the shell.
+- The calendar's own search is driven from the header field of the shell: `useFrameSlot({ search: { scopeLabel: 'Calendrier', value, onChange } })`. Its page tests therefore always mount it inside the shell (`tests/support/calendar/framed-calendar.cjs`, or `AppFrame` in the DOM harness).
+- Tests: its support files are namespaced in `tests/support/calendar/` (own `load-ts.cjs` with `sectionPath`, which maps the former `lib/…`, `components/…`, `app/calendar/…` names onto the section; `front-harness.cjs` with one real mock of the single BFF seen as `calendarBff` (calendar operations) and `userBff` (session reads + the BFF of the simulated Login front)). The mock accepts undocumented error statuses: the rebuilt contract only types `2XX`.
 
 ## Commands
 

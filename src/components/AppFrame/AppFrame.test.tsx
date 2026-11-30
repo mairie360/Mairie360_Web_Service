@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AppFrame, LOGOUT_FAILED, frameSidebarItems, unreadBadge, useAppFrame, useFrameSlot, type FrameSlot } from '.';
 import { frontUrl } from '@/lib/front-urls';
 import { navigation, resetNavigation } from '@tests/component/next-navigation';
+import { SECTIONS, mountedSections } from '@/lib/sections';
 
 vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
 
@@ -91,11 +92,23 @@ describe('AppFrame', () => {
     expect(frameSidebarItems().map((item) => item.id)).toEqual(frameSidebarItems(3).map((item) => item.id));
   });
 
-  it('shows the entries whose front is configured and hides a section that has no destination', () => {
-    vi.mocked(frontUrl).mockImplementation((key) => (key === 'PROJECT_FRONT_URL' ? fronts[key] : undefined));
+  it('offers the mounted sections and hides a section that has no destination', () => {
+    // No former front is configured: only the sections mounted in this front have a destination.
+    vi.mocked(frontUrl).mockImplementation(() => undefined);
     const { container } = render(<AppFrame><Section /></AppFrame>);
     const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
-    expect(entries).toEqual(['Tableau de bord', 'Projets']);
+    const mounted = mountedSections().filter((section) => section.id !== 'settings').map((section) => section.title);
+    expect(new Set(entries)).toEqual(new Set(mounted));
+    expect(entries).toContain('Tableau de bord');
+  });
+
+  it('still offers a section that is not mounted yet through the configured URL of its former front', () => {
+    const unmounted = SECTIONS.find((section) => !section.mounted && section.id !== 'settings' && section.id !== 'admin');
+    if (!unmounted) return;
+    vi.mocked(frontUrl).mockImplementation((key) => (key === unmounted.urlKey ? fronts[key] : undefined));
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
+    expect(entries).toContain(unmounted.title);
   });
 
   it('sends a destination inside this front through the client router, so the shell stays mounted', () => {
@@ -132,6 +145,20 @@ describe('AppFrame', () => {
   it('shows a section account that only has a display name, with its role', () => {
     render(<AppFrame><Section slot={{ user: { name: 'Responsable', role: undefined } }} /></AppFrame>);
     expect(screen.getByRole('button', { name: /Responsable/ })).toBeInTheDocument();
+  });
+
+  it('drives the search of a section from the header field, under the name of the section', () => {
+    const onChange = vi.fn();
+    render(<AppFrame><Section slot={{ search: { scopeLabel: 'Calendrier', value: 'conseil', onChange } }} /></AppFrame>);
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveValue('conseil');
+    fireEvent.change(field, { target: { value: 'budget' } });
+    expect(onChange).toHaveBeenCalledWith('budget');
+  });
+
+  it('leaves the header search uncontrolled when the section has no search of its own', () => {
+    render(<AppFrame><Section /></AppFrame>);
+    expect(screen.getByRole('combobox')).toHaveValue('');
   });
 
   it('exposes the global search of the shared header', () => {

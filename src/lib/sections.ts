@@ -20,7 +20,7 @@ export interface Section {
 export const SECTIONS: readonly Section[] = [
   { id: 'dashboard', route: '/', urlKey: 'DASHBOARD_FRONT_URL', title: 'Tableau de bord', shellClassName: 'dashboard-app-shell', mounted: true },
   { id: 'projects', route: '/projets', urlKey: 'PROJECT_FRONT_URL', title: 'Projets', shellClassName: 'projects-app-shell', mounted: true },
-  { id: 'calendar', route: '/calendrier', urlKey: 'CALENDAR_FRONT_URL', title: 'Calendrier', shellClassName: 'calendar-app-shell', mounted: false },
+  { id: 'calendar', route: '/calendrier', urlKey: 'CALENDAR_FRONT_URL', title: 'Calendrier', shellClassName: 'calendar-app-shell', mounted: true },
   { id: 'messages', route: '/messagerie', urlKey: 'MESSAGE_FRONT_URL', title: 'Messagerie', shellClassName: 'messages-app-shell', mounted: false },
   { id: 'training', route: '/e-learning', urlKey: 'ELEARNING_FRONT_URL', title: 'E-learning', shellClassName: 'training-app-shell', mounted: false },
   { id: 'settings', route: '/parametres', urlKey: 'SETTINGS_FRONT_URL', title: 'Paramètres', shellClassName: 'settings-app-shell', mounted: false },

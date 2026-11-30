@@ -1,0 +1,219 @@
+/* Layout rules of the calendar section. Colours, the frame and the library components are rendered as the library
+ * draws them: no rule reshapes the shell, and a rule that is not specific to a calendar class is scoped to the
+ * section's root (`.calendar-page`). */
+
+.calendar-page {
+  color: var(--mairie-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.calendar-page button {
+  cursor: pointer;
+}
+
+/* The shared event form has no recurrence-aware end-date prop. Keep the
+   multi-day field out of the active form when recurrence is selected. */
+.calendar-validated-modal[data-recurring="true"] div:has(> label[for="event-end-date"]) {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .calendar-title-bar {
+    align-items: center !important;
+  }
+}
+
+.calendar-board .grid > * {
+  min-width: 0;
+}
+
+.calendar-board {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.calendar-board > *,
+.calendar-grid-viewport {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.calendar-grid-viewport {
+  overflow-x: hidden;
+}
+
+.calendar-grid-viewport button[aria-current="date"][aria-label^="Sélectionner le "] {
+  border: 2px solid var(--mairie-accent);
+}
+
+/* MAIR-905: Today cell — the day number sits on an accent pill. */
+.calendar-grid-viewport button[aria-current="date"] .calendar-day-number {
+  background-color: var(--mairie-accent);
+  color: var(--mairie-on-module);
+}
+
+.calendar-grid-viewport button[aria-current="date"]:focus-visible {
+  outline: 3px solid var(--mairie-accent);
+  outline-offset: 2px;
+}
+
+.calendar-month-grid,
+.calendar-week-grid {
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-month-grid [role="button"] > div,
+.calendar-week-grid [role="button"] > div {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* MAIR-1123: a week event shows its title on two lines at most, then its start time. */
+.calendar-week-grid [role="button"] > .calendar-event-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.calendar-sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.calendar-sidebar > section {
+  min-width: 0;
+  min-height: 0;
+}
+
+.calendar-board > section,
+.calendar-sidebar > section {
+  box-shadow: var(--mairie-shadow);
+}
+
+.calendar-sidebar > .calendar-upcoming-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: clamp(320px, calc(100dvh - 440px), 560px);
+  overflow: hidden;
+}
+
+.calendar-sidebar > .calendar-upcoming-panel > header {
+  flex-shrink: 0;
+}
+
+.calendar-sidebar > .calendar-upcoming-panel > div {
+  min-height: 0;
+  flex: 0 1 auto;
+  padding-inline: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.calendar-sidebar > .calendar-upcoming-panel > div:focus-visible {
+  outline: 2px solid var(--mairie-accent);
+  outline-offset: -2px;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .calendar-sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Mockup `Écran/Mois`: from a laptop width, « À venir » and « Statistiques » form a 380 px column on the right. */
+@media (min-width: 1280px) {
+  .calendar-board {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: stretch;
+  }
+
+  .calendar-sidebar {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+    contain: size;
+  }
+
+  .calendar-sidebar > .calendar-upcoming-panel {
+    align-self: start;
+    max-height: min(100%, clamp(320px, calc(100dvh - 440px), 560px));
+  }
+
+  .calendar-sidebar > .calendar-upcoming-panel > div {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .calendar-board > section > div {
+    padding: 16px 10px;
+  }
+
+  .calendar-week-grid > .grid {
+    grid-template-columns: 2.4rem repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .calendar-week-grid > .grid > button {
+    padding: 2px;
+  }
+
+  .calendar-week-grid > .grid .text-xs {
+    font-size: 11px;
+  }
+
+  .calendar-month-grid > .grid > div,
+  .calendar-month-grid .h-10 {
+    padding-inline: 0.2rem;
+  }
+
+  .calendar-month-grid [role="button"] {
+    padding-inline: 0.15rem;
+  }
+
+  .calendar-month-grid [role="button"] > div + div {
+    display: none;
+  }
+}
+
+/* Week view header: no box around a day, even today's (its number carries the accent pill). */
+.calendar-grid-viewport .calendar-week-day[aria-current="date"] {
+  border-color: transparent;
+}
+
+/* Mockup `Écran/Mois`: the statistics cards read « Réunions », not the upper-case overline of the shared card. */
+.calendar-stats [data-m360-component="MetricCard"] > span:first-child > * {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Mockup `Écran/Mois`: the icon of each type sits on a 28 px chip in the calendar module colour. */
+.calendar-stats [data-m360-component="MetricCard"] > span:first-child > span:last-child {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--mairie-module-calendar);
+  color: var(--mairie-on-module);
+}
+
+/* MAIR-1256: the two « Visibilité » cards share the row equally, as in the artifact (the lib inline card group
+   leaves them at their content width). They stack below 12rem each. */
+.calendar-visibility [data-card] { flex: 1 1 0; min-width: 12rem; }
+
+/* MAIR-1256 (29/11 pass): the statistics value is 28 px on a 42 px line, like the artifact. The lib Metric sets its
+   size inline, hence !important. */
+.calendar-stats [data-m360-component~="Metric"] {
+  font-size: 28px !important;
+  line-height: 42px !important;
+}

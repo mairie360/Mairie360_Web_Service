@@ -12,6 +12,11 @@ export interface FrameSlot {
   unreadMessages?: number | null;
   /** Sign-out of the section, when it owns one; otherwise the shell hands off to the Login front. */
   onLogout?: () => void | Promise<unknown>;
+  /**
+   * The section's own search, driven from the shared header: the header lists the global results and keeps
+   * « Rechercher « q » dans <scopeLabel> » as its first option, while the section filters on every keystroke.
+   */
+  search?: { scopeLabel: string; value: string; onChange: (query: string) => void; onSearch?: (query: string) => void };
 }
 
 export interface FrameContextValue {
@@ -36,6 +41,9 @@ export function useFrameSlot(slot: FrameSlot) {
   const logout = useRef(slot.onLogout);
   useLayoutEffect(() => { logout.current = slot.onLogout; });
   const ownsLogout = Boolean(slot.onLogout);
+  const search = useRef(slot.search);
+  useLayoutEffect(() => { search.current = slot.search; });
+  const searchScope = slot.search?.scopeLabel, searchValue = slot.search?.value;
   // A layout effect: the shell is updated in the same paint as the section, so the header never lags behind it.
   useLayoutEffect(() => {
     const full = name ?? (first && last ? `${first} ${last}` : undefined);
@@ -44,7 +52,13 @@ export function useFrameSlot(slot: FrameSlot) {
       commune,
       unreadMessages,
       onLogout: ownsLogout ? () => logout.current?.() : undefined,
+      search: searchScope === undefined ? undefined : {
+        scopeLabel: searchScope,
+        value: searchValue ?? "",
+        onChange: (query) => search.current?.onChange(query),
+        onSearch: (query) => (search.current?.onSearch ?? search.current?.onChange)?.(query),
+      },
     });
     return () => setSlot(null);
-  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout]);
+  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue]);
 }

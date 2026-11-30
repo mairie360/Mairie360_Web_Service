@@ -15,9 +15,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     maxWorkers: 1,
-    // The page journeys of a section render its whole tree with the library stylesheet applied: the heaviest ones
-    // need more than the 5 s default on a loaded runner.
-    testTimeout: 20000,
+    // Role queries over the full library stylesheet in jsdom are slow, and slower still under coverage on a CI
+    // runner: the heaviest form and page journeys of a section take 20 to 30 s there.
+    testTimeout: 60000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.tsx", ...coverageScope.reactSources],

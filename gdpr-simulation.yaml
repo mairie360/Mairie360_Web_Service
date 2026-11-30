@@ -10,7 +10,8 @@
 # localStorage / sessionStorage, the requests and cookies of the pages, the logs of every container
 # (front, BFFs, APIs, Postgres, Redis), the Redis keys and the database after the purge are then
 # checked and reviewed (CICD analyze.mjs). The erased persona's task, project and copy are deleted
-# after its pages, the only deletion the front offers.
+# after its pages, the only deletion the front offers. Calendar: their names, e-mails and phone numbers are
+# written in an event, shown in the month, week and day views; the erased persona's event is deleted.
 version: 1
 journey: gdpr-journey.yaml
 personas: 4
@@ -28,6 +29,12 @@ erase:
   - name: the persona's project is gone
     request: {method: GET, path: "/projects/{{project_id}}", headers: *session}
     expect: [404]
+  - name: delete the persona's event
+    request: {method: DELETE, path: "/calendar/events/{{event_id}}", headers: *session}
+    expect: [204]
+  - name: the persona's event is gone
+    request: {method: GET, path: "/calendar/events/{{event_id}}", headers: *session}
+    expect: [404]
 browser:
   target: http://mairie360-front:5000
   # Session of the journey: the front relays it to its BFF as a Bearer token.
@@ -41,3 +48,9 @@ browser:
       path: "/projets?view=table&q={{marker.email}}"
     - name: grid of every project
       path: "/projets?view=grid"
+    - name: month of the persona's event
+      path: "/calendrier?view=month&date=2030-06-15"
+    - name: week of the persona's event
+      path: "/calendrier?view=week&date=2030-06-15"
+    - name: the persona's event
+      path: "/calendrier?view=day&date=2030-06-15&event={{event_id}}"

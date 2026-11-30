@@ -48,7 +48,7 @@ flowchart LR
 | --- | --- | --- |
 | Tableau de bord | `/` | oui |
 | Projets | `/projets` | oui |
-| Calendrier | `/calendrier` | pas encore (`CALENDAR_FRONT_URL`) |
+| Calendrier | `/calendrier` | oui |
 | Messagerie | `/messagerie` | pas encore (`MESSAGE_FRONT_URL`) |
 | E-learning | `/e-learning` | pas encore (`ELEARNING_FRONT_URL`) |
 | Paramètres | `/parametres` | pas encore (`SETTINGS_FRONT_URL`) |

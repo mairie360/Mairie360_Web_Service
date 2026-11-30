@@ -3,13 +3,17 @@ import { check, sleep, group } from 'k6';
 
 // ---------------------------------------------------------------------------
 // k6 load test of the single front (Mairie360_Web_Service).
-// One block of scenarios per section, run side by side against the routes the Next.js server really
-// serves: the page of the section (Next.js render behind the authentication middleware), then the
-// reads and writes that page sends, relayed by the same-origin proxy to the single BFF.
+// Two scenarios, whatever the number of sections: the readers and the writers take the sections in turn, so the
+// load on the stack stays the one of a single front as sections are added (the thresholds keep their meaning).
+// Each turn plays, against the routes the Next.js server really serves, the page of a section (Next.js render
+// behind the authentication middleware), then the reads or the writes that page sends, relayed by the same-origin
+// proxy to the single BFF.
 //   * dashboard: `/`, /health and the /dashboard/bootstrap aggregation. Its only write is the
 //     once-per-account PUT /dashboard/onboarding, so it has no write scenario;
 //   * projects: `/projets` and the /projects-page read; then the project creation and deletion a
-//     user performs from the page, POST then DELETE /projects.
+//     user performs from the page, POST then DELETE /projects;
+//   * calendar: `/calendrier`, the session read (/api/user/me) and the month reads of the page; then
+//     the event creation and deletion, POST then DELETE /calendar/events.
 // Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
 // Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
@@ -28,14 +32,12 @@ const STAGES = [
   { duration: '1m', target: 20 }, // plateau
   { duration: '10s', target: 0 }, // ramp down
 ];
-const reads = (exec) => ({ executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec, gracefulRampDown: '5s' });
 
 export const options = {
   scenarios: {
-    dashboardReads: reads('dashboardReads'),
-    projectsReads: reads('projectsReads'),
-    // Few VUs on purpose: every iteration writes twice in the Project API database.
-    projectsWrites: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'projectsWrites' },
+    reads: { executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec: 'reads', gracefulRampDown: '5s' },
+    // Few VUs on purpose: every iteration writes twice in the database of an API.
+    writes: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'writes' },
   },
   thresholds: {
     http_req_failed: ['rate<0.01'], // < 1% of HTTP errors
@@ -46,6 +48,10 @@ export const options = {
     'http_req_duration{endpoint:projects}': ['p(95)<700'], // proxy + BFF aggregation + upstream
     'http_req_duration{endpoint:project-create}': ['p(95)<1000'], // proxy -> BFF -> Project API insert
     'http_req_duration{endpoint:project-delete}': ['p(95)<1000'], // proxy -> BFF -> Project API delete
+    'http_req_duration{endpoint:session}': ['p(95)<500'], // /api/user/me -> BFF -> Core
+    'http_req_duration{endpoint:calendar}': ['p(95)<600'], // proxy + BFF aggregation + upstream
+    'http_req_duration{endpoint:event-create}': ['p(95)<1000'], // proxy -> BFF -> Calendar API insert
+    'http_req_duration{endpoint:event-delete}': ['p(95)<1000'], // proxy -> BFF -> Calendar API delete
   },
 };
 
@@ -58,8 +64,8 @@ export function setup() {
   return { token: sessionToken() };
 }
 
-/** The page of a section and one data read of that page, with the session cookie. */
-function sectionReads(data, { route, read, endpoint }) {
+/** The page of a section and the data reads of that page, with the session cookie. */
+function sectionReads(data, { route, reads: paths, endpoint, session }) {
   const cookie = { Cookie: `accessToken=${data.token}` };
   // redirects: 0: a redirect (e.g. to the Login front when the cookie is refused) must fail the
   // check instead of being followed outside the stack.
@@ -76,21 +82,30 @@ function sectionReads(data, { route, read, endpoint }) {
     check(res, { 'health 200': (r) => r.status === 200 });
   });
 
+  if (session) {
+    group('session', () => {
+      const me = http.get(`${BASE_URL}${session}`, { headers: cookie, redirects: 0, tags: { endpoint: 'session' } });
+      check(me, { [`${session} 200`]: (r) => r.status === 200 });
+    });
+  }
+
   group(`${endpoint} reads`, () => {
-    // Browser path of the page (the generated client calls the BFF path as is), not a route of the front.
-    const response = http.get(`${BASE_URL}${read}`, dataParams);
-    check(response, { [`${read} 200`]: (r) => r.status === 200 });
+    // Browser paths of the page (the generated client calls the BFF path as is), not routes of the front.
+    for (const path of paths) {
+      const response = http.get(`${BASE_URL}${path}`, dataParams);
+      check(response, { [`${path.split('?')[0]} 200`]: (r) => r.status === 200 });
+    }
   });
 
   sleep(1);
 }
 
-export function dashboardReads(data) {
-  sectionReads(data, { route: '/', read: '/dashboard/bootstrap', endpoint: 'dashboard' });
+function dashboardReads(data) {
+  sectionReads(data, { route: '/', reads: ['/dashboard/bootstrap'], endpoint: 'dashboard' });
 }
 
-export function projectsReads(data) {
-  sectionReads(data, { route: '/projets', read: '/projects-page', endpoint: 'projects' });
+function projectsReads(data) {
+  sectionReads(data, { route: '/projets', reads: ['/projects-page'], endpoint: 'projects' });
 }
 
 function createdProjectId(response) {
@@ -103,7 +118,7 @@ function createdProjectId(response) {
   }
 }
 
-export function projectsWrites(data) {
+function projectsWrites(data) {
   const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('project lifecycle', () => {
@@ -139,4 +154,79 @@ export function projectsWrites(data) {
   });
 
   sleep(1);
+}
+
+/** First and last day of the current month, as the calendar page asks for them. */
+function monthRange() {
+  const now = new Date();
+  const day = (date) => date.toISOString().slice(0, 10);
+  return {
+    from: day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))),
+    to: day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0))),
+  };
+}
+
+function calendarReads(data) {
+  const { from, to } = monthRange();
+  sectionReads(data, {
+    route: '/calendrier',
+    session: '/api/user/me',
+    reads: [`/calendar/bootstrap?from=${from}&to=${to}`, `/calendar/events?from=${from}&to=${to}`, '/calendar/categories', '/calendar/services'],
+    endpoint: 'calendar',
+  });
+}
+
+function calendarWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('event lifecycle', () => {
+    const date = new Date().toISOString().slice(0, 10);
+    const created = http.post(
+      `${BASE_URL}/calendar/events`,
+      JSON.stringify({
+        title: `k6 ${__VU}-${__ITER}-${Date.now()}`,
+        date,
+        startTime: '09:00',
+        endTime: '10:00',
+        category: 'meeting',
+        description: 'Temporary event of the k6 load test',
+      }),
+      { headers, redirects: 0, tags: { endpoint: 'event-create' } },
+    );
+    let id = null;
+    try {
+      const body = created.json();
+      id = body && body.id !== undefined && body.id !== null ? String(body.id) : null;
+    } catch {
+      id = null;
+    }
+    const ok = check(created, {
+      'POST /calendar/events 201': (r) => r.status === 201,
+      'POST /calendar/events returns the event id': () => id !== null,
+    });
+    if (!ok) return;
+
+    const deleted = http.del(`${BASE_URL}/calendar/events/${id}`, null, {
+      headers: { Cookie: headers.Cookie, Accept: 'application/json' },
+      redirects: 0,
+      tags: { endpoint: 'event-delete' },
+    });
+    check(deleted, { 'DELETE /calendar/events/{id} 204': (r) => r.status === 204 });
+  });
+
+  sleep(1);
+}
+
+// The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
+// iteration, so every section is read and written during the whole run.
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites];
+const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
+
+export function reads(data) {
+  turn(SECTION_READS)(data);
+}
+
+export function writes(data) {
+  turn(SECTION_WRITES)(data);
 }

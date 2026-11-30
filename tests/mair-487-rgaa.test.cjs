@@ -82,7 +82,7 @@ test('MAIR-487: the image reads the npm token as a BuildKit secret, never as a b
 
 test('MAIR-487: the RGAA states drive the V2 screens, not the controls they replaced', () => {
   // The states of the projects section are the block of rgaa.yaml played on `/projets`.
-  const states = read('rgaa.yaml').slice(read('rgaa.yaml').indexOf('# ---- Projects section (/projets) ----'));
+  const [states] = read('rgaa.yaml').slice(read('rgaa.yaml').indexOf('# ---- Projects section (/projets) ----')).split(/\n\s*# ---- (?!Projects)/);
   assert.ok(states.includes('route: /projets'));
   // Removed by MAIR-829 / MAIR-846 / MAIR-1137: the card task composer, the project dialog, its « Suivi », the view tabs.
   for (const gone of ['Fermer la fiche projet', 'has-text("Suivi")', 'has-text("Ajouter une tâche")', 'role: tab,', '[role="dialog"] button']) {
