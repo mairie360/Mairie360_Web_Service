@@ -1,0 +1,2 @@
+# Reviewed false positives from deterministic, non-production test fixtures.
+# Exact commit/file/rule/line fingerprints only; no path, rule or future-token exemption.
