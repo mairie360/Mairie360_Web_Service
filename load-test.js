@@ -15,7 +15,8 @@ import { check, sleep, group } from 'k6';
 //   * calendar: `/calendrier`, the session read (/api/user/me) and the month reads of the page; then
 //     the event creation and deletion, POST then DELETE /calendar/events;
 //   * messaging: `/messagerie`, the messaging session (/messaging/me) and the reads of the page; then a direct
-//     message and a reply in its conversation, POST /direct-messages then POST /conversations/{id}/messages.
+//     message and a reply in its conversation, POST /direct-messages then POST /conversations/{id}/messages;
+//   * e-learning: `/e-learning` and the reads of the page; then the seeded course started and its content completed.
 // Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
 // Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
@@ -56,6 +57,9 @@ export const options = {
     'http_req_duration{endpoint:event-delete}': ['p(95)<1000'], // proxy -> BFF -> Calendar API delete
     'http_req_duration{endpoint:messaging}': ['p(95)<600'], // proxy + BFF aggregation + upstream
     'http_req_duration{endpoint:message-send}': ['p(95)<1000'], // proxy -> BFF -> Message API insert
+    'http_req_duration{endpoint:elearning}': ['p(95)<600'], // proxy + BFF aggregation + upstream
+    'http_req_duration{endpoint:course-start}': ['p(95)<1000'], // proxy -> BFF -> E-learning API
+    'http_req_duration{endpoint:content-complete}': ['p(95)<1000'], // proxy -> BFF -> E-learning API
   },
 };
 
@@ -266,10 +270,70 @@ function messagingWrites(data) {
   sleep(1);
 }
 
+function elearningReads(data) {
+  sectionReads(data, {
+    route: '/e-learning',
+    reads: ['/elearning/catalog', '/elearning/profile', `/elearning/training-time?year=${new Date().getFullYear()}`],
+    endpoint: 'elearning',
+  });
+}
+
+function firstCourseId(response) {
+  try {
+    const body = response.json();
+    const courses = body && body.catalog && body.catalog.courses;
+    const course = Array.isArray(courses) && courses.length ? courses[0] : null;
+    return course && course.id !== undefined && course.id !== null ? String(course.id) : null;
+  } catch {
+    return null;
+  }
+}
+
+function firstContent(response) {
+  try {
+    const chapters = response.json('course.details.chapters');
+    const chapter = Array.isArray(chapters) && chapters.length ? chapters[0] : null;
+    const content = chapter && Array.isArray(chapter.contents) && chapter.contents.length ? chapter.contents[0] : null;
+    return content && content.id !== undefined ? { chapterId: String(chapter.id), contentId: String(content.id) } : null;
+  } catch {
+    return null;
+  }
+}
+
+function elearningWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('course start', () => {
+    const catalog = http.get(`${BASE_URL}/elearning/catalog`, { headers, redirects: 0, tags: { endpoint: 'elearning' } });
+    const courseId = firstCourseId(catalog);
+    if (!check(catalog, { '/elearning/catalog lists the seeded course': () => courseId !== null })) return;
+    const started = http.post(`${BASE_URL}/elearning/courses/${courseId}/start`, JSON.stringify({ source: 'k6' }), {
+      headers,
+      redirects: 0,
+      tags: { endpoint: 'course-start' },
+    });
+    const content = firstContent(started);
+    const ok = check(started, {
+      'POST /elearning/courses/{id}/start 200': (r) => r.status === 200,
+      'POST /elearning/courses/{id}/start returns the course chapters': () => content !== null,
+    });
+    if (!ok) return;
+
+    const completed = http.post(
+      `${BASE_URL}/elearning/courses/${courseId}/contents/${content.contentId}/complete`,
+      JSON.stringify({ chapterId: content.chapterId, completed: true }),
+      { headers, redirects: 0, tags: { endpoint: 'content-complete' } },
+    );
+    check(completed, { 'POST /elearning/courses/{id}/contents/{contentId}/complete 200': (r) => r.status === 200 });
+  });
+
+  sleep(1);
+}
+
 // The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
 // iteration, so every section is read and written during the whole run.
-const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads];
-const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites];
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads, elearningReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearningWrites];
 const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
 
 export function reads(data) {

@@ -157,7 +157,7 @@ describe('MAIR-1230 global search in the shared header', () => {
       // The projects section is mounted in the single front: the result opens its route, not the former front.
       expect(option).toHaveAttribute('data-href', '/projets?project=7&task=9');
       expect(screen.getByRole('option', { name: /Réunion budget/ })).toHaveAttribute('data-href', '/messagerie?conversation=4&message=12');
-      expect(screen.getByRole('option', { name: /Budget communal/ })).toHaveAttribute('data-href', 'https://elearning.test/?course=5');
+      expect(screen.getByRole('option', { name: /Budget communal/ })).toHaveAttribute('data-href', '/e-learning?course=5');
       // An agent account gets no link into Administration, and the module that did not answer is named.
       expect(screen.getByRole('option', { name: /Budget Bernard/ })).not.toHaveAttribute('data-href');
       expect(screen.getByRole('note')).toHaveTextContent('Calendrier ne répond pas');

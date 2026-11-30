@@ -1,0 +1,16 @@
+{
+  "source": "OpenAPI document of the e-learning operations of the BFF (GET /elearning/catalog)",
+  "schema": "ElearningCatalogResponse",
+  "retainedKeywords": [
+    "type",
+    "properties",
+    "required",
+    "items",
+    "anyOf",
+    "enum",
+    "minimum",
+    "maximum",
+    "format"
+  ],
+  "reason": "Only the bounded published catalog shape; annotations removed. No complete OpenAPI document in the browser. Its property names and required lists are checked against contracts/openapi.json (tests/initial-server-data.test.cjs)."
+}

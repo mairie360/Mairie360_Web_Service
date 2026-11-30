@@ -30,7 +30,7 @@ function signingKey() {
 }
 
 /** Seeded users of init-test.sql, by what they may do in this front. */
-export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider', SeededUser> = {
+export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider' | 'learner' | 'trainer', SeededUser> = {
   /** Admin: owns the project the journeys create, and its task. */
   manager: { id: process.env.E2E_MANAGER_USER_ID ?? '2', role: 'Admin' },
   /** User: is not a member of that project and is not assigned its task. */
@@ -41,6 +41,10 @@ export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outs
   recipient: { id: process.env.E2E_MEMBER_USER_ID ?? '3', role: 'User' },
   /** Messaging, "Agent Externe": takes part in no conversation. */
   outsider: { id: process.env.E2E_OUTSIDER_USER_ID ?? '4', role: 'User' },
+  /** E-learning, "Agent Externe": a plain agent enrolled in the seeded course. */
+  learner: { id: process.env.E2E_OUTSIDER_USER_ID ?? '4', role: 'User' },
+  /** E-learning, "Admin Formation": administrator, enrols agents in courses. */
+  trainer: { id: process.env.E2E_TRAINER_USER_ID ?? '5', role: 'Admin' },
 };
 
 function base64url(value: string | Buffer) {

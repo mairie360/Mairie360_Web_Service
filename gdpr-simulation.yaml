@@ -14,6 +14,8 @@
 # written in an event, shown in the month, week and day views; the erased persona's event is deleted.
 # Messaging: their names, e-mails and phone numbers are written in a group, its messages and a direct message, and
 # sent in query strings; the group is opened in the browser, and the erased persona's group is deleted.
+# E-learning: their names are written in a course and sent in query strings; the catalogue is searched for them in
+# the browser. The front offers no deletion the persona could ask for there.
 version: 1
 journey: gdpr-journey.yaml
 personas: 4
@@ -66,3 +68,7 @@ browser:
       path: "/messagerie"
     - name: the persona's group conversation
       path: "/messagerie?conversation={{group_id}}"
+    - name: catalog searching the persona
+      path: "/e-learning?q={{marker.last_name}}"
+    - name: catalog searching the persona's e-mail
+      path: "/e-learning?q={{marker.email}}"

@@ -50,7 +50,7 @@ flowchart LR
 | Projets | `/projets` | oui |
 | Calendrier | `/calendrier` | oui |
 | Messagerie | `/messagerie` | oui |
-| E-learning | `/e-learning` | pas encore (`ELEARNING_FRONT_URL`) |
+| E-learning | `/e-learning` (écran de lecture : `/e-learning/lecture`, sans la coque) | oui |
 | Paramètres | `/parametres` | pas encore (`SETTINGS_FRONT_URL`) |
 | Administration | `/administration` | pas encore (`ADMINISTRATION_FRONT_URL`) |
 

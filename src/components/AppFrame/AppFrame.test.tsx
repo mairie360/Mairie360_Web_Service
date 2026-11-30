@@ -123,6 +123,15 @@ describe('AppFrame', () => {
     expect(desktopNavigation(messaging.container).querySelector('[aria-current="page"]')).toHaveTextContent('Messagerie');
   });
 
+  it('renders a focused task of a section (the course screen) bare: no shell, and the section still reaches the frame', () => {
+    resetNavigation('/e-learning/lecture');
+    const { container } = render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section slot={{ unreadMessages: 2 }} /></AppFrame>);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(0);
+    expect(container.querySelector('header')).toBeNull();
+    expect(container.querySelector('main')).toBeNull();
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+
   it('offers the mounted sections and hides a section that has no destination', () => {
     // No former front is configured: only the sections mounted in this front have a destination.
     vi.mocked(frontUrl).mockImplementation(() => undefined);

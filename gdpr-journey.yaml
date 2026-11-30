@@ -2,7 +2,7 @@
 # tests/gdpr/simulation for every persona of gdpr-simulation.yaml (gdpr-marker.yaml format of
 # MAIR-290).
 #
-# The journeys of the sections (dashboard, projects, calendar, then messaging), sent to the front's own origin: the same-origin proxy
+# The journeys of the sections (dashboard, projects, calendar, messaging, then e-learning), sent to the front's own origin: the same-origin proxy
 # (src/lib/bff-proxy.ts) relays it to the BFF with the accessToken cookie as a Bearer token, as for
 # the browser, so the logs of the front see the persona's values in the bodies, the query strings
 # and the deliberate errors. The proxy only forwards same-origin requests (Origin) and the paths of
@@ -274,4 +274,55 @@ steps:
     expect: [400]
   - name: read the bootstrap with an invalid token (deliberate error)
     request: {method: GET, path: /messaging/bootstrap, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- E-learning section: reads, a course naming the marker (kept, the pages of gdpr-simulation.yaml search it)
+  # and deliberate errors.
+  - name: read the profile
+    request: {method: GET, path: /elearning/profile, headers: *session}
+  - name: edit the e-learning profile, which the BFF does not serve (deliberate error)
+    request:
+      method: PATCH
+      path: /elearning/profile
+      headers: *session
+      json: {email: "{{marker.email}}", phone: "+33{{marker.phone}}"}
+    # Profile edits go through Settings: the contract only declares GET, so the proxy answers 405
+    # without relaying the body.
+    expect: [405]
+  - name: search the catalog for the marker's phone (query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.phone}}", headers: *session}
+  - name: search the catalog for the marker (query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.last_name}}&page=1&pageSize=10", headers: *session}
+  - name: search the catalog with a refused status (deliberate error, query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.email}}&status={{marker.first_name}}", headers: *session}
+    expect: [400]
+  - name: create a course naming the marker
+    request:
+      method: POST
+      path: /elearning/admin/courses
+      headers: *session
+      json: {id: "gdpr-marker", title: "Course of {{marker.last_name}}", description: "Ask {{marker.first_name}} at {{marker.email}}", instructor: "{{marker.first_name}} {{marker.last_name}}"}
+    expect: [201]
+  - name: create a course with a refused body (deliberate error)
+    request:
+      method: POST
+      path: /elearning/admin/courses
+      headers: *session
+      json: {title: "Course of {{marker.last_name}}", description: 5, instructor: "{{marker.email}}"}
+    expect: [400]
+  - name: rate a course with a value of the wrong type (deliberate error)
+    request:
+      method: POST
+      path: /elearning/courses/4/rating
+      headers: *session
+      json: {rating: "{{marker.phone}}"}
+    expect: [400]
+  - name: start a course that does not exist (deliberate error)
+    request:
+      method: POST
+      path: /elearning/courses/999999/start
+      headers: *session
+      json: {source: "{{marker.email}}"}
+    expect: [400, 404]
+  - name: read the profile with an invalid token (deliberate error)
+    request: {method: GET, path: /elearning/profile, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
     expect: [401]

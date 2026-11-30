@@ -48,7 +48,7 @@ flowchart LR
 | Projects | `/projets` | yes |
 | Calendar | `/calendrier` | yes |
 | Messaging | `/messagerie` | yes |
-| E-learning | `/e-learning` | not yet (`ELEARNING_FRONT_URL`) |
+| E-learning | `/e-learning` (course screen: `/e-learning/lecture`, without the shell) | yes |
 | Settings | `/parametres` | not yet (`SETTINGS_FRONT_URL`) |
 | Administration | `/administration` | not yet (`ADMINISTRATION_FRONT_URL`) |
 

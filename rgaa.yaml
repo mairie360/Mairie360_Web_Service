@@ -49,6 +49,10 @@ users:
   messenger:
     id: 22
     role: user
+  # E-learning: course 1 in progress, only for course-content-completed (it writes a completion).
+  progress:
+    id: 23
+    role: user
 
 criteria:
   # Images: the icons of the shell, the toolbar, the cards and the dialogs.
@@ -589,3 +593,60 @@ states:
       - click: { role: button, name: Envoyer, exact: true }
       # The text is in the thread and in the preview of the list: wait for the thread's status.
       - wait_for: { text: Message envoyé., exact: true }
+  # ---- E-learning section (/e-learning) ----
+  # Agent (user 2): enrolled in course 1 of init-test.sql, not started.
+  - id: catalog
+    as: agent
+    route: /e-learning
+    steps:
+      - wait_for: { role: button, name: Isolated stack onboarding }
+  - id: catalog-empty
+    description: Search without result (empty state)
+    as: agent
+    route: /e-learning
+    steps:
+      - wait_for: { role: button, name: Isolated stack onboarding }
+      - fill: { selector: 'input[type="search"]', value: zzz introuvable }
+      - wait_for: { text: Aucune formation ne correspond }
+  - id: category-filter-open
+    description: Category filter listbox opened
+    as: agent
+    route: /e-learning
+    steps:
+      - click: { role: button, name: Catégorie }
+      - wait_for: { role: menu }
+  - id: status-filter-open
+    description: Status filter listbox opened
+    as: agent
+    route: /e-learning
+    steps:
+      - click: { role: button, name: Statut }
+      - wait_for: { role: menu }
+  - id: course-details
+    description: Sheet of a course, opened from the URL (no start request)
+    as: agent
+    route: /e-learning?course=1
+    steps:
+      - wait_for: { role: dialog }
+  - id: course-missing
+    description: Link to a course that does not exist any more
+    as: agent
+    route: /e-learning?course=999
+    steps:
+      - wait_for: { text: Cette formation n’est plus disponible }
+  - id: course-player
+    description: Course screen (focus layout, its own route outside the shell), opened from the URL
+    as: agent
+    route: /e-learning/lecture?play=1
+    steps:
+      - wait_for: { role: button, name: Quitter la formation }
+  - id: course-content-completed
+    description: A content marked as done on the course screen (progress updated)
+    as: progress
+    route: /e-learning/lecture?play=1
+    steps:
+      - click: { role: button, name: Marquer Welcome guide comme terminé }
+      - wait_for: { role: button, name: Welcome guide terminé }
+  # No state for the course rating nor the administration (create, edit, delete): the pinned
+  # BFF answers 501 to them, so the front hides those controls (pinnedBffCapabilities,
+  # MAIR-513). Add the states back with the BFF release that serves them.

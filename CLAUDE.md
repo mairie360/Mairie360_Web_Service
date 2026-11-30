@@ -16,7 +16,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | `projects` | `/projets` | `PROJECT_FRONT_URL` | yes |
 | `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | yes |
 | `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | yes |
-| `training` | `/e-learning` | `ELEARNING_FRONT_URL` | not yet |
+| `training` | `/e-learning` | `ELEARNING_FRONT_URL` | yes |
 | `settings` | `/parametres` | `SETTINGS_FRONT_URL` | not yet |
 | `admin` | `/administration` | `ADMINISTRATION_FRONT_URL` | not yet |
 
@@ -49,6 +49,15 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - Realtime: the browser opens `GET /ws` on this origin. A route handler cannot accept an HTTP upgrade, so `server.cjs` (Node server around Next, `npm run dev` / `npm start` / the image) hands `/ws` to `server/ws-relay.cjs`, which checks the handshake, the `Origin` (`MAIRIE360_FRONT_URL`) and the `accessToken` cookie, then connects to the single BFF (`MAIRIE360_BFF_URL`) with `Authorization: Bearer` only. Any other upgrade goes to Next (`server/front-server.cjs`). `ws` is a runtime dependency.
 - Tests: support files namespaced in `tests/support/messages/` (`load-ts.cjs` with `requireSrc` + `sectionPath`, which maps the former `lib/…`, `clients/…`, `components/MessagesPage/…`, `app/page.tsx` names onto the section; `front-network.cjs`, own `server-view.cjs` with `visibleProps`). The page tests read the header (agent, bell, global search), so they mount the section inside the shell: `framedMessages()` of `framed-messages.cjs` after `installReactRuntime({ pathname: '/messagerie' })`. `tests/support/orval-contract.ts` rebuilds multipart bodies (`POST /attachments`).
 - Stacks: messaging blocks in `rgaa.yaml` (states on `/messagerie`, users 20 to 22 of `init-accessibility.sql` so that the conversations reach no account another section keeps empty), `gdpr-journey.yaml` / `gdpr-simulation.yaml` (`wait_until: load`: the page keeps its WebSocket open), `load-test.js` (`messagingReads`, `messagingWrites`, taken in turn by the `reads` / `writes` scenarios), `e2e/messages.spec.ts` and `e2e/realtime.spec.ts` (users 2, 3 and 4 of `init-test.sql`).
+
+### E-learning section (`/e-learning`)
+
+- Code: `src/modules/elearning/{components,features,lib}` (no stylesheet of its own), routes `src/app/e-learning/{page,loading}.tsx` and `src/app/e-learning/lecture/page.tsx`. Functional notes: `docs/en|fr/sections/elearning.md`; mockup https://www.figma.com/design/NqcDzK5hEfDIBEAx9xJE0o.
+- **Course screen outside the shell**: the course player is the lib `AppShell layout="focus"` (its own bar and `<main>`). Inside the one shell it would nest two `<main>`, and swapping the shell wrapper would remount the section, so it has its own route: the registry entry declares `focusRoute: '/e-learning/lecture'` and `AppFrame` renders the children of a focus route bare (`isFocusPath`). `ElearningModule` gets `focus` from that page; opening and leaving the course screen are navigations (`courseHref` / `catalogHref` of `module-model.ts`, which keep the search and the filters), `/e-learning?play=<id>` redirects there (server page, and the client when the address changes), and « Progression enregistrée » is shown once by the catalogue page (`sessionStorage`).
+- It keeps its own client (`lib/bff-client.ts`, `BffRequestError`) on the generated client of the single contract, and reads its types through `lib/contract-types.ts`. `lib/catalog-response-schema.json` (the bounded projection the SSR and browser reads go through) comes from the OpenAPI document of the BFF; the rebuilt contract only keeps `number` and type unions, so `tests/initial-server-data.test.cjs` checks its property names and required lists against `contracts/openapi.json`.
+- The shared `usePageUrlState(schema, initialSearch?)` takes the search of the server render, so the first paint already shows the screen state of the address.
+- Tests: support files namespaced in `tests/support/elearning/` (`load-typescript.cjs`, `mocked-front.ts`, `front-runtime.ts`, own `server-view.cjs`); the page journeys mount the section with `framedElearning(router)` (in the shell, or bare with `focus` when `router.pathname` is the course route) and follow a route change with `followNavigation()` of `tests/elearning-module-html.bff-mocks.test.cjs`.
+- Stacks: e-learning blocks in `rgaa.yaml` (states on `/e-learning` and `/e-learning/lecture`, user 23 of `init-accessibility.sql`), `init-test.sql` (course 1, users 2 and 4 enrolled, administrator 5), `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`elearningReads`, `elearningWrites`) and `e2e/elearning.spec.ts`.
 
 ## Commands
 
