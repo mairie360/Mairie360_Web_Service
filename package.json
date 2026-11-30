@@ -1,35 +1,67 @@
 {
-  "name": "frontend-nextjs-template",
+  "name": "mairie360-front",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint src",
+    "contracts:generate": "node scripts/contracts.mjs --generate",
+    "contracts:check": "node scripts/contracts.mjs --check",
+    "contracts:sync": "node scripts/contracts.mjs --sync",
+    "test:contracts": "node --test tests/*.test.cjs",
+    "test:node": "node scripts/test-node-coverage.cjs",
+    "test:components": "vitest run --coverage",
+    "test": "npm run test:node && node scripts/test-components-coverage.cjs",
+    "performance:report": "node scripts/frontend-performance.mjs",
+    "test:node:native": "mkdir -p coverage && node --enable-source-maps --test --test-concurrency=1 --experimental-test-coverage --test-coverage-branches=60 --test-coverage-functions=60 --test-coverage-lines=60 --test-coverage-include='src/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/*.test.cjs",
+    "test:bundle": "node --test tests/bundle/*.test.cjs",
+    "postinstall": "node vendor/verify-security-backports.mjs --installed",
+    "prebuild": "node vendor/verify-security-backports.mjs --installed",
+    "pretest": "node vendor/verify-security-backports.mjs --installed",
+    "e2e:install": "npm --prefix e2e ci && npx --prefix e2e playwright install --with-deps chromium",
+    "e2e": "npm --prefix e2e test"
   },
   "dependencies": {
-    "@mairie360/lib-components": "^0.1.12",
-    "next": "15.5.28",
+    "@mairie360/bff-mairie360-openapi": "0.0.0-dev.a2d83e705d051503e71b6fc0a66d47aad6c4b0ca",
+    "@mairie360/lib-components": "2.12.0",
+    "axios": "1.20.0",
+    "lucide-react": "1.0.0",
+    "next": "16.4.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
+    "@jridgewell/trace-mapping": "0.3.31",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.7",
+    "@types/jest-axe": "3.5.9",
+    "@types/node": "^24.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "5.0.2",
+    "braces": "file:./vendor/braces",
+    "c8": "12.0.0",
     "eslint": "^9",
-    "eslint-config-next": "15.5.28",
+    "eslint-config-next": "16.4.2",
+    "jest-axe": "11.0.0",
+    "jsdom": "30.1.1",
+    "playwright-core": "1.64.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "5.0.2",
+    "zod": "file:vendor/zod"
   },
   "overrides": {
+    "braces": "$braces",
+    "postcss": "8.5.28",
     "next": {
-      ".": "$next",
-      "sharp": "^0.35.5",
-      "postcss": "8.5.28"
-    }
+      "sharp": "^0.35.5"
+    },
+    "zod": "$zod"
   }
 }

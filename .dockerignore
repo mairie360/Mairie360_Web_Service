@@ -4,4 +4,36 @@ out
 build
 .git
 *.log
-.env
+.env*
+.npmrc.*
+cicd-repo
+test-results
+playwright-report
+
+# tests isolés (sécurité / performance) : inutiles dans l'image
+coverage
+.zap
+docker-compose-*.yml
+load-test.js
+init-test.sql
+security_test.sh
+performance_test.sh
+stack_secrets.sh
+accessibility_test.sh
+init-accessibility.sql
+rgaa.yaml
+rgaa-report
+.rgaa-ai-cache
+gdpr-simulation
+.gdpr-ai-cache
+gdpr-simulation.yaml
+gdpr-journey.yaml
+gdpr_simulation_test.sh
+docker-compose-gdpr-simulation.yml
+.rgaa-run.lock
+
+# end-to-end journeys (MAIR-603): run from the docker-compose-e2e.yml stack, not in the image
+e2e
+e2e-report
+docker-compose-e2e.yml
+e2e_test.sh

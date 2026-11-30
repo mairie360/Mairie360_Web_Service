@@ -2,6 +2,11 @@
 
 @source "../../node_modules/@mairie360/lib-components/dist/";
 
+/* MAIR-1255: the artifacts keep the browser root size (16 px); 17 px made every rem-based block 6 % larger. */
+html {
+  font-size: 16px;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -10,7 +15,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -24,5 +29,111 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Mockup `F1 · Chargement du tableau de bord`: the content sits 24 px from the sides and 16 px above the bottom (the
+   collapsible shell of lib 2.5 gives `main` no padding of its own); the welcome's 28 px margin is the top gap. */
+.dashboard-app-shell main {
+  padding: 0 24px 16px;
+  /* Match the opaque reference content, including its header-shadow painting. */
+  background-color: var(--mairie-background);
+}
+
+/* Restore reference presentation without copying the published navigation. */
+.dashboard-app-shell [aria-label="Navigation principale"] {
+  position: relative;
+  z-index: 20;
+  box-shadow: 8px 0 24px rgb(12 28 48 / 28%);
+}
+
+.dashboard-app-shell [aria-label="Navigation principale"] nav button {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+/* The drawer's published Close button is z-10 and must remain clickable. */
+.dashboard-app-shell [aria-label="Navigation mobile"] [aria-label="Navigation principale"] {
+  z-index: 0;
+}
+
+/* MAIR-608: the panels are lib Panels and the rows lib primitives; the page only owns layout and wrapping. */
+.dashboard-content-grid > section { min-width: 0; }
+.dashboard-rows > button { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-rows > button .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* MAIR-907 compact rows (Figma Dashboard/ProjectRow, TaskRow, EventRow): no background, a rule between rows,
+   the rows share the tile height. Longhands: JSDOM drops shorthands that contain var(). */
+.dashboard-rows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.dashboard-row {
+  display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px;
+  width: 100%; min-width: 0; padding: 10px; text-align: left;
+  background-color: transparent;
+  border-width: 0 0 1px 0; border-style: solid; border-color: var(--mairie-border);
+  border-radius: var(--mairie-radius-s);
+  transition: background-color 150ms;
+}
+.dashboard-rows > .dashboard-row:last-child { border-bottom-width: 0; }
+button.dashboard-row:not(:disabled):hover { background-color: var(--mairie-surface-raised); }
+button.dashboard-row:focus-visible { outline: 2px solid var(--mairie-accent); outline-offset: 2px; }
+button.dashboard-row:disabled { cursor: default; }
+.dashboard-row-line { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.dashboard-row-line > :first-child { min-width: 0; }
+.dashboard-row-meta { display: inline-flex; align-items: center; gap: 6px; }
+/* Project and training rows: the meta keeps its width, the progress track takes the rest of the line and its
+   percentage sits on its right (reference screen). The lib ProgressMeter draws « label + % » above the track:
+   the row puts that header after the track and keeps its label for screen readers only (aria-labelledby). */
+.dashboard-row-progress-line { flex-wrap: wrap; justify-content: flex-start; }
+.dashboard-row-progress-line > .dashboard-row-meta { flex-shrink: 0; }
+/* Basis 60 px: when the meta and 60 px of track no longer fit in the tile, the track goes to its own line. */
+.dashboard-row-progress { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; flex: 1 1 60px; min-width: 60px; }
+.dashboard-row-progress > [role="progressbar"] { flex: 1 1 auto; width: auto; min-width: 0; }
+.dashboard-row-progress > div:first-child { flex-shrink: 0; min-width: 36px; justify-content: flex-end; color: var(--mairie-muted); font-variant-numeric: tabular-nums; }
+.dashboard-row-progress > div:first-child > span:first-child {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.dashboard-event-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.dashboard-event-date {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 52px; min-height: 52px; border-radius: var(--mairie-radius-s);
+  background-color: var(--mairie-surface-raised);
+  border-width: 3px 0 0 0; border-style: solid; border-color: var(--mairie-module-calendar);
+}
+/* The month reads in lowercase (« déc. »), as in the reference screen. */
+.dashboard-event-month { text-transform: lowercase; }
+/* MAIR-1110: the training progress track takes the training module colour (the lib meter fills with an inline style). */
+.dashboard-training-progress [role="progressbar"] > div { background: var(--mairie-module-training) !important; }
+@media (prefers-reduced-motion: reduce) { .mairie-skeleton-animated { animation: none; } }
+
+/* MAIR-1107: a 2 x 2 grid of equal tiles filling the height under the welcome; the page scrolls rather
+   than cutting content when it does not fit, and stacks one column under 900 px. */
+.dashboard-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 24px; }
+.dashboard-tiles > .dashboard-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.dashboard-tiles > .dashboard-panel > div:last-child, .dashboard-panel-content, .dashboard-panel-content > div { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.dashboard-tiles .dashboard-empty-state { margin: auto; }
+@media (min-width: 900px) {
+  .dashboard-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: calc(100vh - 280px); }
+}
+
+/* Retained companion layout around the shared shell. */
+.app-skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-180%); padding: 12px 18px; border-radius: 8px; background: var(--mairie-surface); color: var(--mairie-accent); font-weight: 650; }
+.app-skip-link:focus { transform: none; outline: 3px solid var(--mairie-accent); outline-offset: 3px; }
+.app-main-content { min-width: 0; }
+.app-main-content:focus-visible { outline: 3px solid var(--mairie-accent); outline-offset: -3px; }
+
+/* The lib PageHeader owns the title typography; the page keeps its wrapping rhythm. */
+.page-title-row { gap: 12px 20px; }
+/* MAIR-924: the lib PageHeader « welcome » variant draws the title and subtitle; the page keeps 28 px around it. */
+.dashboard-welcome { margin-top: 28px; margin-bottom: 28px; }
+.page-current-date { min-height: 24px; max-width: 100%; }
+
+/* Companion of the selected Settings direction (MAIR-544/546). */
+.dashboard-app-shell { --dashboard-background: var(--mairie-background); --dashboard-surface: var(--mairie-surface); --dashboard-text: var(--mairie-text); --dashboard-muted: var(--mairie-muted); --dashboard-border: var(--mairie-border); --dashboard-accent: var(--mairie-accent); }
+.dashboard-app-shell main { background: var(--dashboard-background); }
+.dashboard-content-grid > .dashboard-panel { min-width: 0; box-shadow: 0 2px 12px rgb(23 32 51 / 5%); }
+.dashboard-panel-action { flex-shrink: 0; color: var(--mairie-accent); }
+/* Panel header link of the reference screen: underlined 3 px below the text, the underline thickens on hover
+   (the lib link variant removes it on hover). */
+.dashboard-panel-action:not(:disabled) { text-decoration-line: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.dashboard-panel-action:not(:disabled):hover { text-decoration-line: underline; text-decoration-thickness: 2px; }
+.dashboard-panel-action:disabled { opacity: 0.6; cursor: not-allowed; }

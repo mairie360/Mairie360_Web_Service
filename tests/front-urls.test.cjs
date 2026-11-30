@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict');
+const { afterEach, test } = require('node:test');
+require('./support/load-ts.cjs');
+
+const frontUrls = require('../src/lib/front-urls.ts');
+const { FrontUrlsProvider } = require('../src/lib/front-urls-provider.tsx');
+const { SECTIONS, mountedSections, sectionByUrlKey, sectionForPath } = require('../src/lib/sections.ts');
+const { getActiveFrontHrefs, getLoginFrontHref, validatedFrontHref } = require('../src/lib/navigation.ts');
+
+// Front URLs are read at runtime (src/lib/front-urls.ts): from the server environment the Helm chart injects,
+// and in the browser from what the root layout hands to FrontUrlsProvider. A section mounted in the single
+// front answers on its own route of the single origin; Login and the sections not mounted yet keep their URL.
+
+const KEYS = ['LOGIN_FRONT_URL', 'MAIRIE360_FRONT_URL', 'DASHBOARD_FRONT_URL', 'PROJECT_FRONT_URL', 'SETTINGS_FRONT_URL'];
+const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+
+afterEach(() => {
+  delete global.window;
+  frontUrls.setBrowserFrontUrls({});
+  for (const [key, value] of Object.entries(saved)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test('the server reads the URLs from the runtime environment, trimmed, and skips empty ones', () => {
+  process.env.PROJECT_FRONT_URL = '  https://projects.test.example/  ';
+  process.env.LOGIN_FRONT_URL = ' ';
+
+  const urls = frontUrls.readFrontUrls();
+  assert.equal(urls.PROJECT_FRONT_URL, 'https://projects.test.example/');
+  assert.equal(Object.hasOwn(urls, 'LOGIN_FRONT_URL'), false);
+  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), 'https://projects.test.example/');
+  assert.equal(frontUrls.frontUrl('LOGIN_FRONT_URL'), undefined);
+});
+
+test('MAIR-1235 a mounted section answers on its route of the single origin, whatever its former URL says', () => {
+  process.env.MAIRIE360_FRONT_URL = ' https://mairie.test.example/ ';
+  process.env.DASHBOARD_FRONT_URL = 'https://old-dashboard.test.example/';
+
+  assert.equal(frontUrls.frontUrl('DASHBOARD_FRONT_URL'), 'https://mairie.test.example/');
+  assert.equal(frontUrls.readFrontUrls().DASHBOARD_FRONT_URL, 'https://mairie.test.example/');
+});
+
+test('MAIR-1235 without the single origin a mounted section has no URL rather than its former front', () => {
+  delete process.env.MAIRIE360_FRONT_URL;
+  process.env.DASHBOARD_FRONT_URL = 'https://old-dashboard.test.example/';
+
+  assert.equal(frontUrls.frontUrl('DASHBOARD_FRONT_URL'), undefined);
+  assert.equal(Object.hasOwn(frontUrls.readFrontUrls(), 'DASHBOARD_FRONT_URL'), false);
+});
+
+test('MAIR-1235 in the browser a mounted section is resolved from the page origin', () => {
+  process.env.MAIRIE360_FRONT_URL = 'https://server-only.test.example/';
+  global.window = { location: { origin: 'https://browser.test.example' } };
+
+  assert.equal(frontUrls.frontUrl('DASHBOARD_FRONT_URL'), 'https://browser.test.example/');
+});
+
+test('the browser only sees what the root layout handed to FrontUrlsProvider', () => {
+  process.env.PROJECT_FRONT_URL = 'https://server-only.test.example/';
+  global.window = {};
+  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), undefined);
+
+  const children = Symbol('children');
+  assert.equal(FrontUrlsProvider({ urls: { PROJECT_FRONT_URL: 'https://projects.test.example/' }, children }), children);
+  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), 'https://projects.test.example/');
+});
+
+test('the provider leaves the browser store alone when rendered on the server', () => {
+  FrontUrlsProvider({ urls: { PROJECT_FRONT_URL: 'https://ignored.test.example/' }, children: null });
+  global.window = {};
+  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), undefined);
+});
+
+test('MAIR-1235 the section registry lists the seven sections once, in navigation order, on the routes of the mockup', () => {
+  assert.deepEqual(SECTIONS.map(({ id, route }) => `${id} ${route}`), [
+    'dashboard /', 'projects /projets', 'calendar /calendrier', 'messages /messagerie',
+    'training /e-learning', 'settings /parametres', 'admin /administration',
+  ]);
+  assert.equal(new Set(SECTIONS.map(({ urlKey }) => urlKey)).size, SECTIONS.length);
+  assert.equal(new Set(SECTIONS.map(({ shellClassName }) => shellClassName)).size, SECTIONS.length);
+  assert.ok(SECTIONS.every(({ title }) => title.trim()));
+  assert.equal(sectionByUrlKey('DASHBOARD_FRONT_URL').id, 'dashboard');
+  assert.equal(sectionByUrlKey('LOGIN_FRONT_URL'), undefined);
+  assert.ok(mountedSections().some(({ id }) => id === 'dashboard'));
+});
+
+test('MAIR-1235 a pathname belongs to its mounted section, anything else to the dashboard', () => {
+  for (const pathname of ['/', '', null, undefined, '/inconnu', '/projets-archives']) assert.equal(sectionForPath(pathname).id, 'dashboard', String(pathname));
+  for (const section of mountedSections().filter(({ route }) => route !== '/')) {
+    assert.equal(sectionForPath(section.route).id, section.id);
+    assert.equal(sectionForPath(`${section.route}/detail`).id, section.id);
+  }
+});
+
+test('MAIR-1235 the shell links a mounted section by its route and the others by their configured front', () => {
+  process.env.MAIRIE360_FRONT_URL = 'https://mairie.test.example/';
+  process.env.SETTINGS_FRONT_URL = 'https://settings.test.example/';
+  process.env.LOGIN_FRONT_URL = 'https://login.test.example/';
+
+  const hrefs = getActiveFrontHrefs();
+  for (const section of SECTIONS) {
+    const expected = section.mounted ? section.route : validatedFrontHref(process.env[section.urlKey]);
+    assert.equal(hrefs[section.id], expected, section.id);
+  }
+  assert.equal(hrefs.dashboard, '/');
+  assert.equal(hrefs.profile, hrefs.settings);
+  assert.equal(getLoginFrontHref(), 'https://login.test.example/');
+});
+
+test('a front URL that is not a plain http(s) origin is never exposed', () => {
+  for (const unsafe of ['javascript:alert(1)', 'https://user:secret@front.test.example/', 'not a url', '', undefined]) {
+    assert.equal(validatedFrontHref(unsafe), undefined, String(unsafe));
+  }
+  assert.equal(validatedFrontHref(' https://front.test.example/path '), 'https://front.test.example/path');
+});
