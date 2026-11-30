@@ -13,7 +13,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | Section (`id`) | Route | Former front (`urlKey`) | Mounted here |
 | --- | --- | --- | --- |
 | `dashboard` | `/` | `DASHBOARD_FRONT_URL` | yes |
-| `projects` | `/projets` | `PROJECT_FRONT_URL` | not yet |
+| `projects` | `/projets` | `PROJECT_FRONT_URL` | yes |
 | `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | not yet |
 | `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | not yet |
 | `training` | `/e-learning` | `ELEARNING_FRONT_URL` | not yet |
@@ -24,6 +24,14 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - **A section that is not `mounted` is still served by its former front**: the shell links it by its configured `*_FRONT_URL` (hidden when unset). Mounting a section = moving its code under `src/modules/<section>/`, adding `src/app/<route>/page.tsx`, flipping `mounted`, and carrying its tests over. `frontUrl(key)` of `src/lib/front-urls.ts` then resolves that key to the route on the single origin (`MAIRIE360_FRONT_URL` on the server, the page origin in the browser), so code that builds a link from a `*_FRONT_URL` key keeps working.
 - **Layout of the code**: `src/modules/<section>/{components,lib}` holds what belongs to one section; `src/lib/` and `src/components/` hold what every section shares (proxy, BFF client, front URLs, navigation, session, the shell). Template files exist once: never copy `bff-proxy`, `bff-client` or a shell into a module.
 - **One shell** (`src/components/AppFrame/`): the root layout renders the lib `AccessibleShell` once around every section. The active entry and the shell class (`<section>-app-shell`) follow the pathname, a destination inside this front goes through the client router (`onNavigate` → `router.push`) so the shell stays mounted, the account comes from one server read of `GET /me` (`src/lib/server-session.ts`) and the commune from `COMMUNE_NAME`. A section never renders a shell: it hands what its own data knows (account, commune, unread messages) through `useFrameSlot`, reads a failed sign-out through `useAppFrame().logoutError`, and keeps its own `ToastProvider`.
+
+### Projects section (`/projets`)
+
+- Code: `src/modules/projects/{components,lib,types}` and `projects.css` (layout rules scoped to `.projects-app-shell main`), routes `src/app/projets/{page,projects-client,loading}.tsx`. Functional notes: `docs/en|fr/sections/projects.md`; mockup https://www.figma.com/design/d34hTymLXPWK5JMbGWJ8bY.
+- It keeps its own client, `src/modules/projects/lib/bffProjectClient.ts` (`bffProject`, the generated client of the single contract on its own transport: `BffProjectError`, 401 → Login), and reads its role and account from the `access` of `GET /projects-page`. It hands that account and **its own sign-out** to the shell through `useFrameSlot` (`onLogout`: `POST /api/auth/logout`, the lib `createSessionLogoutProxy`); `GET /api/auth/current-user` (Login's `/me` relay) tells which member is the caller.
+- `src/lib/contract-paths.ts` orders the contract paths by specificity for the proxy: in the single contract `/projects/{projectId}` is declared before `/projects/bulk-delete`, and the lib proxy takes the first template that matches (`tests/contract-paths.test.cjs`).
+- Tests: its node tests use `tests/support/front-harness.cjs` + `typescript.cjs` (one contract-driven mock BFF, real route handlers) and mount the section alone with `projectsSection()` of `tests/support/framed-projects.cjs` (no shell: a control of the shell such as « Tableau de bord » or the header search must never be taken for a control of the section); the tests that assert the shell use `framedProjects()` after `installReactRuntime({ pathname: '/projets' })`; the dashboard ones use `front-app.cjs` + `load-ts.cjs`. `tests/dashboard-page.mock-servers.test.cjs` marks the other sections unmounted for its former-front journeys.
+- Stacks: one block per section in `rgaa.yaml` (states on `/projets…`), `init-accessibility.sql`, `gdpr-journey.yaml` / `gdpr-simulation.yaml`, `load-test.js` (`projectsReads`, `projectsWrites`), `.zap/rules.tsv` (10031 scope of the `/projets` filters) and `e2e/projects.spec.ts`.
 
 ## Commands
 

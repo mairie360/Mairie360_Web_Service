@@ -16,6 +16,14 @@ const { bootstrapResponse } = require('./support/fixtures.cjs');
 const { ContractMockServer } = require('./support/contract-mock-server.ts');
 const { OpenApiContract } = require('./support/openapi-contract.ts');
 const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
+const { SECTIONS } = require('../src/lib/sections.ts');
+
+// The dashboard journeys of this file run against sections still served by their former fronts (the configured
+// `*_FRONT_URL`): the other sections are marked unmounted for each test and restored afterwards. The links into a
+// section mounted in the single front have their own journey at the end of the file.
+const mountedByDefault = new Map(SECTIONS.map((section) => [section.id, section.mounted]));
+const formerFronts = () => { for (const section of SECTIONS) section.mounted = section.id === 'dashboard'; };
+const restoreSections = () => { for (const section of SECTIONS) section.mounted = mountedByDefault.get(section.id); };
 const DashboardPage = require('../src/modules/dashboard/components/DashboardPage/index.ts').default;
 const { AppFrame } = require('../src/components/AppFrame/index.ts');
 // MAIR-1235: the section as the root layout mounts it, inside the one shared shell.
@@ -36,6 +44,7 @@ after(async () => {
   await dashboardBff.stop();
 });
 beforeEach(() => {
+  formerFronts();
   // What the root layout reads from the runtime environment and hands to the browser.
   setBrowserFrontUrls({
     LOGIN_FRONT_URL: 'https://login.test.example/',
@@ -52,6 +61,7 @@ beforeEach(() => {
   global.window = { location: { href: '' } };
 });
 afterEach(() => {
+  restoreSections();
   view?.unmount();
   view = undefined;
   delete global.window;
@@ -633,4 +643,25 @@ test('MAIR-1230 journey: typing in the header search lists results with links in
   assert.equal(href('Bernard Budget'), undefined);
   for (const label of ['Agents', 'Projets', 'Calendrier', 'Messagerie', 'E-learning']) assert.ok(html.includes(label), label);
   assert.ok(html.includes('aria-expanded="true"'));
+});
+
+test('MAIR-1235 journey: a card of a section mounted in the single front opens its route on the same origin', async () => {
+  const projects = SECTIONS.find((section) => section.id === 'projects');
+  projects.mounted = true;
+  // The URL of the former projects front is still configured: it is ignored.
+  setBrowserFrontUrls({ PROJECT_FRONT_URL: 'https://project.test.example/?source=dashboard' });
+  await renderLoadedPage();
+
+  await view.act(() => view.props('DashboardRecentProjects').onViewAll());
+  assert.equal(window.location.href, `${front.origin}/projets`);
+  await view.act(() => {
+    const section = view.props('DashboardPendingTasks');
+    section.onSelect(section.tasks[0]);
+  });
+  const destination = new URL(window.location.href);
+  assert.equal(destination.origin, front.origin);
+  assert.equal(destination.pathname, '/projets');
+  assert.equal(destination.searchParams.get('project'), 'project-42');
+  assert.equal(destination.searchParams.get('task'), 'task-2');
+  assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'navigation never calls the BFF again');
 });

@@ -1,15 +1,17 @@
 "use client";
-import { createContext, useContext, useLayoutEffect } from "react";
+import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import type { FrameUser } from "@/lib/frame-user";
 
 /** What the section on screen adds to the shared shell. Every field is optional: the shell works without it. */
 export interface FrameSlot {
-  /** Account known by the section, used while the shell has none of its own. */
-  user?: FrameUser;
+  /** Account known by the section (a first name or a display name), used while the shell has none of its own. */
+  user?: Partial<FrameUser>;
   /** Commune named by the section's data, used while the instance configures none. */
   commune?: string;
   /** Unread messages shown on « Messagerie »; `null` or absent hides the badge. */
   unreadMessages?: number | null;
+  /** Sign-out of the section, when it owns one; otherwise the shell hands off to the Login front. */
+  onLogout?: () => void | Promise<unknown>;
 }
 
 export interface FrameContextValue {
@@ -29,10 +31,20 @@ export const useAppFrame = () => useContext(FrameContext);
 export function useFrameSlot(slot: FrameSlot) {
   const { setSlot } = useAppFrame();
   const { user, commune, unreadMessages } = slot;
-  const first = user?.first_name, last = user?.last_name, role = user?.role;
+  const first = user?.first_name, last = user?.last_name, name = user?.name, role = user?.role;
+  // The latest sign-out of the section, without re-publishing the slot each time its identity changes.
+  const logout = useRef(slot.onLogout);
+  useLayoutEffect(() => { logout.current = slot.onLogout; });
+  const ownsLogout = Boolean(slot.onLogout);
   // A layout effect: the shell is updated in the same paint as the section, so the header never lags behind it.
   useLayoutEffect(() => {
-    setSlot({ user: first ? { first_name: first, ...(last ? { last_name: last, name: `${first} ${last}` } : {}), ...(role ? { role } : {}) } : undefined, commune, unreadMessages });
+    const full = name ?? (first && last ? `${first} ${last}` : undefined);
+    setSlot({
+      user: first || full ? { ...(first ? { first_name: first } : {}), ...(last ? { last_name: last } : {}), ...(full ? { name: full } : {}), ...(role ? { role } : {}) } : undefined,
+      commune,
+      unreadMessages,
+      onLogout: ownsLogout ? () => logout.current?.() : undefined,
+    });
     return () => setSlot(null);
-  }, [setSlot, first, last, role, commune, unreadMessages]);
+  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout]);
 }

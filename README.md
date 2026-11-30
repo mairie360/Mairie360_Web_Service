@@ -53,6 +53,7 @@ Afficher une synthèse personnalisée des projets, tâches et événements, avec
 | --- | --- | --- |
 | English | [Module overview](docs/en/module.md) | [Technical documentation](docs/en/technical.md) |
 | Français | [Présentation du module](docs/fr/module.md) | [Documentation technique](docs/fr/technical.md) |
+| Section notes / Notes par section | [Projects](docs/en/sections/projects.md) | [Projets](docs/fr/sections/projects.md) |
 
 The guides describe the implemented module, its current limitations, local setup, routes, data, verification and CI/CD.
 

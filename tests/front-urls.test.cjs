@@ -11,7 +11,8 @@ const { getActiveFrontHrefs, getLoginFrontHref, validatedFrontHref } = require('
 // and in the browser from what the root layout hands to FrontUrlsProvider. A section mounted in the single
 // front answers on its own route of the single origin; Login and the sections not mounted yet keep their URL.
 
-const KEYS = ['LOGIN_FRONT_URL', 'MAIRIE360_FRONT_URL', 'DASHBOARD_FRONT_URL', 'PROJECT_FRONT_URL', 'SETTINGS_FRONT_URL'];
+// FILES_FRONT_URL is a front URL key that no section owns: it always keeps its configured value.
+const KEYS = ['LOGIN_FRONT_URL', 'MAIRIE360_FRONT_URL', 'DASHBOARD_FRONT_URL', 'FILES_FRONT_URL', 'SETTINGS_FRONT_URL'];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 afterEach(() => {
@@ -24,13 +25,13 @@ afterEach(() => {
 });
 
 test('the server reads the URLs from the runtime environment, trimmed, and skips empty ones', () => {
-  process.env.PROJECT_FRONT_URL = '  https://projects.test.example/  ';
+  process.env.FILES_FRONT_URL = '  https://files.test.example/  ';
   process.env.LOGIN_FRONT_URL = ' ';
 
   const urls = frontUrls.readFrontUrls();
-  assert.equal(urls.PROJECT_FRONT_URL, 'https://projects.test.example/');
+  assert.equal(urls.FILES_FRONT_URL, 'https://files.test.example/');
   assert.equal(Object.hasOwn(urls, 'LOGIN_FRONT_URL'), false);
-  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), 'https://projects.test.example/');
+  assert.equal(frontUrls.frontUrl('FILES_FRONT_URL'), 'https://files.test.example/');
   assert.equal(frontUrls.frontUrl('LOGIN_FRONT_URL'), undefined);
 });
 
@@ -58,19 +59,19 @@ test('MAIR-1235 in the browser a mounted section is resolved from the page origi
 });
 
 test('the browser only sees what the root layout handed to FrontUrlsProvider', () => {
-  process.env.PROJECT_FRONT_URL = 'https://server-only.test.example/';
+  process.env.FILES_FRONT_URL = 'https://server-only.test.example/';
   global.window = {};
-  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), undefined);
+  assert.equal(frontUrls.frontUrl('FILES_FRONT_URL'), undefined);
 
   const children = Symbol('children');
-  assert.equal(FrontUrlsProvider({ urls: { PROJECT_FRONT_URL: 'https://projects.test.example/' }, children }), children);
-  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), 'https://projects.test.example/');
+  assert.equal(FrontUrlsProvider({ urls: { FILES_FRONT_URL: 'https://files.test.example/' }, children }), children);
+  assert.equal(frontUrls.frontUrl('FILES_FRONT_URL'), 'https://files.test.example/');
 });
 
 test('the provider leaves the browser store alone when rendered on the server', () => {
-  FrontUrlsProvider({ urls: { PROJECT_FRONT_URL: 'https://ignored.test.example/' }, children: null });
+  FrontUrlsProvider({ urls: { FILES_FRONT_URL: 'https://ignored.test.example/' }, children: null });
   global.window = {};
-  assert.equal(frontUrls.frontUrl('PROJECT_FRONT_URL'), undefined);
+  assert.equal(frontUrls.frontUrl('FILES_FRONT_URL'), undefined);
 });
 
 test('MAIR-1235 the section registry lists the seven sections once, in navigation order, on the routes of the mockup', () => {

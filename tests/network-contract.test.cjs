@@ -19,7 +19,14 @@ const { loadOrvalContract, resolveOrvalPackage } = require('./support/orval-cont
 
 const dashboardContract = OpenApiContract.load(path.join(ROOT, 'contracts', 'openapi.json'));
 const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
-const FETCH_OWNERS = [];
+// Raw `fetch` outside the lib session transport: the projects section's explicit sign-out (POST to the local
+// /api/auth/logout) and its relay of Login's `/me`, both carried over from the projects front.
+const FETCH_OWNERS = ['modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts'];
+// axios only carries the generated operations: the shared client, and the projects section's own client and
+// server-side first read (same generated client, their own transport).
+const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts'];
+// `/me` here is the path of the Login front's relay, not a path of this front's proxy.
+const FOREIGN_PATH_LITERALS = ['modules/projects/lib/current-user-proxy.ts'];
 
 function sourceFiles(dir = SRC) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -89,10 +96,11 @@ describe('every network call of the front targets an operation of an OpenAPI con
 
   test('every called operation exists in the generated client and no path literal is written outside it', () => {
     assert.deepEqual(browserCalls.filter(({ node }) => !GENERATED_OPERATIONS.has(node.expression.name.text)).map(({ ast, node }) => where(ast, node)), []);
-    const literals = sources.filter(({ file }) => !['lib/bff-client.ts', 'lib/bff-proxy.ts', 'middleware.ts'].includes(file) && !/\.test\.tsx?$/.test(file))
+    const literals = sources.filter(({ file }) => !['lib/bff-client.ts', 'lib/bff-proxy.ts', 'middleware.ts', ...FOREIGN_PATH_LITERALS].includes(file) && !/\.test\.(tsx?|jsx?)$/.test(file))
       .flatMap(({ file, ast }) => policy.nodes(ast, (node) => ts.isStringLiteralLike(node) && CONTRACT_ROOTS.has(/^\/([^/?#]+)/.exec(node.text)?.[1])).map((node) => `${file}: ${node.text}`));
     assert.deepEqual(literals, []);
-    assert.equal(sources.filter(({ ast }) => calls(ast, 'requestBff').length > 0 && ast.fileName.indexOf('bff-client') < 0).length, 0);
+    // `requestBff` is the transport of a generated client: only the files that build one call it.
+    assert.deepEqual(sources.filter(({ file, ast }) => calls(ast, 'requestBff').length > 0 && !AXIOS_OWNERS.includes(file)).map(({ file }) => file), []);
   });
 
   test('the shared session transport owns raw fetch', () => {
@@ -102,7 +110,7 @@ describe('every network call of the front targets an operation of an OpenAPI con
 
   test('no other network API is used', () => {
     // axios only carries the generated operations through the fetch of the BFF client.
-    const problems = sources.flatMap(({ file, ast }) => policy.networkReferences(ast).filter(api => file !== 'lib/bff-client.ts' || !/axios/.test(api)).map(api => `${file} : ${api}`));
+    const problems = sources.flatMap(({ file, ast }) => policy.networkReferences(ast).filter(api => !AXIOS_OWNERS.includes(file) || !/axios/.test(api)).map(api => `${file} : ${api}`));
     assert.deepEqual(problems, []);
   });
 
@@ -195,8 +203,8 @@ describe('one front, one BFF, one OpenAPI contract', () => {
     assert.deepEqual(fs.readdirSync(path.join(ROOT, 'contracts')), ['openapi.json']);
   });
 
-  test('the contract-gated proxy and two session entry points are the only route handlers', () => {
-    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/refresh', '/api/auth/resume']);
+  test('the contract-gated proxy and the session entry points are the only route handlers', () => {
+    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/current-user', '/api/auth/logout', '/api/auth/refresh', '/api/auth/resume']);
   });
 
   test('requests are only forwarded to the the single BFF URL', () => {
@@ -234,9 +242,14 @@ describe('one front, one BFF, one OpenAPI contract', () => {
 
   test('response types come from the published package, not from a local copy', () => {
     assert.equal(fs.existsSync(path.join(SRC, 'contracts')), false);
-    const contractImports = sources.flatMap(({ file, ast }) => ast.statements.filter(ts.isImportDeclaration)
-      .map((statement) => statement.moduleSpecifier.text).filter((specifier) => /contract|openapi/i.test(specifier)).map((specifier) => `${file} ${specifier}`));
-    assert.deepEqual(contractImports, [`lib/bff-client.ts ${CONTRACT_PACKAGE}/endpoints/bffMairie360`, `lib/bff-proxy.ts ../../contracts/openapi.json`, `middleware.ts ../contracts/openapi.json`, `modules/dashboard/lib/dashboard-bootstrap.ts ${CONTRACT_PACKAGE}/model`, `modules/dashboard/lib/dashboard-view.ts ${CONTRACT_PACKAGE}/model`]);
+    const contractImports = sources.filter(({ file }) => !/\.test\.(tsx?|jsx?)$/.test(file)).flatMap(({ file, ast }) => ast.statements.filter(ts.isImportDeclaration)
+      .map((statement) => statement.moduleSpecifier.text).filter((specifier) => /openapi/i.test(specifier)).map((specifier) => ({ file, specifier })));
+    assert.ok(contractImports.length > 0);
+    // Types and operations come from the one published package; only the proxy and the guard read the rebuilt snapshot.
+    const snapshotReaders = contractImports.filter(({ specifier }) => specifier.endsWith('contracts/openapi.json')).map(({ file }) => file).sort();
+    assert.deepEqual(snapshotReaders, ['lib/bff-proxy.ts', 'middleware.ts']);
+    const others = contractImports.filter(({ specifier }) => !specifier.endsWith('contracts/openapi.json'));
+    assert.deepEqual(others.filter(({ specifier }) => ![`${CONTRACT_PACKAGE}/endpoints/bffMairie360`, `${CONTRACT_PACKAGE}/model`].includes(specifier)).map(({ file, specifier }) => `${file} ${specifier}`), []);
   });
 
   test('contracts/openapi.json is the reconstruction of the installed published package', () => {

@@ -1,0 +1,37 @@
+
+## Équipe, documents et activité (MAIR-874)
+
+- **Équipe** (C1, Figma F8) : chaque membre avec `UserIdentity`, son rôle (Responsable / Contributeur / Lecteur) et sa
+  charge (« n tâches terminées sur m », `ProgressMeter`, tâches actives seulement). Un responsable du projet
+  (`canAssignMembers`) change un rôle (liste par membre), retire un membre après confirmation (Project API lui retire ses
+  tâches du projet) et ajoute un agent des options de la page avec un rôle. Le propriétaire (le responsable du projet) est
+  marqué « Responsable du projet » : ni retrait ni changement de rôle proposés ; un 409 du BFF sur lui est expliqué. Une
+  ligne d’état confirme chaque changement, un refus affiche « Équipe non modifiée ».
+- **Documents** (C2) : aucun service ne stocke encore les documents : l’onglet est un panneau « indisponible ».
+- **Activité** (C3, Figma F10) : « Commentaire » + « Publier » (Ctrl + Entrée), 1 à 2000 caractères après suppression
+  des espaces, sans `<` / `>` ; puis tout l’historique (commentaires et changements des tâches, du plus récent au plus
+  ancien), 20 par page avec la `Pagination` de la lib, lu quand l’onglet s’affiche. Un commentaire publié relit
+  l’historique depuis la première page (et la vue d’ensemble).
+
+## Projet clôturé, en lecture seule
+
+Un projet clôturé (« Terminé », `done`) est en lecture seule. Sa page affiche le bandeau « Projet clôturé — lecture
+seule. » sous la description ; « Modifier », « Nouvelle tâche », « Modifier » de « Plus d’actions », la modification des
+tâches, les jalons, l’équipe et les déplacements dans le Kanban disparaissent, tandis que les tâches, l’activité et les
+jalons restent consultables et que Dupliquer / Supprimer restent proposés. Ses gestionnaires (`permissions.canReopen` de
+BFF_Project) disposent de « Rouvrir », un menu « Rouvrir le projet en » (À faire, En cours, En revue, Suspendu) qui envoie
+le statut choisi en `PATCH` ; le menu de la carte propose le même choix et eux seuls peuvent faire glisser une carte
+clôturée hors de « Terminé ». Une écriture refusée parce que le projet est clôturé (`409` `Project is closed.` du BFF)
+affiche « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le modifier. »
+
+## Liste des projets
+
+- En-tête : titre, sous-titre, puis « Paramètres » et « Nouveau projet » (si autorisé). Pas d’étiquette de portée ni
+  de gestion des modèles sur la liste.
+- Filtres sans libellé au-dessus : recherche « Rechercher un projet, une étiquette… », « Tous les statuts », « Toutes
+  les priorités » et « Échéance » (En retard / Ce mois-ci / Plus tard, lus dans le jour de l’instance et envoyés comme
+  bornes inclusives `dueBefore` / `dueAfter` de `GET /projects-page` ; les bornes d’un lien qui ne correspondent à
+  aucune plage s’affichent « Du … au … » / « Jusqu’au … » / « À partir du … »), « Effacer » tant qu’un filtre est posé.
+- Vues Kanban / Tableau / Grille ; colonnes Kanban À faire, En cours, En revue, Terminé, Suspendu (`on-hold`), quel
+  que soit l’ordre du BFF. Les projets affichent leur clé `PRJ-<n>` (affichage seulement). Les cartes (Kanban, grille) affichent l’échéance « 30 mars 2027 » (MAIR-1254) ; le tableau et la fiche gardent « 30/03/2027 ». La liste occupe toute la
+  largeur.

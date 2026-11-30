@@ -2,33 +2,50 @@ import http from 'k6/http';
 import { check, sleep, group } from 'k6';
 
 // ---------------------------------------------------------------------------
-// k6 load test of the Dashboard front (Mairie360_Web_Service).
-// Targets the routes the Next.js server really serves: the page (Next.js render), /health, then
-// the /dashboard/bootstrap aggregation the page fetches, relayed by the same-origin proxy
-// to BFF Dashboard (fan-out User / Project / Calendar). Authentication goes through the accessToken
-// cookie, like in the browser: the proxy turns it into Authorization: Bearer for the BFF.
-// Besides its reads, the pinned BFF Dashboard contract declares one idempotent write, PUT
-// /dashboard/onboarding (the welcome tour is done), sent once per account by the page: there is no
-// write scenario here (MAIR-516); the other fronts exercise their write routes.
+// k6 load test of the single front (Mairie360_Web_Service).
+// One block of scenarios per section, run side by side against the routes the Next.js server really
+// serves: the page of the section (Next.js render behind the authentication middleware), then the
+// reads and writes that page sends, relayed by the same-origin proxy to the single BFF.
+//   * dashboard: `/`, /health and the /dashboard/bootstrap aggregation. Its only write is the
+//     once-per-account PUT /dashboard/onboarding, so it has no write scenario;
+//   * projects: `/projets` and the /projects-page read; then the project creation and deletion a
+//     user performs from the page, POST then DELETE /projects.
+// Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
+// Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:5000';
-// Session of the user of init-test.sql (sub=2): an EdDSA JWT signed like Core by stack_secrets.sh with
-// the run's key (MAIR-680). k6 cannot sign Ed25519, so the token is passed in.
+// Session of the user of init-test.sql (sub=2): an EdDSA JWT signed like Core by performance_test.sh
+// with the run's key. k6 cannot sign Ed25519, so the token is passed in.
 const ACCESS_TOKEN = __ENV.ACCESS_TOKEN;
+// User inserted by init-test.sql (token `sub`).
+const USER_ID = __ENV.PERF_USER_ID || '2';
+// Group seeded by init-test.sql for the test user: every project needs one.
+const GROUP_ID = __ENV.PERF_GROUP_ID || 'group-1';
+
+const STAGES = [
+  { duration: '30s', target: 20 }, // ramp up
+  { duration: '1m', target: 20 }, // plateau
+  { duration: '10s', target: 0 }, // ramp down
+];
+const reads = (exec) => ({ executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec, gracefulRampDown: '5s' });
 
 export const options = {
-  stages: [
-    { duration: '30s', target: 20 }, // montée en charge
-    { duration: '1m', target: 20 },  // maintien
-    { duration: '10s', target: 0 },  // descente
-  ],
+  scenarios: {
+    dashboardReads: reads('dashboardReads'),
+    projectsReads: reads('projectsReads'),
+    // Few VUs on purpose: every iteration writes twice in the Project API database.
+    projectsWrites: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'projectsWrites' },
+  },
   thresholds: {
-    http_req_failed: ['rate<0.01'],                          // < 1% d'erreurs
-    checks: ['rate>0.99'],                                   // une redirection (307) n'est pas une erreur HTTP : les checks la détectent
-    'http_req_duration{endpoint:page}': ['p(95)<800'],       // rendu page Next.js
-    'http_req_duration{endpoint:health}': ['p(95)<150'],     // proxy same-origin -> BFF /health
-    'http_req_duration{endpoint:dashboard}': ['p(95)<1200'], // proxy + agrégation BFF + upstream
+    http_req_failed: ['rate<0.01'], // < 1% of HTTP errors
+    checks: ['rate>0.99'], // a redirect (307) is not an HTTP error: the checks catch it
+    'http_req_duration{endpoint:page}': ['p(95)<800'], // Next.js page render of a section
+    'http_req_duration{endpoint:health}': ['p(95)<150'], // same-origin proxy -> BFF /health
+    'http_req_duration{endpoint:dashboard}': ['p(95)<1200'], // proxy + BFF aggregation + upstreams
+    'http_req_duration{endpoint:projects}': ['p(95)<700'], // proxy + BFF aggregation + upstream
+    'http_req_duration{endpoint:project-create}': ['p(95)<1000'], // proxy -> BFF -> Project API insert
+    'http_req_duration{endpoint:project-delete}': ['p(95)<1000'], // proxy -> BFF -> Project API delete
   },
 };
 
@@ -41,16 +58,17 @@ export function setup() {
   return { token: sessionToken() };
 }
 
-export default function (data) {
+/** The page of a section and one data read of that page, with the session cookie. */
+function sectionReads(data, { route, read, endpoint }) {
   const cookie = { Cookie: `accessToken=${data.token}` };
-  // redirects: 0 : une redirection (ex. vers le front Login si le cookie est refusé)
-  // doit faire échouer le check au lieu d'être suivie hors de la stack.
+  // redirects: 0: a redirect (e.g. to the Login front when the cookie is refused) must fail the
+  // check instead of being followed outside the stack.
   const pageParams = { headers: cookie, redirects: 0, tags: { endpoint: 'page' } };
-  const dataParams = { headers: { ...cookie, Accept: 'application/json' }, redirects: 0, tags: { endpoint: 'dashboard' } };
+  const dataParams = { headers: { ...cookie, Accept: 'application/json' }, redirects: 0, tags: { endpoint } };
 
   group('pages', () => {
-    const home = http.get(`${BASE_URL}/`, pageParams);
-    check(home, { 'page / 200': (r) => r.status === 200 });
+    const page = http.get(`${BASE_URL}${route}`, pageParams);
+    check(page, { [`page ${route} 200`]: (r) => r.status === 200 });
   });
 
   group('health', () => {
@@ -58,10 +76,66 @@ export default function (data) {
     check(res, { 'health 200': (r) => r.status === 200 });
   });
 
-  group('dashboard reads', () => {
-    // Browser path of the page (src/lib/bff-client.ts calls the BFF path as is), not the root catch-all.
-    const dashboardBootstrap = http.get(`${BASE_URL}/dashboard/bootstrap`, dataParams);
-    check(dashboardBootstrap, { '/dashboard/bootstrap 200': (r) => r.status === 200 });
+  group(`${endpoint} reads`, () => {
+    // Browser path of the page (the generated client calls the BFF path as is), not a route of the front.
+    const response = http.get(`${BASE_URL}${read}`, dataParams);
+    check(response, { [`${read} 200`]: (r) => r.status === 200 });
+  });
+
+  sleep(1);
+}
+
+export function dashboardReads(data) {
+  sectionReads(data, { route: '/', read: '/dashboard/bootstrap', endpoint: 'dashboard' });
+}
+
+export function projectsReads(data) {
+  sectionReads(data, { route: '/projets', read: '/projects-page', endpoint: 'projects' });
+}
+
+function createdProjectId(response) {
+  try {
+    const body = response.json();
+    const id = body && body.project && body.project.id;
+    return id === undefined || id === null ? null : String(id);
+  } catch {
+    return null;
+  }
+}
+
+export function projectsWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('project lifecycle', () => {
+    const dueDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const created = http.post(
+      `${BASE_URL}/projects`,
+      JSON.stringify({
+        title: `k6 ${__VU}-${__ITER}-${Date.now()}`,
+        description: 'Temporary project of the k6 load test',
+        dueDate,
+        labels: ['k6'],
+        priority: 'medium',
+        responsibleId: `user-${USER_ID}`,
+        assigneeIds: [`user-${USER_ID}`],
+        status: 'todo',
+        groupId: GROUP_ID,
+      }),
+      { headers, redirects: 0, tags: { endpoint: 'project-create' } },
+    );
+    const id = createdProjectId(created);
+    const ok = check(created, {
+      'POST /projects 200 or 201': (r) => r.status === 200 || r.status === 201,
+      'POST /projects returns the project id': () => id !== null,
+    });
+    if (!ok) return;
+
+    const deleted = http.del(`${BASE_URL}/projects/${id}`, null, {
+      headers: { Cookie: headers.Cookie, Accept: 'application/json' },
+      redirects: 0,
+      tags: { endpoint: 'project-delete' },
+    });
+    check(deleted, { 'DELETE /projects/{id} 200 or 204': (r) => r.status === 200 || r.status === 204 });
   });
 
   sleep(1);

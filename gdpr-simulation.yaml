@@ -1,17 +1,33 @@
-# GDPR usage simulation of the dashboard front (MAIR-497), played by mairie360/CICD
+# GDPR usage simulation of the single front (MAIR-497), played by mairie360/CICD
 # tests/gdpr/simulation on the test stack only (docker-compose-gdpr-simulation.yml,
 # gdpr_simulation_test.sh; format: CICD README, "GDPR simulation").
 #
-# Fictitious personas with unique values go through gdpr-journey.yaml (BFF_Dashboard's journey) on the
-# front's origin: the dashboard only reads, so their values are sent in query strings and in a
-# path the proxy refuses. The dashboard is then opened in the browser: the browser console and
-# storage, the requests and cookies of the page, the logs of every container, the Redis keys and the
-# database after the purge are then checked and reviewed (CICD analyze.mjs). The dashboard writes
-# nothing about a persona, so none is erased.
+# Fictitious personas with unique values go through gdpr-journey.yaml on the front's origin. Dashboard: it only
+# reads, so their values are sent in query strings and in a path the proxy refuses. Projects: their
+# names, e-mails and phone numbers are written in projects, tasks, labels and comments, in query
+# strings and in deliberate errors. Their projects are then opened in the browser (board, table and
+# grid views, searches naming them): what the front prints in the browser console or keeps in
+# localStorage / sessionStorage, the requests and cookies of the pages, the logs of every container
+# (front, BFFs, APIs, Postgres, Redis), the Redis keys and the database after the purge are then
+# checked and reviewed (CICD analyze.mjs). The erased persona's task, project and copy are deleted
+# after its pages, the only deletion the front offers.
 version: 1
 journey: gdpr-journey.yaml
 personas: 4
-erased: 0
+erased: 1
+erase:
+  - name: delete the persona's task
+    request: {method: DELETE, path: "/projects/{{project_id}}/tasks/{{task_id}}", headers: &session {Cookie: "accessToken={{env.ADMIN_JWT}}", Origin: "http://mairie360-front:5000"}}
+    expect: [204]
+  - name: delete the persona's project
+    request: {method: DELETE, path: "/projects/{{project_id}}", headers: *session}
+    expect: [204]
+  - name: delete the copy of the persona's project
+    request: {method: DELETE, path: "/projects/{{copy_id}}", headers: *session}
+    expect: [204]
+  - name: the persona's project is gone
+    request: {method: GET, path: "/projects/{{project_id}}", headers: *session}
+    expect: [404]
 browser:
   target: http://mairie360-front:5000
   # Session of the journey: the front relays it to its BFF as a Bearer token.
@@ -19,3 +35,9 @@ browser:
   pages:
     - name: dashboard
       path: "/"
+    - name: board searching the persona
+      path: "/projets?q={{marker.last_name}}"
+    - name: table searching the persona's e-mail
+      path: "/projets?view=table&q={{marker.email}}"
+    - name: grid of every project
+      path: "/projets?view=grid"

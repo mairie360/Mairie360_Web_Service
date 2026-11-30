@@ -199,9 +199,9 @@ test('a failed native run cannot be turned into a component-only success', async
   assert.equal(result.published, false);
 });
 
-for (const file of ['src/app/page.tsx', 'src/app/loading.tsx']) test(`server-rendered ${file} retains measured Node authority and the 60% gate`, async t => {
+for (const file of ['src/app/page.tsx', 'src/app/loading.tsx', 'src/app/projets/page.tsx', 'src/app/projets/loading.tsx']) test(`server-rendered ${file} retains measured Node authority and the 60% gate`, async t => {
   const value = await fixture(t);
-  await fs.mkdir(path.join(value.root, 'src/app'));
+  await fs.mkdir(path.dirname(path.join(value.root, file)), { recursive: true });
   await fs.writeFile(path.join(value.root, file), 'export default function Page() { return <main>Server fixture</main>; }\n');
   value.sources = await captureSources(value.root);
   await fs.writeFile(path.join(value.root, 'coverage/lcov.info'), value.node + record(file, 0));

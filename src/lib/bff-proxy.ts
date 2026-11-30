@@ -1,6 +1,10 @@
 import { NextRequest } from 'next/server';
 import { proxyPublishedBffRequest } from '@mairie360/lib-components/next';
 import contract from '../../contracts/openapi.json';
+import { bySpecificity } from './contract-paths';
+
+// A literal path wins over a parameterised one, whatever the order of the contract (see contract-paths.ts).
+const contractPaths = bySpecificity(contract.paths);
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -21,7 +25,7 @@ export async function forwardToBff(request: NextRequest, baseUrl: string, path: 
   request.headers.delete('authorization');
   return proxyPublishedBffRequest(request, typeof path === 'string' ? path.slice(1).split('/') : path, {
     baseUrl: () => baseUrl,
-    paths: contract.paths,
+    paths: contractPaths,
     loginUrl: () => process.env.LOGIN_FRONT_URL?.trim() ?? '',
     frontUrl: () => process.env.MAIRIE360_FRONT_URL?.trim() ?? '',
   });

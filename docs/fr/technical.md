@@ -47,7 +47,7 @@ flowchart LR
 | Section | Route | Montée |
 | --- | --- | --- |
 | Tableau de bord | `/` | oui |
-| Projets | `/projets` | pas encore (ancien front, `PROJECT_FRONT_URL`) |
+| Projets | `/projets` | oui |
 | Calendrier | `/calendrier` | pas encore (`CALENDAR_FRONT_URL`) |
 | Messagerie | `/messagerie` | pas encore (`MESSAGE_FRONT_URL`) |
 | E-learning | `/e-learning` | pas encore (`ELEARNING_FRONT_URL`) |

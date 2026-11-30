@@ -14,15 +14,15 @@ import DashboardPanel from '@/modules/dashboard/components/DashboardPage/compone
 import { frontUrl, setBrowserFrontUrls } from '@/lib/front-urls';
 
 function InstanceContent() {
-  return <p>{useInstanceRole()} {useInstanceTimeZone()} <a href={frontUrl('PROJECT_FRONT_URL')}>Projects</a></p>;
+  return <p>{useInstanceRole()} {useInstanceTimeZone()} <a href={frontUrl('FILES_FRONT_URL')}>Projects</a></p>;
 }
-beforeEach(() => { request.cookies = {}; vi.stubEnv('PROJECT_FRONT_URL', 'https://projects.mairie.test/work/'); vi.stubEnv('INSTANCE_TIMEZONE', 'Indian/Reunion'); });
+beforeEach(() => { request.cookies = {}; vi.stubEnv('FILES_FRONT_URL', 'https://files.mairie.test/work/'); vi.stubEnv('INSTANCE_TIMEZONE', 'Indian/Reunion'); });
 afterEach(() => { vi.unstubAllEnvs(); setBrowserFrontUrls({}); });
 it('the server layout derives the initial display role and runtime URLs without a network request', async () => {
   vi.stubGlobal('fetch', vi.fn(() => { throw new Error('display role must not use a network request'); }));
   let html = renderToStaticMarkup(await RootLayout({ children: <InstanceContent /> }));
   expect(html).toContain('Guest Indian/Reunion');
-  expect(html).toContain('href="https://projects.mairie.test/work/"');
+  expect(html).toContain('href="https://files.mairie.test/work/"');
   expect(html).toContain('data-theme="system"');
   request.cookies.accessToken = 'e30.' + Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 600, role: 'Admin' })).toString('base64url') + '.signature';
   request.cookies.mairie360_appearance = encodeURIComponent(JSON.stringify({ v: 1, theme: 'dark', density: 'compact', font_family: 'Arial' }));

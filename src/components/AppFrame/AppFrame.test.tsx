@@ -115,6 +115,25 @@ describe('AppFrame', () => {
     await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent(LOGOUT_FAILED));
   });
 
+  it('signs out through the section when it owns a sign-out, always with its latest handler', async () => {
+    const first = vi.fn(); const latest = vi.fn();
+    const user = { first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' };
+    const { rerender } = render(<AppFrame user={user}><Section slot={{ onLogout: first }} /></AppFrame>);
+    rerender(<AppFrame user={user}><Section slot={{ onLogout: latest }} /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
+    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    // The default hand-off to Login did not run: no failure is reported to the section.
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+
+  it('shows a section account that only has a display name, with its role', () => {
+    render(<AppFrame><Section slot={{ user: { name: 'Responsable', role: undefined } }} /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Responsable/ })).toBeInTheDocument();
+  });
+
   it('exposes the global search of the shared header', () => {
     render(<AppFrame><Section /></AppFrame>);
     expect(screen.getByRole('combobox')).toBeInTheDocument();
