@@ -1,2 +1,5 @@
 # Reviewed false positives from deterministic, non-production test fixtures.
 # Exact commit/file/rule/line fingerprints only; no path, rule or future-token exemption.
+# Unsigned display JWT of the security header test in the first commit of the pull request that brings the front
+# in; the next commit of that pull request builds it at run time, so the squashed commit holds no literal.
+f063b8da6a81f59b549a8e12c3151894bed0b552:tests/security-headers.test.cjs:generic-api-key:9
