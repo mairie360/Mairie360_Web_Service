@@ -44,8 +44,8 @@ erase:
   - name: delete the persona's group
     request: {method: DELETE, path: "/conversations/{{group_id}}", headers: *session}
     expect: [200, 204]
-  - name: restore the profile of the account, which held the persona's name and phone
-    request: {method: PATCH, path: /settings/profile, headers: *session, json: {first_name: Perf, last_name: Tester, phone: null}}
+  - name: put back the profile the journey read before saving the persona's name and phone in it
+    request: {method: PATCH, path: /settings/profile, headers: *session, json: {first_name: "{{own_first_name}}", last_name: "{{own_last_name}}", phone: null}}
     expect: [200]
 browser:
   target: http://mairie360-front:5000

@@ -330,6 +330,10 @@ steps:
   # erased persona by gdpr-simulation.yaml) and sent in refused edits.
   - name: read the settings
     request: {method: GET, path: /settings/bootstrap, headers: *session}
+    # The profile the journey overwrites next: gdpr-simulation.yaml puts it back after the erased persona.
+    capture:
+      own_first_name: body.profile.first_name
+      own_last_name: body.profile.last_name
   - name: save the marker's profile
     request:
       method: PATCH
