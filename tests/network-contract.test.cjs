@@ -21,11 +21,14 @@ const dashboardContract = OpenApiContract.load(path.join(ROOT, 'contracts', 'ope
 const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
 // Raw `fetch` outside the lib session transport: the projects section's explicit sign-out (POST to the local
 // /api/auth/logout) and its relay of Login's `/me`, both carried over from the projects front.
-// The calendar section does the same for its sign-out, and reads the session identity on the local /api/user/me.
-const FETCH_OWNERS = ['modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts'];
+// The calendar section does the same for its sign-out, and reads the session identity on the local /api/user/me;
+// the messaging section for its sign-out.
+const FETCH_OWNERS = ['modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts', 'modules/projects/lib/current-user-proxy.ts'];
 // axios only carries the generated operations: the shared client, and the projects section's own client and
 // server-side first read (same generated client, their own transport).
-const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/calendar/lib/bff-client.ts', 'modules/calendar/lib/server-calendar-page.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts'];
+// The messaging WebSocket client is the only socket: it opens the contract's `GET /ws` on this origin.
+const SOCKET_OWNERS = ['modules/messages/lib/message-socket.ts'];
+const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/calendar/lib/bff-client.ts', 'modules/calendar/lib/server-calendar-page.ts', 'modules/messages/lib/bff-client.ts', 'modules/messages/lib/server-messaging-page.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts'];
 // `/me` here is the path of the Login front's relay, not a path of this front's proxy.
 // `lib/session-routes.ts` names the two session operations it forwards under their former /api addresses.
 const FOREIGN_PATH_LITERALS = ['lib/session-routes.ts', 'modules/projects/lib/current-user-proxy.ts'];
@@ -112,8 +115,12 @@ describe('every network call of the front targets an operation of an OpenAPI con
 
   test('no other network API is used', () => {
     // axios only carries the generated operations through the fetch of the BFF client.
-    const problems = sources.flatMap(({ file, ast }) => policy.networkReferences(ast).filter(api => !AXIOS_OWNERS.includes(file) || !/axios/.test(api)).map(api => `${file} : ${api}`));
+    const problems = sources.flatMap(({ file, ast }) => policy.networkReferences(ast).filter(api => !AXIOS_OWNERS.includes(file) || !/axios/.test(api))
+      .filter(api => !(SOCKET_OWNERS.includes(file) && api === 'WebSocket')).map(api => `${file} : ${api}`));
     assert.deepEqual(problems, []);
+    // The socket address is the generated URL of the contract operation, never a hand-written path.
+    const socket = sources.find(({ file }) => file === SOCKET_OWNERS[0]);
+    assert.equal(calls(socket.ast, 'getGetWsUrl').length, 1);
   });
 
   test('the client only builds same-origin requests', () => {

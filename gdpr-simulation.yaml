@@ -12,6 +12,8 @@
 # checked and reviewed (CICD analyze.mjs). The erased persona's task, project and copy are deleted
 # after its pages, the only deletion the front offers. Calendar: their names, e-mails and phone numbers are
 # written in an event, shown in the month, week and day views; the erased persona's event is deleted.
+# Messaging: their names, e-mails and phone numbers are written in a group, its messages and a direct message, and
+# sent in query strings; the group is opened in the browser, and the erased persona's group is deleted.
 version: 1
 journey: gdpr-journey.yaml
 personas: 4
@@ -35,10 +37,16 @@ erase:
   - name: the persona's event is gone
     request: {method: GET, path: "/calendar/events/{{event_id}}", headers: *session}
     expect: [404]
+  - name: delete the persona's group
+    request: {method: DELETE, path: "/conversations/{{group_id}}", headers: *session}
+    expect: [200, 204]
 browser:
   target: http://mairie360-front:5000
   # Session of the journey: the front relays it to its BFF as a Bearer token.
   cookies: {accessToken: "{{env.ADMIN_JWT}}"}
+  # The messaging page keeps its WebSocket open and reads again while it is offline: it may never reach
+  # networkidle. Every page is left its 2 s of client-side activity after `load`.
+  wait_until: load
   pages:
     - name: dashboard
       path: "/"
@@ -54,3 +62,7 @@ browser:
       path: "/calendrier?view=week&date=2030-06-15"
     - name: the persona's event
       path: "/calendrier?view=day&date=2030-06-15&event={{event_id}}"
+    - name: conversations
+      path: "/messagerie"
+    - name: the persona's group conversation
+      path: "/messagerie?conversation={{group_id}}"

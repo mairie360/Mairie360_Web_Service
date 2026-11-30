@@ -13,7 +13,9 @@ import { check, sleep, group } from 'k6';
 //   * projects: `/projets` and the /projects-page read; then the project creation and deletion a
 //     user performs from the page, POST then DELETE /projects;
 //   * calendar: `/calendrier`, the session read (/api/user/me) and the month reads of the page; then
-//     the event creation and deletion, POST then DELETE /calendar/events.
+//     the event creation and deletion, POST then DELETE /calendar/events;
+//   * messaging: `/messagerie`, the messaging session (/messaging/me) and the reads of the page; then a direct
+//     message and a reply in its conversation, POST /direct-messages then POST /conversations/{id}/messages.
 // Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
 // Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
@@ -52,6 +54,8 @@ export const options = {
     'http_req_duration{endpoint:calendar}': ['p(95)<600'], // proxy + BFF aggregation + upstream
     'http_req_duration{endpoint:event-create}': ['p(95)<1000'], // proxy -> BFF -> Calendar API insert
     'http_req_duration{endpoint:event-delete}': ['p(95)<1000'], // proxy -> BFF -> Calendar API delete
+    'http_req_duration{endpoint:messaging}': ['p(95)<600'], // proxy + BFF aggregation + upstream
+    'http_req_duration{endpoint:message-send}': ['p(95)<1000'], // proxy -> BFF -> Message API insert
   },
 };
 
@@ -217,10 +221,55 @@ function calendarWrites(data) {
   sleep(1);
 }
 
+function messagingReads(data) {
+  sectionReads(data, {
+    route: '/messagerie',
+    session: '/messaging/me',
+    reads: ['/messaging/bootstrap', '/conversations', '/contacts'],
+    endpoint: 'messaging',
+  });
+}
+
+// Another user of init-test.sql: the recipient of the direct messages.
+const CONTACT_ID = __ENV.PERF_CONTACT_ID || '3';
+
+function messagingWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('message sending', () => {
+    const sent = http.post(
+      `${BASE_URL}/direct-messages`,
+      JSON.stringify({ recipientId: CONTACT_ID, message: `k6 direct message ${__VU}-${__ITER}` }),
+      { headers, redirects: 0, tags: { endpoint: 'message-send' } },
+    );
+    let id = null;
+    try {
+      const body = sent.json();
+      id = body && body.conversation && body.conversation.id !== undefined && body.conversation.id !== null ? String(body.conversation.id) : null;
+    } catch {
+      id = null;
+    }
+    const ok = check(sent, {
+      'POST /direct-messages 200 or 201': (r) => r.status === 200 || r.status === 201,
+      'POST /direct-messages returns the conversation id': () => id !== null,
+    });
+    if (!ok) return;
+
+    const reply = http.post(
+      `${BASE_URL}/conversations/${id}/messages`,
+      JSON.stringify({ content: `k6 reply ${__VU}-${__ITER}` }),
+      { headers, redirects: 0, tags: { endpoint: 'message-send' } },
+    );
+    check(reply, { 'POST /conversations/{id}/messages 200 or 201': (r) => r.status === 200 || r.status === 201 });
+  });
+
+  sleep(1);
+}
+
 // The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
 // iteration, so every section is read and written during the whole run.
-const SECTION_READS = [dashboardReads, projectsReads, calendarReads];
-const SECTION_WRITES = [projectsWrites, calendarWrites];
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites];
 const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
 
 export function reads(data) {

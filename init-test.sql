@@ -22,6 +22,14 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO user_roles (user_id, role_id)
 SELECT 3, r.id FROM roles r WHERE lower(r.name) = 'user'
 ON CONFLICT DO NOTHING;
+-- End-to-end journeys of the messaging (MAIR-603): user 3 receives the direct message of user 2, and user 4 takes
+-- part in no conversation, so the conversation of users 2 and 3 must stay out of its reach. Same template password hash.
+INSERT INTO users (id, first_name, last_name, email, password, status)
+VALUES (4, 'Agent', 'Externe', 'agent-externe@mairie360.fr', '$argon2id$v=19$m=19456,t=2,p=1$/iKF9PbiDRDs4EKPjlIIhg$UKx9vfwwps250mEP/bYp63CXbEnQGULeUAhDq+az9Aw', 'active')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO user_roles (user_id, role_id)
+SELECT 4, r.id FROM roles r WHERE lower(r.name) = 'user'
+ON CONFLICT DO NOTHING;
 -- Every project needs a group since Projects V2: the end-to-end journeys create theirs in group 1,
 -- of which user 2 is the owner and only member.
 INSERT INTO groups (id, owner_id, name, description)

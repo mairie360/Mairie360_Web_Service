@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-import { AppFrame, LOGOUT_FAILED, frameSidebarItems, unreadBadge, useAppFrame, useFrameSlot, type FrameSlot } from '.';
+import { AppFrame, LOGOUT_FAILED, frameSidebarItems, unreadCount, useAppFrame, useFrameSlot, type FrameSlot } from '.';
 import { frontUrl } from '@/lib/front-urls';
 import { navigation, resetNavigation } from '@tests/component/next-navigation';
 import { SECTIONS, mountedSections } from '@/lib/sections';
@@ -83,13 +83,44 @@ describe('AppFrame', () => {
     expect(container.querySelector('header')?.textContent).not.toMatch(/Mairie de|Saint-/);
   });
 
-  it('labels the training entry « E-learning » and badges « Messagerie » with the unread count', () => {
-    expect([12, 0, null, undefined, 100, -1, 1.5].map(unreadBadge)).toEqual(['12', undefined, undefined, undefined, '99+', undefined, undefined]);
+  it('labels the training entry « E-learning » and counts the unread messages on « Messagerie »', () => {
+    expect([12, 0, null, undefined, 100, -1, 1.5].map(unreadCount)).toEqual([12, undefined, undefined, undefined, 100, undefined, undefined]);
     const items = frameSidebarItems(5);
-    expect(items.find((item) => item.id === 'messages')?.badge).toBe('5');
+    expect(items.find((item) => item.id === 'messages')?.count).toBe(5);
     expect(items.find((item) => item.id === 'training')?.label).toBe('E-learning');
-    expect(frameSidebarItems(0).find((item) => item.id === 'messages')).not.toHaveProperty('badge');
+    expect(frameSidebarItems(0).find((item) => item.id === 'messages')).not.toHaveProperty('count');
     expect(frameSidebarItems().map((item) => item.id)).toEqual(frameSidebarItems(3).map((item) => item.id));
+  });
+
+  it('names the unread count on « Messagerie » with the lib counter, « 9+ » above nine', () => {
+    const { container, rerender } = render(<AppFrame><Section slot={{ unreadMessages: 3 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie 3 à traiter', hidden: true })).toBeInTheDocument();
+    rerender(<AppFrame><Section slot={{ unreadMessages: 120 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie 9+ à traiter', hidden: true })).toHaveTextContent('9+');
+    rerender(<AppFrame><Section slot={{ unreadMessages: 0 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie', hidden: true })).toBeInTheDocument();
+  });
+
+  it('counts the alerts of the section on the header bell and opens its panel, always with its latest handler', () => {
+    const first = vi.fn(); const latest = vi.fn();
+    const { rerender } = render(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: first } }} /></AppFrame>);
+    rerender(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: latest } }} /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 2 non lues' }));
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    rerender(<AppFrame><Section slot={{ notifications: { count: 0, onOpen: latest } }} /></AppFrame>);
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('fills the main area for the messaging and lets the other sections scroll with the page inset', () => {
+    const { container, unmount } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector("main")?.className).toMatch(/\boverflow-auto\b/);
+    unmount();
+    resetNavigation('/messagerie');
+    const messaging = render(<AppFrame><Section /></AppFrame>);
+    expect(messaging.container.querySelector('.messages-app-shell')).toBeInTheDocument();
+    expect(messaging.container.querySelector("main")?.className).not.toMatch(/\boverflow-auto\b/);
+    expect(desktopNavigation(messaging.container).querySelector('[aria-current="page"]')).toHaveTextContent('Messagerie');
   });
 
   it('offers the mounted sections and hides a section that has no destination', () => {

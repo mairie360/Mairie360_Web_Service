@@ -165,7 +165,9 @@ function readOperation(operationId: string, fn: ts.ArrowFunction, models: Models
   visit(call, (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText() === 'data' && ts.isIdentifier(node.initializer)) bodyName = node.initializer.text;
   });
-  const bodyParameter = bodyName ? fnParameters.get(bodyName) : undefined;
+  // Multipart body: orval builds a local `FormData` from the `<operationId>Body` parameter.
+  const multipart = bodyName !== undefined && !fnParameters.has(bodyName) && /new FormData\(\)/.test(fn.body.getText());
+  const bodyParameter = multipart ? fnParameters.get(`${operationId}Body`) : bodyName ? fnParameters.get(bodyName) : undefined;
 
   const responseType = withoutVoid(successType(fn.type, operationId));
   const isText = /responseType:\s*'text'/.test(call.getText());
@@ -182,7 +184,7 @@ function readOperation(operationId: string, fn: ts.ArrowFunction, models: Models
     },
   };
   if (bodyParameter?.type) {
-    operation.requestBody = { required: !bodyParameter.questionToken, content: { 'application/json': { schema: typeSchema(bodyParameter.type) } } };
+    operation.requestBody = { required: !bodyParameter.questionToken, content: { [multipart ? 'multipart/form-data' : 'application/json']: { schema: typeSchema(bodyParameter.type) } } };
   }
   return { method, template, operation };
 }

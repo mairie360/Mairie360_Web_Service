@@ -49,7 +49,7 @@ flowchart LR
 | Tableau de bord | `/` | oui |
 | Projets | `/projets` | oui |
 | Calendrier | `/calendrier` | oui |
-| Messagerie | `/messagerie` | pas encore (`MESSAGE_FRONT_URL`) |
+| Messagerie | `/messagerie` | oui |
 | E-learning | `/e-learning` | pas encore (`ELEARNING_FRONT_URL`) |
 | Paramètres | `/parametres` | pas encore (`SETTINGS_FRONT_URL`) |
 | Administration | `/administration` | pas encore (`ADMINISTRATION_FRONT_URL`) |
@@ -213,7 +213,7 @@ Le job `contracts.yml` utilise Node.js 24.21.0 et des références de commit imm
 
 `cicd.yml` appelle `mairie360/CICD/.github/workflows/frontend-cicd.yml` épinglé sur un commit CICD, avec le même `cicd_version` et `node_version: "24.21.0"`. Il s’exécute sur les pull requests, au déclenchement manuel et sur les push vers `main` uniquement ; son jeton est en lecture seule par défaut et seul le job qui appelle le pipeline de release reçoit les droits d’écriture `contents`, `packages` et `id-token` (MAIR-436, `tests/workflow-permissions.test.cjs`). Le job Semgrep requis s’exécute avec le lint et l’audit npm ; seuls les secrets Codecov et n8n déclarés par le workflow réutilisable sont transmis. `.npmrc` impose un âge minimal de sept jours aux nouvelles résolutions de paquets, sans exclusion. Les étapes réutilisables et les environnements GitHub déterminent les contrôles, publications et déploiements effectifs.
 
-Le Dockerfile épingle `NODE_VERSION=24.21.0` (image officielle bookworm-slim épinglée par digest) et le build Next.js `standalone` ; la commande de l’image est `["node", "server.js"]`. Le port de l’image et les mappings Compose peuvent différer du port local proposé plus haut.
+Le Dockerfile épingle `NODE_VERSION=24.21.0` (image officielle bookworm-slim épinglée par digest) et le build Next.js `standalone` ; la commande de l’image est `["node", "server.cjs"]`, le serveur Node qui entoure Next et relaie aussi le WebSocket `/ws` de la messagerie vers le BFF unique (`server/ws-relay.cjs` ; un route handler ne peut pas accepter un upgrade HTTP). Le port de l’image et les mappings Compose peuvent différer du port local proposé plus haut.
 
 Avant un lancement Docker, vérifier les variables de service, les secrets de build et les réseaux dans les fichiers du dépôt. Une CI verte valide ses jobs; elle ne prouve pas la disponibilité des services métier dans un environnement distant.
 

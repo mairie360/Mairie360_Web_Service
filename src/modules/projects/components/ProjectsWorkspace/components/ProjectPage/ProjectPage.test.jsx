@@ -61,7 +61,9 @@ describe('ProjectPage', () => {
 
   it('hides the actions the permissions deny', () => {
     render(<ProjectPage project={project({ permissions: { canEdit: false, canDuplicate: false, canDelete: false, canCreateTask: false } })} {...base} onClose={vi.fn()} {...handlers()} onChangeStatus={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} />);
-    for (const name of ['Modifier', 'Nouvelle tâche', /^Plus d’actions/, /Changer le statut$/]) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['Modifier', 'Nouvelle tâche', /Changer le statut$/]) expect(screen.queryByRole('button', { name })).toBeNull();
+    // The messaging is a section of this front: « Plus d’actions » stays for « Envoyer un message », its only entry then.
+    expect(screen.getByRole('button', { name: /^Plus d’actions/ })).toBeTruthy();
   });
 
   it('edits the project in a size m modal with the group required (C7)', async () => {

@@ -17,21 +17,21 @@ export const frameSearchSource = createBffSearchSource();
 
 export const LOGOUT_FAILED = "La déconnexion est temporairement indisponible.";
 
-/** The « Messagerie » badge: the unread count, « 99+ » beyond, nothing at 0 or when the count is unknown. */
-export function unreadBadge(unreadMessages: number | null | undefined): string | undefined {
-  if (typeof unreadMessages !== "number" || !Number.isInteger(unreadMessages) || unreadMessages <= 0) return undefined;
-  return unreadMessages > 99 ? "99+" : String(unreadMessages);
+/** The unread count shown on « Messagerie »: a positive integer, nothing at 0 or when the count is unknown. */
+export function unreadCount(unreadMessages: number | null | undefined): number | undefined {
+  return typeof unreadMessages === "number" && Number.isSafeInteger(unreadMessages) && unreadMessages > 0 ? unreadMessages : undefined;
 }
 
 /**
  * Entries of the navigation: the lib defaults, « Formation » labelled « E-learning », and the unread count
- * on « Messagerie ». Administration stays admin-only (filtered by the shell from the trusted role).
+ * on « Messagerie », drawn by the lib `Counter` (« 9+ » above nine) and named « Messagerie N à traiter ».
+ * Administration stays admin-only (filtered by the shell from the trusted role).
  */
 export function frameSidebarItems(unreadMessages?: number | null) {
-  const badge = unreadBadge(unreadMessages);
+  const count = unreadCount(unreadMessages);
   return defaultSidebarItems.map((item) => {
     if (item.id === "training") return { ...item, label: "E-learning" };
-    if (item.id === "messages" && badge) return { ...item, badge };
+    if (item.id === "messages" && count) return { ...item, count };
     return item;
   });
 }
@@ -69,7 +69,13 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
       // Results open in their section, built by the lib from `hrefs`.
       searchSource={frameSearchSource}
       // A section with a search of its own drives it from the header field.
-      headerProps={slot?.search ? { searchScopeLabel: slot.search.scopeLabel, searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : undefined}
+      // A section with alerts of its own counts them on the header bell and opens its own panel.
+      headerProps={slot?.search || slot?.notifications ? {
+        ...(slot.search ? { searchScopeLabel: slot.search.scopeLabel, searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : {}),
+        ...(slot.notifications ? { notificationCount: slot.notifications.count, onNotificationsClick: slot.notifications.onOpen } : {}),
+      } : undefined}
+      // A full-height section (the messaging) fills the main area and scrolls its own panels.
+      mainLayout={section.mainLayout}
       onNavigate={(href) => router.push(href)}
       // The lib Header confirms first; the returned promise keeps « Se déconnecter » loading.
       onLogout={slot?.onLogout ?? (() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED)))}

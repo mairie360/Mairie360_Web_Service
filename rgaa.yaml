@@ -40,9 +40,14 @@ users:
   writer:
     id: 3
     role: user
-  # Role User without any project: empty board.
+  # Role User without any project: empty board. Messaging: no conversation.
   newcomer:
     id: 12
+    role: user
+  # Messaging: only for message-sent, which posts a message in its own direct conversation with user 20 (the states
+  # run in parallel, the ones played as agent must not see it).
+  messenger:
+    id: 22
     role: user
 
 criteria:
@@ -445,3 +450,142 @@ states:
       - wait_for_hidden: { role: dialog }
       # The pill of the month grid (the sidebar lists the event too).
       - wait_for: { selector: '.calendar-month-grid [role="button"][title="Visite du chantier"]' }
+  # ---- Messaging section (/messagerie) ----
+  # Agent (user 2): member of the group "Équipe accueil" and of a direct conversation with user 20 ("Contact Sample").
+  - id: conversation-group
+    description: Group conversation selected on load (newest), incoming and outgoing messages
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      # A new page has the pointer at (0, 0), over the desktop navigation: hovered, the band opens to
+      # 248 px and pushes the module aside, then closes as the next click moves the pointer, which
+      # shifts the target between press and release. Every state that clicks or types moves the
+      # pointer onto the module first.
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # Not the last message: the list item of the active conversation may repeat that one.
+      - wait_for: { text: "Bonjour à tous, la réunion d'équipe est avancée à 14 h." }
+  - id: conversation-direct
+    description: The direct conversation, selected in the list
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # A direct conversation is listed and titled after the other member (user 20, "Contact
+      # Sample"), not after its stored title; the BFF ids are not the database ids, so
+      # ?conversation=<id> cannot be used.
+      - click: { role: button, name: Contact Sample }
+      - wait_for: { role: heading, name: Contact Sample }
+      - wait_for: { text: "Bonjour, pouvez-vous me transmettre le planning de la semaine ?" }
+  - id: conversation-search-no-result
+    description: Conversation search without a match
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - fill: { role: searchbox, name: Rechercher une conversation, value: zzz }
+      - wait_for: { text: Aucune conversation trouvée. }
+  - id: new-message-dialog
+    description: '"Nouveau message" dialog open'
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # MAIR-1157: « Nouveau message » is an entry of the « + » menu of the list.
+      - click: { role: button, name: Nouvelle conversation }
+      - click: { role: menuitem, name: Nouveau message }
+      - wait_for: { role: dialog }
+      - wait_for: { label: Destinataire }
+  - id: create-group-dialog
+    description: '"Créer un groupe" dialog open, with the member checkboxes'
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Nouvelle conversation }
+      - click: { role: menuitem, name: Créer un groupe }
+      - wait_for: { role: dialog }
+      - wait_for: { label: Nom du groupe }
+  - id: more-actions-menu
+    description: Conversation actions menu open (its delete action is immediate, never clicked)
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Plus d'actions }
+      - wait_for: { role: menuitem, name: Supprimer la conversation }
+  - id: emoji-menu
+    description: Emoji picker of the composer open
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Insérer un emoji }
+      - wait_for: { role: button, name: Ajouter 👍 }
+  - id: mention-suggestions
+    description: Mention suggestions of the composer open
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Mentionner une personne }
+      - wait_for: { role: option, name: "@Camille Martin" }
+  - id: conversation-not-found
+    description: Unknown conversation requested in the URL (error message, role="alert")
+    as: agent
+    route: /messagerie?conversation=inconnue
+    steps:
+      - wait_for: { text: La conversation demandée est introuvable ou inaccessible. }
+  - id: empty-inbox
+    description: User without any conversation
+    as: newcomer
+    route: /messagerie
+    steps:
+      # MAIR-1171: the empty list and the thread each say so.
+      - wait_for: { text: Aucune conversation pour l’instant. }
+      - wait_for: { text: Commencez à échanger }
+  - id: message-sent
+    description: A message sent in the composer, shown in the conversation
+    as: messenger
+    route: /messagerie
+    steps:
+      # The messenger's only conversation, a direct one with user 20: titled after that member.
+      - wait_for: { role: heading, name: Contact Sample }
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - fill: { role: combobox, name: Écrire un message, value: "Merci, je m'en occupe." }
+      - click: { role: button, name: Envoyer, exact: true }
+      # The text is in the thread and in the preview of the list: wait for the thread's status.
+      - wait_for: { text: Message envoyé., exact: true }

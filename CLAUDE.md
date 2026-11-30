@@ -15,7 +15,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 | `dashboard` | `/` | `DASHBOARD_FRONT_URL` | yes |
 | `projects` | `/projets` | `PROJECT_FRONT_URL` | yes |
 | `calendar` | `/calendrier` | `CALENDAR_FRONT_URL` | yes |
-| `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | not yet |
+| `messages` | `/messagerie` | `MESSAGE_FRONT_URL` | yes |
 | `training` | `/e-learning` | `ELEARNING_FRONT_URL` | not yet |
 | `settings` | `/parametres` | `SETTINGS_FRONT_URL` | not yet |
 | `admin` | `/administration` | `ADMINISTRATION_FRONT_URL` | not yet |
@@ -41,13 +41,22 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind 4) **single business fron
 - The calendar's own search is driven from the header field of the shell: `useFrameSlot({ search: { scopeLabel: 'Calendrier', value, onChange } })`. Its page tests therefore always mount it inside the shell (`tests/support/calendar/framed-calendar.cjs`, or `AppFrame` in the DOM harness).
 - Tests: its support files are namespaced in `tests/support/calendar/` (own `load-ts.cjs` with `sectionPath`, which maps the former `lib/…`, `components/…`, `app/calendar/…` names onto the section; `front-harness.cjs` with one real mock of the single BFF seen as `calendarBff` (calendar operations) and `userBff` (session reads + the BFF of the simulated Login front)). The mock accepts undocumented error statuses: the rebuilt contract only types `2XX`.
 
+### Messaging section (`/messagerie`)
+
+- Code: `src/modules/messages/{components,lib,clients}` and `messages.css` (module geometry only), routes `src/app/messagerie/{page,loading}.tsx`. Functional notes: `docs/en|fr/sections/messaging.md`; mockup https://www.figma.com/design/aZKHSHhAj0NQnutKdS82jk.
+- It keeps its own client (`clients/messageClient.ts` over `lib/bff-client.ts`, `BffRequestError`) on the generated client of the single contract. Its agent is `GET /messaging/me` (`GET /me` of the single BFF is the Core session). Every operation goes through the shared proxy; the explicit `/business-references` route of the former front is gone.
+- Shell: `MessagingShell` (`components/MessagesPage/components/MessagesWorkspace/components/MessagingShell`) renders no shell. Through `useFrameSlot` it hands the shared one the unread total (`unreadMessages`, drawn by the lib `Counter` as `count`), the mention alerts of the header bell (`notifications: { count, onOpen }`; the section renders the lib `NotificationCenter` itself) and its sign-out. The section is full height: its registry entry has `mainLayout: 'fill'`.
+- Realtime: the browser opens `GET /ws` on this origin. A route handler cannot accept an HTTP upgrade, so `server.cjs` (Node server around Next, `npm run dev` / `npm start` / the image) hands `/ws` to `server/ws-relay.cjs`, which checks the handshake, the `Origin` (`MAIRIE360_FRONT_URL`) and the `accessToken` cookie, then connects to the single BFF (`MAIRIE360_BFF_URL`) with `Authorization: Bearer` only. Any other upgrade goes to Next (`server/front-server.cjs`). `ws` is a runtime dependency.
+- Tests: support files namespaced in `tests/support/messages/` (`load-ts.cjs` with `requireSrc` + `sectionPath`, which maps the former `lib/…`, `clients/…`, `components/MessagesPage/…`, `app/page.tsx` names onto the section; `front-network.cjs`, own `server-view.cjs` with `visibleProps`). The page tests read the header (agent, bell, global search), so they mount the section inside the shell: `framedMessages()` of `framed-messages.cjs` after `installReactRuntime({ pathname: '/messagerie' })`. `tests/support/orval-contract.ts` rebuilds multipart bodies (`POST /attachments`).
+- Stacks: messaging blocks in `rgaa.yaml` (states on `/messagerie`, users 20 to 22 of `init-accessibility.sql` so that the conversations reach no account another section keeps empty), `gdpr-journey.yaml` / `gdpr-simulation.yaml` (`wait_until: load`: the page keeps its WebSocket open), `load-test.js` (`messagingReads`, `messagingWrites`, taken in turn by the `reads` / `writes` scenarios), `e2e/messages.spec.ts` and `e2e/realtime.spec.ts` (users 2, 3 and 4 of `init-test.sql`).
+
 ## Commands
 
 Private `@mairie360/*` packages come from GitHub Packages: `.npmrc` reads `NODE_AUTH_TOKEN`, so export a token with `read:packages` before installing or building images.
 
 ```bash
 npm ci
-npm run dev -- --port 5000         # needs the single BFF reachable, see "BFF URL" below
+npm run dev                        # `node server.cjs` (Next + the `/ws` relay), port 5000 or `PORT`; needs the single BFF reachable, see "BFF URL" below
 npm run build && npm run start -- --port 5000
 npm run lint                             # next lint (next/core-web-vitals + next/typescript)
 npm test                                 # node:test on tests/*.test.cjs (lcov in coverage/lcov.info), then the Vitest component tests (what CI runs)
@@ -150,7 +159,7 @@ policies; this does not implement user timezone preferences or server correction
 - `.github/workflows/cicd.yml` calls `mairie360/CICD/.github/workflows/frontend-cicd.yml@<sha>` pinned to a CICD commit (`package_name: mairie360-front`, `node_version: "24.22.1"`, `cicd_version` = the same sha, each followed by a `# vX.Y.Z` comment so Renovate bumps them together with `dev-dependency-exception.yml`; `tests/cicd-pin.test.cjs` checks they agree) and passes only the `CODECOV_TOKEN` and `N8N_WEBHOOK_SECRET` secrets. The release app (`RELEASE_APP_ID`, `RELEASE_APP_PK`) and the journal key (`ANTHROPIC_API_KEY`) are secrets of the `Prod` environment, passed by `promote-prod.yml` only; the journal is the body of the prod GitHub release. It runs on `pull_request`, `workflow_dispatch` and on `push` to `main` only, so a PR branch no longer runs the pipeline twice (MAIR-436). The workflow token is read-only by default (`permissions: contents: read`); only the `CICD` job gets `contents`/`packages`/`id-token: write`, the cap the reusable workflow needs for its release jobs (dev image push + cosign signature, prod tag). `tests/workflow-permissions.test.cjs` (identical in the eight fronts) pins both rules. A separate read-only `required_security_scan` job runs Semgrep and Gitleaks under the legacy required check name. The reusable pipeline runs `npm ci` → `npm run lint` + `npm audit --omit=dev --audit-level=high` (blocking; the full audit is report-only) + Semgrep/Gitleaks → `npm run build` + `npm test` (Codecov) → on `main`, builds `Dockerfile` with the token as the BuildKit secret `node_auth_token` (never a build arg), scans it with Trivy, signs it with cosign and pushes `ghcr.io/mairie360/mairie360-front:dev-<sha>`. Some jobs set up Node without a registry, so the committed `.npmrc` must keep the `@mairie360` registry + `${NODE_AUTH_TOKEN}` lines.
 - **Gitleaks (MAIR-743).** The CICD job scans the new commits with the policy (`.gitleaks.toml`, `.gitleaksignore`) of the base commit, so a PR cannot silence its own findings. `.gitleaks.toml` keeps the default rules and skips only `generic-api-key` findings in `vendor/security-patches.json` whose secret is a bare 64-character hex digest (its SHA-256 file digests): any other rule or value, in any revision of the file, is still reported. `tests/zod-manifest-digests.test.cjs` pins the whole policy file and checks the manifest is canonical JSON (no duplicate property) holding only the digests of `vendor/zod/`. A `.gitleaksignore` fingerprint names a commit: one taken from a PR branch does not survive the squash merge, so a fingerprint must target the commit on `main` (a follow-up PR once the squash commit exists), or the false positive is fixed in the file itself.
 - `.github/workflows/contracts.yml` (exact Node 24.21.0) runs `contracts:check` and `test:contracts` on every PR and on pushes to `main`.
-- `Dockerfile`: two-stage `node:<ver>-bookworm-slim` build, standalone output, non-root `nextjs` user, `PORT=5000`, `CMD node server.js`.
+- `Dockerfile`: two-stage `node:<ver>-bookworm-slim` build, standalone output, non-root `nextjs` user, `PORT=5000`, `CMD node server.cjs` (the Node server around Next, copied next to the standalone output with `server/`, `contracts/openapi.json` and `node_modules/ws`).
 
 ## Isolated security & performance tests
 
