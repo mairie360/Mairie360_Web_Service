@@ -3,13 +3,17 @@ const { test, beforeEach, afterEach } = require('node:test');
 require('./support/elearning/load-typescript.cjs');
 const { FrontRuntime, FRONT_ORIGIN } = require('./support/elearning/front-runtime.ts');
 
-const ownerOrigin = 'http://localhost:5003';
-const variables = ['LOGIN_FRONT_URL', 'NODE_ENV', 'COOKIE_DOMAIN'];
+// MAIR-1267: the front renews its own session through the single BFF; Login is only the sign-in page.
+const loginOrigin = 'http://localhost:5003';
+const bffOrigin = 'http://bff.mairie360.test';
+const variables = ['LOGIN_FRONT_URL', 'NODE_ENV', 'COOKIE_DOMAIN', 'MAIRIE360_BFF_URL', 'BFF_MAIRIE360_BASE_URL'];
 const previous = Object.fromEntries(variables.map(name => [name, process.env[name]]));
 let runtime;
 const access = () => 'e30.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url') + '.signature';
 beforeEach(() => {
-  process.env.LOGIN_FRONT_URL = ownerOrigin;
+  process.env.LOGIN_FRONT_URL = loginOrigin;
+  process.env.MAIRIE360_BFF_URL = bffOrigin;
+  delete process.env.BFF_MAIRIE360_BASE_URL;
   process.env.NODE_ENV = 'test';
   delete process.env.COOKIE_DOMAIN;
   runtime = new FrontRuntime(() => []);
@@ -18,31 +22,29 @@ beforeEach(() => {
   runtime.install();
 });
 afterEach(() => {
+  // A successful renewal is shared for a few seconds per refresh token: each test starts from its own session.
+  require('@mairie360/lib-components/next').forgetUserSession(bffOrigin, 'refresh-before');
   runtime.restore();
   for (const [name, value] of Object.entries(previous)) value === undefined ? delete process.env[name] : process.env[name] = value;
 });
 function owner(handle) {
-  runtime.owner = { origin: ownerOrigin, calls: [], handle };
+  runtime.owner = { origin: bffOrigin, calls: [], handle };
 }
-const calls = () => assert.deepEqual(runtime.owner.calls, [{ method: 'POST', path: '/api/auth/refresh' }]);
+const calls = () => assert.deepEqual(runtime.owner.calls, [{ method: 'POST', path: '/auth/refresh' }]);
 const route = () => {
   assert.equal(runtime.frontCalls[0].route, 'src/app/api/auth/resume/route.ts');
   assert.deepEqual(runtime.violations, []);
   assert.deepEqual(runtime.upstreamCalls, []);
 };
 
-test('the public resume GET renews at the configured owner and returns the browser to its local document', async () => {
+test('MAIR-1267 the public resume GET renews through the single BFF and returns the browser to its local document', async () => {
   const current = access();
   owner(async request => {
-    assert.equal(request.headers.get('origin'), FRONT_ORIGIN);
-    assert.equal(request.headers.get('sec-fetch-site'), 'same-site');
-    assert.equal(request.headers.get('cookie'), 'refreshToken=refresh-before');
+    // Server to server: the refresh token travels in the body, never as a cookie or a bearer.
+    assert.equal(request.headers.get('cookie'), null);
     assert.equal(request.headers.get('authorization'), null);
-    assert.equal(await request.text(), '{}');
-    const response = Response.json({ message: 'Session renewed.' });
-    response.headers.append('Set-Cookie', `accessToken=${current}; Path=/; HttpOnly; Max-Age=900`);
-    response.headers.append('Set-Cookie', 'refreshToken=refresh-after; Path=/api; HttpOnly; Max-Age=86400');
-    return response;
+    assert.deepEqual(await request.json(), { refresh_token: 'refresh-before' });
+    return Response.json({ refresh_token: 'refresh-after' }, { headers: { Authorization: `Bearer ${current}` } });
   });
   const response = await fetch('/api/auth/resume?next=' + encodeURIComponent('/?panel=profile&view=compact'));
   assert.equal(response.status, 303);
@@ -58,12 +60,12 @@ test('the public resume GET renews at the configured owner and returns the brows
   calls(); route();
 });
 
-test('the public resume GET sends an owner refusal to Login without adopting or clearing cookies', async () => {
-  owner(async () => Response.json({ message: 'Expired.' }, { status: 401, headers: { 'Set-Cookie': 'refreshToken=; Path=/api; Max-Age=0' } }));
+test('MAIR-1267 the public resume GET sends a refusal of the single BFF to Login without adopting or clearing cookies', async () => {
+  owner(async () => Response.json({ error: { code: 'UNAUTHORIZED', message: 'Expired.', details: [] } }, { status: 401, headers: { 'Set-Cookie': 'refreshToken=; Path=/api; Max-Age=0' } }));
   const response = await fetch('/api/auth/resume?next=' + encodeURIComponent('/?panel=profile'));
   assert.equal(response.status, 303);
   const destination = new URL(response.headers.get('location'));
-  assert.equal(destination.origin, ownerOrigin);
+  assert.equal(destination.origin, loginOrigin);
   assert.equal(destination.pathname, '/');
   assert.equal(destination.searchParams.get('redirect'), FRONT_ORIGIN + '/?panel=profile');
   assert.deepEqual(response.headers.getSetCookie(), []);
@@ -74,8 +76,8 @@ test('the public resume GET sends an owner refusal to Login without adopting or 
   calls(); route();
 });
 
-test('an unavailable owner leaves the public resume GET as an uncached JSON error without navigating to Login', async () => {
-  owner(async () => Response.json({ message: 'Unavailable.' }, { status: 503 }));
+test('an unavailable single BFF leaves the public resume GET as an uncached JSON error without navigating to Login', async () => {
+  owner(async () => Response.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable.', details: [] } }, { status: 503 }));
   const response = await fetch('/api/auth/resume?next=%2F');
   assert.equal(response.status, 503);
   assert.equal(response.headers.get('location'), null);
