@@ -2,15 +2,17 @@
 
 # Sourced by every *_test.sh of this front (MAIR-680), same as BFF_user's stack_secrets.sh.
 #
-# Only Core_API signs session JWTs: Core gets the run's Ed25519 key pair (JWT_PRIVATE_KEY +
-# JWT_PUBLIC_KEY), BFF User only the public key and no JWT_SECRET, so the stack refuses every HS256
-# token. Each run gets a fresh key pair (an exported JWT_PRIVATE_KEY + JWT_PUBLIC_KEY pair wins), and
-# the accessToken cookie of the runners is signed here exactly like Core signs it (EdDSA, `kid` =
-# RFC 7638 thumbprint of the public key, claims { sub, role, exp, iss, aud }). Nothing is committed:
-# the repo is public, so a committed key or token would be valid anywhere it was reused.
+# Only the authentication API signs session JWTs (MAIR-1237): it gets the run's Ed25519 key pair
+# (JWT_PRIVATE_KEY + JWT_PUBLIC_KEY), the business API and the BFF only the public key and no
+# JWT_SECRET, so the stack refuses every HS256 token. Each run gets a fresh key pair (an exported
+# JWT_PRIVATE_KEY + JWT_PUBLIC_KEY pair wins), and the accessToken cookie of the runners is signed
+# here exactly like the authentication API signs it (EdDSA, `kid` = RFC 7638 thumbprint of the
+# public key, claims { sub, role, exp, iss, aud }). Nothing is committed: the repo is public, so a
+# committed key or token would be valid anywhere it was reused.
 #
-# Exports JWT_PRIVATE_KEY (for the core-api service only), JWT_PUBLIC_KEY and ACCESS_TOKEN (`sub=2`,
-# the user init-test.sql gives the Admin role, valid 4 hours), and defines sign_jwt. Needs openssl 3.
+# Exports JWT_PRIVATE_KEY (for the auth service only), JWT_PUBLIC_KEY, TOTP_ENCRYPTION_KEY,
+# INTERNAL_API_TOKEN and ACCESS_TOKEN (`sub=2`, the user init-test.sql gives the Admin role, valid
+# 4 hours), and defines sign_jwt. Needs openssl 3.
 
 if [ -z "${JWT_PRIVATE_KEY:-}" ] || [ -z "${JWT_PUBLIC_KEY:-}" ]; then
     JWT_PRIVATE_KEY="$(openssl genpkey -algorithm ed25519 2>/dev/null)" || return 1
@@ -33,6 +35,19 @@ if [ "$jwt_derived_public" != "$jwt_given_public" ]; then
 fi
 unset jwt_derived_public jwt_given_public
 export JWT_PRIVATE_KEY JWT_PUBLIC_KEY
+
+# MAIR-805: key sealing the TOTP secrets (base64 of 32 random bytes), fresh on every run.
+if [ -z "${TOTP_ENCRYPTION_KEY:-}" ]; then
+    TOTP_ENCRYPTION_KEY="$(openssl rand -base64 32)" || return 1
+fi
+export TOTP_ENCRYPTION_KEY
+
+# Service secret the business API and the authentication API share on their internal routes (at
+# least 32 characters), fresh on every run.
+if [ -z "${INTERNAL_API_TOKEN:-}" ]; then
+    INTERNAL_API_TOKEN="$(openssl rand -hex 32)" || return 1
+fi
+export INTERNAL_API_TOKEN
 
 b64url() {
     openssl base64 -A | tr '+/' '-_' | tr -d '='
