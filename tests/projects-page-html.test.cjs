@@ -11,6 +11,8 @@ const { installReactRuntime, mount } = require('./support/server-view.cjs');
 
 installReactRuntime({ pathname: '/projets' });
 const React = require('react');
+// The navigation journeys of this file follow « Paramètres » to the former settings front.
+require('./support/former-settings.cjs').formerSettings();
 const { createFrontHarness } = require('./support/front-harness.cjs');
 const fixtures = require('./support/bff-fixtures.cjs');
 const ProjectsPage = require('./support/framed-projects.cjs').framedProjects();

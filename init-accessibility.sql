@@ -294,3 +294,22 @@ ON CONFLICT DO NOTHING;
 INSERT INTO user_courses (user_id, course_id, status)
 VALUES (23, 1, 'in_progress')
 ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------------------------------
+-- Settings section (/parametres)
+-- ---------------------------------------------------------------------------------------------
+-- User 30 only plays profile-saved, which changes the profile. Two other sessions of user 2 fill the Sessions tab
+-- (fixed dates: the engine fixes the browser clock at 2026-01-15).
+BEGIN;
+INSERT INTO users (id, first_name, last_name, email, password, status)
+VALUES (30, 'Rgaa', 'Editor', 'rgaa-editor@mairie360.fr', NULL, 'active')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO user_roles (user_id, role_id)
+SELECT 30, r.id FROM roles r WHERE r.name = 'User'
+ON CONFLICT DO NOTHING;
+INSERT INTO sessions (id, user_id, token_hash, device_info, ip_address, created_at, expires_at)
+VALUES
+  ('3a0e6c1e-0000-4000-8000-000000000001', 2, 'rgaa-session-1', 'Firefox 140 sur Windows', '192.0.2.10', '2026-01-14T08:30:00+01:00', '2099-01-01T00:00:00+00:00'),
+  ('3a0e6c1e-0000-4000-8000-000000000002', 2, 'rgaa-session-2', 'Safari sur iPhone', '192.0.2.11', '2026-01-12T18:05:00+01:00', '2099-01-01T00:00:00+00:00')
+ON CONFLICT (id) DO NOTHING;
+COMMIT;

@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { test, afterEach } = require('node:test');
 const { requireTs } = require('./support/typescript.cjs');
+// The navigation journeys of this file follow « Paramètres » to the former settings front.
+require('./support/former-settings.cjs').formerSettings();
 const fixtures = require('./support/bff-fixtures.cjs');
 const { setBrowserFrontUrls } = requireTs('src/lib/front-urls.ts');
 

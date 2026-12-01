@@ -380,6 +380,8 @@ services:
       # Public origin of the front, the one its same-origin guards accept on writes: the browser of
       # the journeys reaches it as localhost (see the header), in the stack as on the host.
       MAIRIE360_FRONT_URL: http://localhost:5000/
+      # Commune of the shared header, asserted by the settings journey.
+      COMMUNE_NAME: Saint-André
     expose:
       - "5000"
     ports:

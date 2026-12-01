@@ -4739,9 +4739,10 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "application/octet-stream": {
               "schema": {
-                "$ref": "#/components/schemas/Blob"
+                "type": "string",
+                "format": "binary"
               }
             }
           }

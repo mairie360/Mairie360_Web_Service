@@ -10,6 +10,8 @@ const { installReactRuntime, mount } = require('./support/messages/server-view.c
 
 const { router } = installReactRuntime({ pathname: '/messagerie' });
 const React = require('react');
+// The navigation journeys of this file follow « Paramètres » to the former settings front.
+require('./support/former-settings.cjs').formerSettings();
 const { installBrowser } = require('./support/messages/browser.cjs');
 const { withoutToastRegions, apiError, bootstrap, businessReferences, contact, conversation, currentUser, message, messageBffMock, tokenFor, users } = require('./support/messages/fixtures.cjs');
 const { FrontNetwork } = require('./support/messages/front-network.cjs');

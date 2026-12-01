@@ -11,6 +11,8 @@ const { alice, apiError, bootstrap, calendarEvent, globalSearchResult, installWi
 
 const { router } = installReactRuntime({ pathname: '/calendrier' });
 const React = require('react');
+// The navigation journeys of this file follow « Paramètres » to the former settings front.
+require('./support/former-settings.cjs').formerSettings();
 const { renderToStaticMarkup } = require('react-dom/server');
 const Page = require('./support/calendar/framed-calendar.cjs').framedCalendar();
 const initialDate = loadTs('app/calendar/date-utils').calendarToday();
