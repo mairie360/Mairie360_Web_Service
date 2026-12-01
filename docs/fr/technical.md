@@ -134,7 +134,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section. |
 | `COMMUNE_NAME` | — | Commune nommée par l'en-tête partagé ; masquée si absente. |
 | `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution pour ouvrir `/logout`. |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Destinations des modules actifs lues à l’exécution ; les URL invalides sont masquées. |
+| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Anciennes URL des fronts : elles ne décident plus de la destination d’une section, qui est toujours sa route sur cette origine (`MAIRIE360_FRONT_URL`). |
 
 Dans un conteneur, `localhost` désigne le conteneur lui-même. Utiliser le nom DNS du service BFF sur le réseau Docker, ou une adresse d’hôte accessible. Les fichiers Compose incluent parfois d’autres services et des paramètres hérités; vérifier les URL et ports effectifs avant de les employer.
 
