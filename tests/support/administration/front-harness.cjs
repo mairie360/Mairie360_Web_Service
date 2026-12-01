@@ -84,9 +84,8 @@ const jwt = (payload = {}) => `${base64Url({ alg: 'HS256', typ: 'JWT' })}.${base
  * - `fetch` absolu (serveur) → autorisé uniquement vers le BFF mocké, tout autre hôte est une violation.
  */
 class FrontHarness {
-  constructor({ bff, ownerBff = bff }) {
+  constructor({ bff }) {
     this.bff = bff;
-    this.ownerBff = ownerBff;
     this.cookie = jwt();
     this.browserCalls = [];
     this.serverCalls = [];
@@ -156,7 +155,7 @@ class FrontHarness {
       this.ownerCalls.push({ url, init });
       if (this.ownerOverride) return this.ownerOverride(url, init);
     }
-    if (url.origin === new URL(this.bff.url).origin || url.origin === new URL(this.ownerBff.url).origin || this.allowedOrigins.has(url.origin)) {
+    if (url.origin === new URL(this.bff.url).origin || this.allowedOrigins.has(url.origin)) {
       this.serverCalls.push({ method: init.method ?? 'GET', url });
       return this.originalFetch(input, init);
     }
