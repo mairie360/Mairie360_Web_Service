@@ -185,6 +185,8 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   assert.equal(dom.bff.calls('/admin/groups/{groupId}/users/{userId}', 'DELETE')[0].url.pathname, '/admin/groups/3/users/7');
 
   await dom.click(dom.button('Supprimer ce groupe'));
+  // The confirmation renders on a later pass: wait for it rather than racing the click (flaky on CI).
+  await dom.waitFor(() => Boolean(within(dom, '[role="alertdialog"]', 'Supprimer')));
   await dom.click(within(dom, '[role="alertdialog"]', 'Supprimer'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}', 'DELETE').length === 1);
   // Let the debounced member search (250 ms) and its read finish before the DOM is torn down.
