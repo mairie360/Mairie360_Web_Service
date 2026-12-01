@@ -76,11 +76,13 @@ function isEmptyWebpackEntry(file) {
   const payload = push.arguments[0];
   if (!ts.isArrayLiteralExpression(payload) || payload.elements.length !== 3 || !integers(payload.elements[0])) return false;
   const modules = payload.elements[1], runtime = payload.elements[2];
-  if (!ts.isObjectLiteralExpression(modules) || modules.properties.length !== 1 || !arrow(runtime, 1) || !ts.isBlock(runtime.body)
+  // Either one empty module the bootstrap starts, or no module at all: two pages sharing every client module get an
+  // entry that only starts a module of a shared chunk (which is mapped and checked like any other chunk).
+  if (!ts.isObjectLiteralExpression(modules) || modules.properties.length > 1 || !arrow(runtime, 1) || !ts.isBlock(runtime.body)
     || runtime.body.statements.length !== 1 || !ts.isExpressionStatement(runtime.body.statements[0])) return false;
   const module = modules.properties[0];
-  if (!ts.isPropertyAssignment(module) || !integer(module.name) || !arrow(module.initializer, 0)
-    || !ts.isBlock(module.initializer.body) || module.initializer.body.statements.length !== 0) return false;
+  if (module && (!ts.isPropertyAssignment(module) || !integer(module.name) || !arrow(module.initializer, 0)
+    || !ts.isBlock(module.initializer.body) || module.initializer.body.statements.length !== 0)) return false;
   const name = runtime.parameters[0].name.text;
   const operations = sequence(runtime.body.statements[0].expression);
   if (operations.length !== 2) return false;
@@ -91,7 +93,7 @@ function isEmptyWebpackEntry(file) {
   if (!call(execute, 1) || !identifier(execute.expression, name) || !ts.isBinaryExpression(execute.arguments[0])) return false;
   const entry = execute.arguments[0];
   return entry.operatorToken.kind === ts.SyntaxKind.EqualsToken && property(entry.left, name, 's') && integer(entry.right)
-    && Number(entry.right.text) === Number(module.name.text) && ts.isBinaryExpression(finish)
+    && (!module || Number(entry.right.text) === Number(module.name.text)) && ts.isBinaryExpression(finish)
     && finish.operatorToken.kind === ts.SyntaxKind.EqualsToken && identifier(finish.left, '_N_E')
     && call(finish.right, 0) && property(finish.right.expression, name, 'O');
 }

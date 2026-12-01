@@ -250,6 +250,23 @@ test('actual empty Webpack entries require empty factories and the exact bootstr
   ]) { assert.notEqual(injected, source); write(file, injected); assert.throws(() => verifyClientSourceMaps(options), /source map/i); }
 }));
 
+// Two pages that share every client module (the e-learning catalogue and its course screen) get an entry without any
+// module: it only starts a module of a shared chunk. Nothing in it can be mapped, and nothing else may be in it.
+test('an entry without any module of its own is accepted only as the exact bootstrap of a shared chunk', () => fixture(({ root, write, options }) => {
+  const file = path.join(root, '.next/static/chunks/app/e-learning/lecture/page-proof.js');
+  const source = fs.readFileSync(path.join(nextFixtures, 'shared-entry.js'), 'utf8');
+  write(file, source); options.clientFiles.push(file);
+  assert.equal(verifyClientSourceMaps(options).size, 2);
+  for (const injected of [
+    source.replace('{}', '{1:()=>{globalThis.Form=()=>2}}'),
+    source.replace('{}', '{1:()=>{},2:()=>{}}'),
+    source.replace('_.O(0,', 'globalThis.run(0,'),
+    source.replace('()=>_(_.s=6671)', '()=>globalThis.Form()'),
+    source.replace('[38,492,', '[globalThis.Form(),'),
+    source.trimEnd() + ';globalThis.readSessionCookies=()=>2;',
+  ]) { assert.notEqual(injected, source); write(file, injected); assert.throws(() => verifyClientSourceMaps(options), /source map/i); }
+}));
+
 test('the only unmapped executable exception is the exact official pinned Next polyfill', t => fixture(({ root, write, options }) => {
   const installed = require.resolve('next/dist/build/polyfills/polyfill-nomodule.js');
   const metadata = require('next/package.json');

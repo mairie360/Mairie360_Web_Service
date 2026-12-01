@@ -279,3 +279,18 @@ WHERE NOT EXISTS (
   SELECT 1 FROM messages m
   WHERE m.conversation_id = v.conversation_id AND m.owner_id = v.owner_id AND m.created_at = v.created_at::timestamptz
 );
+
+-- ---------------------------------------------------------------------------------------------
+-- E-learning section (/e-learning)
+-- ---------------------------------------------------------------------------------------------
+-- User 2 (init-test.sql) is enrolled in course 1, not started: the learner view. User 23 only plays
+-- course-content-completed, which writes a completion (the states run in parallel): same course, in progress.
+INSERT INTO users (id, first_name, last_name, email, password, status)
+VALUES (23, 'Rgaa', 'Progress', 'rgaa-progress@mairie360.fr', NULL, 'active')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO user_roles (user_id, role_id)
+SELECT 23, r.id FROM roles r WHERE r.name = 'User'
+ON CONFLICT DO NOTHING;
+INSERT INTO user_courses (user_id, course_id, status)
+VALUES (23, 1, 'in_progress')
+ON CONFLICT DO NOTHING;

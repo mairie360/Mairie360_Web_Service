@@ -16,6 +16,8 @@ export interface Section {
   shellClassName: string;
   /** `fill` for a full-height section whose own panels scroll (the messaging); the page scrolls otherwise. */
   mainLayout?: 'fill';
+  /** A focused task of the section (the course screen), rendered without the shell: its own header and main area. */
+  focusRoute?: string;
   mounted: boolean;
 }
 
@@ -24,7 +26,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'projects', route: '/projets', urlKey: 'PROJECT_FRONT_URL', title: 'Projets', shellClassName: 'projects-app-shell', mounted: true },
   { id: 'calendar', route: '/calendrier', urlKey: 'CALENDAR_FRONT_URL', title: 'Calendrier', shellClassName: 'calendar-app-shell', mounted: true },
   { id: 'messages', route: '/messagerie', urlKey: 'MESSAGE_FRONT_URL', title: 'Messagerie', shellClassName: 'messages-app-shell', mainLayout: 'fill', mounted: true },
-  { id: 'training', route: '/e-learning', urlKey: 'ELEARNING_FRONT_URL', title: 'E-learning', shellClassName: 'training-app-shell', mounted: false },
+  { id: 'training', route: '/e-learning', urlKey: 'ELEARNING_FRONT_URL', title: 'E-learning', shellClassName: 'training-app-shell', focusRoute: '/e-learning/lecture', mounted: true },
   { id: 'settings', route: '/parametres', urlKey: 'SETTINGS_FRONT_URL', title: 'Paramètres', shellClassName: 'settings-app-shell', mounted: false },
   { id: 'admin', route: '/administration', urlKey: 'ADMINISTRATION_FRONT_URL', title: 'Administration', shellClassName: 'admin-app-shell', mounted: false },
 ];
@@ -38,4 +40,10 @@ export function sectionForPath(pathname: string | null | undefined): Section {
   const path = pathname || '/';
   const match = mountedSections().find((section) => section.route !== '/' && (path === section.route || path.startsWith(`${section.route}/`)));
   return match ?? SECTIONS[0];
+}
+
+/** Whether a pathname is a focused task of a mounted section, which the root layout renders without the shell. */
+export function isFocusPath(pathname: string | null | undefined): boolean {
+  const path = pathname || '/';
+  return mountedSections().some((section) => section.focusRoute !== undefined && (path === section.focusRoute || path.startsWith(`${section.focusRoute}/`)));
 }

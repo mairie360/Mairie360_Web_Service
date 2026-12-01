@@ -6,7 +6,7 @@ import { AccessibleShell, createBffSearchSource, defaultSidebarItems } from "@ma
 import type { FrameUser } from "@/lib/frame-user";
 import { logoutAndRedirect } from "@/lib/logout";
 import { getActiveFrontHrefs } from "@/lib/navigation";
-import { sectionForPath } from "@/lib/sections";
+import { isFocusPath, sectionForPath } from "@/lib/sections";
 import { FrameContext, type FrameSlot } from "./frame-context";
 
 /**
@@ -57,6 +57,8 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
   const [logoutError, setLogoutError] = useState("");
   const setSlot = useCallback((next: FrameSlot | null) => setSlotState(next), []);
   const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
+  // A focused task (the course screen of the e-learning) is its own page: no header, no navigation, its own main area.
+  if (isFocusPath(pathname)) return <FrameContext.Provider value={context}>{children}</FrameContext.Provider>;
   return (
     <AccessibleShell
       className={section.shellClassName}
