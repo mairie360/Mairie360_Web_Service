@@ -39,6 +39,7 @@ test('another origin, a non-section path, an anchor of the page or no usable val
   assert.equal(sectionRoute('https://login.example/', PAGE), null);
   assert.equal(sectionRoute('/messages/attachments/3', PAGE), null);
   assert.equal(sectionRoute('#contenu', PAGE), null);
+  assert.equal(sectionRoute('#', PAGE), null, 'a bare fragment is an anchor of the page too');
   assert.equal(sectionRoute('', PAGE), null);
   assert.equal(sectionRoute(undefined, PAGE), null);
   assert.equal(sectionRoute('/projets', 'not a url'), null);
@@ -63,6 +64,7 @@ test('a click the browser or a component must handle is left alone', () => {
   }
   assert.equal(sectionLinkRoute(click(link({ href: '/calendrier', target: '_blank' })), PAGE), null);
   assert.equal(sectionLinkRoute(click(link({ href: '/calendrier', download: '' })), PAGE), null);
+  assert.equal(sectionLinkRoute(click(link({ href: '#' })), PAGE), null, 'a bare fragment link stays with the browser');
   assert.equal(sectionLinkRoute(click(null), PAGE), null, 'a click outside any link');
   assert.equal(sectionLinkRoute({ ...click(anchor), target: null }, PAGE), null, 'no target element');
   assert.equal(sectionLinkRoute({ ...click(anchor), target: {} }, PAGE), null, 'a target that is not an element');
