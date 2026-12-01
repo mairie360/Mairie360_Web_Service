@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const { ROOT } = require('./support/load-ts.cjs');
-const { bySpecificity } = require('../src/lib/contract-paths.ts');
+const { browserPaths, bySpecificity } = require('../src/lib/contract-paths.ts');
 
 const contract = require(path.join(ROOT, 'contracts', 'openapi.json'));
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
@@ -51,4 +51,12 @@ test('MAIR-1235 in the raw contract order POST /projects/bulk-delete would be ta
   assert.equal(firstMatch(contract.paths, '/projects/bulk-delete'), '/projects/{projectId}');
   assert.equal(contract.paths['/projects/{projectId}'].post, undefined);
   assert.equal(firstMatch(bySpecificity(contract.paths), '/projects/bulk-delete'), '/projects/bulk-delete');
+});
+
+test('MAIR-1267 the session renewal and end of the contract stay out of the paths the browser may reach', () => {
+  assert.ok(contract.paths['/auth/refresh']?.post && contract.paths['/auth/logout']?.post, 'the single BFF declares both');
+  const reachable = browserPaths(contract.paths);
+  assert.equal(reachable['/auth/refresh'], undefined);
+  assert.equal(reachable['/auth/logout'], undefined);
+  assert.deepEqual(Object.keys(reachable).sort(), Object.keys(contract.paths).filter((template) => !template.startsWith('/auth/')).sort());
 });

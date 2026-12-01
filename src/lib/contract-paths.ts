@@ -17,3 +17,14 @@ export function bySpecificity<T>(paths: Record<string, T>): Record<string, T> {
       .map(({ template, operations }) => [template, operations]),
   );
 }
+
+/**
+ * Operations of the contract the browser must never reach: the session renewal and end take the HttpOnly refresh
+ * token, so only this front's server calls them (`/api/auth/refresh`, `/api/auth/logout` through the lib).
+ */
+export const SERVER_ONLY_PATHS = ['/auth/refresh', '/auth/logout'];
+
+/** The contract paths without the server-only operations: what the catch-all proxy may forward. */
+export function browserPaths<T>(paths: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(paths).filter(([template]) => !SERVER_ONLY_PATHS.includes(template)));
+}
