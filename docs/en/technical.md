@@ -133,7 +133,7 @@ Values below are local examples or explicitly described behavior, not production
 | `LOGIN_FRONT_URL` | — | Validated runtime Login origin: the sign-in page an anonymous, refused or signed-out agent is sent to. This front never calls it. |
 | `COOKIE_DOMAIN` | .mairie.example | Domain of the `accessToken` / `refreshToken` cookies this front writes when it renews or ends the session (shared with Login). Required in production, where the cookies are `Secure`. |
 | `TRUST_INGRESS_IP_HEADERS` | unset | `true` forwards the ingress `X-Forwarded-For` / `X-Real-IP` with the session renewal and end, so that the authentication API limits each agent rather than the BFF. Set it only behind an ingress that owns those headers; the authentication API must list the BFF in `TRUSTED_PROXIES`. |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Active-module destinations read at runtime; invalid URLs are hidden. |
+| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Former front URLs: they no longer decide the destination of a section, which is always its route on this origin (`MAIRIE360_FRONT_URL`). |
 
 Inside a container, `localhost` refers to that container. Use the BFF service DNS name on the Docker network or a reachable host address. Compose files sometimes include other services and legacy settings; check effective URLs and ports before using them.
 

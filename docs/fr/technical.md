@@ -136,7 +136,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution : la page de connexion vers laquelle est envoyé un agent anonyme, refusé ou déconnecté. Ce front ne l’appelle jamais. |
 | `COOKIE_DOMAIN` | .mairie.example | Domaine des cookies `accessToken` / `refreshToken` que ce front écrit quand il renouvelle ou termine la session (partagés avec Login). Obligatoire en production, où les cookies sont `Secure`. |
 | `TRUST_INGRESS_IP_HEADERS` | non défini | `true` transmet les en-têtes `X-Forwarded-For` / `X-Real-IP` de l’ingress avec le renouvellement et la fin de session, pour que l’API d’authentification limite chaque agent et non le BFF. À n’activer que derrière un ingress qui maîtrise ces en-têtes ; l’API d’authentification doit lister le BFF dans `TRUSTED_PROXIES`. |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Destinations des modules actifs lues à l’exécution ; les URL invalides sont masquées. |
+| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Anciennes URL des fronts : elles ne décident plus de la destination d’une section, qui est toujours sa route sur cette origine (`MAIRIE360_FRONT_URL`). |
 
 Dans un conteneur, `localhost` désigne le conteneur lui-même. Utiliser le nom DNS du service BFF sur le réseau Docker, ou une adresse d’hôte accessible. Les fichiers Compose incluent parfois d’autres services et des paramètres hérités; vérifier les URL et ports effectifs avant de les employer.
 
