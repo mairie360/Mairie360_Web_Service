@@ -80,8 +80,9 @@ Figma : [index des features](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh
 
 - Le bandeau affiche le logo « mairie / 360 » de lib-components ; le front ne sert plus de logo à lui (MAIR-883, F4).
 - « Déconnexion » ouvre d'abord la confirmation « Se déconnecter ? » de la lib ; « Annuler », la croix ou Échap la
-  ferment sans quitter. « Se déconnecter » reste en chargement jusqu'à l'ouverture de la page `/logout` de Login ;
-  sans Login configuré, l'alerte « La déconnexion est temporairement indisponible. » s'affiche (MAIR-919, F6).
+  ferment sans quitter. « Se déconnecter » reste en chargement pendant que le front termine la session via le BFF
+  unique, puis ouvre Login ; si la fin n'est pas confirmée ou si Login n'est pas configuré, l'alerte « La déconnexion
+  est temporairement indisponible. » s'affiche et la session est conservée (MAIR-919, F6).
 - Le haut de page est un accueil : h1 « Bonjour <prénom> » (« Bonsoir » à partir de 18 h, heure de l'instance) et
   « Bienvenue sur votre espace Mairie360. » ; plus de titre « Tableau de bord » ni de date, l'entrée active du
   bandeau repère la page. Il est aussi rendu pendant le chargement (MAIR-924, F1). Il utilise la variante
