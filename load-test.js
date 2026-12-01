@@ -17,7 +17,8 @@ import { check, sleep, group } from 'k6';
 //   * messaging: `/messagerie`, the messaging session (/messaging/me) and the reads of the page; then a direct
 //     message and a reply in its conversation, POST /direct-messages then POST /conversations/{id}/messages;
 //   * e-learning: `/e-learning` and the reads of the page; then the seeded course started and its content completed;
-//   * settings: `/parametres` and its bootstrap; then a general preference saved (PATCH /settings/general).
+//   * settings: `/parametres` and its bootstrap; then a general preference saved (PATCH /settings/general);
+//   * administration: `/administration` and the session reads of the console; then a group created and deleted.
 // Authentication goes through the accessToken cookie, like in the browser: the proxy turns it into
 // Authorization: Bearer for the BFF.
 // ---------------------------------------------------------------------------
@@ -63,6 +64,9 @@ export const options = {
     'http_req_duration{endpoint:content-complete}': ['p(95)<1000'], // proxy -> BFF -> E-learning API
     'http_req_duration{endpoint:settings}': ['p(95)<600'], // proxy + BFF aggregation + upstream
     'http_req_duration{endpoint:settings-write}': ['p(95)<1000'], // proxy -> BFF -> Core API update
+    'http_req_duration{endpoint:user}': ['p(95)<500'], // /me and /session/me -> BFF -> Core
+    'http_req_duration{endpoint:group-create}': ['p(95)<1000'], // proxy -> BFF -> Core API insert
+    'http_req_duration{endpoint:group-delete}': ['p(95)<1000'], // proxy -> BFF -> Core API delete
   },
 };
 
@@ -362,10 +366,49 @@ function settingsWrites(data) {
   sleep(1);
 }
 
+function administrationReads(data) {
+  sectionReads(data, { route: '/administration', session: '/api/user/me', reads: ['/me', '/session/me'], endpoint: 'user' });
+}
+
+function administrationWrites(data) {
+  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+
+  group('group lifecycle', () => {
+    const name = `k6 ${__VU}-${__ITER}-${Date.now()}`;
+    const created = http.post(
+      `${BASE_URL}/admin/groups`,
+      JSON.stringify({ name, description: 'Temporary group of the k6 load test' }),
+      { headers, redirects: 0, tags: { endpoint: 'group-create' } },
+    );
+    let id = null;
+    try {
+      const body = created.json();
+      const value = body && (body.id !== undefined ? body.id : body.group && body.group.id);
+      id = value === undefined || value === null ? null : String(value);
+    } catch {
+      id = null;
+    }
+    const ok = check(created, {
+      'POST /admin/groups 200': (r) => r.status === 200,
+      'POST /admin/groups returns the group id': () => id !== null,
+    });
+    if (!ok) return;
+
+    const deleted = http.del(`${BASE_URL}/admin/groups/${id}`, null, {
+      headers: { Cookie: headers.Cookie, Accept: 'application/json' },
+      redirects: 0,
+      tags: { endpoint: 'group-delete' },
+    });
+    check(deleted, { 'DELETE /admin/groups/{id} 200 or 204': (r) => r.status === 200 || r.status === 204 });
+  });
+
+  sleep(1);
+}
+
 // The sections, taken in turn: a virtual user starts on its own section and moves to the next one at each
 // iteration, so every section is read and written during the whole run.
-const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads, elearningReads, settingsReads];
-const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearningWrites, settingsWrites];
+const SECTION_READS = [dashboardReads, projectsReads, calendarReads, messagingReads, elearningReads, settingsReads, administrationReads];
+const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearningWrites, settingsWrites, administrationWrites];
 const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
 
 export function reads(data) {

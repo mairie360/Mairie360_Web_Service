@@ -53,7 +53,7 @@ Afficher une synthèse personnalisée des projets, tâches et événements, avec
 | --- | --- | --- |
 | English | [Module overview](docs/en/module.md) | [Technical documentation](docs/en/technical.md) |
 | Français | [Présentation du module](docs/fr/module.md) | [Documentation technique](docs/fr/technical.md) |
-| Section notes / Notes par section | [Projects](docs/en/sections/projects.md), [Calendar](docs/en/sections/calendar.md), [Messaging](docs/en/sections/messaging.md), [E-learning](docs/en/sections/elearning.md), [Settings](docs/en/sections/settings.md) | [Projets](docs/fr/sections/projects.md), [Calendrier](docs/fr/sections/calendar.md), [Messagerie](docs/fr/sections/messaging.md), [E-learning](docs/fr/sections/elearning.md), [Paramètres](docs/fr/sections/settings.md) |
+| Section notes / Notes par section | [Projects](docs/en/sections/projects.md), [Calendar](docs/en/sections/calendar.md), [Messaging](docs/en/sections/messaging.md), [E-learning](docs/en/sections/elearning.md), [Settings](docs/en/sections/settings.md), [Administration](docs/en/sections/administration.md) | [Projets](docs/fr/sections/projects.md), [Calendrier](docs/fr/sections/calendar.md), [Messagerie](docs/fr/sections/messaging.md), [E-learning](docs/fr/sections/elearning.md), [Paramètres](docs/fr/sections/settings.md), [Administration](docs/fr/sections/administration.md) |
 
 The guides describe the implemented module, its current limitations, local setup, routes, data, verification and CI/CD.
 

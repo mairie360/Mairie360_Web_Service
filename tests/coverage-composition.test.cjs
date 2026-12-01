@@ -199,7 +199,7 @@ test('a failed native run cannot be turned into a component-only success', async
   assert.equal(result.published, false);
 });
 
-for (const file of ['src/app/page.tsx', 'src/app/loading.tsx', 'src/app/projets/page.tsx', 'src/app/projets/loading.tsx', 'src/app/calendrier/page.tsx', 'src/app/calendrier/loading.tsx', 'src/app/messagerie/page.tsx', 'src/app/messagerie/loading.tsx', 'src/app/e-learning/page.tsx', 'src/app/e-learning/loading.tsx', 'src/app/e-learning/lecture/page.tsx', 'src/app/parametres/page.tsx', 'src/app/parametres/loading.tsx']) test(`server-rendered ${file} retains measured Node authority and the 60% gate`, async t => {
+for (const file of ['src/app/page.tsx', 'src/app/loading.tsx', 'src/app/projets/page.tsx', 'src/app/projets/loading.tsx', 'src/app/calendrier/page.tsx', 'src/app/calendrier/loading.tsx', 'src/app/messagerie/page.tsx', 'src/app/messagerie/loading.tsx', 'src/app/e-learning/page.tsx', 'src/app/e-learning/loading.tsx', 'src/app/e-learning/lecture/page.tsx', 'src/app/parametres/page.tsx', 'src/app/parametres/loading.tsx', 'src/app/administration/page.tsx', 'src/app/administration/loading.tsx']) test(`server-rendered ${file} retains measured Node authority and the 60% gate`, async t => {
   const value = await fixture(t);
   await fs.mkdir(path.dirname(path.join(value.root, file)), { recursive: true });
   await fs.writeFile(path.join(value.root, file), 'export default function Page() { return <main>Server fixture</main>; }\n');

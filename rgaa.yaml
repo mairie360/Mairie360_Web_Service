@@ -58,6 +58,10 @@ users:
   editor:
     id: 30
     role: user
+  # Administration: administrator of init-accessibility.sql, for every state of the console (none writes).
+  admin:
+    id: 40
+    role: admin
 
 criteria:
   # Images: the icons of the shell, the toolbar, the cards and the dialogs.
@@ -737,3 +741,117 @@ states:
     route: /parametres?tab=general
     steps:
       - wait_for: { role: heading, name: Langue et région }
+  # ---- Administration section (/administration) ----
+  # Users tab (default tab), V2 (MAIR-824): 6 rows per page, actions on each row, forms in modals.
+  - id: users
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+  - id: users-page-2
+    description: Second page of the users table
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Suivant, exact: true }
+      - wait_for: { text: "Page 2 /" }
+  - id: users-search-empty
+    description: A search without result (empty state)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - fill: { label: Rechercher, exact: true, value: zzzz }
+      - wait_for: { text: Aucun utilisateur ne correspond }
+  - id: user-create-form
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Nouvel utilisateur }
+      - wait_for: { role: dialog, name: Nouvel utilisateur }
+  - id: user-record
+    description: The record of a user (identity, role, state, sessions)
+    as: admin
+    route: /administration
+    steps:
+      - click: { text: remi.aubert@mairie360.fr }
+      - wait_for: { role: dialog, name: Fiche utilisateur }
+  - id: user-edit
+    description: "The edit modal (no password section: an administrator never changes a password)"
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Modifier Rémi Aubert }
+      - wait_for: { role: dialog, name: Modifier l’utilisateur }
+  - id: user-suspend-confirm
+    description: Suspension confirmation dialog (cancelled by the end of the state, nothing written)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Suspendre Rémi Aubert }
+      - wait_for: { role: alertdialog }
+  - id: user-delete-confirm
+    description: Deletion confirmation dialog (cancelled by the end of the state, nothing deleted)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Supprimer Rémi Aubert }
+      - wait_for: { role: alertdialog }
+  # Roles tab.
+  - id: roles
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+  - id: role-edit
+    description: The role modal
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+      - click: { selector: '.administration-panel button[aria-label^="Modifier le rôle"] >> nth=0' }
+      - wait_for: { role: dialog }
+  - id: role-delete-confirm
+    description: "Deletion dialog of a role (a system role: nothing can be deleted)"
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+      - click: { selector: '.administration-panel button[aria-label^="Supprimer"] >> nth=0' }
+      - wait_for: { role: alertdialog }
+  # Groups tab. No empty-group state: core-api only lists the groups the administrator belongs to,
+  # and the owner is always a member.
+  - id: groups
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - wait_for: { text: Services techniques }
+  - id: group-detail
+    description: A group opened in its panel, its members and the user search to add one
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - click: { text: Services techniques }
+      - wait_for: { text: remi.aubert@mairie360.fr }
+  - id: group-delete-confirm
+    description: Deletion confirmation dialog of a group (nothing deleted)
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - click: { text: Services techniques }
+      - click: { role: button, name: Supprimer ce groupe }
+      - wait_for: { role: alertdialog }
+# No state for a user without the Admin role: the page renders its error message, but the
+# navigation never reaches network idle (page.goto timeout, see the MAIR-316 report).
+# No "no session" state: the middleware redirects to LOGIN_FRONT_URL without a cookie.

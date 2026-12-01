@@ -2,7 +2,7 @@
 # tests/gdpr/simulation for every persona of gdpr-simulation.yaml (gdpr-marker.yaml format of
 # MAIR-290).
 #
-# The journeys of the sections (dashboard, projects, calendar, messaging, e-learning, then settings), sent to the front's own origin: the same-origin proxy
+# The journeys of the sections (dashboard, projects, calendar, messaging, e-learning, settings, then administration), sent to the front's own origin: the same-origin proxy
 # (src/lib/bff-proxy.ts) relays it to the BFF with the accessToken cookie as a Bearer token, as for
 # the browser, so the logs of the front see the persona's values in the bodies, the query strings
 # and the deliberate errors. The proxy only forwards same-origin requests (Origin) and the paths of
@@ -393,3 +393,61 @@ steps:
   - name: read the settings with an invalid token (deliberate error)
     request: {method: GET, path: "/settings/bootstrap?email={{marker.email}}", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
     expect: [401]
+  # ---- Administration section: an account is created for the persona, searched, updated; the erased persona's
+  # account is archived by gdpr-simulation.yaml.
+  # There is no public sign-up: an administrator creates the account.
+  - name: create the marker account (admin)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+    expect: [201]
+  - name: create the same e-mail again (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}"}
+    expect: [409]
+  - name: create an account with a too short password (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "x{{marker.email}}", password: "Mk1!"}
+    expect: [400]
+  - name: create an account with an invalid e-mail (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.last_name}}", password: "{{marker.password}}"}
+    expect: [400]
+  - name: search the marker in the admin list (query string)
+    request:
+      method: GET
+      path: "/admin/users?search={{marker.email}}"
+      headers: *session
+    capture:
+      user_id: body.users.0.id
+  - name: update the marker as admin (names and phone)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+  - name: update the marker with an invalid phone (deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: *session
+      json: {phone_number: "{{marker.phone}}{{marker.last_name}}"}
+    expect: [400]
+  - name: reset the marker's password as admin (route removed, deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}/password"
+      headers: *session
+      json: {new_password: "{{marker.password}}3"}
+    expect: [404]
