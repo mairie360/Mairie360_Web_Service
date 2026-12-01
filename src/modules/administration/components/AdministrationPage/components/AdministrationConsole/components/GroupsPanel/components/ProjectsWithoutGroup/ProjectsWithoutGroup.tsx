@@ -5,6 +5,7 @@ import { Button, DataTable, Panel, formatDateTime, type DataTableColumn } from "
 
 import { administrationApi, type ProjectWithoutGroup } from '@/modules/administration/lib/administration-api';
 import { getActiveFrontHrefs } from '@/lib/navigation';
+import { useSectionNavigation } from '@/lib/section-navigation';
 
 /**
  * Where « Choisir un groupe » leads: the project in the Projects front (its deep link, `?project=<id>`), where the
@@ -29,6 +30,8 @@ export function ProjectsWithoutGroup() {
   const [state, setState] = useState<"loading" | "default" | "error">("loading");
   const revision = useRef(0);
   const projectsFront = getActiveFrontHrefs().projects;
+  // The project opens in the projects section through the client router: the shared shell stays in place.
+  const openSection = useSectionNavigation();
   const load = useCallback(async () => {
     const current = ++revision.current;
     setState("loading");
@@ -52,7 +55,7 @@ export function ProjectsWithoutGroup() {
       cell: (project) => {
         const href = projectGroupHref(projectsFront, project.id);
         return href
-          ? <Button variant="outline" tone="neutral" size="s" icon={ExternalLink} iconPosition="end" onClick={() => window.location.assign(href)}>Choisir un groupe</Button>
+          ? <Button variant="outline" tone="neutral" size="s" icon={ExternalLink} iconPosition="end" onClick={() => openSection(href)}>Choisir un groupe</Button>
           : null;
       },
     },

@@ -1,11 +1,12 @@
 "use client";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AccessibleShell, createBffSearchSource, defaultSidebarItems } from "@mairie360/lib-components/shell";
 
 import type { FrameUser } from "@/lib/frame-user";
 import { logoutAndRedirect } from "@/lib/logout";
 import { getActiveFrontHrefs } from "@/lib/navigation";
+import { sectionLinkRoute } from "@/lib/section-navigation";
 import { isFocusPath, sectionForPath } from "@/lib/sections";
 import { FrameContext, type FrameSlot } from "./frame-context";
 
@@ -48,6 +49,11 @@ export interface AppFrameProps {
   user?: FrameUser;
   /** Commune of the instance; a section may complete it through its slot. */
   commune?: string;
+  /**
+   * Modules the role of the session opens (MAIR-916), read by the root layout with the account (`GET /me`): the
+   * navigation of every section only offers those. Unknown (no list in the session), every entry is offered.
+   */
+  modules?: readonly string[];
   children: ReactNode;
 }
 
@@ -56,7 +62,7 @@ export interface AppFrameProps {
  * navigation, global search and sign-out. The active entry and the shell class follow the route, and a
  * destination inside this front goes through the client router, so the shell stays in place between sections.
  */
-export function AppFrame({ user, commune, children }: AppFrameProps) {
+export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
   const pathname = usePathname();
   const router = useRouter();
   const section = sectionForPath(pathname);
@@ -64,13 +70,25 @@ export function AppFrame({ user, commune, children }: AppFrameProps) {
   const [logoutError, setLogoutError] = useState("");
   const setSlot = useCallback((next: FrameSlot | null) => setSlotState(next), []);
   const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
+  // A link of a section to another one (a project of the dashboard, a course of the calendar…) is opened by the
+  // client router like the navigation entries, so the shell stays in place instead of reloading the document.
+  useEffect(() => {
+    const openSectionLink = (event: MouseEvent) => {
+      const route = sectionLinkRoute(event, window.location.href);
+      if (!route) return;
+      event.preventDefault();
+      router.push(route);
+    };
+    document.addEventListener("click", openSectionLink);
+    return () => document.removeEventListener("click", openSectionLink);
+  }, [router]);
   // A focused task (the course screen of the e-learning) is its own page: no header, no navigation, its own main area.
   if (isFocusPath(pathname)) return <FrameContext.Provider value={context}>{children}</FrameContext.Provider>;
   return (
     <AccessibleShell
       className={section.shellClassName}
       activeItem={section.id}
-      hrefs={hrefsForModules(getActiveFrontHrefs(), slot?.modules)}
+      hrefs={hrefsForModules(getActiveFrontHrefs(), modules)}
       user={user ?? slot?.user}
       // The shared header and navigation name the commune of the instance; without one, neither shows a commune.
       commune={commune ?? slot?.commune}

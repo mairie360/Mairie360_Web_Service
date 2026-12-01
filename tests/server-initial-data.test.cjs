@@ -9,6 +9,8 @@ const originalFetch = global.fetch;
 let access;
 Module._load = function(request, ...rest) {
   if (request === 'server-only') return {};
+  // The App Router context only exists in a running app: the dashboard tiles open their sections through its router.
+  if (request === 'next/navigation') return { usePathname: () => '/', useRouter: () => ({ push() {}, replace() {}, refresh() {} }) };
   if (request === 'next/headers') return { cookies: async () => ({
     get: name => name === 'accessToken' ? { value: context.getStore()?.access ?? access } : undefined,
     set: () => { throw new Error('A server read cannot set cookies'); },

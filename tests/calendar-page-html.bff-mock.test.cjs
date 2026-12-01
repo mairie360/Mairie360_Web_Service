@@ -11,8 +11,6 @@ const { alice, apiError, bootstrap, calendarEvent, globalSearchResult, installWi
 
 const { router } = installReactRuntime({ pathname: '/calendrier' });
 const React = require('react');
-// The navigation journeys of this file follow « Paramètres » to the former settings front.
-require('./support/former-settings.cjs').formerSettings();
 const { renderToStaticMarkup } = require('react-dom/server');
 const Page = require('./support/calendar/framed-calendar.cjs').framedCalendar();
 const initialDate = loadTs('app/calendar/date-utils').calendarToday();
@@ -127,7 +125,7 @@ test('the shell shows the user resolved from BFF User in the header', async () =
   assert.equal(view.props('DesktopNavigation').isAdmin, false, 'a page mounted without its server provider keeps the least privileged display role');
 });
 
-test('desktop and mobile navigation expose only active modules and keep Settings functional', async () => {
+test('MAIR-1235 desktop and mobile navigation expose only active modules and open the settings section in place', async () => {
   const { setBrowserFrontUrls } = loadTs('lib/front-urls');
   const assigned = [];
   const originalAssign = global.window.location.assign;
@@ -145,7 +143,8 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   });
   try {
     await renderLoadedPage();
-    assert.equal(view.props('Header').profileHref, 'https://settings.test.example/');
+    // The settings are a section of this front: the configured URL of the former settings front is ignored.
+    assert.equal(view.props('Header').profileHref, '/parametres');
     const desktop = view.props('DesktopNavigation');
     assert.equal(desktop.activeItem, 'calendar');
     const isAdmin = desktop.isAdmin;
@@ -166,10 +165,11 @@ test('desktop and mobile navigation expose only active modules and keep Settings
     const drawer = view.html.match(/<div[^>]*role="dialog"[^>]*aria-label="Navigation mobile"[\s\S]*?<\/nav>/)?.[0] ?? '';
     assert.doesNotMatch(drawer, /E-mails|Fichiers/);
     assert.match(drawer, /Paramètres/);
+    router.reset();
     await view.act(() => mobile.props.onItemSelect(mobile.props.items.find(item => item.id === 'settings')));
-    assert.deepEqual(assigned, ['https://settings.test.example/']);
     await view.act(() => view.props('Header').onPageChange('profile'));
-    assert.deepEqual(assigned, ['https://settings.test.example/', 'https://settings.test.example/']);
+    assert.deepEqual(router.pushes, ['/parametres', '/parametres']);
+    assert.deepEqual(assigned, [], 'no full page load');
     assert.equal(view.find('Sidebar').length, 0);
   } finally {
     setBrowserFrontUrls({});

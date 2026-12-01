@@ -5,8 +5,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { DashboardGrid } from './DashboardGrid';
+import { navigation } from '@tests/component/next-navigation';
 
-vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn((key: string) => key === 'PROJECT_FRONT_URL' ? 'https://project.example/' : undefined) }));
+// As src/lib/front-urls.ts resolves them: every section on its route of the page origin; no calendar destination here.
+vi.mock('@/lib/front-urls', () => ({
+  frontUrl: vi.fn((key: string) => ({ PROJECT_FRONT_URL: `${window.location.origin}/projets`, ELEARNING_FRONT_URL: 'https://training.example/' } as Record<string, string>)[key]),
+}));
 
 describe('DashboardGrid', () => {
   const data = {
@@ -16,16 +20,34 @@ describe('DashboardGrid', () => {
     events: [{ id: 1, title: 'Événement', date: '2026-09-22', startTime: '10:00', location: 'Salle' }],
     metrics: { totalProjects: 1 }, sources: { projects: 'available', tasks: 'available', calendar: 'unavailable' },
   } as never;
-  it('wires the three panels to the configured fronts and falls back to disabled actions', async () => {
+  it('MAIR-1235 opens the sections of the tiles through the client router and falls back to disabled actions', async () => {
     const user = userEvent.setup(); const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
-    const hrefs: string[] = []; Object.defineProperty(window, 'location', { value: { set href(value: string) { hrefs.push(value); } }, writable: true });
     render(<DashboardGrid data={data} view={toDashboardModuleData(data)} />);
-    expect(screen.getByRole('link', { name: 'Voir les projets' })).toHaveAttribute('href', 'https://project.example/');
+    expect(screen.getByRole('link', { name: 'Voir les projets' })).toHaveAttribute('href', `${window.location.origin}/projets`);
     expect(screen.getByRole('button', { name: 'Ouvrir le calendrier' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /Tâche/ })); expect(hrefs).toEqual(['https://project.example/?project=p1&task=t1']);
-    await user.click(screen.getByRole('button', { name: /^Projet/ })); expect(hrefs[1]).toBe('https://project.example/?project=p1');
+    await user.click(screen.getByRole('button', { name: /Tâche/ }));
+    await user.click(screen.getByRole('button', { name: /^Projet/ }));
+    expect(navigation.pushes).toEqual(['/projets?project=p1&task=t1', '/projets?project=p1']);
     expect(screen.getByRole('status')).toHaveTextContent('Les événements sont temporairement indisponibles.');
   });
+
+  it('leaves a destination outside this front to a full page navigation', async () => {
+    const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
+    const assign = vi.fn();
+    const location = window.location;
+    Object.defineProperty(window, 'location', { value: { href: location.href, origin: location.origin, assign }, configurable: true, writable: true });
+    try {
+      const trained = { ...(data as object), sources: { projects: 'available', tasks: 'available', calendar: 'unavailable', trainings: 'available' },
+        trainings: [{ id: 'training-4', title: 'Formation RGPD', status: 'in-progress', completedModules: 1, totalModules: 5, progress: 20 }] } as never;
+      render(<DashboardGrid data={trained} view={toDashboardModuleData(trained)} />);
+      await userEvent.click(screen.getByRole('button', { name: /Formation RGPD/ }));
+      expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/training\.example\/\?course=4/));
+      expect(navigation.pushes).toEqual([]);
+    } finally {
+      Object.defineProperty(window, 'location', { value: location, configurable: true, writable: true });
+    }
+  });
+
   it('MAIR-1255 shows the tile titles without counters, even when the BFF sends them', async () => {
     const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
     const counted = { ...(data as object), metrics: { totalProjects: 12, eventsThisMonth: 7, eventsPeriod: { from: '2026-11-01', to: '2026-11-30' } } } as never;

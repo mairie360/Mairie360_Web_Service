@@ -74,3 +74,12 @@ test('fails for a missing fresh native report without mistaking previous primary
   const history = await fs.readdir(path.join(f.root, 'coverage/history'));
   assert.equal(await fs.readFile(path.join(f.root, 'coverage/history', history[0], 'lcov.info'), 'utf8'), 'previous primary');
 });
+
+test('MAIR-1235 the node test files run three at a time, each in its own process', async () => {
+  const { scripts } = JSON.parse(await fs.readFile(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  // Three files at once (what Node picks on the 4 vCPU CI runner) cut the run from about 12 to 5 minutes; more at once
+  // made the timing-sensitive journeys (debounced reads, bounded waits) fail on a loaded machine.
+  assert.match(scripts['test:node:native'], /node --enable-source-maps --test --test-concurrency=3 /);
+  // One file per process: a file's globals, environment and mock servers never reach another file.
+  assert.doesNotMatch(scripts['test:node:native'], /--test-isolation=none/);
+});

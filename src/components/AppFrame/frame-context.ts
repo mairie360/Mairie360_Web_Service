@@ -23,11 +23,6 @@ export interface FrameSlot {
   };
   /** The section's own alerts: their count on the header bell, and the panel the section opens when it is clicked. */
   notifications?: { count: number; onOpen: () => void };
-  /**
-   * Modules the role of the session opens (MAIR-916), once the section knows them: the navigation only offers those
-   * entries; the profile stays reachable whatever the role. Absent: every entry stays.
-   */
-  modules?: readonly string[];
 }
 
 export interface FrameContextValue {
@@ -59,7 +54,6 @@ export function useFrameSlot(slot: FrameSlot) {
   const openNotifications = useRef(slot.notifications?.onOpen);
   useLayoutEffect(() => { openNotifications.current = slot.notifications?.onOpen; });
   const notificationCount = slot.notifications?.count;
-  const modules = slot.modules?.join(',');
   // A layout effect: the shell is updated in the same paint as the section, so the header never lags behind it.
   useLayoutEffect(() => {
     const full = name ?? (first && last ? `${first} ${last}` : undefined);
@@ -77,8 +71,7 @@ export function useFrameSlot(slot: FrameSlot) {
         onSearch: (query) => (search.current?.onSearch ?? search.current?.onChange)?.(query),
       },
       notifications: notificationCount === undefined ? undefined : { count: notificationCount, onOpen: () => openNotifications.current?.() },
-      modules: modules === undefined ? undefined : modules.split(',').filter(Boolean),
     });
     return () => setSlot(null);
-  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue, searchLabel, searchPlaceholder, notificationCount, modules]);
+  }, [setSlot, first, last, name, role, commune, unreadMessages, ownsLogout, searchScope, searchValue, searchLabel, searchPlaceholder, notificationCount]);
 }

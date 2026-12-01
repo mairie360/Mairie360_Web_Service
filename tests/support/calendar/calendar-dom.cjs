@@ -88,7 +88,9 @@ async function calendarDom(t, { initial, strict = false } = {}) {
   const client = React.createElement(InstanceProvider, { role: jwtDisplayRole(adminCookie), timeZone: 'UTC' }, React.createElement(Page, { initial }));
   await React.act(async () => reactRoot.render(strict ? React.createElement(React.StrictMode, null, client) : client));
   async function waitFor(predicate) {
-    for (let attempt = 0; attempt < 100 && !predicate(); attempt += 1) {
+    // Bounded by time, not by tries: the DOM journeys run three files at a time and a loaded machine slows the passes.
+    // The real clock: the page runs on a fixed `Date.now()`, which would never reach the deadline.
+    for (const deadline = RealDate.now() + 5000; RealDate.now() < deadline && !predicate();) {
       await React.act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
     }
     assert.ok(predicate(), 'The actual mounted page must reach the expected state');

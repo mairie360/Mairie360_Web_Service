@@ -8,7 +8,8 @@ import { DashboardRecentProjects } from '@/modules/dashboard/components/Dashboar
 import { DashboardPendingTasks } from '@/modules/dashboard/components/DashboardPendingTasks';
 import { DashboardUpcomingEvents } from '@/modules/dashboard/components/DashboardUpcomingEvents';
 import { DashboardTrainings } from '@/modules/dashboard/components/DashboardTrainings';
-import { calendarEventHref, dashboardUrls, navigateTo, projectHref, trainingHref } from './dashboard-links';
+import { useSectionNavigation } from '@/lib/section-navigation';
+import { calendarEventHref, dashboardUrls, projectHref, trainingHref } from './dashboard-links';
 
 export interface DashboardGridProps {
   /** Null while the first read is pending: every tile shows its skeleton rows (MAIR-899). */
@@ -21,6 +22,8 @@ export interface DashboardGridProps {
 /** The four tiles of the dashboard in a 2 × 2 grid of equal tiles (MAIR-1107, MAIR-1110), wired to their module destinations. */
 export const DashboardGrid = ({ data, view, onRetry }: DashboardGridProps) => {
   const loading = !data || !view;
+  // A tile opens its section through the client router: the shared shell stays in place.
+  const navigateTo = useSectionNavigation();
   return (
     <div className="dashboard-content-grid dashboard-tiles" data-loading={loading || undefined}>
       <DashboardPanel onRetry={onRetry} title="Projets récents" kind="projects" action="Voir les projets" href={dashboardUrls.project} loading={loading} empty={view?.projects.length === 0} unavailable={data?.sources.projects === "unavailable"}>

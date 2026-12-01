@@ -75,15 +75,18 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
     }
   }, []);
 
+  // The open group is compared by id: a confirmed rename replaces its object while a member write may be in flight.
+  const isOpen = (group: AdministrationGroup) => selectedGroupRef.current?.id === group.id;
+
   const refreshSelectedGroupUsers = useCallback(async () => {
     // A saved retry belongs to this selection, not to whichever group is open later.
-    if (!selectedGroup || selectedGroupRef.current !== selectedGroup) return;
+    if (!selectedGroup || selectedGroupRef.current?.id !== selectedGroup.id) return;
     const revision = ++groupMembersRevision.current;
     try {
       const users = await administrationApi.listGroupUsers(selectedGroup.id);
-      if (revision === groupMembersRevision.current && selectedGroupRef.current === selectedGroup) setGroupUsers(users);
+      if (revision === groupMembersRevision.current && selectedGroupRef.current?.id === selectedGroup.id) setGroupUsers(users);
     } catch (error) {
-      if (revision === groupMembersRevision.current && selectedGroupRef.current === selectedGroup) throw error;
+      if (revision === groupMembersRevision.current && selectedGroupRef.current?.id === selectedGroup.id) throw error;
     }
   }, [selectedGroup]);
 
@@ -113,7 +116,7 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
     "add-group-user-" + user.id, user.first_name + " " + user.last_name + " ajouté au groupe",
     async () => {
       await administrationApi.addUserToGroup(group.id, user.id);
-      if (selectedGroupRef.current === group) {
+      if (isOpen(group)) {
         groupMembersRevision.current += 1;
         setGroupUsers((users) => users.some((member) => member.id === user.id) ? users : [...users, user]);
       }
@@ -133,7 +136,7 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
       const { group, user } = deletionTarget;
       void runAction("remove-group-user-" + user.id, "Membres mis à jour", async () => {
         await administrationApi.removeUserFromGroup(group.id, user.id);
-        if (selectedGroupRef.current === group) {
+        if (isOpen(group)) {
           groupMembersRevision.current += 1;
           setGroupUsers((users) => users.filter((member) => member.id !== user.id));
         }

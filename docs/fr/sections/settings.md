@@ -7,8 +7,8 @@ Notes fonctionnelles des paramètres, reprises du front paramètres. Dans le fro
 - le menu du compte et « Paramètres » de chaque section ouvrent cette route, et un ancien favori `/profile` y est
   redirigé ;
 - la recherche de l'en-tête est celle de la coque commune (`GET /search` sur la même origine) ;
-- toutes les opérations passent par le proxy de contrat partagé du BFF unique ; `GET /api/auth/role` reste le relais
-  du `/me` de Login pour l'indicateur administrateur.
+- toutes les opérations passent par le proxy de contrat partagé du BFF unique ; `GET /api/auth/role` lit `GET /me` du BFF
+  unique et ne transmet au navigateur que l'indicateur administrateur. Login ne relaie aucune lecture de BFF.
 
 Là où cette note dit « BFF_Settings » ou `SETTINGS_FRONT_URL`, lire le BFF unique et `MAIRIE360_FRONT_URL`.
 

@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { readFrontUrls } from "@/lib/front-urls";
 import { AppFrame } from "@/components/AppFrame";
 import { communeName } from "@/lib/commune";
-import { loadFrameUser } from "@/lib/server-session";
+import { loadFrameSession } from "@/lib/server-session";
 import { FrontUrlsProvider } from "@/lib/front-urls-provider";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@mairie360/lib-components/styles.css";
@@ -46,13 +46,13 @@ export default async function RootLayout({
   const role = jwtDisplayRole(cookieStore.get('accessToken')?.value);
   const appearance = parseAppearanceCookie(cookieStore.get(APPEARANCE_COOKIE)?.value);
   const timeZone = instanceTimeZone(process.env.INSTANCE_TIMEZONE);
-  const user = await loadFrameUser();
+  const { user, modules } = await loadFrameSession();
   return (
     <html lang="fr" data-theme={appearance?.theme ?? "system"} data-density={appearance?.density ?? "normal"}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} mairie-ui antialiased`}
       >
-        <InstanceProvider role={role} timeZone={timeZone} appearance={appearance} appearanceCookieDomain={process.env.COOKIE_DOMAIN}><FrontUrlsProvider urls={readFrontUrls()} cookieDomain={process.env.COOKIE_DOMAIN}><AppFrame user={user} commune={communeName()}>{children}</AppFrame></FrontUrlsProvider></InstanceProvider>
+        <InstanceProvider role={role} timeZone={timeZone} appearance={appearance} appearanceCookieDomain={process.env.COOKIE_DOMAIN}><FrontUrlsProvider urls={readFrontUrls()} cookieDomain={process.env.COOKIE_DOMAIN}><AppFrame user={user} commune={communeName()} modules={modules}>{children}</AppFrame></FrontUrlsProvider></InstanceProvider>
       </body>
     </html>
   );

@@ -9,10 +9,8 @@ const { installReactRuntime, mount } = require('./support/server-view.cjs');
 // state is kept between render passes (tests/support/server-view.cjs), so the markup reflects what the BFF
 // answered through the contract-gated proxy.
 
-installReactRuntime({ pathname: '/projets' });
+const { router } = installReactRuntime({ pathname: '/projets' });
 const React = require('react');
-// The navigation journeys of this file follow « Paramètres » to the former settings front.
-require('./support/former-settings.cjs').formerSettings();
 const { createFrontHarness } = require('./support/front-harness.cjs');
 const fixtures = require('./support/bff-fixtures.cjs');
 const ProjectsPage = require('./support/framed-projects.cjs').framedProjects();
@@ -88,7 +86,7 @@ test('an agent without the creation right sees no "Nouveau projet" button', asyn
   assert.equal(view.props('KanbanBoard').onAddProject, undefined);
 });
 
-test('desktop and mobile navigation expose only active modules and keep Settings functional', async () => {
+test('MAIR-1235 desktop and mobile navigation expose only active modules and open the settings section in place', async () => {
   const assigned = [];
   const originalAssign = global.window.location.assign;
   global.window.location.assign = (href) => assigned.push(href);
@@ -104,8 +102,9 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   try {
     await renderLoadedPage();
     assert.equal(view.props('AppShell').activeItem, 'projects');
-    assert.equal(view.props('AppShell').hrefs.profile, 'https://settings.test.example/');
-    assert.equal(view.props('Header').profileHref, 'https://settings.test.example/');
+    // The settings are a section of this front: the configured URL of the former settings front is ignored.
+    assert.equal(view.props('AppShell').hrefs.profile, '/parametres');
+    assert.equal(view.props('Header').profileHref, '/parametres');
     // MAIR-828: lib-components 2, the desktop band is DesktopNavigation, Sidebar only renders in the mobile drawer.
     const desktop = view.props('DesktopNavigation');
     assert.equal(desktop.activeItem, 'projects');
@@ -127,10 +126,11 @@ test('desktop and mobile navigation expose only active modules and keep Settings
     const drawer = view.html.match(/<div[^>]*role="dialog"[^>]*aria-label="Navigation mobile"[\s\S]*?<\/nav>/)?.[0] ?? '';
     assert.doesNotMatch(drawer, /E-mails|Fichiers/);
     assert.match(drawer, /Paramètres/);
+    router.reset();
     await view.act(() => mobile.props.onItemSelect(mobile.props.items.find(item => item.id === 'settings')));
-    assert.deepEqual(assigned, ['https://settings.test.example/']);
     await view.act(() => view.props('Header').onPageChange('profile'));
-    assert.deepEqual(assigned, ['https://settings.test.example/', 'https://settings.test.example/']);
+    assert.deepEqual(router.pushes, ['/parametres', '/parametres']);
+    assert.deepEqual(assigned, [], 'no full page load');
     assert.equal(view.find('Sidebar').length, 0);
   } finally {
     setBrowserFrontUrls({});
@@ -138,7 +138,7 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   }
 });
 
-test('the Settings action opens the configured Settings frontend', async () => {
+test('MAIR-1235 the Settings action opens the settings section in place, whatever front URL is configured', async () => {
   setBrowserFrontUrls({ SETTINGS_FRONT_URL: 'https://settings.example/' });
   try {
     await renderLoadedPage();
@@ -146,9 +146,11 @@ test('the Settings action opens the configured Settings frontend', async () => {
     const settings = view.hostElements((props, text, tag) => tag === 'button' && text === 'Paramètres' && typeof props.onClick === 'function').at(-1);
     assert.ok(settings);
 
+    router.reset();
     await view.act(() => settings.props.onClick());
 
-    assert.deepEqual(harness.location.assigned, ['https://settings.example/']);
+    assert.deepEqual(router.pushes, ['/parametres']);
+    assert.deepEqual(harness.location.assigned, []);
     assert.doesNotMatch(view.text(), /Paramètres en cours de développement/);
   } finally {
     setBrowserFrontUrls({});

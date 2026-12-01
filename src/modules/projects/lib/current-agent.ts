@@ -15,7 +15,7 @@ export function selectableCurrentAgent(agent: Awaited<ReturnType<CurrentAgentSou
   return matches.length === 1 ? String(matches[0].value) : null;
 }
 
-/** Optional frontend lookup through Login's existing published /me relay. */
+/** Optional lookup of the caller's id: the front route reads `GET /me` of the single BFF. */
 export const loginCurrentAgentSource: CurrentAgentSource = {
   async read(signal) {
     const response = await sessionFetch('/api/auth/current-user', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual', signal });

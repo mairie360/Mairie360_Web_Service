@@ -6,6 +6,9 @@ const { FrontHarness, loadTs, ROOT, BFF_URL_VARIABLES } = require('./front-harne
 const { ContractMockServer } = require('./contract-mock-server.cjs');
 const { bffUserContract } = require('./bff-user-contract.cjs');
 
+/** How long a DOM journey waits for the console to settle (see the loops below). */
+const SETTLE_MS = 15000;
+
 let serverAccess;
 
 /** Actual page, React hooks, published shell and contract-gated HTTP responses. */
@@ -93,7 +96,9 @@ async function administrationDom(t, { serverPage = false, strict = false, config
   await React.act(async () => root.render(strict ? React.createElement(React.StrictMode, null, shell) : shell));
   const loaded = () => dom.window.document.body.textContent.includes(expected) &&
     [...dom.window.document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Actualiser' && !button.disabled);
-  for (let attempt = 0; attempt < 100 && !loaded(); attempt += 1) {
+  // Bounded by time, not by tries: the DOM journeys run three files at a time and a loaded machine slows the passes.
+  // 15 s: CI runners under that load missed the former 5 s on the group panel journey.
+  for (const deadline = Date.now() + SETTLE_MS; Date.now() < deadline && !loaded();) {
     await React.act(async () => new Promise(resolve => setTimeout(resolve, 10)));
   }
   assert.ok(dom.window.document.body.textContent.includes('Alice Dupont'));
@@ -102,7 +107,7 @@ async function administrationDom(t, { serverPage = false, strict = false, config
   const button = name => [...dom.window.document.querySelectorAll('button')].find(element =>
     element.getAttribute('aria-label') === name || element.textContent.trim() === name);
   return { waitFor: async predicate => {
-      for (let attempt = 0; attempt < 100 && !predicate(); attempt++) await React.act(async () => new Promise(resolve => setTimeout(resolve, 10)));
+      for (const deadline = Date.now() + SETTLE_MS; Date.now() < deadline && !predicate();) await React.act(async () => new Promise(resolve => setTimeout(resolve, 10)));
       assert.ok(predicate(), 'Expected consumer state to settle');
     }, document: dom.window.document, window: dom.window, bff, front, button,
     style: element => dom.window.getComputedStyle(element),

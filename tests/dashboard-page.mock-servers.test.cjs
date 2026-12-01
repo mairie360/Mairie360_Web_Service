@@ -9,21 +9,16 @@ const { installReactRuntime, mount } = require('./support/server-view.cjs');
 // hook state is kept between render passes (tests/support/server-view.cjs), so the markup reflects what the
 // BFF answered through the contract-gated proxy.
 
-installReactRuntime();
+const { router } = installReactRuntime();
 const React = require('react');
 const { FrontApp } = require('./support/front-app.cjs');
 const { bootstrapResponse } = require('./support/fixtures.cjs');
 const { ContractMockServer } = require('./support/contract-mock-server.ts');
 const { OpenApiContract } = require('./support/openapi-contract.ts');
 const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
-const { SECTIONS } = require('../src/lib/sections.ts');
 
-// The dashboard journeys of this file run against sections still served by their former fronts (the configured
-// `*_FRONT_URL`): the other sections are marked unmounted for each test and restored afterwards. The links into a
-// section mounted in the single front have their own journey at the end of the file.
-const mountedByDefault = new Map(SECTIONS.map((section) => [section.id, section.mounted]));
-const formerFronts = () => { for (const section of SECTIONS) section.mounted = section.id === 'dashboard'; };
-const restoreSections = () => { for (const section of SECTIONS) section.mounted = mountedByDefault.get(section.id); };
+// MAIR-1235: every section is a route of the single front. The dashboard opens them through the client router (the
+// shared shell stays in place); the URLs of the former fronts are still configured below, and ignored.
 const DashboardPage = require('../src/modules/dashboard/components/DashboardPage/index.ts').default;
 const { AppFrame } = require('../src/components/AppFrame/index.ts');
 // MAIR-1235: the section as the root layout mounts it, inside the one shared shell.
@@ -33,6 +28,11 @@ const dashboardBff = new ContractMockServer('DASHBOARD_BFF', OpenApiContract.loa
 const front = new FrontApp();
 const TOKEN = 'contract-session-token';
 let view;
+/** Full page navigations of the page: none is expected towards a section. */
+let assigned = [];
+/** The client route the page last opened, and the same as a URL of the front. */
+const opened = () => router.pushes.at(-1);
+const openedUrl = () => new URL(opened(), front.origin);
 
 before(async () => {
   await dashboardBff.start();
@@ -44,7 +44,8 @@ after(async () => {
   await dashboardBff.stop();
 });
 beforeEach(() => {
-  formerFronts();
+  router.reset();
+  assigned = [];
   // What the root layout reads from the runtime environment and hands to the browser.
   setBrowserFrontUrls({
     LOGIN_FRONT_URL: 'https://login.test.example/',
@@ -58,10 +59,9 @@ beforeEach(() => {
   dashboardBff.reset();
   front.reset();
   front.cookies.accessToken = TOKEN;
-  global.window = { location: { href: '' } };
+  global.window = { location: { href: `${front.origin}/`, assign: (href) => assigned.push(href) } };
 });
 afterEach(() => {
-  restoreSections();
   view?.unmount();
   view = undefined;
   delete global.window;
@@ -132,7 +132,7 @@ for (const [label, body] of unusableBootstraps) {
     assert.match(view.text(), /Les dernières données reçues restent affichées/);
     assert.match(view.text(), /La déconnexion est temporairement indisponible/);
     await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
-    assert.equal(window.location.href, 'https://project.test.example/?project=project-42&task=task-2');
+    assert.equal(opened(), '/projets?project=project-42&task=task-2');
     assert.equal(upstreamCalls().length, 2, 'no automatic retry or mutation from retained cards');
     dashboardBff.on('get', '/dashboard/bootstrap', { body: bootstrapResponse({ userFirstName: 'Nouveau confirmé', projects: [], tasks: [], events: [] }) });
     await view.click((_props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
@@ -188,11 +188,12 @@ test('MAIR-1255 business journey: the dashboard opens, each panel shows its item
   // Each panel links to its module.
   const actions = [...html.matchAll(/<a\b[^>]*class="[^"]*dashboard-panel-action[^"]*"[^>]*>([^<]*)<\/a>/g)]
     .map(([tag, label]) => [label, /href="([^"]*)"/.exec(tag)[1]]);
+  // MAIR-1235: on the routes of the single origin, whatever former front URLs are configured.
   assert.deepEqual(actions, [
-    ['Voir les projets', 'https://project.test.example/'],
-    ['Voir les tâches', 'https://project.test.example/'],
-    ['Ouvrir le calendrier', 'https://calendar.test.example/'],
-    ['Voir les formations', 'https://elearning.test.example/'],
+    ['Voir les projets', `${front.origin}/projets`],
+    ['Voir les tâches', `${front.origin}/projets`],
+    ['Ouvrir le calendrier', `${front.origin}/calendrier`],
+    ['Voir les formations', `${front.origin}/e-learning`],
   ]);
   // The content is not capped to a centred column any more.
   assert.doesNotMatch(html, /max-w-\[1520px\]/);
@@ -225,7 +226,7 @@ test('the first pass renders the loading state, the next one the data of GET /da
   assert.doesNotMatch(html, /<footer\b|role="contentinfo"/);
   assert.equal(view.props('AppShell').activeItem, 'dashboard');
   assert.equal(view.props('AppShell').user.first_name, 'Alice');
-  assert.equal(view.props('AppShell').hrefs.profile, 'https://settings.test.example/');
+  assert.equal(view.props('AppShell').hrefs.profile, '/parametres');
   assert.equal(view.props('AppShell').isAdmin, false);
   assert.equal(typeof view.props('AppShell').onLogout, 'function');
   assert.doesNotMatch(html, />Administration</);
@@ -316,9 +317,7 @@ test('an unavailable source is announced above the real sections', async () => {
   assert.match(view.text(), /Budget participatif/);
 });
 
-test('the shared sidebar opens the configured Settings front without exposing an unknown admin role', async () => {
-  const assigned = [];
-  global.window.location.assign = (href) => assigned.push(href);
+test('MAIR-1235 the shared sidebar opens the settings section in place without exposing an unknown admin role', async () => {
   const html = await renderLoadedPage();
   const navigation = view.props('DesktopNavigation');
 
@@ -335,7 +334,8 @@ test('the shared sidebar opens the configured Settings front without exposing an
   assert.equal(navigation.sidebarProps.brandLabel, 'Saint-Pierre');
   assert.doesNotMatch(html, /Saint-André/);
   await view.click((_props, text, tag) => tag === 'button' && /Paramètres/.test(text));
-  assert.deepEqual(assigned, ['https://settings.test.example/']);
+  assert.deepEqual(router.pushes, ['/parametres']);
+  assert.deepEqual(assigned, []);
 });
 
 test('empty BFF collections stay empty instead of showing library fixtures', async () => {
@@ -422,7 +422,7 @@ test('composed read recovery replaces retained cards only after confirmed empty 
   await view.waitFor((html) => html.includes('role="alert" data-tone="danger"'));
   assert.match(view.text(), /Budget participatif|Les dernières données reçues restent affichées/);
   await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
-  assert.equal(window.location.href, 'https://project.test.example/?project=project-42&task=task-2');
+  assert.equal(opened(), '/projets?project=project-42&task=task-2');
   assert.equal(upstreamCalls().length, 3, 'retained card navigation is not a retry');
   dashboardBff.on('get', '/dashboard/bootstrap', { body: bootstrapResponse({ projects: [], tasks: [], events: [], userFirstName: 'Confirmé', metrics: { totalProjects: 0, eventsThisMonth: 0, eventsPeriod: { from: '2026-09-01', to: '2026-09-30' } } }) });
   await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
@@ -432,126 +432,72 @@ test('composed read recovery replaces retained cards only after confirmed empty 
   assert.deepEqual(upstreamCalls(), Array(4).fill('GET /dashboard/bootstrap'));
 });
 
-test('real sections navigate to the configured project and calendar fronts', async () => {
+test('MAIR-1235 the tiles open the projects and calendar sections in place', async () => {
   await renderLoadedPage();
   assert.doesNotMatch(view.html, /Actions rapides|Voir les rapports|Projets accessibles/);
   await view.act(() => view.props('DashboardRecentProjects').onViewAll());
-  assert.equal(window.location.href, 'https://project.test.example/');
   await view.act(() => view.props('DashboardRecentProjects').onSelect(view.props('DashboardRecentProjects').projects[0]));
-  assert.equal(window.location.href, 'https://project.test.example/?project=project-42');
   await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
-  assert.equal(window.location.href, 'https://project.test.example/?project=project-42&task=task-2');
   await view.act(() => view.props('DashboardUpcomingEvents').onOpenCalendar());
-  assert.equal(window.location.href, 'https://calendar.test.example/');
+  assert.deepEqual(router.pushes, ['/projets', '/projets?project=project-42', '/projets?project=project-42&task=task-2', '/calendrier']);
+  assert.deepEqual(assigned, [], 'no full page load: the shell stays in place');
   assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'navigation never calls the BFF again');
 });
 
-test('project links preserve configured query values and encode BFF identifiers', async () => {
-  setBrowserFrontUrls({ PROJECT_FRONT_URL: 'https://project.test.example/?source=dashboard' });
+test('project links encode the BFF identifiers', async () => {
   await renderLoadedPage(bootstrapResponse({
     projects: [{ id: 'project/42', title: 'Budget', progress: 0, status: 'review', dueDate: '2026-12-01' }],
     tasks: [{ id: 'task & 2', title: 'Validation', dueDate: '', priority: 'high', completed: false, projectId: 'project/42' }],
   }));
 
   await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
-  const destination = new URL(window.location.href);
-  assert.equal(destination.searchParams.get('source'), 'dashboard');
+  const destination = openedUrl();
+  assert.equal(destination.pathname, '/projets');
   assert.equal(destination.searchParams.get('project'), 'project/42');
   assert.equal(destination.searchParams.get('task'), 'task & 2');
   assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
 });
 
 test('selecting an upcoming event deep-links to its date and ID without another BFF call', async () => {
-  setBrowserFrontUrls({ CALENDAR_FRONT_URL: 'https://calendar.test.example/?source=dashboard' });
   await renderLoadedPage();
 
   const section = view.props('DashboardUpcomingEvents');
   await view.act(() => section.onSelect(section.events[0]));
 
-  const destination = new URL(window.location.href);
-  assert.equal(destination.origin, 'https://calendar.test.example');
-  assert.equal(destination.searchParams.get('source'), 'dashboard');
+  const destination = openedUrl();
+  assert.equal(destination.pathname, '/calendrier');
   assert.equal(destination.searchParams.get('date'), section.events[0].startsAt.slice(0, 10));
   assert.equal(destination.searchParams.get('event'), section.events[0].id);
   assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
 });
 
-test('section actions do not navigate when their front URL is not configured', async () => {
-  setBrowserFrontUrls({});
-  await renderLoadedPage();
-
-  await view.act(() => view.props('DashboardRecentProjects').onViewAll());
-  await view.act(() => view.props('DashboardRecentProjects').onSelect(view.props('DashboardRecentProjects').projects[0]));
-  await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
-  await view.act(() => view.props('DashboardUpcomingEvents').onOpenCalendar());
-  await view.act(() => view.props('DashboardUpcomingEvents').onSelect(view.props('DashboardUpcomingEvents').events[0]));
-  assert.equal(window.location.href, '');
-});
-
-// Configuration faults only: valid, schema-checked card data and the real proxy are unchanged.
 const cardNavigationActions = [
-  ['projects view all', () => view.props('DashboardRecentProjects').onViewAll()],
-  ['tasks view all', () => view.props('DashboardPendingTasks').onViewAll()],
-  ['calendar view all', () => view.props('DashboardUpcomingEvents').onOpenCalendar()],
-  ['project selection', () => {
-    const section = view.props('DashboardRecentProjects');
-    section.onSelect(section.projects[0]);
-  }],
-  ['task selection', () => {
-    const section = view.props('DashboardPendingTasks');
-    section.onSelect(section.tasks[0]);
-  }],
-  ['event selection', () => {
-    const section = view.props('DashboardUpcomingEvents');
-    section.onSelect(section.events[0]);
-  }],
+  () => view.props('DashboardRecentProjects').onViewAll(),
+  () => view.props('DashboardPendingTasks').onViewAll(),
+  () => view.props('DashboardUpcomingEvents').onOpenCalendar(),
+  () => { const section = view.props('DashboardRecentProjects'); section.onSelect(section.projects[0]); },
+  () => { const section = view.props('DashboardPendingTasks'); section.onSelect(section.tasks[0]); },
+  () => { const section = view.props('DashboardUpcomingEvents'); section.onSelect(section.events[0]); },
 ];
 
+// MAIR-1235: a former front URL, missing or not, no longer decides where a card leads.
 for (const [fault, destination] of [
-  ['blank', '   '], ['malformed', 'not-an-absolute-url'], ['unsupported protocol', 'ftp://front.example.test/'],
+  ['missing', undefined], ['blank', '   '], ['malformed', 'not-an-absolute-url'], ['unsupported protocol', 'ftp://front.example.test/'],
+  ['another front', 'https://project.test.example/?source=dashboard'],
 ]) {
-  for (const [actionName, action] of cardNavigationActions) {
-    test(`card destination validation refuses ${fault} configuration for ${actionName}`, async () => {
-      setBrowserFrontUrls({ PROJECT_FRONT_URL: destination, CALENDAR_FRONT_URL: destination });
-      await renderLoadedPage();
+  test(`MAIR-1235 the cards open their section whatever the former front URL is (${fault})`, async () => {
+    setBrowserFrontUrls(destination === undefined ? {} : { PROJECT_FRONT_URL: destination, CALENDAR_FRONT_URL: destination });
+    await renderLoadedPage();
 
-      await view.act(action);
+    for (const action of cardNavigationActions) await view.act(action);
 
-      assert.equal(window.location.href, '', 'an invalid destination behaves like missing configuration');
-      assert.match(view.text(), /Budget participatif/);
-      assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'invalid navigation does not replay a read or mutation');
-    });
-  }
+    assert.deepEqual(router.pushes.map((route) => new URL(route, front.origin).pathname),
+      ['/projets', '/projets', '/calendrier', '/projets', '/projets', '/calendrier']);
+    assert.deepEqual(assigned, []);
+    assert.match(view.text(), /Budget participatif/);
+    assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'navigation does not replay a read or mutation');
+  });
 }
-
-test('card destination validation uses the latest normalized runtime URL without changing query values or identifiers', async () => {
-  await renderLoadedPage();
-  setBrowserFrontUrls({
-    PROJECT_FRONT_URL: '  https://project.test.example/?source=dashboard  ',
-    CALENDAR_FRONT_URL: '  https://calendar.test.example/?source=dashboard  ',
-  });
-  await view.act(() => view.props('DashboardRecentProjects').onViewAll());
-  assert.equal(window.location.href, 'https://project.test.example/?source=dashboard');
-  await view.act(() => {
-    const section = view.props('DashboardPendingTasks');
-    section.onSelect(section.tasks[0]);
-  });
-  let destination = new URL(window.location.href);
-  assert.equal(destination.searchParams.get('source'), 'dashboard');
-  assert.equal(destination.searchParams.get('project'), 'project-42');
-  assert.equal(destination.searchParams.get('task'), 'task-2');
-  await view.act(() => view.props('DashboardUpcomingEvents').onOpenCalendar());
-  assert.equal(window.location.href, 'https://calendar.test.example/?source=dashboard');
-  await view.act(() => {
-    const section = view.props('DashboardUpcomingEvents');
-    section.onSelect(section.events[0]);
-  });
-  destination = new URL(window.location.href);
-  assert.equal(destination.searchParams.get('source'), 'dashboard');
-  assert.equal(destination.searchParams.get('date'), '2026-09-18');
-  assert.equal(destination.searchParams.get('event'), '9');
-  assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
-});
 
 test('MAIR-889: the user menu gets the full name and the role of the bootstrap', async () => {
   await renderLoadedPage();
@@ -567,15 +513,14 @@ test('MAIR-889 / MAIR-883: without role nor commune, no empty label and no place
   assert.doesNotMatch(view.html, /Saint-André|Commune de/);
 });
 
-test('MAIR-1110: « Mes formations » lists the trainings and opens them in the E-learning front', async () => {
-  setBrowserFrontUrls({ ELEARNING_FRONT_URL: 'https://elearning.test.example/?source=dashboard' });
+test('MAIR-1110: « Mes formations » lists the trainings and opens them in the e-learning section', async () => {
   await renderLoadedPage();
   assert.match(view.text(), /Mes formations[^]*Accueil du public[^]*Module 3 sur 5[^]*Protection des données/);
   const trainings = view.props('DashboardTrainings');
   await view.act(() => trainings.onSelect(trainings.trainings[0]));
-  assert.equal(window.location.href, 'https://elearning.test.example/?source=dashboard&course=4');
   await view.act(() => trainings.onViewAll());
-  assert.equal(window.location.href, 'https://elearning.test.example/?source=dashboard');
+  assert.deepEqual(router.pushes, ['/e-learning?course=4', '/e-learning']);
+  assert.deepEqual(assigned, []);
   assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
 });
 
@@ -587,13 +532,19 @@ test('MAIR-1110: unavailable trainings show their own state without the page ban
 });
 
 test('MAIR-1110: a bare formation id opens the training too, any other id the catalogue', () => {
-  setBrowserFrontUrls({ ELEARNING_FRONT_URL: 'https://elearning.test.example/' });
   const { trainingHref } = require('../src/modules/dashboard/components/DashboardPage/components/DashboardGrid/dashboard-links.ts');
-  assert.equal(trainingHref('training-4'), 'https://elearning.test.example/?course=4');
-  assert.equal(trainingHref('42'), 'https://elearning.test.example/?course=42');
-  assert.equal(trainingHref('formation-x'), 'https://elearning.test.example/');
-  setBrowserFrontUrls({});
-  assert.equal(trainingHref('training-4'), undefined);
+  assert.equal(trainingHref('training-4'), `${front.origin}/e-learning?course=4`);
+  assert.equal(trainingHref('42'), `${front.origin}/e-learning?course=42`);
+  assert.equal(trainingHref('formation-x'), `${front.origin}/e-learning`);
+  // Without a page origin nor MAIRIE360_FRONT_URL the section has no URL: the card opens nothing.
+  const previous = process.env.MAIRIE360_FRONT_URL;
+  global.window = { location: { href: '' } };
+  delete process.env.MAIRIE360_FRONT_URL;
+  try {
+    assert.equal(trainingHref('training-4'), undefined);
+  } finally {
+    if (previous !== undefined) process.env.MAIRIE360_FRONT_URL = previous;
+  }
 });
 
 test('MAIR-1230 journey: typing in the header search lists results with links into the other modules', async () => {
@@ -634,34 +585,14 @@ test('MAIR-1230 journey: typing in the header search lists results with links in
   }));
   assert.equal(options.length, 6, JSON.stringify(options));
   const href = (title) => options.find(({ text }) => text.includes(title))?.href;
-  assert.equal(href('Budget participatif 2027'), 'https://project.test.example/?project=7');
-  assert.equal(href('Voter le budget'), 'https://project.test.example/?project=7&task=9');
-  assert.match(href('Conseil budget'), /^https:\/\/calendar\.test\.example\/\?date=2026-12-0[34]&event=4$/);
-  assert.equal(href('Réunion budget'), 'https://message.test.example/?conversation=5&message=12');
-  assert.equal(href('Budget communal'), 'https://elearning.test.example/?course=6');
+  // MAIR-1235: every result opens its section on this origin, whatever former front URLs are configured.
+  assert.equal(href('Budget participatif 2027'), '/projets?project=7');
+  assert.equal(href('Voter le budget'), '/projets?project=7&task=9');
+  assert.match(href('Conseil budget'), /^\/calendrier\?date=2026-12-0[34]&event=4$/);
+  assert.equal(href('Réunion budget'), '/messagerie?conversation=5&message=12');
+  assert.equal(href('Budget communal'), '/e-learning?course=6');
   // An agent session gets the agent listed but no link into Administration.
   assert.equal(href('Bernard Budget'), undefined);
   for (const label of ['Agents', 'Projets', 'Calendrier', 'Messagerie', 'E-learning']) assert.ok(html.includes(label), label);
   assert.ok(html.includes('aria-expanded="true"'));
-});
-
-test('MAIR-1235 journey: a card of a section mounted in the single front opens its route on the same origin', async () => {
-  const projects = SECTIONS.find((section) => section.id === 'projects');
-  projects.mounted = true;
-  // The URL of the former projects front is still configured: it is ignored.
-  setBrowserFrontUrls({ PROJECT_FRONT_URL: 'https://project.test.example/?source=dashboard' });
-  await renderLoadedPage();
-
-  await view.act(() => view.props('DashboardRecentProjects').onViewAll());
-  assert.equal(window.location.href, `${front.origin}/projets`);
-  await view.act(() => {
-    const section = view.props('DashboardPendingTasks');
-    section.onSelect(section.tasks[0]);
-  });
-  const destination = new URL(window.location.href);
-  assert.equal(destination.origin, front.origin);
-  assert.equal(destination.pathname, '/projets');
-  assert.equal(destination.searchParams.get('project'), 'project-42');
-  assert.equal(destination.searchParams.get('task'), 'task-2');
-  assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'navigation never calls the BFF again');
 });

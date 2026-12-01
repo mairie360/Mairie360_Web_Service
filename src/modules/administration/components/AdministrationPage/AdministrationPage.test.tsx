@@ -70,13 +70,4 @@ describe('AdministrationPage', () => {
     render(<AdministrationPage />);
     expect(screen.queryByPlaceholderText('Rechercher un agent…')).toBeNull();
   });
-
-  it('MAIR-916 the navigation only offers the modules the role of the session opens, the profile whatever the role', () => {
-    session.current = { ...session.current, loading: false, error: null, isAdmin: true, modules: ['dashboard', 'admin'] } as typeof session.current;
-    // « Administration » is admin-only: the shell offers it to the trusted role of the session token.
-    const { container } = render(<InstanceProvider role="Admin" timeZone="UTC"><AdministrationPage /></InstanceProvider>);
-    const entries = [...container.querySelectorAll('aside[aria-label="Navigation principale"] nav button')].map((button) => button.textContent);
-    expect(new Set(entries)).toEqual(new Set(['Tableau de bord', 'Administration']));
-    expect(navigation.replaces).toEqual([]);
-  });
 });

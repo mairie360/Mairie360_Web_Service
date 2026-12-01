@@ -11,8 +11,6 @@ const { installReactRuntime, mount } = require('./support/elearning/server-view.
 
 const { router } = installReactRuntime({ pathname: '/e-learning' });
 const React = require('react');
-// The navigation journeys of this file follow « Paramètres » to the former settings front.
-require('./support/former-settings.cjs').formerSettings();
 const f = require('./support/elearning/elearning-fixtures.ts');
 const { errorReply, SIDE_READS, useMockedFront } = require('./support/elearning/mocked-front.ts');
 const { ElearningModule } = require('../src/modules/elearning/components/ElearningModule/index.ts');
@@ -847,7 +845,7 @@ test('a session refused by the BFF returns to canonical Login without invoking l
   assert.deepEqual(operations(), ['GET /elearning/catalog']);
 });
 
-test('desktop and mobile navigation expose only active modules and keep Settings functional', async () => {
+test('MAIR-1235 desktop and mobile navigation expose only active modules and open the settings section in place', async () => {
   const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
   const assigned = [];
   const originalAssign = global.window.location.assign;
@@ -864,7 +862,8 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   try {
     await renderLoadedCatalog();
     assert.equal(view.props('AppShell').activeItem, 'training');
-    assert.equal(view.props('AppShell').hrefs.profile, 'https://settings.test.example/');
+    // The settings are a section of this front: the configured URL of the former settings front is ignored.
+    assert.equal(view.props('AppShell').hrefs.profile, '/parametres');
     const isAdmin = view.props('DesktopNavigation').isAdmin;
     const desktop = view.props('DesktopNavigation');
     assert.equal(desktop.activeItem, 'training');
@@ -880,8 +879,10 @@ test('desktop and mobile navigation expose only active modules and keep Settings
     assert.equal(mobile.items.find(item => item.id === 'admin').adminOnly, true);
     assert.equal(mobile.isAdmin, isAdmin);
     assert.equal(mobile.activeItem, 'training');
+    router.reset();
     await view.act(() => mobile.onItemSelect(mobile.items.find(item => item.id === 'settings')));
-    assert.deepEqual(assigned, ['https://settings.test.example/']);
+    assert.deepEqual(router.pushes, ['/parametres']);
+    assert.deepEqual(assigned, [], 'no full page load');
     assert.equal(view.find('Sidebar').length, 0);
   } finally {
     setBrowserFrontUrls({});
@@ -889,7 +890,7 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   }
 });
 
-test('the shared shell directs profile access to configured Settings', async () => {
+test('MAIR-1235 the shared shell opens the profile in the settings section, in place', async () => {
   const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
   const assigned = [];
   const originalAssign = global.window.location.assign;
@@ -901,9 +902,11 @@ test('the shared shell directs profile access to configured Settings', async () 
     const ids = view.props('Sidebar').items.map((item) => item.id);
     assert.equal(ids.includes('profile'), false);
     assert.equal(ids.filter((id) => id === 'settings').length, 1);
-    assert.equal(view.props('Header').profileHref, 'https://settings.test.example/');
+    assert.equal(view.props('Header').profileHref, '/parametres');
+    router.reset();
     await view.act(() => view.props('Header').onPageChange('profile'));
-    assert.deepEqual(assigned, ['https://settings.test.example/']);
+    assert.deepEqual(router.pushes, ['/parametres']);
+    assert.deepEqual(assigned, []);
     assert.deepEqual(operations(), ['GET /elearning/catalog']);
   } finally {
     setBrowserFrontUrls({});
