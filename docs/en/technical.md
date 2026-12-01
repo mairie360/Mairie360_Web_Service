@@ -34,7 +34,7 @@ variant (MAIR-1113) and the logout confirmation of the Header (MAIR-834). Contra
 
 ## Single front: sections, routes and shell
 
-This repository is the single business front. The seven former fronts are merged into it one section at a time; `Login_Web_Service` stays a dedicated front, and the Next.js server forwards data to the **single BFF** (`Mairie360_BFF`).
+This repository is the single business front. The seven former fronts are merged into it, one section each; `Login_Web_Service` stays a dedicated front, and the Next.js server forwards data to the **single BFF** (`Mairie360_BFF`).
 
 ```mermaid
 flowchart LR
@@ -53,7 +53,7 @@ flowchart LR
 | Administration | `/administration` (administrators only) | yes |
 
 - The registry is `src/lib/sections.ts`. Routes are the French ones of the mockup: the BFF paths are served on the same origin by the proxy, so a page named after an English module (`/projects`) would shadow a data path (`POST /projects`). A test fails when a section route matches a contract path.
-- The root layout renders one shell (`src/components/AppFrame`, the library `AccessibleShell`) around every section. The active entry follows the route; a destination inside this front goes through the client router, so the shell is not reloaded between sections. A section that is not mounted yet is linked by the URL of its former front and hidden when that URL is not configured.
+- The root layout renders one shell (`src/components/AppFrame`, the library `AccessibleShell`) around every section. The active entry follows the route; a destination inside this front goes through the client router, so the shell is not reloaded between sections: the navigation entries, the links of a section to another one (the shell catches a plain click on a link to a section route) and the scripts of the sections (`useSectionNavigation`). Every section is its route on this origin, whatever `*_FRONT_URL` of a former front is configured. The navigation only offers the modules the role of the session opens (`modules` of `GET /me`, MAIR-916), read once by the root layout.
 - The account of the header is read once per document from `GET /me`; the commune comes from `COMMUNE_NAME`. A section completes them from its own data while the shell has none (the dashboard hands the account, the commune and the unread messages of its bootstrap).
 - Code of one section lives under `src/modules/<section>/`; what every section shares lives in `src/lib/` and `src/components/`.
 
@@ -128,7 +128,7 @@ Values below are local examples or explicitly described behavior, not production
 | Variable or precedence | Example / stated fallback | Purpose |
 | --- | --- | --- |
 | `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Left-to-right proxy precedence; configure an HTTP(S) URL explicitly. Missing or invalid configuration returns an uncached 503 without contacting an upstream. |
-| `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Public origin of this front: same-origin guards, server-side reads and the URL of every mounted section. |
+| `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Public origin of this front: same-origin guards, server-side reads and the URL of every section. |
 | `COMMUNE_NAME` | — | Commune named by the shared header; hidden when unset. |
 | `LOGIN_FRONT_URL` | — | Validated runtime Login origin used to open `/logout`. |
 | `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Active-module destinations read at runtime; invalid URLs are hidden. |

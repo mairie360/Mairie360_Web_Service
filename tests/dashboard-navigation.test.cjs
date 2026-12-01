@@ -5,9 +5,9 @@ const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
 const { getActiveFrontHrefs } = require('../src/lib/navigation.ts');
 const { SECTIONS } = require('../src/lib/sections.ts');
 
-// The destinations do not depend on which sections are mounted yet: a mounted section is its route, any other one
-// the valid, configured URL of its former front.
-test('shared shell includes only valid, configured active front destinations', () => {
+// MAIR-1235: every section is a route of the single front. The URLs of the former fronts, valid or not, no longer
+// decide any destination of the shell, and an archived front is never offered.
+test('MAIR-1235 the shared shell offers every section by its route, whatever the former front URLs say', () => {
   global.window = {};
   try {
     const unsafe = ['javascript:alert(1)', 'https://name:secret@front.example.test/'];
@@ -17,10 +17,7 @@ test('shared shell includes only valid, configured active front destinations', (
     ]));
     setBrowserFrontUrls({ ...configured, SETTINGS_FRONT_URL: 'https://settings.example.test/', EMAIL_FRONT_URL: 'https://archived.example.test/' });
 
-    const expected = Object.fromEntries(SECTIONS.map((section, index) => [
-      section.id,
-      section.mounted ? section.route : section.id === 'settings' ? 'https://settings.example.test/' : index % 3 === 2 ? undefined : `https://${section.id}.example.test/`,
-    ]));
+    const expected = Object.fromEntries(SECTIONS.map((section) => [section.id, section.route]));
     const hrefs = getActiveFrontHrefs();
     assert.deepEqual(hrefs, { ...expected, profile: expected.settings });
     assert.equal(hrefs.dashboard, '/');

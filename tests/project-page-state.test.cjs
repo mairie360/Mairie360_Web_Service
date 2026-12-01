@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
 const { test, afterEach } = require('node:test');
 const { requireTs } = require('./support/typescript.cjs');
-// The navigation journeys of this file follow « Paramètres » to the former settings front.
-require('./support/former-settings.cjs').formerSettings();
 const fixtures = require('./support/bff-fixtures.cjs');
 const { setBrowserFrontUrls } = requireTs('src/lib/front-urls.ts');
 
@@ -69,50 +67,39 @@ test('MAIR-569: archived (done) tasks the BFF no longer lists still count in the
   assert.equal(state.archivedTasksLabel(3), '3 tâches archivées');
 });
 
-test('navigation: front URLs read at runtime, navigation only to a known target', () => {
-  // MAIR-1235: the projects section is mounted in the single front, so its destination is its route.
+test('MAIR-1235 navigation: every section is its route on this origin, whatever front URL is configured', () => {
   assert.equal(navigation.getNavigationHref('projects'), '/projets');
-  assert.equal(navigation.getNavigationHref('settings'), 'https://settings.example/');
-  assert.equal(navigation.getNavigationHref('profile'), 'https://settings.example/');
+  assert.equal(navigation.getNavigationHref('settings'), '/parametres');
+  assert.equal(navigation.getNavigationHref('profile'), '/parametres');
   assert.equal(navigation.getNavigationHref('inconnu'), null);
-  assert.deepEqual(Object.keys(navigation.getActiveFrontHrefs()),
-    ['dashboard', 'projects', 'messages', 'training', 'calendar', 'admin', 'settings', 'profile']);
-  assert.equal(navigation.getActiveFrontHrefs().profile, 'https://settings.example/');
-
-  const assigned = [];
-  global.window = { location: { assign: (href) => assigned.push(href) } };
-  setBrowserFrontUrls({ SETTINGS_FRONT_URL: 'https://settings.example/' });
-  navigation.navigateToPage('profile');
-  navigation.navigateToPage('inconnu');
-  assert.deepEqual(assigned, ['https://settings.example/']);
-});
-
-test('profile navigation omits invalid Settings destinations', () => {
+  assert.deepEqual(navigation.getActiveFrontHrefs(), {
+    dashboard: '/', projects: '/projets', messages: '/messagerie', training: '/e-learning', calendar: '/calendrier',
+    admin: '/administration', settings: '/parametres', profile: '/parametres',
+  });
   const previous = process.env.SETTINGS_FRONT_URL;
   try {
-    process.env.SETTINGS_FRONT_URL = 'https://settings.example/profile';
-    assert.equal(navigation.getNavigationHref('profile'), null);
-    process.env.SETTINGS_FRONT_URL = 'javascript:alert(1)';
-    assert.equal(navigation.getNavigationHref('profile'), null);
+    // A former front URL, valid or not, no longer decides where a section is.
+    for (const value of ['https://settings.example/profile', 'javascript:alert(1)', 'https://user:pass@settings.example/']) {
+      process.env.SETTINGS_FRONT_URL = value;
+      assert.equal(navigation.getNavigationHref('profile'), '/parametres', value);
+    }
   } finally {
     process.env.SETTINGS_FRONT_URL = previous;
   }
 });
 
-test('active shell destinations reject credential-bearing and non-web URLs', () => {
-  // A section that is not mounted yet is still reached by the URL of its former front.
-  const { SECTIONS } = requireTs('src/lib/sections.ts');
-  const unmounted = SECTIONS.find((section) => !section.mounted && section.id !== 'settings');
-  if (!unmounted) return;
-  const previous = process.env[unmounted.urlKey];
+test('the Login destination is its configured URL, without credentials and on the web only', () => {
+  const previous = process.env.LOGIN_FRONT_URL;
   try {
-    process.env[unmounted.urlKey] = 'https://user:pass@front.example/';
-    assert.equal(navigation.getActiveFrontHrefs()[unmounted.id], undefined);
-    process.env[unmounted.urlKey] = 'javascript:alert(1)';
-    assert.equal(navigation.getNavigationHref(unmounted.id), null);
+    process.env.LOGIN_FRONT_URL = 'https://login.example/';
+    assert.equal(navigation.getLoginFrontHref(), 'https://login.example/');
+    process.env.LOGIN_FRONT_URL = 'https://user:pass@login.example/';
+    assert.equal(navigation.getLoginFrontHref(), undefined);
+    process.env.LOGIN_FRONT_URL = 'javascript:alert(1)';
+    assert.equal(navigation.getLoginFrontHref(), undefined);
   } finally {
-    if (previous === undefined) delete process.env[unmounted.urlKey];
-    else process.env[unmounted.urlKey] = previous;
+    if (previous === undefined) delete process.env.LOGIN_FRONT_URL;
+    else process.env.LOGIN_FRONT_URL = previous;
   }
 });
 

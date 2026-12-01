@@ -55,7 +55,7 @@ flowchart LR
 | Administration | `/administration` (administrateurs seulement) | oui |
 
 - Le registre est `src/lib/sections.ts`. Les routes sont celles, en français, de la maquette : les chemins du BFF sont servis sur la même origine par le proxy, donc une page au nom anglais d'un module (`/projects`) masquerait un chemin de données (`POST /projects`). Un test échoue si la route d'une section correspond à un chemin du contrat.
-- Le layout racine rend une seule coque (`src/components/AppFrame`, le `AccessibleShell` de la bibliothèque) autour de chaque section. L'entrée active suit la route ; une destination interne passe par le routeur client, la coque n'est donc pas rechargée entre sections. Une section pas encore montée est liée par l'URL de son ancien front, et masquée si cette URL n'est pas configurée.
+- Le layout racine rend une seule coque (`src/components/AppFrame`, le `AccessibleShell` de la bibliothèque) autour de chaque section. L'entrée active suit la route ; une destination interne passe par le routeur client, la coque n'est donc pas rechargée entre sections : les entrées de navigation, les liens d'une section vers une autre (la coque intercepte un clic simple sur un lien vers une route de section) et les scripts des sections (`useSectionNavigation`). Chaque section est sa route sur cette origine, quelle que soit l'URL `*_FRONT_URL` d'un ancien front configurée. La navigation ne propose que les modules ouverts au rôle de la session (`modules` de `GET /me`, MAIR-916), lus une fois par le layout racine.
 - Le compte de l'en-tête est lu une fois par document sur `GET /me` ; la commune vient de `COMMUNE_NAME`. Une section les complète avec ses propres données tant que la coque n'en a pas (le tableau de bord transmet le compte, la commune et les messages non lus de son bootstrap).
 - Le code d'une section est sous `src/modules/<section>/` ; ce que toutes les sections partagent est dans `src/lib/` et `src/components/`.
 
@@ -131,7 +131,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | Variable ou priorité | Exemple / repli indiqué | Rôle |
 | --- | --- | --- |
 | `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Priorité de gauche à droite dans le proxy ; configurer explicitement une URL HTTP(S). Une configuration absente ou invalide renvoie un 503 non mis en cache, sans appel réseau. |
-| `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section montée. |
+| `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section. |
 | `COMMUNE_NAME` | — | Commune nommée par l'en-tête partagé ; masquée si absente. |
 | `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution pour ouvrir `/logout`. |
 | `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Destinations des modules actifs lues à l’exécution ; les URL invalides sont masquées. |

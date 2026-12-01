@@ -1,12 +1,13 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- the shell must catch the plain links a section renders, so these tests render them. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-import { AppFrame, LOGOUT_FAILED, frameSidebarItems, unreadCount, useAppFrame, useFrameSlot, type FrameSlot } from '.';
+import { AppFrame, LOGOUT_FAILED, frameSidebarItems, hrefsForModules, unreadCount, useAppFrame, useFrameSlot, type FrameSlot } from '.';
 import { frontUrl } from '@/lib/front-urls';
 import { navigation, resetNavigation } from '@tests/component/next-navigation';
-import { SECTIONS, mountedSections } from '@/lib/sections';
+import { SECTIONS } from '@/lib/sections';
 
 vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
 
@@ -132,24 +133,67 @@ describe('AppFrame', () => {
     expect(screen.getByTestId('section')).toHaveTextContent('section');
   });
 
-  it('offers the mounted sections and hides a section that has no destination', () => {
-    // No former front is configured: only the sections mounted in this front have a destination.
+  it('offers every section on its route of this origin, whatever front URL is configured', () => {
+    // No former front is configured: every section is a route of this front all the same.
     vi.mocked(frontUrl).mockImplementation(() => undefined);
     const { container } = render(<AppFrame><Section /></AppFrame>);
     const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
-    // Administration is admin-only: an account without that role is not offered it, mounted or not.
-    const mounted = mountedSections().filter((section) => section.id !== 'admin').map((section) => section.title);
-    expect(new Set(entries)).toEqual(new Set(mounted));
-    expect(entries).toContain('Tableau de bord');
+    // Administration is admin-only: an account without that role is not offered it.
+    const titles = SECTIONS.filter((section) => section.id !== 'admin').map((section) => section.title);
+    expect(new Set(entries)).toEqual(new Set(titles));
   });
 
-  it('still offers a section that is not mounted yet through the configured URL of its former front', () => {
-    const unmounted = SECTIONS.find((section) => !section.mounted && section.id !== 'settings' && section.id !== 'admin');
-    if (!unmounted) return;
-    vi.mocked(frontUrl).mockImplementation((key) => (key === unmounted.urlKey ? fronts[key] : undefined));
-    const { container } = render(<AppFrame><Section /></AppFrame>);
+  it('MAIR-916 offers in every section only the modules the role of the session opens, the profile whatever the role', () => {
+    const { container } = render(<AppFrame modules={['dashboard', 'calendar']}><Section /></AppFrame>);
     const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
-    expect(entries).toContain(unmounted.title);
+    expect(new Set(entries)).toEqual(new Set(['Tableau de bord', 'Calendrier']));
+  });
+
+  it('MAIR-916 keeps the destination of the opened modules and of the profile only', () => {
+    const hrefs = { dashboard: '/', projects: '/projets', settings: '/parametres', profile: '/parametres' };
+    expect(hrefsForModules(hrefs, ['dashboard'])).toEqual({ dashboard: '/', projects: undefined, settings: undefined, profile: '/parametres' });
+    expect(hrefsForModules(hrefs, undefined)).toBe(hrefs);
+  });
+
+  it('MAIR-916 offers every entry when the session names no module list', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect([...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent)).toContain('Projets');
+  });
+
+  it('opens a link of a section to another section through the client router, the shell staying in place', () => {
+    const { container } = render(<AppFrame><a href="/projets?project=4">Projet</a><a href={`${window.location.origin}/calendrier`}>Agenda</a></AppFrame>);
+    fireEvent.click(screen.getByText('Projet'));
+    fireEvent.click(screen.getByText('Agenda'));
+    expect(navigation.pushes).toEqual(['/projets?project=4', '/calendrier']);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+  });
+
+  it('leaves to the browser a link it must open itself: new tab, download, other origin, BFF path, anchor, modified click', () => {
+    render(<AppFrame>
+      <a href="/projets" target="_blank">Onglet</a>
+      <a href="/projets" download>Fichier</a>
+      <a href="https://login.test/">Connexion</a>
+      <a href="/messages/attachments/3">Pièce jointe</a>
+      <a href="#contenu">Contenu</a>
+      <a href="/calendrier">Agenda</a>
+    </AppFrame>);
+    for (const text of ['Onglet', 'Fichier', 'Connexion', 'Pièce jointe', 'Contenu']) {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      screen.getByText(text).dispatchEvent(event);
+    }
+    fireEvent.click(screen.getByText('Agenda'), { ctrlKey: true });
+    fireEvent.click(screen.getByText('Agenda'), { button: 1 });
+    expect(navigation.pushes).toEqual([]);
+  });
+
+  it('stops opening section links once the shell is gone', () => {
+    const { unmount } = render(<AppFrame><a href="/projets">Projet</a></AppFrame>);
+    const link = screen.getByText('Projet');
+    unmount();
+    document.body.appendChild(link);
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    link.remove();
+    expect(navigation.pushes).toEqual([]);
   });
 
   it('sends a destination inside this front through the client router, so the shell stays mounted', () => {

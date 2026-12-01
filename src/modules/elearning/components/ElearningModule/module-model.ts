@@ -6,7 +6,6 @@ import type { ElearningCatalog } from './components/ElearningCatalog';
 import type { ElearningCatalogResponse } from '../../lib/elearning-api';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 import { frontUrl } from '@/lib/front-urls';
-import { settingsProfileUrl } from '@/lib/settings-profile';
 import { withCategoryReset } from '../../features/elearning/catalogFilters';
 
 type CatalogProps = ComponentProps<typeof ElearningCatalog>;

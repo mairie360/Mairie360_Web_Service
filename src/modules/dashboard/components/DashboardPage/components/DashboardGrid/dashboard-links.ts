@@ -11,8 +11,6 @@ export const dashboardUrls = {
   get elearning() { return validatedFrontHref(frontUrl("ELEARNING_FRONT_URL")); },
 };
 
-export const navigateTo = (href: string | undefined) => { if (href) window.location.href = href; };
-
 /** Project front, optionally focused on one task of the project. */
 export function projectHref(projectId: string, taskId?: string): string | undefined {
   const projectUrl = dashboardUrls.project;

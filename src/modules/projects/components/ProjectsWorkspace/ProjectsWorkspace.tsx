@@ -17,7 +17,8 @@ import { LogoutErrorNotice } from './components/LogoutErrorNotice';
 import { PageReadError } from './components/PageReadError';
 import { VerificationNotice } from './components/VerificationNotice';
 import { WorkspaceLoading } from './components/WorkspaceLoading';
-import { navigateToPage } from '@/lib/navigation';
+import { getNavigationHref } from '@/lib/navigation';
+import { useSectionNavigation } from '@/lib/section-navigation';
 import { useFrameSlot } from '@/components/AppFrame';
 import { returnToLogin } from '../../lib/auth-token';
 import { shellUser } from '../../lib/auth-session';
@@ -127,6 +128,8 @@ export function ProjectsWorkspace({
   openEditProject,
   logout,
 }: ProjectsController & { /** Commune of the deployment, named in the shared header. */ commune?: string }) {
+  // « Paramètres » of the header opens the settings section through the client router: the shell stays in place.
+  const openSection = useSectionNavigation();
   const creationReceipt = newProjectReceiptIssues.get('create');
   const verifiesCreationDetail = Boolean(creationReceipt?.verificationId);
   const editedProject = editingProjectId ? projects.find(project => project.id === editingProjectId) : undefined;
@@ -284,7 +287,7 @@ export function ProjectsWorkspace({
                   title={pageTitle}
                   subtitle={PAGE_SUBTITLE}
                   onCreate={canCreateProject ? () => openCreateProject() : undefined}
-                  onSettings={() => navigateToPage('settings')}
+                  onSettings={() => openSection(getNavigationHref('settings'))}
                 />
 
                 <ProjectFiltersBar

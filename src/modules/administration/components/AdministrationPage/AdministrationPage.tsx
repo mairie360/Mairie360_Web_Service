@@ -28,13 +28,12 @@ export default function AdministrationPage({ initialState, initialSearch, commun
     catch (error) { setLogoutError(error instanceof Error ? error.message : "La déconnexion reste à vérifier."); }
     finally { logoutPending.current = false; }
   };
-  // The shared shell shows the account of the session, signs out through the section, only offers the modules the
-  // role opens (MAIR-916) and, once the console is open, drives the agents search from its header field.
+  // The shared shell shows the account of the session, signs out through the section and, once the console is open,
+  // drives the agents search from its header field. The modules the role opens (MAIR-916) come from the root layout.
   useFrameSlot({
     user: session.loading || !session.user?.name ? undefined : { name: session.user.name, role: session.user.role },
     commune,
     onLogout: requestLogout,
-    modules: session.loading ? undefined : session.modules,
     search: session.isAdmin ? { scopeLabel: "Administration", label: "Rechercher un agent", placeholder: "Rechercher un agent…", value: headerSearch.value, onChange: headerSearch.onChange, onSearch: headerSearch.onSearch } : undefined,
   });
   // The administration is for administrators: any other account is sent back to the dashboard.

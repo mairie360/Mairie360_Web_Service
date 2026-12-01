@@ -10,8 +10,6 @@ const { installReactRuntime, mount } = require('./support/messages/server-view.c
 
 const { router } = installReactRuntime({ pathname: '/messagerie' });
 const React = require('react');
-// The navigation journeys of this file follow « Paramètres » to the former settings front.
-require('./support/former-settings.cjs').formerSettings();
 const { installBrowser } = require('./support/messages/browser.cjs');
 const { withoutToastRegions, apiError, bootstrap, businessReferences, contact, conversation, currentUser, message, messageBffMock, tokenFor, users } = require('./support/messages/fixtures.cjs');
 const { FrontNetwork } = require('./support/messages/front-network.cjs');
@@ -816,7 +814,7 @@ test('narrow screens can switch to the conversation list and return to the selec
   assert.match(view.html, /Voir les conversations/);
 });
 
-test('desktop and mobile navigation expose only active modules and keep Settings functional', async () => {
+test('MAIR-1235 desktop and mobile navigation expose only active modules and open the settings section in place', async () => {
   const { setBrowserFrontUrls } = requireSrc('lib/front-urls.ts');
   const assigned = [];
   const originalAssign = global.window.location.assign;
@@ -832,7 +830,8 @@ test('desktop and mobile navigation expose only active modules and keep Settings
   });
   try {
     await renderLoadedPage();
-    assert.equal(view.props('Header').profileHref, 'https://settings.test.example/');
+    // The settings are a section of this front: the configured URL of the former settings front is ignored.
+    assert.equal(view.props('Header').profileHref, '/parametres');
     const desktop = view.props('DesktopNavigation');
     assert.equal(desktop.activeItem, 'messages');
     const isAdmin = desktop.isAdmin;
@@ -853,10 +852,11 @@ test('desktop and mobile navigation expose only active modules and keep Settings
     const drawer = view.html.match(/<div[^>]*role="dialog"[^>]*aria-label="Navigation mobile"[\s\S]*?<\/nav>/)?.[0] ?? '';
     assert.doesNotMatch(drawer, /E-mails|Fichiers/);
     assert.match(drawer, /Paramètres/);
+    router.reset();
     await view.act(() => mobile.props.onItemSelect(mobile.props.items.find(item => item.id === 'settings')));
-    assert.deepEqual(assigned, ['https://settings.test.example/']);
     await view.act(() => view.props('Header').onPageChange('profile'));
-    assert.deepEqual(assigned, ['https://settings.test.example/', 'https://settings.test.example/']);
+    assert.deepEqual(router.pushes, ['/parametres', '/parametres']);
+    assert.deepEqual(assigned, [], 'no full page load');
     assert.equal(view.find('Sidebar').length, 0);
   } finally {
     setBrowserFrontUrls({});
