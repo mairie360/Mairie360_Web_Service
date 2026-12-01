@@ -137,6 +137,28 @@ describe('GroupsPanel', () => {
     await waitFor(() => expect(within(drawer).queryAllByRole('button', { name: 'Ajouter' })).toHaveLength(0));
   });
 
+  it('MAIR-1235 a member added while the rename is saving still joins the list of the renamed group', async () => {
+    const drawer = await openDrawer();
+    const add = await within(drawer).findByRole('button', { name: 'Ajouter' }, { timeout: 2000 });
+    let confirmRename!: () => void;
+    api.updateGroup.mockImplementation((id: number, body: Record<string, unknown>) =>
+      new Promise((resolve) => { confirmRename = () => resolve({ id, owner_id: 7, ...body }); }));
+    let confirmAdd!: () => void;
+    api.addUserToGroup.mockImplementation(() => new Promise<void>((resolve) => { confirmAdd = resolve; }));
+    api.listGroupUsers.mockResolvedValue([owner, candidate]);
+    const name = within(drawer).getByLabelText(/Nom du groupe/);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Voirie et réseaux');
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Enregistrer le groupe' }));
+    await userEvent.click(add);
+    // The rename is confirmed first and replaces the open group, then the addition is confirmed.
+    confirmRename();
+    expect(await screen.findByRole('dialog', { name: 'Voirie et réseaux' })).toBeTruthy();
+    confirmAdd();
+    await waitFor(() => expect(within(drawer).getByText('Membres (2)')).toBeTruthy());
+    expect(api.addUserToGroup).toHaveBeenCalledWith(3, 8);
+  });
+
   it('F20 removes a member only after the confirmation', async () => {
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByRole('button', { name: 'Retirer' }));
