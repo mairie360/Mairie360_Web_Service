@@ -3,7 +3,7 @@ const path = require('node:path');
 const Module = require('node:module');
 const ts = require('typescript');
 const { AsyncLocalStorage } = require('node:async_hooks');
-const { createSessionRefreshHandler, createSessionLogoutHandler, forgetUserSession } = require('@mairie360/lib-components/next');
+const { forgetUserSession } = require('@mairie360/lib-components/next');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -110,8 +110,6 @@ class FrontHarness {
     this.previousFrontEnv = { LOGIN_FRONT_URL: process.env.LOGIN_FRONT_URL, MAIRIE360_FRONT_URL: process.env.MAIRIE360_FRONT_URL };
     process.env.LOGIN_FRONT_URL = this.ownerOrigin;
     process.env.MAIRIE360_FRONT_URL = FRONT_ORIGIN;
-    const config = { userBffUrl: () => this.ownerBff.url, cookieOptions: () => ({ secure: false }), allowedOrigins: () => [FRONT_ORIGIN] };
-    this.ownerHandlers = { '/api/auth/refresh': createSessionRefreshHandler(config), '/api/auth/logout': createSessionLogoutHandler(config) };
     global.fetch = (input, init) => this.fetch(input, init);
     return this;
   }
@@ -131,7 +129,7 @@ class FrontHarness {
   }
 
   reset() {
-    forgetUserSession(this.ownerBff.url, this.refreshCookie);
+    forgetUserSession(this.bff.url, this.refreshCookie);
     this.cookie = jwt();
     this.refreshCookie = undefined;
     this.ownerCalls.length = 0;
@@ -148,11 +146,15 @@ class FrontHarness {
     if (raw.startsWith('/') && !raw.startsWith('//')) return this.browserFetch(raw, init);
     const url = new URL(raw);
     if (url.origin === FRONT_ORIGIN) return this.browserFetch(`${url.pathname}${url.search}`, init);
-    if (url.origin === this.ownerOrigin && this.serverContext.getStore()) {
-      const handler = this.ownerHandlers[url.pathname];
-      if (!handler) throw new Error('Undeclared Login owner operation');
+    if (url.origin === this.ownerOrigin) {
+      // Login only opens the session: the front never asks it to renew or end one.
+      this.violations.push(`appel Login : ${init.method ?? 'GET'} ${url.pathname}`);
+      throw new TypeError('fetch failed');
+    }
+    if (url.origin === new URL(this.bff.url).origin && ['/auth/refresh', '/auth/logout'].includes(url.pathname)) {
+      // The session the front owns is renewed and ended through the single BFF.
       this.ownerCalls.push({ url, init });
-      return this.ownerOverride ? this.ownerOverride(url, init) : handler(new (require('next/server').NextRequest)(url, init));
+      if (this.ownerOverride) return this.ownerOverride(url, init);
     }
     if (url.origin === new URL(this.bff.url).origin || url.origin === new URL(this.ownerBff.url).origin || this.allowedOrigins.has(url.origin)) {
       this.serverCalls.push({ method: init.method ?? 'GET', url });
