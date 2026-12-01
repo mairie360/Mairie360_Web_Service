@@ -82,8 +82,8 @@ Figma: [feature index](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh?node-
 - « Déconnexion » first opens the lib confirmation « Se déconnecter ? »; « Annuler », the cross or Escape close it
   without leaving. « Se déconnecter » stays loading while the front ends the session through the single BFF, then
   opens Login; when the end is not confirmed or Login is not configured, the page stays open with the alert
-  « La déconnexion est temporairement indisponible. » (a refusal or an outage keeps the session; without a refresh
-  cookie, the cookies are already expired) (MAIR-919, F6).
+  « La déconnexion est temporairement indisponible. » (the page stays open; when the logout call runs without a refresh
+  cookie, it expires both cookies, and when Login is not configured no request is made) (MAIR-919, F6).
 - The top of the page is a welcome: h1 « Bonjour <first name> » (« Bonsoir » from 18:00 on the instance clock) and
   « Bienvenue sur votre espace Mairie360. »; there is no « Tableau de bord » title nor date any more, the active
   navigation entry marks the page. It is rendered while loading too (MAIR-924, F1). It uses the lib PageHeader

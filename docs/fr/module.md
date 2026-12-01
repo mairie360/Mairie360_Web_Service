@@ -82,8 +82,8 @@ Figma : [index des features](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh
 - « Déconnexion » ouvre d'abord la confirmation « Se déconnecter ? » de la lib ; « Annuler », la croix ou Échap la
   ferment sans quitter. « Se déconnecter » reste en chargement pendant que le front termine la session via le BFF
   unique, puis ouvre Login ; si la fin n'est pas confirmée ou si Login n'est pas configuré, la page reste ouverte avec
-  l'alerte « La déconnexion est temporairement indisponible. » (un refus ou une panne conserve la session ; sans
-  cookie de rafraîchissement, les cookies sont déjà expirés) (MAIR-919, F6).
+  l'alerte « La déconnexion est temporairement indisponible. » (la page reste ouverte ; quand l'appel de déconnexion
+  s'exécute sans cookie de rafraîchissement, il expire les deux cookies, et si Login n'est pas configuré aucune requête n'est faite) (MAIR-919, F6).
 - Le haut de page est un accueil : h1 « Bonjour <prénom> » (« Bonsoir » à partir de 18 h, heure de l'instance) et
   « Bienvenue sur votre espace Mairie360. » ; plus de titre « Tableau de bord » ni de date, l'entrée active du
   bandeau repère la page. Il est aussi rendu pendant le chargement (MAIR-924, F1). Il utilise la variante
