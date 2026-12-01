@@ -19,12 +19,15 @@ export function bySpecificity<T>(paths: Record<string, T>): Record<string, T> {
 }
 
 /**
- * Operations of the contract the browser must never reach: the session renewal and end take the HttpOnly refresh
- * token, so only this front's server calls them (`/api/auth/refresh`, `/api/auth/logout` through the lib).
+ * Root of the contract operations the browser must never reach: the session renewal and end (`POST /auth/refresh`,
+ * `POST /auth/logout`) take the HttpOnly refresh token, so only this front's server calls them, through the lib
+ * handlers of `/api/auth/refresh` and `/api/auth/logout`.
  */
-export const SERVER_ONLY_PATHS = ['/auth/refresh', '/auth/logout'];
+export const SERVER_ONLY_ROOT = 'auth';
 
 /** The contract paths without the server-only operations: what the catch-all proxy may forward. */
 export function browserPaths<T>(paths: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.entries(paths).filter(([template]) => !SERVER_ONLY_PATHS.includes(template)));
+  return Object.fromEntries(Object.entries(paths).filter(([template]) => segments(template)[0] !== SERVER_ONLY_ROOT));
 }
+
+const segments = (template: string) => template.split('/').filter(Boolean);
