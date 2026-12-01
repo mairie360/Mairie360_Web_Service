@@ -15,7 +15,8 @@ export function isSectionPath(pathname: string): boolean {
  * page itself (`#contenu`) or an unusable value.
  */
 export function sectionRoute(href: string | null | undefined, page: string): string | null {
-  if (!href) return null;
+  // A fragment-only href (`#contenu`, even a bare `#`) stays on the page: the browser handles it.
+  if (!href || href.startsWith("#")) return null;
   let url: URL;
   let current: URL;
   try {
