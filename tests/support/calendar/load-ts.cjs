@@ -36,7 +36,7 @@ function install() {
 
 // The calendar tests name their sources as in the calendar front (`lib/…`, `components/…`, `app/calendar/…`):
 // this maps those names onto the section's place in the single front.
-const SHARED_LIB = new Set(['bff-proxy', 'commune', 'front-url', 'front-urls', 'front-urls-provider', 'navigation', 'page-return', 'page-url-state', 'section-navigation', 'session-peer', 'use-page-url-state']);
+const SHARED_LIB = new Set(['bff-proxy', 'commune', 'front-url', 'front-urls', 'front-urls-provider', 'navigation', 'page-return', 'page-url-state', 'section-navigation', 'session-owner', 'trusted-client-ip', 'use-page-url-state']);
 function sectionPath(relativePath) {
   if (relativePath.startsWith('modules/')) return relativePath;
   if (relativePath.startsWith('app/calendar/')) return `modules/calendar/page/${relativePath.slice('app/calendar/'.length)}`;

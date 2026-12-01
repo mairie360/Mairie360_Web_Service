@@ -2,15 +2,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { NextRequest } = require('next/server');
 const { requireTs, root } = require('./typescript.cjs');
-const { createSessionRefreshHandler, createSessionLogoutHandler, forgetUserSession } = require('@mairie360/lib-components/next');
+const { forgetUserSession } = require('@mairie360/lib-components/next');
 const { ContractMockServer } = requireTs('tests/support/contract-mock-server.ts');
 const { OpenApiContract } = requireTs('tests/support/openapi-contract.ts');
 
-// Browser fetch routes to the actual App Router handlers, including the more
-// root catch-all. Business traffic reaches only the published Project
-// mock. The configured Login origin runs the actual published owner handlers;
-// their User transport uses an exact selected published session contract. All
-// other origins, routes and contract mismatches remain violations.
+// Browser fetch routes to the actual App Router handlers, including the root catch-all. Every server call reaches
+// only the mock of the single BFF, the session renewal and end included (`POST /auth/refresh`, `POST /auth/logout`,
+// recorded in `ownerCalls`): this front owns its session, so any call to Login is a violation, like any other
+// origin, route or contract mismatch.
 
 const ORIGIN = 'https://projects.mairie.test';
 const APP_DIR = path.join(root, 'src', 'app');
@@ -65,11 +64,9 @@ function abortable(promise, signal) {
 
 function createFrontHarness() {
   const bffProject = new ContractMockServer('BFF_PROJECT', OpenApiContract.load(path.join(root, 'contracts', 'openapi.json')));
-  const bffUser = new ContractMockServer('BFF_USER_SESSION', OpenApiContract.load(path.join(root, 'tests/fixtures/user-session-openapi.json')));
-  const mocks = [bffProject, bffUser];
+  const mocks = [bffProject];
   const LOGIN_ORIGIN = 'https://login.mairie.test';
-  const ownerConfig = { userBffUrl: () => bffUser.url, cookieOptions: () => ({ secure: true, domain: '.mairie.test' }), allowedOrigins: () => [ORIGIN, LOGIN_ORIGIN] };
-  const ownerRoutes = { '/api/auth/refresh': createSessionRefreshHandler(ownerConfig), '/api/auth/logout': createSessionLogoutHandler(ownerConfig) };
+  const SESSION_PATHS = ['/auth/refresh', '/auth/logout'];
   const ownerCalls = [];
   let ownerOverride;
 
@@ -120,14 +117,13 @@ function createFrontHarness() {
     if (typeof input === 'string' && input.startsWith('/') && !input.startsWith('//')) return browserFetch(input, init);
     const url = new URL(input instanceof Request ? input.url : String(input), ORIGIN);
     if (url.origin === LOGIN_ORIGIN) {
-      // Login only owns the session renewal and the sign-out: it relays no BFF read (`GET /me` is the single BFF's).
-      const handler = ownerRoutes[url.pathname];
-      if (!handler || init.method !== 'POST') {
-        forbidden.push(`appel Login hors protocole : ${init.method} ${url.pathname}`);
-        throw new TypeError('Opération Login refusée');
-      }
+      // Login only opens the session: this front neither reads through it nor asks it to renew or end the session.
+      forbidden.push(`appel Login : ${(init.method ?? 'GET').toUpperCase()} ${url.pathname}`);
+      throw new TypeError('Appel Login refusé');
+    }
+    if (url.origin === new URL(bffProject.url).origin && SESSION_PATHS.includes(url.pathname)) {
       ownerCalls.push({ url, init });
-      return ownerOverride ? ownerOverride(url, init) : handler(new NextRequest(url, init));
+      if (ownerOverride) return ownerOverride(url, init);
     }
     if (upstreams.has(url.origin)) return originalFetch(input, init);
     forbidden.push(`appel réseau hors contrat : ${(init.method ?? 'GET').toUpperCase()} ${url.href}`);
@@ -140,7 +136,6 @@ function createFrontHarness() {
 
   return {
     bffProject,
-    bffUser,
     ownerCalls,
     replyFromOwner(handler) { ownerOverride = handler; },
     browserCalls,
@@ -173,9 +168,10 @@ function createFrontHarness() {
       bffProject.on('get', '/project-groups', { body: fixtures.projectGroups() });
       // MAIR-1089: the overview reads the latest activity of the project it shows.
       bffProject.on('get', '/projects/{projectId}/activity', { body: fixtures.projectActivity() });
+      // The renewals the front shares are keyed by the BFF and the refresh token: forget those of the last test.
       for (const call of ownerCalls) {
-        const value = new NextRequest(call.url, call.init).cookies.get('refreshToken')?.value;
-        if (value) forgetUserSession(bffUser.url, value);
+        const token = typeof call.init?.body === 'string' ? JSON.parse(call.init.body).refresh_token : undefined;
+        if (token) forgetUserSession(bffProject.url, token);
       }
       ownerCalls.length = 0;
       ownerOverride = undefined;

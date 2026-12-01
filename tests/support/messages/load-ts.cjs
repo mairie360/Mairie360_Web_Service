@@ -35,7 +35,7 @@ function install() {
 
 // The messaging tests name their sources as in the messaging front (`lib/…`, `clients/…`, `components/MessagesPage/…`,
 // `app/page.tsx`): this maps those names onto the section's place in the single front.
-const SHARED_LIB = new Set(['bff-proxy', 'front-urls', 'front-urls-provider', 'navigation', 'page-return', 'page-url-state', 'section-navigation', 'session-peer', 'use-page-url-state']);
+const SHARED_LIB = new Set(['bff-proxy', 'front-urls', 'front-urls-provider', 'navigation', 'page-return', 'page-url-state', 'section-navigation', 'session-owner', 'trusted-client-ip', 'use-page-url-state']);
 function sectionPath(relativePath) {
   if (relativePath.startsWith('modules/')) return relativePath;
   if (/^app\/(page|loading)\.tsx$/.test(relativePath)) return relativePath.replace(/^app\//, 'app/messagerie/');

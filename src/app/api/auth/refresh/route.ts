@@ -1,3 +1,5 @@
-import { createSessionRefreshProxy } from '@mairie360/lib-components/next';
-import { sessionPeer } from '@/lib/session-peer';
-export const POST = createSessionRefreshProxy(sessionPeer);
+import { createSessionRefreshHandler } from '@mairie360/lib-components/next';
+import { sessionOwner } from '@/lib/session-owner';
+
+/** Renews the session through the single BFF and sets the rotated cookies. */
+export const POST = createSessionRefreshHandler(sessionOwner);

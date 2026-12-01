@@ -31,6 +31,8 @@ for (const file of FILES) {
     for (const variable of API_URLS) {
       assert.equal(bff.environment[variable], 'http://mairie360-api:3000', variable);
     }
+    // MAIR-1267: the front renews and ends its session through the BFF, which relays the authentication API.
+    assert.equal(bff.environment.AUTH_API_URL, 'http://auth:3000', 'AUTH_API_URL');
     for (const api of ['mairie360-api', 'auth']) {
       assert.ok(services[api], `${api} runs in the stack`);
       assert.equal(bff.depends_on[`${api}-ready`]?.condition, 'service_completed_successfully', `bff-mairie360 waits for ${api}`);

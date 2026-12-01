@@ -230,6 +230,8 @@ services:
       CALENDAR_API_URL: http://mairie360-api:3000
       MESSAGE_API_URL: http://mairie360-api:3000
       ELEARNING_API_URL: http://mairie360-api:3000
+      # The renewal and the end of a session the front owns (/auth/refresh, /auth/logout).
+      AUTH_API_URL: http://auth:3000
       # The stacks hammer the BFF as one account.
       RATE_LIMIT_ENABLED: "false"
     expose:

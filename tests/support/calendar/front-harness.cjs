@@ -3,7 +3,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { NextRequest } = require('next/server');
-const { createSessionRefreshHandler, createSessionLogoutHandler, forgetUserSession } = require('@mairie360/lib-components/next');
+const { forgetUserSession } = require('@mairie360/lib-components/next');
 const { loadTs } = require('./load-ts.cjs');
 const { OpenApiContract } = require('./openapi-contract.cjs');
 const { ContractMockServer } = require('./contract-mock-server.cjs');
@@ -36,7 +36,9 @@ function loadUserContract() {
   return { contract: OpenApiContract.load(file), source: file };
 }
 
-const SESSION_TEMPLATES = new Set(['/me', '/session/me']);
+// The session reads and, since the front owns its session, its renewal and end: all operations of the single BFF.
+const SESSION_TEMPLATES = new Set(['/me', '/session/me', '/auth/refresh', '/auth/logout']);
+const OWNER_PATHS = new Set(['/auth/refresh', '/auth/logout']);
 const isSessionRead = (request) => SESSION_TEMPLATES.has(request.template);
 const line = (request) => `${request.method} ${request.url.pathname}${request.url.search}`;
 
@@ -120,8 +122,6 @@ class FrontHarness {
     this.origin = `http://127.0.0.1:${this.server.address().port}`;
     process.env.MAIRIE360_FRONT_URL = this.origin;
     process.env.LOGIN_FRONT_URL = this.ownerOrigin;
-    const ownerConfig = { userBffUrl: () => this.userBff.url, cookieOptions: () => ({secure:false}), allowedOrigins: () => [this.origin] };
-    this.ownerHandlers = { '/api/auth/refresh': createSessionRefreshHandler(ownerConfig), '/api/auth/logout': createSessionLogoutHandler(ownerConfig) };
     this.inFlight = new Set();
     global.fetch = (input, init) => {
       const request = this.guardedFetch(input, init);
@@ -165,7 +165,7 @@ class FrontHarness {
   }
 
   reset() {
-    forgetUserSession(this.userBff.url, this.cookies.get('refreshToken'));
+    forgetUserSession(this.singleBff.url, this.cookies.get('refreshToken'));
     for (const mock of this.mocks) mock.reset();
     this.ownerCalls.length = 0;
     this.ownerOverride = undefined;
@@ -190,10 +190,13 @@ class FrontHarness {
     if (serverSide) {
       const target = new URL(raw);
       if (target.origin === this.ownerOrigin) {
-        const handler = this.ownerHandlers[target.pathname];
-        if (!handler) throw new Error('Undeclared Login owner operation');
+        // Login only opens the session: the front never asks it to renew or end one.
+        this.violations.push(`[FRONT serveur] appel Login : ${target.pathname} (pendant ${serverSide.request})`);
+        throw new TypeError('fetch failed');
+      }
+      if (target.origin === new URL(this.singleBff.url).origin && OWNER_PATHS.has(target.pathname)) {
         this.ownerCalls.push({url:target,init});
-        return this.ownerOverride ? this.ownerOverride(target,init) : handler(new NextRequest(target,init));
+        if (this.ownerOverride) return this.ownerOverride(target,init);
       }
       if (!this.extraServerOrigins.has(target.origin) && !this.mocks.some((mock) => target.origin === new URL(mock.url).origin)) {
         this.violations.push(`[FRONT serveur] appel réseau hors BFF simulés : ${target.href} (pendant ${serverSide.request})`);
