@@ -89,7 +89,8 @@ async function calendarDom(t, { initial, strict = false } = {}) {
   await React.act(async () => reactRoot.render(strict ? React.createElement(React.StrictMode, null, client) : client));
   async function waitFor(predicate) {
     // Bounded by time, not by tries: the DOM journeys run three files at a time and a loaded machine slows the passes.
-  for (const deadline = Date.now() + 5000; Date.now() < deadline && !predicate();) {
+    // The real clock: the page runs on a fixed `Date.now()`, which would never reach the deadline.
+    for (const deadline = RealDate.now() + 5000; RealDate.now() < deadline && !predicate();) {
       await React.act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
     }
     assert.ok(predicate(), 'The actual mounted page must reach the expected state');
