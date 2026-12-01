@@ -186,6 +186,8 @@ function createFrontHarness() {
       delete process.env.BFF_MAIRIE360_BASE_URL;
       process.env.MAIRIE360_BFF_URL = bffProject.url;
       process.env.LOGIN_FRONT_URL = LOGIN_ORIGIN;
+      // The session cookies are shared with Login across the commune's domain, as in a deployment.
+      process.env.COOKIE_DOMAIN = '.mairie.test';
       // The single front answers on one origin; the projects section is its `/projets` route.
       process.env.MAIRIE360_FRONT_URL = ORIGIN;
       // The published ID is optional. Baseline business cases exercise its
