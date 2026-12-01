@@ -113,6 +113,8 @@ describe('contract validator', () => {
   test('rejects operations absent from the contract', () => {
     assert.match(published.validateRequest('PUT', new URL('http://bff/elearning/catalog')).errors[0], /n'existe pas dans le contrat bff_mairie360/);
     assert.equal(published.match('get', '/elearning/admin/courses'), undefined);
-    assert.equal(published.match('post', '/auth/logout'), undefined);
+    // The single BFF serves no sign-in; it only declares the renewal and end of the session the front owns.
+    assert.equal(published.match('post', '/auth/login'), undefined);
+    assert.equal(published.match('get', '/auth/logout'), undefined);
   });
 });

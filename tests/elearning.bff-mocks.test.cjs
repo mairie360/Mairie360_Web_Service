@@ -18,7 +18,9 @@ const { clearStoredAuthJwtToken, formatBearerToken, getStoredAuthJwtToken, store
 const front = useMockedFront({ before, after, beforeEach, afterEach });
 const { bffElearning, runtime } = front;
 const loginReturn = () => { const url = new URL('https://login.mairie.test/'); url.searchParams.set('redirect', front.window().location.href); return url.href; };
-const confirmedOwner = () => { runtime.owner = { origin: 'https://login.mairie.test', calls: [], handle: async () => Response.json({ message: 'Session revoked', session_revoked: true }) }; };
+// MAIR-1267: the front ends its own session through the single BFF, which answers 204 once the authentication API
+// closed it.
+const confirmedOwner = () => { runtime.refreshToken = 'elearning-refresh'; bffElearning.on('post', '/auth/logout', { status: 204 }); };
 const savedLoginUrl = process.env.LOGIN_FRONT_URL;
 beforeEach(() => { process.env.LOGIN_FRONT_URL = 'https://login.mairie.test/'; });
 afterEach(() => {
@@ -46,6 +48,8 @@ const CONSUMED = [
   'POST /elearning/admin/courses/{courseId}/learners',
   'DELETE /elearning/admin/courses/{courseId}/learners/{userId}',
   'GET /search',
+  // MAIR-1267: the section's sign-out ends the session through the single BFF.
+  'POST /auth/logout',
 ];
 
 after(() => {
@@ -771,9 +775,9 @@ describe('logout and stored session without another BFF', () => {
     assert.equal(front.window().localStorage.getItem('mairie360.projects.jwt'), null);
     assert.equal(front.window().localStorage.getItem('unrelated.preference'), 'keep');
     assert.deepEqual(front.window().location.assigned, [loginReturn()]);
-    assert.deepEqual(runtime.owner.calls, [{ method: 'POST', path: '/api/auth/logout' }]);
     assert.equal(runtime.frontCalls.length, 1);
-    assert.equal(bffElearning.requests.length, 0);
+    assert.deepEqual(bffElearning.requests.map((request) => `${request.method} ${request.template}`), ['POST /auth/logout']);
+    assert.deepEqual(bffElearning.requests[0].body, { refresh_token: 'elearning-refresh' });
   });
 
   test('confirmed logout still navigates when storage is denied', async () => {
