@@ -58,7 +58,7 @@ export async function startPerformancePreview(source, { port = 0, log = 'perform
   for (const prefix of ['LOGIN', 'PROJECT', 'CALENDAR', 'MESSAGE', 'ELEARNING', 'ADMINISTRATION', 'DASHBOARD', 'SETTINGS', 'MAIRIE360']) environment[`${prefix}_FRONT_URL`] = origin;
   // Exercise actual server reads against the same delayed loopback fixture.
   // Without these runtime values an SSR benchmark would measure the client fallback.
-  for (const name of ['SETTINGS_BFF_URL', 'MAIRIE360_BFF_URL', 'BFF_PROJECT_BASE_URL', 'BFF_CALENDAR_BASE_URL', 'BFF_MESSAGE_BASE_URL', 'BFF_ELEARNING_BASE_URL', 'BFF_ADMIN_BASE_URL']) environment[name] = origin;
+  environment.MAIRIE360_BFF_URL = origin;
   const fd = openSync(log, 'w');
   child = spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '--port', String(nextPort)], { cwd: source, env: environment, stdio: ['ignore', fd, fd] });
   closeSync(fd);

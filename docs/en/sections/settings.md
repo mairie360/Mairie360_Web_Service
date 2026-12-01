@@ -7,8 +7,8 @@ Functional notes of the settings, carried over from the settings front. In the s
 - the account menu and « Paramètres » of every section open this route, and a legacy `/profile` bookmark is
   redirected to it;
 - the header search is the one of the shared shell (same-origin `GET /search`);
-- every operation goes through the shared contract proxy of the single BFF; `GET /api/auth/role` stays the relay of
-  Login's `/me` for the administrator flag.
+- every operation goes through the shared contract proxy of the single BFF; `GET /api/auth/role` reads `GET /me` of the
+  single BFF and only hands the browser the administrator flag. Login relays no BFF read.
 
 Where this note says « BFF_Settings » or `SETTINGS_FRONT_URL`, read the single BFF and `MAIRIE360_FRONT_URL`.
 
