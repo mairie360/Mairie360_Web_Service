@@ -240,7 +240,7 @@ for (const [status, operation, call] of [
 
 test('a final401 returns to Login without revoking the shared session', async () => {
   front.calendarRead({ status: 401, body: apiError('UNAUTHORIZED', 'Session invalide.') });
-  front.userBff.on('post', '/auth/logout', { body: { message: 'Logged out successfully' } });
+  front.userBff.on('post', '/auth/logout', { status: 204 });
 
   const error = await api.loadCalendarData({ from: '2026-09-01', to: '2026-09-30' }).catch((reason) => reason);
   assert.equal(window.location.assigned.length,1);
