@@ -135,7 +135,8 @@ test('valid cookie reaches the unchanged contract proxy; a real upstream 401 is 
   assert.deepEqual(await loadSettings(), fixtures.bootstrap());
   assert.equal(mock.requests[0].headers.authorization, `Bearer ${front.cookies.accessToken}`);
   mock.on('PATCH', '/settings/profile', { status: 401, body: fixtures.error('Session refusée'), outOfContract: true });
-  await assert.rejects(saveProfile({ first_name: 'Refused draft' }), { message: 'Votre session a expiré.' });
+  // The front renews a 401 itself (MAIR-1267); without a refresh cookie its renewal refuses.
+  await assert.rejects(saveProfile({ first_name: 'Refused draft' }), { message: 'La session n’a pas pu être renouvelée.' });
   assert.equal(destinations.length, 1);
   assert.equal(new URL(destinations[0]).searchParams.get('redirect'), ORIGIN + '/');
   assert.equal(mock.calls('/settings/profile', 'PATCH').length, 1);
@@ -177,6 +178,6 @@ test('unavailable browser Login on a real 401 shows a controlled failure without
   front.cookies.accessToken = fixtures.ACCESS_TOKEN;
   setBrowserFrontUrls({ LOGIN_FRONT_URL: 'javascript:alert(1)' });
   mock.on('GET', '/settings/bootstrap', { status: 401, body: fixtures.error('Session refusée'), outOfContract: true });
-  await assert.rejects(loadSettings(), { message: 'Votre session a expiré.' });
+  await assert.rejects(loadSettings(), { message: 'La session n’a pas pu être renouvelée.' });
   assert.deepEqual(destinations, []);
 });
