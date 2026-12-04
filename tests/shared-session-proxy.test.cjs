@@ -3,29 +3,30 @@ const { test, before, after, beforeEach, afterEach } = require('node:test');
 const { requireTs } = require('./support/typescript.cjs');
 const { createFrontHarness } = require('./support/front-harness.cjs');
 const f = require('./support/bff-fixtures.cjs');
+const session = require('./support/session-owner.cjs');
 const h = createFrontHarness();
 let client;
 before(async () => { await h.start(); client = requireTs('src/modules/projects/lib/bffProjectClient.ts'); });
 after(() => h.stop());
 beforeEach(() => { h.reset(); h.signIn('expired-access'); h.cookies.set('refreshToken', 'initial-refresh'); });
 afterEach(() => assert.deepEqual(h.violations(), []));
-const rotated = () => {
-  h.bffUser.on('post', '/auth/refresh', { body: { message: 'JWT refreshed successfully' }, headers: { 'Set-Cookie': ['accessToken=renewed-access; Path=/; HttpOnly; Secure; SameSite=Strict', 'refreshToken=renewed-refresh; Path=/api; HttpOnly; Secure; SameSite=Strict'] } });
-};
+// MAIR-1267: the front renews its own session through the single BFF, which relays the authentication API.
+const rotated = () => { h.bffProject.on('post', '/auth/refresh', session.renewed()); };
+const renewals = () => h.bffProject.calls('/auth/refresh', 'post');
 const business = () => h.bffProject.on('get', '/projects-page', request => request.headers.authorization === 'Bearer renewed-access'
   ? { body: f.projectsPage([]) }
   : h.errorReply(401, f.apiError('UNAUTHORIZED', 'Session expirée')));
 
-test('expired access renews through the Login owner and retries the published read with its cookies', async () => {
+test('MAIR-1267 expired access renews through the single BFF and retries the published read with its cookies', async () => {
   rotated(); business();
   await client.getProjectsPage({ view: 'table', q: 'éclairage' });
   assert.deepEqual(h.browserCalls.map(x => x.path), ['/projects-page', '/api/auth/refresh', '/projects-page']);
-  assert.deepEqual(h.ownerCalls.map(x => [x.url.pathname, x.init.method]), [['/api/auth/refresh', 'POST']]);
-  const renewal = h.bffUser.calls('/auth/refresh', 'post')[0];
+  assert.deepEqual(h.ownerCalls.map(x => [x.url.pathname, x.init.method]), [['/auth/refresh', 'POST']]);
+  const renewal = renewals()[0];
   assert.deepEqual(renewal.body, { refresh_token: 'initial-refresh' });
   assert.equal(renewal.headers.authorization, undefined);
-  assert.deepEqual(h.bffProject.requests.map(x => x.headers.authorization), ['Bearer expired-access', 'Bearer renewed-access']);
-  assert.ok(h.bffProject.requests.every(x => x.url.search === '?view=table&q=%C3%A9clairage'));
+  assert.deepEqual(h.bffProject.requests.filter(x => x.template === '/projects-page').map(x => x.headers.authorization), ['Bearer expired-access', 'Bearer renewed-access']);
+  assert.ok(h.bffProject.requests.filter(x => x.template === '/projects-page').every(x => x.url.search === '?view=table&q=%C3%A9clairage'));
   assert.deepEqual([...h.cookies], [['accessToken', 'renewed-access'], ['refreshToken', 'renewed-refresh']]);
   assert.deepEqual(h.location.assigned, []);
 });
@@ -33,16 +34,17 @@ test('expired access renews through the Login owner and retries the published re
 test('refresh without an access cookie never sends a stale browser bearer', async () => {
   h.cookies.delete('accessToken'); rotated(); business();
   await client.getProjectsPage();
-  assert.equal(h.bffProject.requests[0].headers.authorization, undefined);
-  assert.equal(h.bffProject.requests[1].headers.authorization, 'Bearer renewed-access');
+  const reads = h.bffProject.calls('/projects-page', 'get');
+  assert.equal(reads[0].headers.authorization, undefined);
+  assert.equal(reads[1].headers.authorization, 'Bearer renewed-access');
 });
 
-test('simultaneous reads share one User refresh and receive the same rotated pair', async () => {
+test('MAIR-1267 simultaneous reads share one renewal at the single BFF and receive the same rotated pair', async () => {
   rotated(); business();
   await Promise.all([client.getProjectsPage(), client.getProjectsPage(), client.getProjectsPage()]);
-  assert.equal(h.bffUser.calls('/auth/refresh', 'post').length, 1);
+  assert.equal(renewals().length, 1);
   assert.equal(h.ownerCalls.length, 1);
-  assert.equal(h.bffProject.requests.length, 6);
+  assert.equal(h.bffProject.calls('/projects-page', 'get').length, 6);
 });
 
 test('a published write retries once with the exact same body after a rejected access token', async () => {
@@ -52,16 +54,17 @@ test('a published write retries once with the exact same body after a rejected a
     ? { status: 201, body: f.projectTask({ title: body.title }) }
     : h.errorReply(401, f.apiError('UNAUTHORIZED', 'Session expirée')));
   await client.createProjectTask('project-1', body);
-  assert.equal(h.bffProject.requests.length, 2);
-  assert.deepEqual(h.bffProject.requests.map(x => x.body), [body, body]);
-  assert.equal(h.bffUser.calls('/auth/refresh', 'post').length, 1);
+  const writes = h.bffProject.calls('/projects/{projectId}/tasks', 'post');
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes.map(x => x.body), [body, body]);
+  assert.equal(renewals().length, 1);
 });
 
 test('a rejected refresh navigates once with the current validated return and never invokes logout', async () => {
   business();
   h.storage.setItem('mairie360.auth.jwt', 'legacy-auth-fixture');
   h.storage.setItem('unrelated.preference', 'keep');
-  h.replyFromOwner(() => Response.json({ message: 'Session expirée' }, { status: 401 }));
+  h.replyFromOwner(() => session.responses.refused(401));
   const result = await Promise.allSettled([client.getProjectsPage(), client.getProjectsPage()]);
   assert.ok(result.every(x => x.status === 'rejected' && x.reason.status === 401));
   assert.equal(h.location.assigned.length, 1);
@@ -70,30 +73,31 @@ test('a rejected refresh navigates once with the current validated return and ne
   assert.equal(loginTarget.searchParams.has('returnUrl'), false);
   assert.equal(h.storage.getItem('mairie360.auth.jwt'), null);
   assert.equal(h.storage.getItem('unrelated.preference'), 'keep');
-  assert.ok(h.ownerCalls.every(x => x.url.pathname === '/api/auth/refresh'));
+  assert.ok(h.ownerCalls.every(x => x.url.pathname === '/auth/refresh'));
   assert.equal(h.cookies.get('refreshToken'), 'initial-refresh');
 });
 
 test('a renewal outage is retryable and preserves the session without navigation', async () => {
-  business(); h.replyFromOwner(() => Response.json({ message: 'Indisponible' }, { status: 503 }));
+  business(); h.replyFromOwner(() => session.responses.refused(503, 'Indisponible'));
   await assert.rejects(client.getProjectsPage(), { status: 503 });
   assert.deepEqual(h.location.assigned, []);
   assert.equal(h.cookies.get('refreshToken'), 'initial-refresh');
-  assert.equal(h.bffProject.requests.length, 1);
+  assert.equal(h.bffProject.calls('/projects-page', 'get').length, 1);
 });
 
 test('a malformed successful renewal is an error, never a false logout or business replay', async () => {
-  business(); h.replyFromOwner(() => Response.json({ message: 'Missing cookies' }));
+  // An answer without the new access token, or without a rotated refresh token, opens no session.
+  business(); h.replyFromOwner(() => Response.json({ refresh_token: 'initial-refresh' }));
   await assert.rejects(client.getProjectsPage(), { status: 502 });
-  assert.equal(h.bffProject.requests.length, 1);
+  assert.equal(h.bffProject.calls('/projects-page', 'get').length, 1);
   assert.deepEqual(h.location.assigned, []);
 });
 
 test('a second business 401 stops after one retry and returns to Login', async () => {
   rotated(); h.bffProject.on('get', '/projects-page', h.errorReply(401, f.apiError('UNAUTHORIZED', 'Session expirée')));
   await assert.rejects(client.getProjectsPage(), { status: 401 });
-  assert.equal(h.bffProject.requests.length, 2);
-  assert.equal(h.bffUser.requests.length, 1);
+  assert.equal(h.bffProject.calls('/projects-page', 'get').length, 2);
+  assert.equal(renewals().length, 1);
   assert.equal(h.location.assigned.length, 1);
 });
 
@@ -102,7 +106,8 @@ test('foreign-origin mutations and undeclared metadata are refused without netwo
   const { NextRequest } = require('next/server');
   const response = await POST(new NextRequest('http://projects.test/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://foreign.test', 'Sec-Fetch-Site': 'cross-site' }, body: '{}' }));
   assert.equal(response.status, 403);
-  for (const path of ['/openapi.json', '/swagger.json', '/auth/refresh']) assert.equal((await fetch(path)).status, 404);
+  // MAIR-1267: the single BFF declares the session operations, but only this front's server reaches them.
+  for (const path of ['/openapi.json', '/swagger.json', '/auth/refresh', '/auth/logout']) assert.equal((await fetch(path, { method: path.startsWith('/auth') ? 'POST' : 'GET' })).status, 404);
   assert.deepEqual(h.ownerCalls, []); assert.deepEqual(h.bffProject.requests, []);
 });
 
@@ -123,8 +128,20 @@ test('Login navigation rejects invalid configuration and never forwards a foreig
   assert.doesNotMatch(h.location.assigned[0], /foreign\.mairie\.test/);
 });
 
-test('missing Login transport cannot trigger a renewal to a caller-selected host', async () => {
-  business(); process.env.LOGIN_FRONT_URL = '';
-  await assert.rejects(client.getProjectsPage(), { status: 503 });
-  assert.deepEqual(h.ownerCalls, []);
+test('MAIR-1267 the renewal needs no Login configuration: the front owns its session', async () => {
+  rotated(); business(); process.env.LOGIN_FRONT_URL = '';
+  await client.getProjectsPage();
+  assert.equal(renewals().length, 1);
+  assert.equal(h.cookies.get('accessToken'), 'renewed-access');
+});
+
+test('MAIR-1267 a missing single BFF configuration cannot trigger a renewal to a caller-selected host', async () => {
+  business(); h.bffProject.on('post', '/auth/refresh', session.renewed());
+  const response = await fetch('/api/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(response.status, 200);
+  delete process.env.MAIRIE360_BFF_URL;
+  h.cookies.set('refreshToken', 'another-refresh');
+  const refused = await fetch('/api/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(refused.status, 503);
+  assert.equal(renewals().length, 1);
 });

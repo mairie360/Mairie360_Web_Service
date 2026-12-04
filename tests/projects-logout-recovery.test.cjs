@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { test, before, after, beforeEach, afterEach } = require('node:test');
 const { requireTs } = require('./support/typescript.cjs');
 const { createFrontHarness } = require('./support/front-harness.cjs');
+const session = require('./support/session-owner.cjs');
 const h = createFrontHarness();
 before(() => h.start());
 after(() => h.stop());
@@ -20,7 +21,7 @@ test('pending explicit logout retains recovery when a late refusal requests Logi
     auth.navigateToLogin();
     assert.deepEqual(h.location.assigned, []);
   } finally {
-    finish(Response.json({ message: 'Not confirmed', session_revoked: false }));
+    finish(session.responses.refused(503, 'Not confirmed'));
     await assert.rejects(pending);
   }
   auth.navigateToLogin();
@@ -30,7 +31,7 @@ test('pending explicit logout retains recovery when a late refusal requests Logi
 
 test('an explicit return after refused logout preserves the validated current Projects address', async () => {
   const auth = requireTs('src/modules/projects/lib/auth-token.ts');
-  h.replyFromOwner(() => Response.json({ message: 'Unavailable' }, { status: 503 }));
+  h.replyFromOwner(() => session.responses.refused(503, 'Unavailable'));
   await assert.rejects(auth.logoutAndReload());
   auth.returnToLogin();
   assert.equal(h.location.assigned.length, 1);
@@ -38,7 +39,7 @@ test('an explicit return after refused logout preserves the validated current Pr
   assert.equal(h.ownerCalls.length, 1);
 });
 
-test('a positive revocation flag without the published message cannot report logout success', async () => {
+test('MAIR-1267 a successful answer of the single BFF other than 204 cannot report logout success', async () => {
   h.storage.setItem('mairie360.auth.jwt', 'legacy-fixture');
   h.replyFromOwner(() => Response.json({ session_revoked: true }));
   await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload());

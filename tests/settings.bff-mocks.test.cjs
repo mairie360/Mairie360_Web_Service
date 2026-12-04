@@ -205,7 +205,8 @@ describe('page calls (src/lib/settings-api.ts) against the published BFF_Setting
       test(`${name} rejects with the BFF message on a ${status}`, async () => {
         bffSettings.on(method, template, bffError(status, `Refus ${status} du BFF.`));
 
-        await assert.rejects(call(), { message: status === 401 ? 'La session est temporairement indisponible.' : `Refus ${status} du BFF.` });
+        // A 401 is first renewed by the front itself (MAIR-1267); without a refresh cookie its renewal refuses.
+        await assert.rejects(call(), { message: status === 401 ? 'La session n’a pas pu être renouvelée.' : `Refus ${status} du BFF.` });
         assert.equal(bffSettings.calls(template, method).length, 1);
       });
     }
@@ -359,15 +360,31 @@ describe('the front talks to a single BFF', () => {
   });
 
 
-  test('explicit logout with an unavailable Login configuration never contacts Settings', async () => {
+  test('MAIR-1267 explicit logout needs no Login configuration: the front owns its session', async () => {
     const previous = process.env.LOGIN_FRONT_URL;
     delete process.env.LOGIN_FRONT_URL;
+    try {
+      // Without a refresh cookie there is nothing to end at the authentication API: the cookies are expired and the
+      // closure reported unconfirmed, without any upstream call.
+      const response = await browser('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).session_revoked, false);
+      assert.deepEqual(front.upstreamCalls, []);
+    } finally {
+      if (previous === undefined) delete process.env.LOGIN_FRONT_URL; else process.env.LOGIN_FRONT_URL = previous;
+    }
+  });
+
+  test('MAIR-1267 explicit logout with an unavailable single BFF configuration contacts no service', async () => {
+    const saved = { MAIRIE360_BFF_URL: process.env.MAIRIE360_BFF_URL, BFF_MAIRIE360_BASE_URL: process.env.BFF_MAIRIE360_BASE_URL };
+    delete process.env.MAIRIE360_BFF_URL;
+    delete process.env.BFF_MAIRIE360_BASE_URL;
     try {
       const response = await browser('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       assert.equal(response.status, 503);
       assert.deepEqual(front.upstreamCalls, []);
     } finally {
-      if (previous === undefined) delete process.env.LOGIN_FRONT_URL; else process.env.LOGIN_FRONT_URL = previous;
+      for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
   });});
 

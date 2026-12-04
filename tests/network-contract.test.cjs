@@ -23,7 +23,8 @@ const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
 // /api/auth/logout) and its relay of Login's `/me`, both carried over from the projects front.
 // The calendar section does the same for its sign-out, and reads the session identity on the local /api/user/me;
 // the messaging section for its sign-out.
-const FETCH_OWNERS = ['modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts',
+// The shell's sign-out (MAIR-1267) calls the front's own session route, like the sign-out of each section.
+const FETCH_OWNERS = ['lib/logout.ts', 'modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts',
   // The settings section: its sign-out.
   'modules/settings/lib/logout.ts'];
 // axios only carries the generated operations: the shared client, and the projects section's own client and
@@ -179,8 +180,10 @@ describe('the proxy exposes exactly the contract', () => {
     for (const expected of ['/health', '/check_apis', '/me', '/search', '/dashboard/bootstrap', '/projects-page', '/calendar/bootstrap', '/messaging/bootstrap', '/elearning/catalog', '/settings/bootstrap', '/admin/users']) {
       assert.ok(paths.includes(expected), `${expected} is declared`);
     }
-    // The single BFF serves no sign-in route: the Login front signs in on the auth service.
-    assert.deepEqual(paths.filter((template) => template.startsWith('/auth')), []);
+    // The single BFF serves no sign-in route (the Login front signs in on the auth service), only the renewal and
+    // the end of the session this front owns (MAIR-1267), both POST.
+    assert.deepEqual(paths.filter((template) => template.startsWith('/auth')).sort(), ['/auth/logout', '/auth/refresh']);
+    assert.deepEqual(['/auth/refresh', '/auth/logout'].map((template) => Object.keys(dashboardContract.document.paths[template])), [['post'], ['post']]);
   });
 
   test('MAIR-1235 no page route of a section shadows a contract path', () => {
@@ -233,7 +236,7 @@ describe('one front, one BFF, one OpenAPI contract', () => {
     const { dependencies = {}, devDependencies = {} } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const all = { ...dependencies, ...devDependencies };
     assert.deepEqual(Object.keys(all).filter((name) => /openapi/i.test(name)), [CONTRACT_PACKAGE]);
-    // Release X.Y.Z, or 0.0.0-dev.<sha40> / 0.0.0-staging.<sha40> of a the single BFF main commit (scripts/contract-version.mjs).
+    // Release X.Y.Z, or 0.0.0-dev.<sha40> / 0.0.0-staging.<sha40> / 0.0.0-dev-<sha7> of a single BFF main commit (scripts/contract-version.mjs).
     assert.ok(isAcceptedContractVersion(all[CONTRACT_PACKAGE]), 'exact published version expected (X.Y.Z, 0.0.0-dev.<sha> or 0.0.0-staging.<sha>), no range');
     assert.equal(resolveOrvalPackage(CONTRACT_PACKAGE).version, all[CONTRACT_PACKAGE]);
   });
@@ -248,7 +251,10 @@ describe('one front, one BFF, one OpenAPI contract', () => {
   test('the contract version policy accepts releases, dev and staging packages', async () => {
     const { isAcceptedContractVersion } = await import('../scripts/contract-version.mjs');
     assert.equal(isAcceptedContractVersion('0.0.0-staging.bccf2c39bac5e676c872b2089120d0e3b21ee617'), true);
-    for (const rejected of ['^1.1.0', '1.1', '0.0.0-staging.bccf2c3', '0.0.0-dev.bccf2c3', 'latest']) {
+    // MAIR-1267: the single BFF (Rust) publishes its contract in the format of the APIs, dash and short sha.
+    assert.equal(isAcceptedContractVersion('0.0.0-dev-8abf149'), true);
+    assert.equal(isAcceptedContractVersion('0.0.0-staging-8abf149'), true);
+    for (const rejected of ['^1.1.0', '1.1', '0.0.0-staging.bccf2c3', '0.0.0-dev.bccf2c3', '0.0.0-dev-8abf14', '0.0.0-dev-8abf1499bd0084a5afffcdf1c9ec6fc5dccecae5', '0.0.0-dev-8ABF149', 'latest']) {
       assert.equal(isAcceptedContractVersion(rejected), false, rejected);
     }
   });

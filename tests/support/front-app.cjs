@@ -58,12 +58,11 @@ class FrontApp {
 
   allow(url) { this.allowedOrigins.add(new URL(url).origin); return this; }
 
-  setOwner(userBff) {
-    this.userBff = userBff;
+  /** The single BFF mock the front renews and ends its session through (`POST /auth/refresh`, `/auth/logout`). */
+  setOwner(sessionBff) {
+    this.sessionBff = sessionBff;
     this.ownerOrigin = 'https://login.owner.test';
-    const { createSessionRefreshHandler } = require('@mairie360/lib-components/next');
-    this.ownerRefresh = createSessionRefreshHandler({ userBffUrl: () => userBff.url, cookieOptions: () => ({ secure: false }), allowedOrigins: () => [this.origin] });
-    this.allow(userBff.url);
+    this.allow(sessionBff.url);
     return this;
   }
 
@@ -77,10 +76,10 @@ class FrontApp {
     global.fetch = async (input, init = {}) => {
       const url = new URL(input instanceof Request ? input.url : String(input), this.origin);
       const method = (init.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-      if (url.origin === this.ownerOrigin && this.ownerRefresh) {
-        this.calls.push({ side: 'owner', method, url });
-        if (method !== 'POST' || url.pathname !== '/api/auth/refresh') throw new Error('Undeclared Login owner operation');
-        return this.ownerRefresh(new NextRequest(url, init));
+      if (this.ownerOrigin && url.origin === this.ownerOrigin) {
+        // Login only opens the session: the front never asks it to renew or end one.
+        this.violations.push(`appel Login : ${method} ${url.pathname}`);
+        throw new TypeError('fetch failed');
       }
       if (url.origin === this.origin) {
         this.calls.push({ side: 'browser', method, url });
@@ -115,7 +114,7 @@ class FrontApp {
     this.previousLoginUrl === undefined ? delete process.env.LOGIN_FRONT_URL : process.env.LOGIN_FRONT_URL = this.previousLoginUrl;
   }
 
-  reset() { if (this.userBff) require('@mairie360/lib-components/next').forgetUserSession(this.userBff.url, this.cookies.refreshToken); this.calls.length = 0; this.violations.length = 0; this.cookies = {}; }
+  reset() { if (this.sessionBff) require('@mairie360/lib-components/next').forgetUserSession(this.sessionBff.url, this.cookies.refreshToken); this.calls.length = 0; this.violations.length = 0; this.cookies = {}; }
 
   /** Fetch d'une URL du front, tel qu'émis par le navigateur (cookies de la page inclus). */
   browserFetch(pathname, init) { return global.fetch(pathname, init); }

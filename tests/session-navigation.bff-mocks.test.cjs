@@ -83,7 +83,8 @@ for (const status of [400, 401, 403, 503]) {
   test(`a real service ${status} stays typed and never replays the mutation`, async () => {
     bffElearning.on('post', '/elearning/courses/{courseId}/start', errorReply(status, 'REFUSED', `Refus ${status}`));
     await assert.rejects(requestBff('/elearning/courses/4/start', { method: 'POST' }),
-      error => error instanceof BffRequestError && error.status === status && error.message === (status === 401 ? 'Votre session a expiré.' : `Refus ${status}`));
+      // A 401 is first renewed by the front itself (MAIR-1267): without a refresh cookie its renewal refuses.
+      error => error instanceof BffRequestError && error.status === status && error.message === (status === 401 ? 'La session n’a pas pu être renouvelée.' : `Refus ${status}`));
     assert.equal(bffElearning.requests.length, 1);
     assert.equal(front.window().location.assigned.length, status === 401 ? 1 : 0);
   });

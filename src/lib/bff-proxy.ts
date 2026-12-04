@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server';
 import { proxyPublishedBffRequest } from '@mairie360/lib-components/next';
 import contract from '../../contracts/openapi.json';
-import { bySpecificity } from './contract-paths';
+import { browserPaths, bySpecificity } from './contract-paths';
+import { sessionOwner } from './session-owner';
 
-// A literal path wins over a parameterised one, whatever the order of the contract (see contract-paths.ts).
-const contractPaths = bySpecificity(contract.paths);
+// A literal path wins over a parameterised one, whatever the order of the contract (see contract-paths.ts). The
+// session renewal and end stay out: the browser renews through `/api/auth/refresh` of this front only.
+const contractPaths = bySpecificity(browserPaths(contract.paths));
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -26,8 +28,9 @@ export async function forwardToBff(request: NextRequest, baseUrl: string, path: 
   return proxyPublishedBffRequest(request, typeof path === 'string' ? path.slice(1).split('/') : path, {
     baseUrl: () => baseUrl,
     paths: contractPaths,
-    loginUrl: () => process.env.LOGIN_FRONT_URL?.trim() ?? '',
     frontUrl: () => process.env.MAIRIE360_FRONT_URL?.trim() ?? '',
+    // A 401 is renewed here, through the single BFF: this front never asks Login to renew its session.
+    session: sessionOwner,
   });
 }
 

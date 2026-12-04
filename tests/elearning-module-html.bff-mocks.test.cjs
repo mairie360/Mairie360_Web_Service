@@ -1002,17 +1002,20 @@ test('the module guards duplicate logout clicks, displays refusal and permits an
   await renderLoadedCatalog();
   let release;
   const pending = new Promise(resolve => { release = resolve; });
-  runtime.owner = { origin:'https://login.mairie.test',calls:[],handle:async()=>{await pending;return Response.json({message:'Unconfirmed',session_revoked:false});} };
+  // MAIR-1267: the front ends its own session through the single BFF (204 once the authentication API closed it).
+  runtime.refreshToken='module-refresh';
+  const logouts=()=>bffElearning.calls('/auth/logout','post').length;
+  bffElearning.on('post','/auth/logout',async()=>{await pending;return {status:503,body:{error:{code:'SERVICE_UNAVAILABLE',message:'Unavailable',details:[]}},outOfContract:true};});
   await view.act(() => { view.props('AccessibleShell').onLogout(); view.props('AccessibleShell').onLogout(); });
-  await view.waitFor(()=>runtime.owner.calls.length===1);
+  await view.waitFor(()=>logouts()===1);
   assert.deepEqual(front.window().location.assigned,[]);
   release();
   await view.waitFor(html=>html.includes('déconnexion n’a pas été confirmée'));
-  assert.equal(runtime.owner.calls.length,1);assert.deepEqual(front.window().location.assigned,[]);
-  runtime.owner.handle=async()=>Response.json({message:'Session revoked',session_revoked:true});
+  assert.equal(logouts(),1);assert.deepEqual(front.window().location.assigned,[]);
+  bffElearning.on('post','/auth/logout',{status:204});
   await view.act(()=>view.props('AccessibleShell').onLogout());
   await view.waitFor(()=>front.window().location.assigned.length===1);
-  assert.equal(runtime.owner.calls.length,2);
+  assert.equal(logouts(),2);
   assert.equal(new URL(front.window().location.assigned[0]).origin,'https://login.mairie.test');
 });
 

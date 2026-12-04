@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "0.0.0-dev.a2d83e705d051503e71b6fc0a66d47aad6c4b0ca"
+    "version": "0.0.0-dev-8abf149"
   },
   "paths": {
     "/health": {
@@ -5121,6 +5121,55 @@
           }
         }
       }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "postAuthRefresh",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRefreshView"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "postAuthLogout",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionLogoutView"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8549,6 +8598,9 @@
           },
           "elearning_api": {
             "$ref": "#/components/schemas/CheckApisResponseElearningApi"
+          },
+          "auth_api": {
+            "$ref": "#/components/schemas/CheckApisResponseAuthApi"
           }
         },
         "required": [
@@ -8557,7 +8609,15 @@
           "project_api",
           "calendar_api",
           "message_api",
-          "elearning_api"
+          "elearning_api",
+          "auth_api"
+        ]
+      },
+      "CheckApisResponseAuthApi": {
+        "type": "string",
+        "enum": [
+          "Connected",
+          "Unreachable"
         ]
       },
       "CheckApisResponseCalendarApi": {
@@ -33316,6 +33376,49 @@
           "agents",
           "participants",
           "participationRate"
+        ]
+      },
+      "SessionLogoutView": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "SessionRefreshResponse": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "SessionRefreshView": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "device_info": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refresh_token"
         ]
       },
       "SessionResponse": {

@@ -121,9 +121,14 @@ describe('authSessionFromAccess', () => {
 
 describe('déconnexion partagée explicite', () => {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' };
-  test('POST delegates to Login and only its successful receipt expires both cookies', async () => {
-    harness.cookies.set('refreshToken', 'logout-refresh');
-    harness.bffUser.on('post', '/auth/logout', { body: { message: 'Logged out successfully', session_revoked: true } });
+  const ended = require('./support/session-owner.cjs');
+  // MAIR-1267: the front ends its own session through the single BFF (`POST /auth/logout`, 204 from the
+  // authentication API), then expires both cookies; Login is never called.
+  const logouts = () => bffProject.calls('/auth/logout', 'post');
+  beforeEach(() => { harness.cookies.set('refreshToken', 'logout-refresh'); });
+
+  test('MAIR-1267 POST ends the session through the single BFF and only its confirmation expires both cookies', async () => {
+    bffProject.on('post', '/auth/logout', ended.ended());
     const response = await fetch('/api/auth/logout', init);
     assert.equal(response.status, 200);
     assert.equal((await response.json()).session_revoked, true);
@@ -131,12 +136,12 @@ describe('déconnexion partagée explicite', () => {
     assert.equal(harness.cookies.has('accessToken'), false);
     assert.equal(harness.cookies.has('refreshToken'), false);
     assert.match(response.headers.get('set-cookie'), /Domain=\.mairie.test/i);
-    assert.deepEqual(harness.ownerCalls.map(x => x.url.pathname), ['/api/auth/logout']);
-    assert.deepEqual(harness.bffUser.requests[0].body, { refresh_token: 'logout-refresh' });
-    assert.deepEqual(bffProject.requests, []);
+    assert.deepEqual(harness.ownerCalls.map(x => x.url.pathname), ['/auth/logout']);
+    assert.deepEqual(logouts().map(x => x.body), [{ refresh_token: 'logout-refresh' }]);
+    assert.equal(logouts()[0].headers.cookie, undefined);
   });
 
-  test('a bodyless mutation is refused before reaching Login', async () => {
+  test('a bodyless mutation is refused before reaching the single BFF', async () => {
     const response = await fetch('/api/auth/logout', { method: 'POST' });
     assert.equal(response.status, 415);
     assert.deepEqual(harness.ownerCalls, []);
@@ -147,11 +152,12 @@ describe('déconnexion partagée explicite', () => {
     const { logoutAndReload } = requireTs('src/modules/projects/lib/auth-token.ts');
     harness.storage.setItem('mairie360.auth.jwt', 'stale');
     harness.storage.setItem('unrelated.preference', 'keep');
-    harness.replyFromOwner(() => Response.json({ message: 'Unavailable' }, { status: 503 }));
+    harness.replyFromOwner(() => ended.responses.refused(503, 'Unavailable'));
     await assert.rejects(logoutAndReload(), /La déconnexion n’a pas abouti/);
     assert.equal(harness.storage.getItem('mairie360.auth.jwt'), 'stale');
     assert.equal(harness.storage.getItem('unrelated.preference'), 'keep');
     assert.equal(harness.cookies.has('accessToken'), true);
+    assert.equal(harness.cookies.get('refreshToken'), 'logout-refresh');
     assert.deepEqual(harness.location.assigned, []);
     assert.equal(harness.location.reloads, 0);
   });
@@ -161,7 +167,7 @@ describe('déconnexion partagée explicite', () => {
     harness.storage.setItem('mairie360.auth.jwt', 'stale');
     harness.storage.setItem('mairie360.projects.jwt', 'legacy');
     harness.storage.setItem('unrelated.preference', 'keep');
-    harness.bffUser.on('post', '/auth/logout', { body: { message: 'Logged out successfully', session_revoked: true } });
+    bffProject.on('post', '/auth/logout', ended.ended());
     await Promise.all([logoutAndReload(), logoutAndReload()]);
     assert.equal(harness.ownerCalls.length, 1);
     assert.equal(harness.storage.getItem('mairie360.auth.jwt'), null);
@@ -170,34 +176,29 @@ describe('déconnexion partagée explicite', () => {
     assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 
-  test('an unconfirmed server closure is visible and never becomes a successful navigation', async () => {
+  test('MAIR-1267 without a refresh cookie the cookies are expired but the closure stays unconfirmed and visible', async () => {
     const { logoutAndReload } = requireTs('src/modules/projects/lib/auth-token.ts');
+    harness.cookies.delete('refreshToken');
     harness.storage.setItem('mairie360.auth.jwt', 'legacy-auth-fixture');
-    harness.bffUser.on('post', '/auth/logout', { body: { message: 'Local session closed', session_revoked: false } });
     await assert.rejects(logoutAndReload(), /La déconnexion n’a pas pu être confirmée/);
+    assert.deepEqual(harness.ownerCalls, []);
     assert.equal(harness.storage.getItem('mairie360.auth.jwt'), 'legacy-auth-fixture');
     assert.equal(harness.cookies.has('accessToken'), false);
     assert.deepEqual(harness.location.assigned, []);
   });
 
-  for (const receipt of [{}, { session_revoked: 'yes' }, { session_revoked: true, logout_url: 7 }, { session_revoked: true, logout_url: 'javascript:alert(1)' }, { session_revoked: true, logout_url: 'https://auth.mairie.test/not-logout' }, { session_revoked: true, logout_url: 'http://auth.mairie.test/realms/mairie/protocol/openid-connect/logout' }]) {
-    test('a malformed logout receipt cannot report success: ' + JSON.stringify(receipt), async () => {
-      harness.replyFromOwner(() => Response.json({ message: 'Logged out successfully', ...receipt }));
-      await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload());
+  for (const [label, answer] of [['200 with a body', () => Response.json({ message: 'Logged out' })], ['202', () => new Response(null, { status: 202 })], ['a redirect', () => new Response(null, { status: 302, headers: { Location: 'https://elsewhere.test/' } })]]) {
+    test('MAIR-1267 an answer of the single BFF other than 204 cannot report success: ' + label, async () => {
+      harness.replyFromOwner(answer);
+      await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), /La déconnexion n’a pas abouti/);
       assert.deepEqual(harness.location.assigned, []);
+      assert.equal(harness.cookies.has('accessToken'), true);
     });
   }
-  test('a confirmed revocation follows the actual validated SSO end-session URL', async () => {
-    const logoutUrl = 'https://auth.mairie.test/realms/mairie/protocol/openid-connect/logout?client_id=mairie360&post_logout_redirect_uri=https%3A%2F%2Flogin.mairie.test%2F';
-    harness.bffUser.on('post', '/auth/logout', { body: { message: 'Logged out successfully', session_revoked: true, logout_url: logoutUrl } });
-    await requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload();
-    assert.deepEqual(harness.location.assigned, [logoutUrl]);
-    assert.equal(harness.cookies.has('accessToken'), false);
-  });
 
-  test('a confirmed receipt with missing Login configuration remains visible instead of reloading', async () => {
+  test('a confirmed closure with missing Login configuration remains visible instead of reloading', async () => {
     requireTs('src/lib/front-urls.ts').setBrowserFrontUrls({});
-    harness.replyFromOwner(() => Response.json({ message: 'Logged out successfully', session_revoked: true }));
+    bffProject.on('post', '/auth/logout', ended.ended());
     await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), /connexion partagée n’est pas configurée/);
     assert.deepEqual(harness.location.assigned, []);
   });
@@ -211,11 +212,10 @@ describe('déconnexion partagée explicite', () => {
     assert.deepEqual(harness.location.assigned, []);
   });
 
-  test('an unreadable successful receipt explains uncertainty without navigation', async () => {
-    harness.replyFromOwner(() => new Response('<html>Unavailable</html>', { headers: { 'Content-Type': 'text/html' } }));
+  test('an unreadable successful receipt explains uncertainty without navigation', async t => {
+    t.mock.method(global, 'fetch', async () => new Response('<html>Unavailable</html>', { headers: { 'Content-Type': 'text/html' } }));
     await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), { message: 'La déconnexion n’a pas pu être confirmée. Veuillez réessayer.' });
     assert.equal(harness.cookies.has('accessToken'), true);
     assert.deepEqual(harness.location.assigned, []);
   });
-
 });

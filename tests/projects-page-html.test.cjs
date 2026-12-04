@@ -1458,13 +1458,15 @@ test('the project page edits the project in its modal, adds a task from its shee
 
 test('an unavailable logout stays visible in the existing alert and an explicit retry can close the session', async () => {
   await renderLoadedPage();
-  harness.replyFromOwner(() => Response.json({ message: 'Unavailable' }, { status: 503 }));
+  // MAIR-1267: the session ends through the single BFF, which answers 204 once the authentication API closed it.
+  harness.cookies.set('refreshToken', 'page-refresh');
+  harness.replyFromOwner(() => Response.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable', details: [] } }, { status: 503 }));
   await view.act(() => view.props('ProjectsWorkspace').logout());
   assert.match(view.text(), /La déconnexion n’a pas abouti\. Veuillez réessayer\./);
   assert.deepEqual(harness.location.assigned, []);
   assert.equal(harness.cookies.has('accessToken'), true);
   harness.replyFromOwner(undefined);
-  harness.bffUser.on('post', '/auth/logout', { body: { message: 'Logged out successfully', session_revoked: true } });
+  harness.bffProject.on('post', '/auth/logout', { status: 204 });
   await view.act(() => view.props('ProjectsWorkspace').logout());
   assert.equal(harness.cookies.has('accessToken'), false);
   assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);

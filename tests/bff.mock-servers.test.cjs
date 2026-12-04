@@ -51,8 +51,9 @@ describe('page data: /dashboard/bootstrap through the contract-gated proxy', () 
     t.after(()=>{delete global.window;});
     setBrowserFrontUrls({LOGIN_FRONT_URL:'https://login.test.example/'});
     dashboardBff.on('get','/dashboard/bootstrap',{status:401,body:{error:{message:'Session refusée'}},outOfContract:true});
-    assert.equal(await rejection(requestBff('/dashboard/bootstrap')),'Votre session a expiré.');
-    assert.equal(await rejection(requestBff('/dashboard/bootstrap')),'Votre session a expiré.');
+    // MAIR-1267: the front's own renewal refuses a session without a refresh cookie, and the page returns to Login.
+    assert.equal(await rejection(requestBff('/dashboard/bootstrap')),'La session n’a pas pu être renouvelée.');
+    assert.equal(await rejection(requestBff('/dashboard/bootstrap')),'La session n’a pas pu être renouvelée.');
     assert.deepEqual(destinations,['https://login.test.example/?redirect=https%3A%2F%2Fdashboard.test.example%2F']);
     assert.deepEqual(upstreamCalls(),['DASHBOARD_BFF GET /dashboard/bootstrap','DASHBOARD_BFF GET /dashboard/bootstrap']);
     assert.deepEqual(front.calls.filter(call=>call.side==='browser').map(call=>`${call.method} ${call.url.pathname}`), ['GET /dashboard/bootstrap','POST /api/auth/refresh','GET /dashboard/bootstrap','POST /api/auth/refresh']);
@@ -87,23 +88,23 @@ describe('page data: /dashboard/bootstrap through the contract-gated proxy', () 
   test('forwards no Authorization header without a session cookie', async () => {
     delete front.cookies.accessToken;
     dashboardBff.on('get', '/dashboard/bootstrap', { status: 401, body: { error: { message: 'Session invalide.' } }, outOfContract: true });
-    assert.equal(await rejection(requestBff('/dashboard/bootstrap')), 'Votre session a expiré.');
+    assert.equal(await rejection(requestBff('/dashboard/bootstrap')), 'La session n’a pas pu être renouvelée.');
     assert.equal(dashboardBff.requests[0].headers.authorization, undefined);
   });
 
   for (const [status, message] of [
-    // Messages réellement produits par BFF_Dashboard (src/clients/upstream.ts).
-    [401, 'Votre session a expiré.'], [502, 'Le service USER_BFF est indisponible.'], [503, 'Le service USER_BFF n’est pas configuré.'],
+    // A 401 is first renewed by the front: the page shows the answer of its renewal (no refresh cookie here).
+    [401, 'La session n’a pas pu être renouvelée.'], [502, 'Le service USER_BFF est indisponible.'], [503, 'Le service USER_BFF n’est pas configuré.'],
   ]) {
     test(`surfaces the ${status} error message of the BFF`, async () => {
-      dashboardBff.on('get', '/dashboard/bootstrap', { status, body: { error: { message } }, outOfContract: true });
+      dashboardBff.on('get', '/dashboard/bootstrap', { status, body: { error: { message: status === 401 ? 'Votre session a expiré.' : message } }, outOfContract: true });
       assert.equal(await rejection(requestBff('/dashboard/bootstrap')), message);
     });
   }
 
   test('reads a flat { message } error body and uses an agent-readable fallback without JSON', async () => {
     dashboardBff.on('get', '/dashboard/bootstrap', { status: 401, body: { message: 'Jeton expiré' }, outOfContract: true });
-    assert.equal(await rejection(requestBff('/dashboard/bootstrap')), 'Votre session a expiré.');
+    assert.equal(await rejection(requestBff('/dashboard/bootstrap')), 'La session n’a pas pu être renouvelée.');
     dashboardBff.on('get', '/dashboard/bootstrap', { status: 503, raw: 'upstream down', contentType: 'text/plain', outOfContract: true });
     assert.equal(await rejection(requestBff('/dashboard/bootstrap')), 'Le service est momentanément indisponible. Veuillez réessayer plus tard.');
   });
@@ -135,7 +136,7 @@ describe('page data: /dashboard/bootstrap through the contract-gated proxy', () 
 
 describe('connectivity operations declared in the contract', () => {
   // /check_apis is typed since the dev contract (CheckApisResponse: status + one entry per aggregated BFF).
-  const bodies = { '/health': { status: 'ok' }, '/check_apis': { status: 'OK', core_api: 'Connected', project_api: 'Connected', calendar_api: 'Connected', message_api: 'Connected', elearning_api: 'Connected' } };
+  const bodies = { '/health': { status: 'ok' }, '/check_apis': { status: 'OK', core_api: 'Connected', project_api: 'Connected', calendar_api: 'Connected', message_api: 'Connected', elearning_api: 'Connected', auth_api: 'Connected' } };
   for (const operation of ['/health', '/check_apis']) {
     test(`GET ${operation} is forwarded`, async () => {
       dashboardBff.on('get', operation, { status: 200, body: bodies[operation] });

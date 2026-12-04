@@ -72,11 +72,10 @@ class FrontNetwork {
     this.ownerOverride = undefined;
   }
 
-  setOwner(userBff) {
-    this.userBff = userBff;
-    const { createSessionRefreshHandler, createSessionLogoutHandler } = require('@mairie360/lib-components/next');
-    const config = { userBffUrl: () => userBff.url, cookieOptions: () => ({ secure: false }), allowedOrigins: () => [FRONT_ORIGIN] };
-    this.ownerHandlers = { '/api/auth/refresh': createSessionRefreshHandler(config), '/api/auth/logout': createSessionLogoutHandler(config) };
+  /** The single BFF mock: the front renews and ends its session there (`POST /auth/refresh`, `/auth/logout`). */
+  setOwner(sessionBff) {
+    this.sessionBff = sessionBff;
+    return this;
   }
 
   install() {
@@ -90,11 +89,14 @@ class FrontNetwork {
       const url = new URL(request ? request.url : String(input), FRONT_ORIGIN);
       if (url.origin === FRONT_ORIGIN) return this.dispatch(url, init, request);
 
-      if (url.origin === this.ownerOrigin && this.ownerHandlers) {
-        const handler = this.ownerHandlers[url.pathname];
-        if (!handler) throw new Error('Undeclared Login owner operation');
+      if (url.origin === this.ownerOrigin) {
+        // Login only opens the session: the front never asks it to renew or end one.
+        this.violations.push(`appel Login ${(init.method ?? 'GET').toUpperCase()} ${url.pathname}`);
+        throw new TypeError('fetch failed');
+      }
+      if (this.sessionBff && url.origin === new URL(this.sessionBff.url).origin && ['/auth/refresh', '/auth/logout'].includes(url.pathname)) {
         this.ownerCalls.push({ method: init.method ?? 'GET', path: url.pathname });
-        return this.ownerOverride ? this.ownerOverride(url, init) : handler(new NextRequest(url, init));
+        if (this.ownerOverride) return this.ownerOverride(url, init);
       }
       const upstream = this.upstreams.find((mock) => mock.url && url.origin === new URL(mock.url).origin);
       if (!upstream) {
@@ -116,7 +118,7 @@ class FrontNetwork {
   }
 
   reset() {
-    if (this.userBff) require('@mairie360/lib-components/next').forgetUserSession(this.userBff.url, this.cookies.refreshToken);
+    if (this.sessionBff) require('@mairie360/lib-components/next').forgetUserSession(this.sessionBff.url, this.cookies.refreshToken);
     this.ownerCalls.length = 0;
     this.ownerOverride = undefined;
     this.browserCalls.length = 0;

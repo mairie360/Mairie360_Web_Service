@@ -351,7 +351,9 @@ test('the first pass renders the loading state, the next one the profile form fi
   assert.doesNotMatch(pageHtml(html), /role="alert"/);
 });
 
-test('unconfirmed account-menu logout retains the draft until explicit canonical Login return', async () => {
+test('unconfirmed account-menu logout retains the draft until explicit canonical Login return', async (t) => {
+  // MAIR-1267: without a refresh cookie the front expires its cookies but cannot confirm the end of the session.
+  t.after(() => { front.cookies.accessToken = fixtures.ACCESS_TOKEN; });
   setBrowserFrontUrls({ LOGIN_FRONT_URL: 'https://login.test.example/', SETTINGS_FRONT_URL: front.ORIGIN });
   const destinations = [];
   global.window = { location: { origin: front.ORIGIN, pathname: '/', search: '?tab=profile', href: front.ORIGIN + '/?tab=profile', assign: href => destinations.push(href) } };
@@ -365,6 +367,7 @@ test('unconfirmed account-menu logout retains the draft until explicit canonical
   assert.match(view.html, /value="Brouillon conservé"/);
   assert.deepEqual(front.browserCalls.filter(call => call.path !== '/settings/2fa').map(call => call.method + ' ' + call.path), ['GET /settings/bootstrap', 'POST /api/auth/logout']);
   assert.deepEqual(upstream(), ['GET /settings/bootstrap']);
+  assert.equal(front.cookies.accessToken, undefined);
   await view.click('Retour à la connexion');
   assert.equal(destinations.length, 1);
   assert.equal(new URL(destinations[0]).searchParams.get('redirect'), front.ORIGIN + '/?tab=profile');

@@ -324,7 +324,7 @@ test('read retry clears only its error, and an explicit new form clears only the
 test('a session refused by the BFF navigates to Login without automatic revocation', async () => {
   const window = installWindow();
   front.calendarRead({ status: 401, body: apiError('UNAUTHORIZED', 'Session invalide.') });
-  front.userBff.on('post', '/auth/logout', { body: { message: 'Logged out successfully' } });
+  front.userBff.on('post', '/auth/logout', { status: 204 });
   try {
     page = renderHook(useCalendarPage);
     await page.waitFor(() => window.location.assigned.length === 1);

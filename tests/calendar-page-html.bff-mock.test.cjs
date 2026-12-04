@@ -791,7 +791,7 @@ for (const [label, method, route, approvalStatus] of [
 
 test('a refused session returns to Login without an automatic logout request', async () => {
   front.userBff.on('get', '/me', { status: 401 });
-  front.userBff.on('post', '/auth/logout', { body: { message: 'Logged out successfully' } });
+  front.userBff.on('post', '/auth/logout', { status: 204 });
   front.calendarRead({ body: bootstrap() });
   view = mount(React.createElement(Page));
 

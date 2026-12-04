@@ -18,8 +18,7 @@ const { OpenApiContract } = require('./support/messages/openapi-contract.cjs');
 const Client = require('./support/messages/framed-messages.cjs').framedMessages();
 
 const messageBff = messageBffMock();
-const userBff = new ContractMockServer('BFF_USER', OpenApiContract.load(require('node:path').join(__dirname, 'fixtures/user-session-openapi.json')));
-const network = new FrontNetwork([messageBff, userBff]);
+const network = new FrontNetwork([messageBff]);
 const browser = installBrowser();
 const KNOWN_CONTRACT_DEFECTS = [
   /^\[BFF_MESSAGE\] requête POST \/conversations\/\{conversationId\}\/messages \$body\.message: propriété requise manquante$/,
@@ -40,21 +39,20 @@ class FakeWebSocket {
 
 before(async () => {
   await messageBff.start();
-  await userBff.start();
   delete process.env.MAIRIE360_BFF_URL;
   delete process.env.NEXT_PUBLIC_BFF_MAIRIE360_BASE_URL;
   process.env.BFF_MAIRIE360_BASE_URL = messageBff.url;
-  network.setOwner(userBff);
+  // MAIR-1267: the front renews and ends its session through the single BFF.
+  network.setOwner(messageBff);
   network.install();
 });
 after(async () => {
   network.restore();
   browser.restore();
   await messageBff.stop();
-  await userBff.stop();
 });
 beforeEach(() => {
-  messageBff.reset(); userBff.reset(); network.reset(); browser.reset(); router.reset();
+  messageBff.reset(); network.reset(); browser.reset(); router.reset();
   sockets.length = 0;
   // In a browser `window.WebSocket` is the global the client constructs; under Node both must be the double.
   window.WebSocket = FakeWebSocket;
@@ -76,7 +74,7 @@ afterEach(() => {
   view = undefined;
   delete window.WebSocket;
   global.WebSocket = nativeWebSocket;
-  assert.deepEqual([...messageBff.violations.filter((line) => !KNOWN_CONTRACT_DEFECTS.some((known) => known.test(line))), ...userBff.violations, ...network.violations], []);
+  assert.deepEqual([...messageBff.violations.filter((line) => !KNOWN_CONTRACT_DEFECTS.some((known) => known.test(line))), ...network.violations], []);
 });
 
 const start = async () => {

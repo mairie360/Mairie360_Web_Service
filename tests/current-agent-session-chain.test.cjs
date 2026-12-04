@@ -6,7 +6,7 @@ const {loginCurrentAgentSource,selectableCurrentAgent}=requireTs('src/modules/pr
 const h=createFrontHarness();
 before(()=>h.start());after(()=>h.stop());
 beforeEach(()=>{h.reset();h.signIn('received-access');});
-// The harness records any call to Login other than its renewal and sign-out as a violation.
+// The harness records any call to Login as a violation.
 afterEach(()=>assert.deepEqual(h.violations(),[]));
 test('MAIR-1235 the caller id goes through the front route to GET /me of the single BFF, never through Login',async()=>{
  h.bffProject.on('get','/me',{body:{user:{id:12,first_name:'Agent',last_name:'Municipal',email:'agent@example.test',status:'ACTIVE'},groups:[],roles:[]}});
@@ -17,7 +17,6 @@ test('MAIR-1235 the caller id goes through the front route to GET /me of the sin
  const reads=h.bffProject.calls('/me','get');
  assert.equal(reads.length,1);
  assert.equal(reads[0].headers.authorization,'Bearer received-access');
- assert.equal(h.bffUser.requests.length,0,'the former User session BFF is never reached');
  assert.deepEqual(h.ownerCalls,[]);
 });
 test('the same real chain preserves manual assignment when the optional id is absent',async()=>{

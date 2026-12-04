@@ -3,7 +3,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { NextRequest } = require('next/server');
-const { createSessionRefreshHandler, createSessionLogoutHandler, forgetUserSession } = require('@mairie360/lib-components/next');
+const { forgetUserSession } = require('@mairie360/lib-components/next');
 const { loadTs } = require('./load-ts.cjs');
 const { OpenApiContract } = require('./openapi-contract.cjs');
 const { ContractMockServer } = require('./contract-mock-server.cjs');
@@ -30,13 +30,9 @@ const APP_ROUTES = {
   '/api/auth/resume': 'app/api/auth/resume/route',
 };
 
-/** Selected actual published User read and session documents, available in standalone CI. */
-function loadUserContract() {
-  const file = path.join(ROOT, 'tests/fixtures/user-session-openapi.json');
-  return { contract: OpenApiContract.load(file), source: file };
-}
-
-const SESSION_TEMPLATES = new Set(['/me', '/session/me']);
+// The session reads and, since the front owns its session, its renewal and end: all operations of the single BFF.
+const SESSION_TEMPLATES = new Set(['/me', '/session/me', '/auth/refresh', '/auth/logout']);
+const OWNER_PATHS = new Set(['/auth/refresh', '/auth/logout']);
 const isSessionRead = (request) => SESSION_TEMPLATES.has(request.template);
 const line = (request) => `${request.method} ${request.url.pathname}${request.url.search}`;
 
@@ -60,36 +56,24 @@ function sectionView(single) {
   });
 }
 
-/** The session reads of the single BFF and the calls of the simulated Login front, in the order received. */
-function sessionView(login, single) {
-  const requests = () => [...login.requests, ...single.requests.filter(isSessionRead)].sort((left, right) => left.order - right.order);
-  const self = view(login, {
+/** The session operations of the single BFF: its reads, and the renewal and end of the session the front owns. */
+function sessionView(single) {
+  const requests = () => single.requests.filter(isSessionRead);
+  return view(single, {
     requests: () => requests(),
     sequence: () => () => requests().map(line),
     calls: () => (template, method) => requests().filter((request) => request.template === template && (!method || request.method === method.toUpperCase())),
-    on: () => (method, template, handler) => {
-      (SESSION_TEMPLATES.has(template) ? single : login).on(method, template, handler);
-      return self;
-    },
   });
-  return self;
 }
 
 class FrontHarness {
   constructor() {
     // The front talks to one BFF. The tests still read it as before the merge: `calendarBff` is the view of its
-    // calendar operations, `userBff` the view of the session reads (`GET /me`, now an operation of the single BFF)
-    // together with the BFF the simulated Login front calls to renew or revoke a session.
+    // calendar operations, `userBff` the view of its session operations (`GET /me`, and since the front owns its
+    // session, `POST /auth/refresh` and `POST /auth/logout`).
     this.singleBff = new ContractMockServer('BFF_CALENDAR', OpenApiContract.load(CALENDAR_CONTRACT));
-    const user = loadUserContract();
-    this.loginBff = new ContractMockServer('BFF_USER', user.contract);
-    this.userContractSource = user.source;
-    let order = 0;
-    for (const mock of [this.singleBff, this.loginBff]) {
-      mock.requests.push = function push(request) { request.order = ++order; return Array.prototype.push.call(this, request); };
-    }
     this.calendarBff = sectionView(this.singleBff);
-    this.userBff = sessionView(this.loginBff, this.singleBff);
+    this.userBff = sessionView(this.singleBff);
     this.violations = [];
     /** Requêtes émises par le code client, telles que vues par le front. */
     this.browserRequests = [];
@@ -103,7 +87,7 @@ class FrontHarness {
     this.ownerOverride = undefined;
   }
 
-  get mocks() { return [this.singleBff, this.loginBff]; }
+  get mocks() { return [this.singleBff]; }
 
   async start() {
     await Promise.all(this.mocks.map((mock) => mock.start()));
@@ -120,8 +104,6 @@ class FrontHarness {
     this.origin = `http://127.0.0.1:${this.server.address().port}`;
     process.env.MAIRIE360_FRONT_URL = this.origin;
     process.env.LOGIN_FRONT_URL = this.ownerOrigin;
-    const ownerConfig = { userBffUrl: () => this.userBff.url, cookieOptions: () => ({secure:false}), allowedOrigins: () => [this.origin] };
-    this.ownerHandlers = { '/api/auth/refresh': createSessionRefreshHandler(ownerConfig), '/api/auth/logout': createSessionLogoutHandler(ownerConfig) };
     this.inFlight = new Set();
     global.fetch = (input, init) => {
       const request = this.guardedFetch(input, init);
@@ -165,7 +147,7 @@ class FrontHarness {
   }
 
   reset() {
-    forgetUserSession(this.userBff.url, this.cookies.get('refreshToken'));
+    forgetUserSession(this.singleBff.url, this.cookies.get('refreshToken'));
     for (const mock of this.mocks) mock.reset();
     this.ownerCalls.length = 0;
     this.ownerOverride = undefined;
@@ -190,10 +172,13 @@ class FrontHarness {
     if (serverSide) {
       const target = new URL(raw);
       if (target.origin === this.ownerOrigin) {
-        const handler = this.ownerHandlers[target.pathname];
-        if (!handler) throw new Error('Undeclared Login owner operation');
+        // Login only opens the session: the front never asks it to renew or end one.
+        this.violations.push(`[FRONT serveur] appel Login : ${target.pathname} (pendant ${serverSide.request})`);
+        throw new TypeError('fetch failed');
+      }
+      if (target.origin === new URL(this.singleBff.url).origin && OWNER_PATHS.has(target.pathname)) {
         this.ownerCalls.push({url:target,init});
-        return this.ownerOverride ? this.ownerOverride(target,init) : handler(new NextRequest(target,init));
+        if (this.ownerOverride) return this.ownerOverride(target,init);
       }
       if (!this.extraServerOrigins.has(target.origin) && !this.mocks.some((mock) => target.origin === new URL(mock.url).origin)) {
         this.violations.push(`[FRONT serveur] appel réseau hors BFF simulés : ${target.href} (pendant ${serverSide.request})`);

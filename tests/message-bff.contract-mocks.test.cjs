@@ -247,10 +247,11 @@ describe('BFF_Message errors surfaced by messageClient', () => {
 
   test('a rejected session becomes a controlled BffRequestError without preserving upstream cookie changes', async () => {
     messageBff.on('get', '/messaging/bootstrap', { status: 401, body: apiError('UNAUTHORIZED', 'Session expirée'), outOfContract: true });
-    await assert.rejects(messageClient.getBootstrap(), (error) => error instanceof BffRequestError && error.status === 401 && error.message === 'Votre session a expiré.');
+    // MAIR-1267: the 401 is renewed by the front itself; without a refresh cookie its renewal refuses.
+    await assert.rejects(messageClient.getBootstrap(), (error) => error instanceof BffRequestError && error.status === 401 && error.message === 'La session n’a pas pu être renouvelée.');
 
     messageBff.on('post', '/groups', { status: 401, body: apiError('UNAUTHORIZED', 'Authentification requise'), outOfContract: true });
-    await assert.rejects(messageClient.createGroup({ name: 'Groupe', memberIds: [] }), { message: 'Votre session a expiré.' });
+    await assert.rejects(messageClient.createGroup({ name: 'Groupe', memberIds: [] }), { message: 'La session n’a pas pu être renouvelée.' });
   });
 
   test('an undocumented non-JSON failure uses a readable fallback', async () => {
@@ -335,7 +336,8 @@ describe('same-origin proxy only forwards operations declared by the BFF_Message
   });
 
   test('undeclared methods are rejected with 405 before any network call', async () => {
-    for (const template of Object.keys(contract.document.paths)) {
+    // The session renewal and end of the contract are server-only (MAIR-1267): the proxy answers 404 for them.
+    for (const template of Object.keys(contract.document.paths).filter((template) => !template.startsWith('/auth/'))) {
       const declared = Object.keys(contract.document.paths[template]).map((method) => method.toUpperCase());
       for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].filter((candidate) => !declared.includes(candidate))) {
         const response = await fetch(concrete(template), { method });

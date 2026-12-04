@@ -5,8 +5,8 @@ const { loadTs, stubModule } = require('./support/calendar/load-ts.cjs');
 const { react, renderHook } = require('./support/calendar/hook-runner.cjs');
 const { installWindow, sessionResponse } = require('./support/calendar/calendar-fixtures.cjs');
 
-// Adaptateurs de session (src/app/api/**) et hook useAuthSession -> BFF User simulé depuis son contrat
-// (copie locale ../../BFFs/BFF_user si présente, sinon déclaration des opérations consommées).
+// Session adapters (src/app/api/**) and the useAuthSession hook against the mock of the single BFF, which serves the
+// session reads and, since the front owns its session, its renewal and end (MAIR-1267).
 
 stubModule('react', react);
 const session = loadTs('lib/auth-session');
@@ -29,15 +29,10 @@ afterEach(() => {
   assert.deepEqual(front.allViolations(), []);
 });
 
-test('BFF User contract used by the mock', (t) => {
-  t.diagnostic(front.userContractSource
-    ? `contrat : ${front.userContractSource}`
-    : 'contrat BFF User absent : opérations consommées déclarées sans schéma (définir BFF_USER_CONTRACT_DIR pour valider les réponses)');
-  // The session reads are operations of the single BFF; the revocation belongs to the BFF of the Login front.
-  for (const operation of ['GET /me', 'GET /session/me']) {
+test('MAIR-1267 the session operations the mock serves are declared by the contract of the single BFF', () => {
+  for (const operation of ['GET /me', 'GET /session/me', 'POST /auth/refresh', 'POST /auth/logout']) {
     assert.ok(front.singleBff.contract.operations().includes(operation), `${operation} is missing from the contract of the single BFF`);
   }
-  assert.ok(front.loginBff.contract.operations().includes('POST /auth/logout'), 'POST /auth/logout is missing from the session contract of the Login front');
 });
 
 for (const [route, method, upstream] of [
@@ -58,8 +53,10 @@ for (const [route, method, upstream] of [
   });
 }
 
-test('explicit JSON logout delegates to Login and expires both owner-managed cookies', async () => {
-  front.userBff.on('post', '/auth/logout', { body: { message: 'Logged out successfully', session_revoked:true }, headers: { 'Set-Cookie': 'accessToken=untrusted; Path=/; HttpOnly' } });
+test('MAIR-1267 explicit JSON logout ends the session through the single BFF and expires both cookies', async () => {
+  front.cookies.set('refreshToken', 'calendar-refresh');
+  // An upstream Set-Cookie is never relayed: the front writes its own cookies.
+  front.userBff.on('post', '/auth/logout', { status: 204, headers: { 'Set-Cookie': 'accessToken=untrusted; Path=/; HttpOnly' } });
 
   const response = await fetch('/api/auth/logout', { method: 'POST',headers:{'Content-Type':'application/json'},body:'{}' });
 
@@ -67,6 +64,7 @@ test('explicit JSON logout delegates to Login and expires both owner-managed coo
   assert.ok(response.headers.getSetCookie().some(x=>x.startsWith('accessToken=;')&&x.includes('Max-Age=0')));
   assert.ok(response.headers.getSetCookie().some(x=>x.startsWith('refreshToken=;')&&x.includes('Max-Age=0')&&x.includes('Path=/api')));
   assert.deepEqual(front.userBff.sequence(), ['POST /auth/logout']);
+  assert.deepEqual(front.userBff.requests[0].body, { refresh_token: 'calendar-refresh' });
   assert.equal((await response.json()).session_revoked,true);
   assert.equal(response.headers.getSetCookie().length,2);
   assert.equal(front.ownerCalls.length,1);
@@ -110,7 +108,7 @@ test('useAuthSession prefers the explicit user role', async () => {
 
 test('useAuthSession navigates to Login on final401 without automatic revocation', async () => {
   front.userBff.on('get', '/me', { status: 401 });
-  front.userBff.on('post', '/auth/logout', { body: { message: 'Logged out successfully' } });
+  front.userBff.on('post', '/auth/logout', { status: 204 });
   window.localStorage.setItem('mairie360.auth.jwt', 'stale');
   window.localStorage.setItem('mairie360.projects.jwt', 'old-project-session');
   window.localStorage.setItem('calendar.draft', 'unfinished event');

@@ -243,9 +243,11 @@ test('the first pass renders the loading state, the next one the data of GET /da
   assert.match(view.text(), /Sans échéance/);
 });
 
-test('the account-menu logout hands off to Login without another BFF call', async () => {
+test('MAIR-1267 the account-menu logout ends the session through the single BFF, then opens Login', async () => {
   const destinations = [];
   global.window.location.replace = (href) => destinations.push(href);
+  front.cookies.refreshToken = 'dashboard-refresh';
+  dashboardBff.on('post', '/auth/logout', { status: 204 });
   await renderLoadedPage();
   // MAIR-919: the lib Header confirms first (confirmLogout left to its default), and the
   // returned promise keeps « Se déconnecter » loading until Login opens.
@@ -254,12 +256,30 @@ test('the account-menu logout hands off to Login without another BFF call', asyn
   await view.act(() => { pending = view.props('AppShell').onLogout(); return pending; });
   assert.ok(pending instanceof Promise);
 
-  assert.deepEqual(destinations, ['https://login.test.example/logout']);
+  assert.deepEqual(destinations, ['https://login.test.example/']);
   assert.deepEqual(front.calls.map(({ side, method, url }) => `${side} ${method} ${url.pathname}`), [
     'browser GET /dashboard/bootstrap',
     'server GET /dashboard/bootstrap',
+    'browser POST /api/auth/logout',
+    'server POST /auth/logout',
   ]);
-  assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
+  assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap', 'POST /auth/logout']);
+  assert.deepEqual(dashboardBff.calls('/auth/logout', 'post')[0].body, { refresh_token: 'dashboard-refresh' });
+  assert.equal(front.cookies.accessToken, undefined);
+  assert.equal(front.cookies.refreshToken, undefined);
+});
+
+test('MAIR-1267 a refused account-menu logout keeps the dashboard and its session', async () => {
+  const destinations = [];
+  global.window.location.replace = (href) => destinations.push(href);
+  front.cookies.refreshToken = 'dashboard-refresh';
+  dashboardBff.on('post', '/auth/logout', { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Indisponible', details: [] } }, outOfContract: true });
+  await renderLoadedPage();
+  await view.act(() => Promise.resolve(view.props('AppShell').onLogout()).catch(() => undefined));
+  assert.equal(dashboardBff.calls('/auth/logout', 'post').length, 1);
+  assert.deepEqual(destinations, []);
+  assert.equal(front.cookies.accessToken, TOKEN);
+  assert.equal(front.cookies.refreshToken, 'dashboard-refresh');
 });
 
 test('unrecognized project/task deadlines stay verbatim rather than becoming invented calendar days', async () => {
