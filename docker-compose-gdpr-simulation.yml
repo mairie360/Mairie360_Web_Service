@@ -89,7 +89,7 @@ services:
       - backend
 
   seeder:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: mairie360-front-sim-seeder
     depends_on:
       liquibase:
@@ -104,7 +104,7 @@ services:
       - backend
 
   seeder-a11y:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: mairie360-front-sim-seeder-a11y
     depends_on:
       seeder:
@@ -119,7 +119,7 @@ services:
       - backend
 
   redis:
-    image: redis:8.4.0-bookworm
+    image: redis:8.4.0-bookworm@sha256:c22af04bb576503bf16b3e34a1fd2fd82de0f765afd866d2e380145e0af30d78
     container_name: mairie360-front-sim-redis
     expose:
       - "6379"
@@ -159,7 +159,7 @@ services:
       - backend
 
   auth-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     container_name: mairie360-front-sim-auth-ready
     depends_on:
       auth:
@@ -205,7 +205,7 @@ services:
       - backend
 
   mairie360-api-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     container_name: mairie360-front-sim-mairie360-api-ready
     depends_on:
       mairie360-api:
@@ -249,7 +249,7 @@ services:
       - backend
 
   bff-mairie360-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     container_name: mairie360-front-sim-bff-mairie360-ready
     depends_on:
       bff-mairie360:
