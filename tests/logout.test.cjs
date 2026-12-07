@@ -35,22 +35,25 @@ test('MAIR-1267 a confirmed sign-out ends the session through the front route, t
   assert.deepEqual(destinations, ['https://login.test.example/']);
 });
 
+// MAIR-1285: the sign-out always ends on Login. The route clears both cookies even when the revocation fails, so a
+// shared computer never keeps the session open behind a « retry ».
 for (const [label, response] of [
   ['an unconfirmed closure', () => Response.json({ message: 'La fermeture de la session serveur n’a pas pu être confirmée.', session_revoked: false })],
-  ['a refusal of the single BFF', () => Response.json({ message: 'La déconnexion n’a pas abouti. Veuillez réessayer.' }, { status: 503 })],
+  ['a refusal of the single BFF', () => Response.json({ message: 'La déconnexion n’a pas abouti.', session_revoked: false }, { status: 503 })],
   ['an unreadable answer', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } })],
 ]) {
-  test(`MAIR-1267 ${label} throws and keeps the page`, async () => {
+  test(`MAIR-1285 ${label} still ends on Login`, async () => {
     answer(response);
-    await assert.rejects(logoutAndRedirect(), /not confirmed/);
-    assert.deepEqual(destinations, []);
+    await logoutAndRedirect();
+    assert.equal(requests.length, 1);
+    assert.deepEqual(destinations, ['https://login.test.example/']);
   });
 }
 
-test('a transport failure throws and keeps the page', async () => {
+test('MAIR-1285 an unreachable front server still ends on Login', async () => {
   global.fetch = async () => { throw new TypeError('Failed to fetch'); };
-  await assert.rejects(logoutAndRedirect(), TypeError);
-  assert.deepEqual(destinations, []);
+  await logoutAndRedirect();
+  assert.deepEqual(destinations, ['https://login.test.example/']);
 });
 
 test('invalid Login URL never calls the session route nor navigates', async () => {

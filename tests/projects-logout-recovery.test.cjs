@@ -9,7 +9,7 @@ after(() => h.stop());
 beforeEach(() => { h.reset(); h.signIn('current-access'); h.cookies.set('refreshToken', 'current-refresh'); });
 afterEach(() => assert.deepEqual(h.violations(), []));
 
-test('pending explicit logout retains recovery when a late refusal requests Login navigation', async () => {
+test('pending explicit logout retains recovery until it ends on Login', async () => {
   const auth = requireTs('src/modules/projects/lib/auth-token.ts');
   let finish;
   let entered;
@@ -22,27 +22,27 @@ test('pending explicit logout retains recovery when a late refusal requests Logi
     assert.deepEqual(h.location.assigned, []);
   } finally {
     finish(session.responses.refused(503, 'Not confirmed'));
-    await assert.rejects(pending);
+    await pending;
   }
-  auth.navigateToLogin();
-  assert.deepEqual(h.location.assigned, []);
+  assert.equal(h.location.assigned.length, 1);
   assert.equal(h.ownerCalls.length, 1);
 });
 
-test('an explicit return after refused logout preserves the validated current Projects address', async () => {
+// MAIR-1285: a refused revocation still clears the session and ends on Login.
+test('MAIR-1285 a refused logout still ends on Login and clears the session cookies', async () => {
   const auth = requireTs('src/modules/projects/lib/auth-token.ts');
   h.replyFromOwner(() => session.responses.refused(503, 'Unavailable'));
-  await assert.rejects(auth.logoutAndReload());
-  auth.returnToLogin();
+  await auth.logoutAndReload();
   assert.equal(h.location.assigned.length, 1);
-  assert.equal(new URL(h.location.assigned[0]).searchParams.get('redirect'), h.location.href);
+  assert.equal(h.cookies.has('accessToken'), false);
+  assert.equal(h.cookies.has('refreshToken'), false);
   assert.equal(h.ownerCalls.length, 1);
 });
 
-test('MAIR-1267 a successful answer of the single BFF other than 204 cannot report logout success', async () => {
+test('MAIR-1285 an answer of the single BFF other than 204 still ends on Login', async () => {
   h.storage.setItem('mairie360.auth.jwt', 'legacy-fixture');
   h.replyFromOwner(() => Response.json({ session_revoked: true }));
-  await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload());
-  assert.equal(h.storage.getItem('mairie360.auth.jwt'), 'legacy-fixture');
-  assert.deepEqual(h.location.assigned, []);
+  await requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload();
+  assert.equal(h.storage.getItem('mairie360.auth.jwt'), null);
+  assert.equal(h.location.assigned.length, 1);
 });

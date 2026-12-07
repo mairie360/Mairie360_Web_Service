@@ -320,6 +320,8 @@ services:
       E2E_MANAGER_USER_ID: "2"
       # The journeys create the project and the task the widgets show straight in the business API.
       E2E_PROJECT_API_URL: http://mairie360-api:3000
+      # The renewal journey signs in on the authentication API for a real refresh token.
+      E2E_AUTH_API_URL: http://auth:3000
       E2E_MEMBER_USER_ID: "3"
     # The specs are copied: /src/e2e is read-only and the host must not receive the runner's node_modules.
     command: >

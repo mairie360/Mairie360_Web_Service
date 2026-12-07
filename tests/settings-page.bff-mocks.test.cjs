@@ -351,28 +351,24 @@ test('the first pass renders the loading state, the next one the profile form fi
   assert.doesNotMatch(pageHtml(html), /role="alert"/);
 });
 
-test('unconfirmed account-menu logout retains the draft until explicit canonical Login return', async (t) => {
-  // MAIR-1267: without a refresh cookie the front expires its cookies but cannot confirm the end of the session.
+test('MAIR-1285 an unconfirmed account-menu logout still goes back to Login, with the cookies cleared', async (t) => {
+  // Without a refresh cookie the front expires its cookies but cannot confirm the end of the session: the agent goes
+  // back to Login all the same, so a shared computer never keeps the page open behind a retry.
   t.after(() => { front.cookies.accessToken = fixtures.ACCESS_TOKEN; });
   setBrowserFrontUrls({ LOGIN_FRONT_URL: 'https://login.test.example/', SETTINGS_FRONT_URL: front.ORIGIN });
   const destinations = [];
   global.window = { location: { origin: front.ORIGIN, pathname: '/', search: '?tab=profile', href: front.ORIGIN + '/?tab=profile', assign: href => destinations.push(href) } };
   await renderLoadedPage();
-  const field = view.hostElements((props, _text, tag) => tag === 'input' && props.type === 'text')[0];
-  await view.act(() => field.props.onChange({ target: { value: 'Brouillon conservé' } }));
   await view.act(() => view.props('AppShell').onLogout());
-  await view.waitFor(() => view.text().includes('Retour à la connexion'));
-  assert.deepEqual(destinations, []);
-  assert.match(view.text(), /déconnexion n’a pas été confirmée/);
-  assert.match(view.html, /value="Brouillon conservé"/);
+  await view.waitFor(() => destinations.length === 1);
+  assert.equal(new URL(destinations[0]).origin, 'https://login.test.example');
+  assert.equal(new URL(destinations[0]).searchParams.get('redirect'), front.ORIGIN + '/?tab=profile');
+  assert.doesNotMatch(view.text(), /déconnexion n’a pas été confirmée/);
   assert.deepEqual(front.browserCalls.filter(call => call.path !== '/settings/2fa').map(call => call.method + ' ' + call.path), ['GET /settings/bootstrap', 'POST /api/auth/logout']);
   assert.deepEqual(upstream(), ['GET /settings/bootstrap']);
   assert.equal(front.cookies.accessToken, undefined);
-  await view.click('Retour à la connexion');
-  assert.equal(destinations.length, 1);
-  assert.equal(new URL(destinations[0]).searchParams.get('redirect'), front.ORIGIN + '/?tab=profile');
-  assert.deepEqual(upstream(), ['GET /settings/bootstrap']);
 });
+
 
 test('MAIR-851: the sessions tab lists the sessions of the bootstrap, or their unavailability', async () => {
   await renderLoadedPage(fixtures.bootstrap({ sessions: [fixtures.session('s-1'), fixtures.session('s-2', { device_info: 'Chrome sur Android', ip_address: '198.51.100.7' })] }));

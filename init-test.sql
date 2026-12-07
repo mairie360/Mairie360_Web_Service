@@ -19,6 +19,9 @@ UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE lower(name) = 'admin
 INSERT INTO users (id, first_name, last_name, email, password, status)
 VALUES (3, 'Membre', 'Lecteur', 'membre-lecteur@mairie360.fr', '$argon2id$v=19$m=19456,t=2,p=1$/iKF9PbiDRDs4EKPjlIIhg$UKx9vfwwps250mEP/bYp63CXbEnQGULeUAhDq+az9Aw', 'active')
 ON CONFLICT (id) DO NOTHING;
+-- The renewal journey signs user 3 in on the authentication API with the template password
+-- (`password_template`): a returning account, not a first sign-in that must choose a password.
+UPDATE users SET first_connect = FALSE WHERE id = 3;
 INSERT INTO user_roles (user_id, role_id)
 SELECT 3, r.id FROM roles r WHERE lower(r.name) = 'user'
 ON CONFLICT DO NOTHING;

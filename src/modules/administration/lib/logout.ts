@@ -38,31 +38,26 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
 export async function logoutAndReload() {
   const location = typeof window === 'undefined' ? undefined : window.location;
   if (location) recoveryLocations.add(location);
-  let confirmed = false;
   let singleSignOut: URL | undefined;
+  // The sign-out always ends here: the route clears both cookies even when the revocation fails, and the agent goes
+  // back to Login whatever the answer, so a shared computer never keeps the session open.
   try {
     const response = await fetch('/api/auth/logout', {
       method: 'POST', cache: 'no-store', credentials: 'same-origin', redirect: 'manual',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{}',
     });
-    const body: unknown = await response.json();
-    confirmed = response.status === 200 && typeof body === 'object' && body !== null &&
-      'session_revoked' in body && body.session_revoked === true &&
-      'message' in body && typeof body.message === 'string' && body.message.trim().length > 0;
-    if (!confirmed) throw new Error('Unconfirmed logout receipt');
-    if (typeof body === 'object' && body !== null && 'logout_url' in body) {
-      singleSignOut = parseFrontUrl(typeof body.logout_url === 'string' ? body.logout_url : undefined);
-      if (!singleSignOut || singleSignOut.protocol !== 'https:' || singleSignOut.hash ||
-        !/^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(singleSignOut.pathname)) {
-        throw new Error('Invalid single sign-out destination');
-      }
+    const body: unknown = await response.json().catch(() => null);
+    const url = body !== null && typeof body === 'object' && 'logout_url' in body && typeof body.logout_url === 'string'
+      ? parseFrontUrl(body.logout_url) : undefined;
+    if (url && url.protocol === 'https:' && !url.hash && /^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(url.pathname)) {
+      singleSignOut = url;
     }
   } catch {
-    if (location) recoveryLocations.add(location);
-    throw new Error('La déconnexion n’a pas été confirmée. Votre session reste à vérifier.');
+    // Unreachable front server: Login all the same.
   }
   clearStoredAuthJwtToken();
   if (singleSignOut && location) {
+    navigatingLocations.add(location);
     location.assign(singleSignOut.href);
     recoveryLocations.delete(location);
     return;

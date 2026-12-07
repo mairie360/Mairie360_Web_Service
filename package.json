@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@mairie360/bff-mairie360-openapi": "0.0.0-dev-8abf149",
-    "@mairie360/lib-components": "2.14.0",
+    "@mairie360/lib-components": "github:mairie360/lib-components#644ea9783c0e692a01072ece406200e024c3e4d5",
     "axios": "1.20.0",
     "lucide-react": "1.0.0",
     "next": "16.4.2",
@@ -34,6 +34,7 @@
     "ws": "8.23.0"
   },
   "devDependencies": {
+    "@hookform/resolvers": "3.10.0",
     "@jridgewell/trace-mapping": "0.3.31",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "10.4.2",
@@ -52,6 +53,7 @@
     "jest-axe": "11.0.0",
     "jsdom": "30.1.1",
     "playwright-core": "1.64.0",
+    "react-hook-form": "7.90.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "5.0.2",

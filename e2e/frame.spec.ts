@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cookieHeader, signInAs, users } from './support/session';
+import { cookieHeader, mintAccessToken, signInAs, users } from './support/session';
 
 // Journeys of the single front itself (MAIR-1235), on the real stack of docker-compose-e2e.yml (the
 // single BFF and the five business APIs): one shell around the sections, fed by the session read of
@@ -94,4 +94,60 @@ test('MAIR-1235 a data read without a session answers 401 instead of a cross-ori
   const response = await request.get('/dashboard/bootstrap', { headers: { Accept: 'application/json' }, maxRedirects: 0 });
 
   expect(response.status()).toBe(401);
+});
+
+// MAIR-1285: the session renewal and the sign-out the front owns, on the real authentication API behind the
+// single BFF. A refresh cookie lives on `/api` (where the front's session routes are), the access cookie on `/`.
+const AUTH_API_URL = process.env.E2E_AUTH_API_URL ?? 'http://localhost:3007';
+const LOGIN = 'http://login.invalid/';
+
+async function sessionCookies(context: import('@playwright/test').BrowserContext, baseURL: string) {
+  const cookies = await context.cookies(new URL('/api/auth/logout', baseURL).href);
+  return Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
+}
+
+test('MAIR-1285 an expired access token is renewed with the refresh token and the page opens', async ({ page, context, request, baseURL }) => {
+  // A real refresh token: user 3 signs in on the authentication API (first_connect cleared in init-test.sql).
+  const signIn = await request.post(`${AUTH_API_URL}/api/v1/auth/login`, {
+    data: { email: 'membre-lecteur@mairie360.fr', password: 'password_template', device_info: 'e2e renewal' },
+  });
+  expect(signIn.status()).toBe(200);
+  const { refresh_token: refreshToken } = await signIn.json();
+  expect(typeof refreshToken).toBe('string');
+
+  const host = new URL(baseURL!).hostname;
+  const expired = mintAccessToken(users.member, -60);
+  await context.addCookies([
+    { name: 'accessToken', value: expired, domain: host, path: '/' },
+    { name: 'refreshToken', value: refreshToken, domain: host, path: '/api' },
+  ]);
+  await page.goto('/');
+
+  await expect(page.getByText(/Bon(?:jour|soir) Membre/)).toBeVisible();
+  const renewed = await sessionCookies(context, baseURL!);
+  expect(renewed.accessToken).toBeTruthy();
+  expect(renewed.accessToken).not.toBe(expired);
+  const { exp } = JSON.parse(Buffer.from(renewed.accessToken.split('.')[1], 'base64url').toString());
+  expect(exp * 1000).toBeGreaterThan(Date.now());
+  // The refresh token rotates on every renewal.
+  expect(renewed.refreshToken).toBeTruthy();
+  expect(renewed.refreshToken).not.toBe(refreshToken);
+});
+
+test('MAIR-1285 a sign-out the authentication API refuses still clears the session and opens Login', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  // A refresh token the authentication API does not know: the revocation is refused.
+  await context.addCookies([{ name: 'refreshToken', value: 'unknown-refresh-token', domain: new URL(baseURL!).hostname, path: '/api' }]);
+  await page.goto('/');
+  await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
+
+  await page.locator('header').getByRole('button', { name: /Perf/ }).click();
+  await page.getByRole('menuitem', { name: 'Déconnexion' }).click();
+  const login = page.waitForRequest((candidate) => candidate.url().startsWith(LOGIN));
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
+  await login;
+
+  const left = await sessionCookies(context, baseURL!);
+  expect(left.accessToken).toBeUndefined();
+  expect(left.refreshToken).toBeUndefined();
 });

@@ -148,18 +148,18 @@ describe('déconnexion partagée explicite', () => {
     assert.equal(harness.cookies.has('accessToken'), true);
   });
 
-  test('logout reports an outage without navigation or erasing local tokens', async () => {
+  // MAIR-1285: a refused revocation still clears the session and ends on Login.
+  test('MAIR-1285 an outage of the single BFF still clears the session and ends on Login', async () => {
     const { logoutAndReload } = requireTs('src/modules/projects/lib/auth-token.ts');
     harness.storage.setItem('mairie360.auth.jwt', 'stale');
     harness.storage.setItem('unrelated.preference', 'keep');
     harness.replyFromOwner(() => ended.responses.refused(503, 'Unavailable'));
-    await assert.rejects(logoutAndReload(), /La déconnexion n’a pas abouti/);
-    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), 'stale');
+    await logoutAndReload();
+    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), null);
     assert.equal(harness.storage.getItem('unrelated.preference'), 'keep');
-    assert.equal(harness.cookies.has('accessToken'), true);
-    assert.equal(harness.cookies.get('refreshToken'), 'logout-refresh');
-    assert.deepEqual(harness.location.assigned, []);
-    assert.equal(harness.location.reloads, 0);
+    assert.equal(harness.cookies.has('accessToken'), false);
+    assert.equal(harness.cookies.has('refreshToken'), false);
+    assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 
   test('a confirmed logout removes only auth storage and returns to configured Login', async () => {
@@ -176,23 +176,23 @@ describe('déconnexion partagée explicite', () => {
     assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 
-  test('MAIR-1267 without a refresh cookie the cookies are expired but the closure stays unconfirmed and visible', async () => {
+  test('MAIR-1285 without a refresh cookie the cookies are expired and the agent goes to Login', async () => {
     const { logoutAndReload } = requireTs('src/modules/projects/lib/auth-token.ts');
     harness.cookies.delete('refreshToken');
     harness.storage.setItem('mairie360.auth.jwt', 'legacy-auth-fixture');
-    await assert.rejects(logoutAndReload(), /La déconnexion n’a pas pu être confirmée/);
+    await logoutAndReload();
     assert.deepEqual(harness.ownerCalls, []);
-    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), 'legacy-auth-fixture');
+    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), null);
     assert.equal(harness.cookies.has('accessToken'), false);
-    assert.deepEqual(harness.location.assigned, []);
+    assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 
   for (const [label, answer] of [['200 with a body', () => Response.json({ message: 'Logged out' })], ['202', () => new Response(null, { status: 202 })], ['a redirect', () => new Response(null, { status: 302, headers: { Location: 'https://elsewhere.test/' } })]]) {
-    test('MAIR-1267 an answer of the single BFF other than 204 cannot report success: ' + label, async () => {
+    test('MAIR-1285 an answer of the single BFF other than 204 still clears the session and ends on Login: ' + label, async () => {
       harness.replyFromOwner(answer);
-      await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), /La déconnexion n’a pas abouti/);
-      assert.deepEqual(harness.location.assigned, []);
-      assert.equal(harness.cookies.has('accessToken'), true);
+      await requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload();
+      assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
+      assert.equal(harness.cookies.has('accessToken'), false);
     });
   }
 
@@ -203,19 +203,17 @@ describe('déconnexion partagée explicite', () => {
     assert.deepEqual(harness.location.assigned, []);
   });
 
-  test('a transport refusal explains retry in French and preserves session and auth storage', async t => {
+  test('MAIR-1285 an unreachable front server still ends on Login', async t => {
     harness.storage.setItem('mairie360.auth.jwt', 'local-session');
     t.mock.method(global, 'fetch', async () => { throw new TypeError('Failed to fetch'); });
-    await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), { message: 'La déconnexion n’a pas abouti. Vérifiez votre connexion et réessayez.' });
-    assert.equal(harness.cookies.has('accessToken'), true);
-    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), 'local-session');
-    assert.deepEqual(harness.location.assigned, []);
+    await requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload();
+    assert.equal(harness.storage.getItem('mairie360.auth.jwt'), null);
+    assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 
-  test('an unreadable successful receipt explains uncertainty without navigation', async t => {
+  test('MAIR-1285 an unreadable answer still ends on Login', async t => {
     t.mock.method(global, 'fetch', async () => new Response('<html>Unavailable</html>', { headers: { 'Content-Type': 'text/html' } }));
-    await assert.rejects(requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload(), { message: 'La déconnexion n’a pas pu être confirmée. Veuillez réessayer.' });
-    assert.equal(harness.cookies.has('accessToken'), true);
-    assert.deepEqual(harness.location.assigned, []);
+    await requireTs('src/modules/projects/lib/auth-token.ts').logoutAndReload();
+    assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
   });
 });
