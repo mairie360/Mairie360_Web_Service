@@ -18,9 +18,6 @@ const { OpenApiContract } = require('./support/messages/openapi-contract.cjs');
 const Page = require('./support/messages/framed-messages.cjs').framedMessages();
 const { MessagesWorkspace } = requireSrc('components/MessagesPage/components/MessagesWorkspace/MessagesWorkspace.tsx');
 const { useMessagingController } = requireSrc('components/MessagesPage/use-messaging-controller.ts');
-const { ATTACHMENTS_UNAVAILABLE_MESSAGE, messageAttachmentPort } = requireSrc('lib/attachment-features.ts');
-// The page once BFF_Message stores attachments (MAIR-512): the same workspace with the upload-capable port.
-const PageWithUploads = require('./support/messages/framed-messages.cjs').framedMessages(function WorkspaceWithUploads() { return React.createElement(MessagesWorkspace, useMessagingController({ attachmentPort: messageAttachmentPort })); });
 const { messageClient } = requireSrc('clients/messageClient.ts');
 const { BffNavigationRequiredError, BffRequestError } = requireSrc('clients/messageClient.ts');
 
@@ -439,35 +436,52 @@ test('send keeps user-authored date text and request payload intact, then format
   assert.equal(view.props('Messaging').conversations[0].lastMessageAt, listTime(timestamp));
 });
 
-// MAIR-512 (the mocked 400 bodies below are contract-valid: the refusal is the BFF's own validation, mocked).
-// BFF_Message answers 503 to POST /attachments and refuses a non-empty attachmentIds, so the
-// page has no upload capability: files are not registered and a draft carrying them is refused locally.
-test('the page offers no onAttach and refuses a draft with attachments before any network call', async () => {
+const STORAGE = 'https://storage.mairie.test';
+
+/**
+ * Runs `run` with a stand-in of the object storage (the one origin the page reaches beside its own: CSP
+ * connect-src); answers the requests it recorded.
+ */
+async function withStorage(answer, run) {
+  const runtimeFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(String(input), 'https://front.invalid');
+    if (url.origin !== STORAGE) return runtimeFetch(input, init);
+    requests.push({ url: url.href, init });
+    return answer(url);
+  };
+  try { await run(); } finally { globalThis.fetch = runtimeFetch; }
+  return requests;
+}
+
+/** The BFF signs each file of the conversation (ids attachment-31, 32…). */
+function signAttachments() {
+  let next = 31;
+  messageBff.on('post', '/conversations/{conversationId}/attachments', ({ body }) => {
+    const id = next++;
+    return { status: 201, body: {
+      id: `attachment-${id}`, uploadUrl: `${STORAGE}/messages/4/file-${id}?X-Amz-Signature=s`, method: 'PUT',
+      headers: { 'Content-Type': body.contentType }, expiresInSeconds: 900,
+    } };
+  });
+}
+
+// MAIR-1321: the page offers « Joindre un fichier » and the download of the files of the messages.
+test('MAIR-1321 the page registers files and refuses a file the API would refuse before any network call', async () => {
   await renderLoadedPage();
-  assert.equal(view.props('Messaging').onAttach, undefined);
-  assert.equal(typeof view.props('Messaging').onSendMessage, 'function');
-  const attachment = { id: 'agenda.txt-123-0', name: 'agenda.txt', size: 6, type: 'text/plain', url: 'blob:refused-agenda' };
+  assert.equal(typeof view.props('Messaging').onAttach, 'function');
+  assert.equal(typeof view.props('Messaging').onAttachmentDownload, 'function');
+  const attachment = { id: 'page.html-123-0', name: 'page.html', size: 6, type: 'text/html', url: 'blob:refused-page' };
+  await view.act(() => view.props('Messaging').onAttach([new File(['<p>hi'], 'page.html', { type: 'text/html' })], [attachment]));
 
   const result = await view.act(() => view.props('Messaging').onSendMessage({
-    conversationId: 'conversation-4', content: 'Voici le document', attachments: [attachment], mentions: [],
+    conversationId: 'conversation-4', content: 'Voici la page', attachments: [attachment], mentions: [],
   }));
   assert.equal(result, false);
-  const html = await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
-  assert.match(html, new RegExp(ATTACHMENTS_UNAVAILABLE_MESSAGE));
-  assert.deepEqual(errorAlertTitles(), [ATTACHMENTS_UNAVAILABLE_MESSAGE]);
-  assert.equal(ATTACHMENTS_UNAVAILABLE_MESSAGE, 'Les pièces jointes ne sont pas encore disponibles. Retirez-les du brouillon pour envoyer votre message.');
+  await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
+  assert.deepEqual(errorAlertTitles(), ['« page.html » ne peut pas être joint : choisissez un PDF, une image, un document bureautique, un texte, un CSV ou une archive ZIP.']);
   assert.deepEqual(messageBff.requests.filter((call) => call.method === 'POST'), []);
-  assert.match(html, /Bonjour à tous/);
-
-  // The same draft without its files is sent normally.
-  messageBff.on('post', '/conversations/{conversationId}/messages', swappedModel({ status: 201, body: {
-    message: message(3, 4, 'Voici le document'), conversation: conversation(4, 'Équipe communication', { lastMessage: 'Voici le document' }),
-  } }));
-  assert.equal(await view.act(() => view.props('Messaging').onSendMessage({
-    conversationId: 'conversation-4', content: 'Voici le document', attachments: [], mentions: [],
-  })), true);
-  await view.waitFor((current) => !withoutToastRegions(current).includes('role="alert"'));
-  assert.deepEqual(messageBff.requests.filter((call) => call.method === 'POST').map((call) => call.template), ['/conversations/{conversationId}/messages']);
 });
 
 test('group mention options are highlighted but only user ids are sent as mentionIds', async () => {
@@ -497,9 +511,9 @@ for (const [label, operation, send, reply, expected] of [
       { path: 'body.content', message: 'Must not contain < or >' },
       { path: 'body.content', message: 'String must contain at most 5000 character(s)' },
       { path: 'body.mentionIds.0', message: 'Expected a user identifier' },
-      { path: 'body.attachmentIds', message: 'Attachments are not supported yet' },
+      { path: 'body.attachmentIds.0', message: 'Expected a attachment identifier' },
     ]],
-    'Le message ne doit pas contenir les caractères < ou >. Le message dépasse 5 000 caractères. Une mention ne correspond à aucun utilisateur connu. Retirez-la avant d’envoyer. Les pièces jointes ne sont pas encore disponibles. Retirez-les du brouillon pour envoyer votre message.'],
+    'Le message ne doit pas contenir les caractères < ou >. Le message dépasse 5 000 caractères. Une mention ne correspond à aucun utilisateur connu. Retirez-la avant d’envoyer. Une pièce jointe n’a pas été reçue ou n’appartient pas à cette conversation. Retirez-la et ajoutez-la de nouveau.'],
   ['direct message refused fields', 'direct', { recipientId: 'user-9', message: 'Salut' },
     ['post', '/direct-messages', [
       { path: 'body.message', message: 'String must contain at least 1 character(s)' },
@@ -532,37 +546,68 @@ for (const [label, operation, send, reply, expected] of [
   });
 }
 
-test('selected files are uploaded before their server IDs are attached to a message', async (t) => {
-  await renderLoadedPage(bootstrap(), PageWithUploads);
+test('MAIR-1321 selected files are signed, sent to the storage, then their ids are attached to the message', async (t) => {
+  await renderLoadedPage();
   const revokePreview = t.mock.method(URL, 'revokeObjectURL');
   const attachment = { id: 'agenda.txt-123-0', name: 'agenda.txt', size: 6, type: 'text/plain', url: 'blob:sent-agenda' };
   const file = new File(['agenda'], 'agenda.txt', { type: 'text/plain' });
   await view.act(() => view.props('Messaging').onAttach([file], [attachment]));
-  messageBff.on('post', '/attachments', { status: 201, body: {
-    attachments: [{ id: 'stored-42', name: 'agenda.txt', size: 6, type: 'text/plain' }],
-  } });
+  signAttachments();
   messageBff.on('post', '/conversations/{conversationId}/messages', swappedModel({ status: 201, body: {
-    message: message(3, 4, 'Voici le document', users.agent),
-    conversation: conversation(4, 'Équipe communication', { lastMessage: 'Voici le document' }),
+    message: message(3, 4, '', users.agent, { attachments: [{ id: 'attachment-31', name: 'agenda.txt', type: 'text/plain', size: 6 }] }),
+    conversation: conversation(4, 'Équipe communication', { lastMessage: '' }),
   } }));
 
-  const sendResult = await view.act(() => view.props('Messaging').onSendMessage({
-    conversationId: 'conversation-4', content: 'Voici le document', attachments: [attachment], mentions: [],
-  }));
+  let sendResult;
+  const puts = await withStorage(() => new Response(null, { status: 200 }), async () => {
+    sendResult = await view.act(() => view.props('Messaging').onSendMessage({
+      conversationId: 'conversation-4', content: '', attachments: [attachment], mentions: [],
+    }));
+  });
   assert.equal(sendResult, true);
   await view.waitFor(() => view.props('Messaging').messages.some((item) => item.id === 'message-3'));
 
   const writes = messageBff.requests.filter((call) => call.method === 'POST');
-  assert.deepEqual(writes.map((call) => call.template), ['/attachments', '/conversations/{conversationId}/messages']);
-  assert.match(writes[0].headers['content-type'], /^multipart\/form-data; boundary=/);
-  assert.deepEqual(writes[1].body, { content: 'Voici le document', attachmentIds: ['stored-42'], mentionIds: [] });
+  assert.deepEqual(writes.map((call) => call.template), ['/conversations/{conversationId}/attachments', '/conversations/{conversationId}/messages']);
+  assert.deepEqual(writes[0].body, { fileName: 'agenda.txt', contentType: 'text/plain', sizeBytes: 6 });
+  assert.deepEqual(puts.map(({ url, init }) => [url, init.method, init.credentials, init.body]), [[`${STORAGE}/messages/4/file-31?X-Amz-Signature=s`, 'PUT', 'omit', file]]);
+  assert.deepEqual(writes[1].body, { content: '', attachmentIds: ['attachment-31'], mentionIds: [] });
   assert.doesNotMatch(JSON.stringify(writes[1].body), /agenda\.txt-123-0/);
+  assert.deepEqual(view.props('Messaging').messages.find((item) => item.id === 'message-3').attachments.map((item) => item.name), ['agenda.txt']);
   assert.equal(revokePreview.mock.callCount(), 1);
   assert.equal(revokePreview.mock.calls[0].arguments[0], 'blob:sent-agenda');
 });
 
+test('MAIR-1321 a file of a message is downloaded through the BFF then the storage, under its name', async (t) => {
+  const withFile = message(2, 4, 'Le compte rendu', users.sophie, { attachments: [{ id: 'attachment-7', name: 'Compte rendu été.pdf', type: 'application/pdf', size: 8 }] });
+  const body = bootstrap();
+  body.messages = [...body.messages, withFile];
+  messageBff.on('get', '/conversations/{conversationId}/messages', { body: { conversation: conversation(4, 'Équipe communication'), messages: body.messages } });
+  await renderLoadedPage(body);
+  const shown = view.props('Messaging').messages.find((item) => String(item.id) === 'message-2');
+  assert.ok(shown, `the message with its file is shown: ${JSON.stringify(view.props('Messaging').messages.map((item) => item.id))}`);
+  messageBff.on('get', '/conversations/{conversationId}/attachments/{attachmentId}', { body: {
+    id: 'attachment-7', url: `${STORAGE}/messages/4/file-7?download`, fileName: 'Compte rendu été.pdf', contentType: 'application/pdf', size: 8, expiresInSeconds: 900,
+  } });
+  const saved = [];
+  const link = { click() { saved.push([this.href, this.download]); }, remove() {} };
+  // The page saves the file through a link of the document (the stand-in document has none).
+  global.document.createElement = () => link;
+  global.document.body = { append() {} };
+  t.mock.method(URL, 'createObjectURL', () => 'blob:downloaded');
+  t.mock.method(URL, 'revokeObjectURL', () => {});
+  const gets = await withStorage(() => new Response('%PDF-1.4', { status: 200 }), async () => {
+    await view.act(() => view.props('Messaging').onAttachmentDownload(shown.attachments[0], shown));
+  });
+  assert.deepEqual(messageBff.calls('/conversations/{conversationId}/attachments/{attachmentId}')[0].pathParams, { conversationId: 'conversation-4', attachmentId: 'attachment-7' });
+  assert.deepEqual(gets.map(({ url, init }) => [url, init.credentials]), [[`${STORAGE}/messages/4/file-7?download`, 'omit']]);
+  assert.deepEqual(saved, [['blob:downloaded', 'Compte rendu été.pdf']]);
+  delete global.document.body;
+  delete global.document.createElement;
+});
+
 test('failed or unregistered file uploads never send a message with a local attachment ID', async (t) => {
-  await renderLoadedPage(bootstrap(), PageWithUploads);
+  await renderLoadedPage();
   const revokePreview = t.mock.method(URL, 'revokeObjectURL');
   const attachment = { id: 'agenda.txt-123-0', name: 'agenda.txt', size: 6, type: 'text/plain', url: 'blob:retry-agenda' };
   const missingFileResult = await view.act(() => view.props('Messaging').onSendMessage({
@@ -570,36 +615,37 @@ test('failed or unregistered file uploads never send a message with a local atta
   }));
   assert.equal(missingFileResult, false);
   await view.waitFor((html) => html.includes('La pièce jointe sélectionnée est indisponible'));
-  assert.equal(messageBff.calls('/attachments', 'post').length, 0);
+  assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'post').length, 0);
   assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'post').length, 0);
 
   const file = new File(['agenda'], 'agenda.txt', { type: 'text/plain' });
   await view.act(() => view.props('Messaging').onAttach([file], [attachment]));
-  messageBff.on('post', '/attachments', { status: 401, body: apiError('UNAUTHORIZED', 'Envoi du fichier refusé'), outOfContract: true });
+  messageBff.on('post', '/conversations/{conversationId}/attachments', { status: 401, body: apiError('UNAUTHORIZED', 'Envoi du fichier refusé'), outOfContract: true });
   const refusedUploadResult = await view.act(() => view.props('Messaging').onSendMessage({
     conversationId: 'conversation-4', content: 'Sans fichier enregistré', attachments: [attachment], mentions: [],
   }));
   assert.equal(refusedUploadResult, false);
   // The 401 is first renewed by the front itself (MAIR-1267); without a refresh cookie its renewal refuses.
   await view.waitFor((html) => html.includes('La session n’a pas pu être renouvelée.'));
-  assert.equal(messageBff.calls('/attachments', 'post').length, 1);
+  assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'post').length, 1);
   assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'post').length, 0);
   assert.equal(revokePreview.mock.callCount(), 0);
 });
 
-test('an upload response without an ID cannot be mistaken for a sent attachment', async () => {
-  await renderLoadedPage(bootstrap(), PageWithUploads);
+test('MAIR-1321 a file the storage refuses is never attached: no message is sent', async () => {
+  await renderLoadedPage();
   const attachment = { id: 'agenda.txt-123-0', name: 'agenda.txt', size: 6, type: 'text/plain' };
   const file = new File(['agenda'], 'agenda.txt', { type: 'text/plain' });
   await view.act(() => view.props('Messaging').onAttach([file], [attachment]));
-  messageBff.on('post', '/attachments', { status: 201, body: { attachments: [] } });
+  signAttachments();
 
-  await view.act(() => view.props('Messaging').onSendMessage({
-    conversationId: 'conversation-4', content: 'Fichier non confirmé', attachments: [attachment], mentions: [],
-  }));
-  await view.waitFor((html) => html.includes('Le transfert des pièces jointes n’a pas été confirmé'));
-
-  assert.equal(messageBff.calls('/attachments', 'post').length, 1);
+  await withStorage(() => new Response(null, { status: 403 }), async () => {
+    await view.act(() => view.props('Messaging').onSendMessage({
+      conversationId: 'conversation-4', content: 'Fichier non reçu', attachments: [attachment], mentions: [],
+    }));
+  });
+  await view.waitFor((html) => html.includes('L’envoi d’une pièce jointe a échoué'));
+  assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'post').length, 1);
   assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'post').length, 0);
 });
 
@@ -1994,21 +2040,23 @@ test('MAIR-370: verifying a previous send preserves a changed draft before a new
 });
 
 test('MAIR-370: unconfirmed attachment sends verify without uploading or posting again', async t => {
-  await renderLoadedPage(bootstrap(), PageWithUploads);
+  await renderLoadedPage();
   await view.settle();
   const revoke = t.mock.method(URL, 'revokeObjectURL');
   const attachment = { id: 'draft-file', name: 'agenda.txt', size: 6, type: 'text/plain', url: 'blob:unconfirmed-agenda' };
   await view.act(() => view.props('Messaging').onAttach([new File(['agenda'], 'agenda.txt', { type: 'text/plain' })], [attachment]));
-  messageBff.on('post', '/attachments', { status: 201, body: { attachments: [{ id: 'stored-42', name: 'agenda.txt', size: 6, type: 'text/plain' }] } });
+  signAttachments();
   messageBff.on('post', sendPath, unrelatedReceipt());
   const payload = { conversationId: 'conversation-4', content: 'Document conservé', attachments: [attachment], mentions: [] };
-  assert.equal(await view.act(() => view.props('Messaging').onSendMessage(payload)), false);
+  await withStorage(() => new Response(null, { status: 200 }), async () => {
+    assert.equal(await view.act(() => view.props('Messaging').onSendMessage(payload)), false);
+  });
   assert.equal(revoke.mock.callCount(), 0);
   messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
     conversation: conversation(4, 'Équipe communication'), messages: [message(99, 4, 'Document conservé')],
   } }));
   assert.equal(await view.act(() => view.props('Messaging').onSendMessage(payload)), true);
-  assert.equal(messageBff.calls('/attachments', 'POST').length, 1);
+  assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'POST').length, 1);
   assert.equal(messageBff.calls(sendPath, 'POST').length, 1);
   assert.equal(revoke.mock.callCount(), 1);
 });
@@ -2070,12 +2118,12 @@ test('MAIR-370: a mismatched verification preserves the confirmed history and un
 
 for (const phase of ['upload', 'send']) {
   test('MAIR-370: a disposed ' + phase + ' completion cannot confirm or start another write', async t => {
-    await renderLoadedPage(bootstrap(), phase === 'upload' ? PageWithUploads : Page);
+    await renderLoadedPage();
     await view.settle();
     const attachment = { id: 'draft-file', name: 'agenda.txt', size: 6, type: 'text/plain', url: 'blob:disposed-agenda' };
     if (phase === 'upload') {
       await view.act(() => view.props('Messaging').onAttach([new File(['agenda'], 'agenda.txt', { type: 'text/plain' })], [attachment]));
-      messageBff.on('post', '/attachments', { status: 201, body: { attachments: [{ id: 'stored-42', name: 'agenda.txt', size: 6, type: 'text/plain' }] } });
+      signAttachments();
     }
     messageBff.on('post', sendPath, swappedModel({ status: 201, body: {
       conversation: conversation(4, 'Équipe communication'), message: message(99, 4, 'Ne pas confirmer après démontage'),
@@ -2091,16 +2139,18 @@ for (const phase of ['upload', 'send']) {
     const send = view.props('Messaging').onSendMessage;
     const payload = { conversationId: 'conversation-4', content: 'Ne pas confirmer après démontage', attachments: phase === 'upload' ? [attachment] : [], mentions: [] };
     let pending;
-    try {
-      await view.act(() => { pending = send(payload); });
-      await ready;
-      view.unmount(); view = undefined;
-      release();
-      assert.equal(await pending, false);
-      assert.equal(await send(payload), false);
-      assert.equal(messageBff.calls(sendPath, 'POST').length, phase === 'upload' ? 0 : 1);
-      assert.equal(browser.window.location.reloads, 0);
-    } finally { release(); await pending; }
+    await withStorage(() => new Response(null, { status: 200 }), async () => {
+      try {
+        await view.act(() => { pending = send(payload); });
+        await ready;
+        view.unmount(); view = undefined;
+        release();
+        assert.equal(await pending, false);
+        assert.equal(await send(payload), false);
+        assert.equal(messageBff.calls(sendPath, 'POST').length, phase === 'upload' ? 0 : 1);
+        assert.equal(browser.window.location.reloads, 0);
+      } finally { release(); await pending; }
+    });
   });
 }
 

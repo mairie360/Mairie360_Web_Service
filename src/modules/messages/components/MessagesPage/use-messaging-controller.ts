@@ -59,11 +59,11 @@ const sendDraftSignature = (payload: SendMessagePayload) => JSON.stringify({
   references: (getPayloadIds(payload.businessLinks) ?? []).map(String),
 });
 
-import { ATTACHMENTS_UNAVAILABLE_MESSAGE, pendingAttachmentPort, receiveAttachment, uploadDraftAttachments } from '../../lib/attachment-features';
+import { messageAttachmentPort, receiveAttachment, uploadDraftAttachments } from '../../lib/attachment-features';
 import type { AttachmentFeaturePort } from '../../lib/attachment-features';
 import { describeBffError } from '../../lib/bff-error-messages';
 
-export function useMessagingController({ attachmentPort = pendingAttachmentPort, initial }: { attachmentPort?: AttachmentFeaturePort; initial?: InitialMessagingPage } = {}) {
+export function useMessagingController({ attachmentPort = messageAttachmentPort, initial }: { attachmentPort?: AttachmentFeaturePort; initial?: InitialMessagingPage } = {}) {
   const [initialReceipt] = useState(() => readInitialMessagingPage(initial));
   const initialSelected = initialReceipt?.thread?.conversation.id ?? initialReceipt?.data.activeConversationId ?? initialReceipt?.data.conversations[0]?.id ?? '';
   const initialConversations = initialReceipt?.thread ? upsertConversation(initialReceipt.data.conversations, initialReceipt.thread.conversation) : initialReceipt?.data.conversations ?? [];
@@ -647,9 +647,6 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
     beginMutation();
 
     try {
-      // BFF_Message does not store attachments yet (POST /attachments answers 503, `attachmentIds` must be
-      // empty): a draft carrying files is refused here, before any network call (MAIR-512).
-      if (draftAttachments.length > 0 && !attachmentPort.upload) throw new Error(ATTACHMENTS_UNAVAILABLE_MESSAGE);
       const unconfirmed = unconfirmedSendsRef.current.get(key);
       if (unconfirmed) {
         // A successful but unrelated/incomplete receipt may already represent a
@@ -692,7 +689,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
           }
           files.push(file);
         }
-        const uploaded = await uploadDraftAttachments(attachmentPort, files);
+        const uploaded = await uploadDraftAttachments(attachmentPort, conversationId, files);
         if (!isOwned()) return false;
         if (!Array.isArray(uploaded?.attachments) || uploaded.attachments.length !== draftAttachments.length) {
           throw new Error("Le transfert des pièces jointes n’a pas été confirmé. Aucun message n’a été envoyé.");
@@ -1084,10 +1081,8 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
   return {
     streamState,
     retryReception: () => { socketEvictedRef.current = false; setStreamRetry(retry => retry + 1); },
-    handleAttachmentDownload: attachmentPort.download ? handleAttachmentDownload : undefined,
-    // The shared composer always offers "Joindre un fichier"; without an upload capability the files are not
-    // registered and a draft carrying them is refused by handleSendMessage.
-    handleAttach: attachmentPort.upload ? handleAttach : undefined,
+    handleAttachmentDownload,
+    handleAttach,
     loading,
     currentUser,
     bootstrapError,
