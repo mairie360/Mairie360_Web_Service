@@ -1,6 +1,6 @@
 import { frontUrl } from '@/lib/front-urls';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
-import { clearStoredAuthJwtToken } from './auth-token';
+import { forgetLegacyStoredJwt } from '@/lib/legacy-jwt-storage';
 
 const navigatingLocations = new WeakSet<Location>();
 const recoveryLocations = new WeakSet<Location>();
@@ -24,7 +24,7 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
   }
   navigatingLocations.add(location);
   try {
-    clearStoredAuthJwtToken();
+    forgetLegacyStoredJwt();
     location.assign(destination.href);
     if (options.explicit) recoveryLocations.delete(location);
     return true;
@@ -55,7 +55,7 @@ export async function logoutAndReload() {
   } catch {
     // Unreachable front server: Login all the same.
   }
-  clearStoredAuthJwtToken();
+  forgetLegacyStoredJwt();
   if (singleSignOut && location) {
     navigatingLocations.add(location);
     location.assign(singleSignOut.href);

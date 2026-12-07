@@ -4,13 +4,12 @@ const { bffError, bffUserContract } = require('./support/administration/bff-user
 const { ContractMockServer } = require('./support/administration/contract-mock-server.cjs');
 const { FRONT_ORIGIN, FrontHarness, loadTs } = require('./support/administration/front-harness.cjs');
 
-// requestBff (src/modules/administration/lib/bff-client.ts) et le jeton stocké côté navigateur (src/modules/administration/lib/auth-token.ts),
+// requestBff (src/modules/administration/lib/bff-client.ts), which never reads a session JWT copy left in browser storage,
 // contre le faux BFF User piloté par le contrat du paquet publié @mairie360/bff-mairie360-openapi.
 
 const bff = new ContractMockServer('BFF_USER', bffUserContract());
 let front;
 let requestBff;
-let authToken;
 
 function installStorage(entries = {}, { failing = false } = {}) {
   const store = new Map(Object.entries(entries));
@@ -28,7 +27,7 @@ function installStorage(entries = {}, { failing = false } = {}) {
 before(async () => {
   await bff.start();
   front = new FrontHarness({ bff }).install();
-  [{ requestBff }, authToken] = loadTs(['src/modules/administration/lib/bff-client.ts', 'src/modules/administration/lib/auth-token.ts']);
+  [{ requestBff }] = loadTs(['src/modules/administration/lib/bff-client.ts']);
 });
 after(async () => {
   front.uninstall();
@@ -232,37 +231,3 @@ describe('protected document navigation', () => {
   });
 });
 
-describe('stored auth token', () => {
-  test('migrates the legacy projects key and formats the Bearer header once', () => {
-    const store = installStorage({ 'mairie360.projects.jwt': 'legacy.jwt' });
-
-    assert.equal(authToken.getStoredAuthorizationHeader(), 'Bearer legacy.jwt');
-    assert.equal(store.get(authToken.MAIRIE360_AUTH_JWT_STORAGE_KEY), 'legacy.jwt');
-    assert.equal(authToken.formatBearerToken('bearer already'), 'bearer already');
-  });
-
-  test('stores, replaces with an empty value and clears every key', () => {
-    const store = installStorage({ 'mairie360.projects.jwt': 'legacy.jwt' });
-
-    authToken.storeAuthJwtToken(' new.jwt ');
-    assert.equal(store.get('mairie360.auth.jwt'), 'new.jwt');
-    authToken.storeAuthJwtToken('   ');
-    assert.equal(store.has('mairie360.auth.jwt'), false);
-    authToken.storeAuthJwtToken('again.jwt');
-    authToken.clearStoredAuthJwtToken();
-    assert.equal(store.size, 0);
-    assert.equal(authToken.getStoredAuthorizationHeader(), null);
-  });
-
-  test('never throws when storage is denied or when running on the server', () => {
-    installStorage({}, { failing: true });
-    assert.equal(authToken.getStoredAuthJwtToken(), null);
-    assert.doesNotThrow(() => authToken.storeAuthJwtToken('jwt'));
-    assert.doesNotThrow(() => authToken.clearStoredAuthJwtToken());
-
-    delete global.window;
-    assert.equal(authToken.getStoredAuthJwtToken(), null);
-    assert.doesNotThrow(() => authToken.storeAuthJwtToken('jwt'));
-    assert.doesNotThrow(() => authToken.clearStoredAuthJwtToken());
-  });
-});

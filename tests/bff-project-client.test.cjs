@@ -115,7 +115,7 @@ describe('lecture des projets', () => {
   });
 
   test('un jeton stocké ne remplace jamais la session valide du cookie', async () => {
-    client.storeBffProjectJwtToken('Bearer explicit-session');
+    harness.storage.setItem('mairie360.auth.jwt', 'Bearer explicit-session');
     bffProject.on('get', '/projects-page', { body: fixtures.projectsPage([]) });
 
     await client.getProjectsPage({ view: 'kanban' });
@@ -146,15 +146,6 @@ describe('lecture des projets', () => {
 
     assert.equal(onlyCall('/projects/{projectId}/duplicate', 'post').headers.authorization, bearer());
     assert.equal(harness.location.reloads, 0);
-  });
-
-  test('clearStoredBffProjectJwtToken efface le jeton stocké', () => {
-    client.storeBffProjectJwtToken('Bearer explicit-session');
-    assert.equal(client.getStoredBffProjectJwtToken(), 'Bearer explicit-session');
-
-    client.clearStoredBffProjectJwtToken();
-
-    assert.equal(client.getStoredBffProjectJwtToken(), null);
   });
 
   test('GET /projects/{projectId} encode l’identifiant et fusionne les tâches normalisées', async () => {
@@ -539,7 +530,7 @@ describe('erreurs du BFF', () => {
   });
 
   test('un 401 renvoie vers Login avec le retour validé sans révoquer la session', async () => {
-    client.storeBffProjectJwtToken('stale-session');
+    harness.storage.setItem('mairie360.auth.jwt', 'stale-session');
     harness.storage.setItem('mairie360.projects.jwt', 'old-project-session');
     harness.storage.setItem('projects.draft', 'unsaved project');
     harness.storage.setItem('ui.theme', 'dark');

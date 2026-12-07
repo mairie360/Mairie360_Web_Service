@@ -113,27 +113,6 @@ test('métadonnées des cartes projet : initiales, dates et numéro affiché', (
   assert.equal(meta.getProjectNumber({ id: 'projet' }), 'PRJ-01');
 });
 
-test('jeton stocké : normalisation, effacement et stockage inaccessible', () => {
-  const token = requireTs('src/modules/projects/lib/auth-token.ts');
-  assert.equal(token.getStoredAuthorizationHeader(), null);
-  token.storeAuthJwtToken('ignoré hors navigateur');
-  token.clearStoredAuthJwtToken();
-
-  const values = new Map([['mairie360.projects.jwt', 'legacy']]);
-  global.window = { localStorage: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) } };
-  token.storeAuthJwtToken('   ');
-  assert.equal(token.getStoredAuthorizationHeader(), 'Bearer legacy');
-  assert.equal(token.formatBearerToken('bearer déjà-formaté'), 'bearer déjà-formaté');
-  token.clearStoredAuthJwtToken();
-  assert.deepEqual([...values], []);
-
-  const denied = () => { throw new Error('SecurityError'); };
-  global.window = { localStorage: { getItem: denied, setItem: denied, removeItem: denied } };
-  assert.equal(token.getStoredAuthJwtToken(), null);
-  assert.doesNotThrow(() => token.storeAuthJwtToken('jeton'));
-  assert.doesNotThrow(() => token.clearStoredAuthJwtToken());
-});
-
 test('missing deadlines remain distinct from malformed or impossible dates', () => {
   const { formatProjectDate } = requireTs('src/modules/projects/components/ProjectsWorkspace/project-card-meta.ts');
   for (const withYear of [true, false]) {
