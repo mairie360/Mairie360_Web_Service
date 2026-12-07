@@ -26,12 +26,7 @@ import type {
   TaskCollaboration,
   TaskComment,
 } from '../types/project';
-import {
-  clearStoredAuthJwtToken,
-  getStoredAuthJwtToken,
-  navigateToLogin,
-  storeAuthJwtToken,
-} from './auth-token';
+import { navigateToLogin } from './auth-token';
 import { getPersonValue, taskStatusOf, type ProjectFormState, type ViewMode } from './projectPageState';
 
 export type BffSelectOption = {
@@ -143,18 +138,6 @@ function createQueryParams(query?: ProjectsPageQuery) {
   });
 
   return params;
-}
-
-export function getStoredBffProjectJwtToken() {
-  return getStoredAuthJwtToken();
-}
-
-export function storeBffProjectJwtToken(token: string) {
-  storeAuthJwtToken(token);
-}
-
-export function clearStoredBffProjectJwtToken() {
-  clearStoredAuthJwtToken();
 }
 
 function createRequestHeaders(init: RequestInit) {
