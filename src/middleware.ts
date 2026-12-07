@@ -1,8 +1,8 @@
 import { createAuthGuard } from '@mairie360/lib-components/guard';
 import { publicOrigin } from '@mairie360/lib-components/shared';
-import contract from '../contracts/openapi.json';
+import contractPaths from '../contracts/contract-paths.json';
 export const middleware = createAuthGuard({
-  paths: contract.paths,
+  paths: contractPaths,
   frontUrl: () => process.env.MAIRIE360_FRONT_URL?.trim() ?? '',
   loginUrl: () => process.env.LOGIN_FRONT_URL?.trim() ?? '',
   // Legacy `/profile` bookmarks open the settings section of this front.

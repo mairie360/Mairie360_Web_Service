@@ -43,7 +43,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # The standalone trace does not include it, so it comes with its only dependency (ws) and the contract it reads.
 COPY --from=builder --chown=nextjs:nodejs /app/server.cjs ./server.cjs
 COPY --from=builder --chown=nextjs:nodejs /app/server ./server
-COPY --from=builder --chown=nextjs:nodejs /app/contracts/openapi.json ./contracts/openapi.json
+COPY --from=builder --chown=nextjs:nodejs /app/contracts/contract-paths.json ./contracts/contract-paths.json
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/ws ./node_modules/ws
 
 USER nextjs

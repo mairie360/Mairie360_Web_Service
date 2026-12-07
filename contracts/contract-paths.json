@@ -1,0 +1,803 @@
+{
+  "/health": {
+    "get": {}
+  },
+  "/check_apis": {
+    "get": {}
+  },
+  "/user/{userId}/about": {
+    "get": {}
+  },
+  "/user/me/passkeys/options": {
+    "post": {}
+  },
+  "/user/me/passkeys": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/user/me/passkeys/{passkeyId}": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/user/me/sessions/report": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/user/me/security-alert": {
+    "get": {}
+  },
+  "/user/me/security-alert/{alertId}/acknowledge": {
+    "post": {}
+  },
+  "/admin/projects-without-group": {
+    "get": {}
+  },
+  "/admin/users": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/users/{userId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/users/{userId}/2fa": {
+    "delete": {}
+  },
+  "/admin/users/{userId}/sessions": {
+    "get": {},
+    "delete": {}
+  },
+  "/admin/users/{userId}/sessions/{sessionId}": {
+    "delete": {}
+  },
+  "/admin/users/{userId}/suspend": {
+    "post": {}
+  },
+  "/admin/users/{userId}/reactivate": {
+    "post": {}
+  },
+  "/admin/users/{userId}/roles": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/users/{userId}/roles/{roleId}": {
+    "delete": {}
+  },
+  "/admin/users/{userId}/service": {
+    "put": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/services": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/services/{serviceId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/roles": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/roles/{roleId}": {
+    "put": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    },
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/groups": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/groups/{groupId}": {
+    "get": {},
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/groups/{groupId}/users": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/groups/{groupId}/users/{userId}": {
+    "delete": {}
+  },
+  "/admin/sessions": {
+    "get": {}
+  },
+  "/admin/sessions/history": {
+    "get": {}
+  },
+  "/admin/sessions/revoke": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/two-factor-policy": {
+    "get": {},
+    "put": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/admin/security-alerts": {
+    "get": {}
+  },
+  "/admin/users/{userId}/connection-logs": {
+    "get": {}
+  },
+  "/me": {
+    "get": {}
+  },
+  "/session/me": {
+    "get": {}
+  },
+  "/search": {
+    "get": {}
+  },
+  "/projects/{projectId}/close": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/tasks": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}": {
+    "get": {},
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/tasks/{taskId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/duplicate": {
+    "post": {}
+  },
+  "/projects/{projectId}/tasks/{taskId}/status": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects-page": {
+    "get": {}
+  },
+  "/projects/{projectId}/tasks/{taskId}/collaboration": {
+    "get": {}
+  },
+  "/projects/{projectId}/tasks/{taskId}/comments": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/archived-tasks": {
+    "get": {}
+  },
+  "/projects/{projectId}/statuses": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/statuses/{statusId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/milestones": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/milestones/{milestoneId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/members": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/members/{userId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/{projectId}/activity": {
+    "get": {}
+  },
+  "/projects/{projectId}/comments": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/projects/bulk-delete": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/project-templates": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/project-templates/{templateId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/project-groups": {
+    "get": {}
+  },
+  "/project-groups/projects-without-group": {
+    "get": {}
+  },
+  "/calendar/bootstrap": {
+    "get": {}
+  },
+  "/calendar/events": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/calendar/events/{id}": {
+    "get": {},
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/calendar/events/{id}/approval": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/calendar/events/{id}/participation": {
+    "put": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/calendar/period": {
+    "get": {}
+  },
+  "/calendar/assignees": {
+    "get": {}
+  },
+  "/calendar/categories": {
+    "get": {}
+  },
+  "/calendar/services": {
+    "get": {}
+  },
+  "/business-references": {
+    "get": {}
+  },
+  "/attachments": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "multipart/form-data": {}
+        }
+      }
+    }
+  },
+  "/messaging/bootstrap": {
+    "get": {}
+  },
+  "/contacts": {
+    "get": {}
+  },
+  "/conversations": {
+    "get": {}
+  },
+  "/conversations/{conversationId}": {
+    "get": {},
+    "delete": {}
+  },
+  "/conversations/{conversationId}/read": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/groups": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/link-suggestions": {
+    "get": {}
+  },
+  "/messaging/me": {
+    "get": {}
+  },
+  "/conversations/{conversationId}/members": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/conversations/{conversationId}/members/{userId}": {
+    "delete": {}
+  },
+  "/conversations/{conversationId}/leave": {
+    "post": {}
+  },
+  "/conversations/{conversationId}/search": {
+    "get": {}
+  },
+  "/conversations/{conversationId}/mention-suggestions": {
+    "get": {}
+  },
+  "/conversations/{conversationId}/messages": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/conversations/{conversationId}/messages/{messageId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/conversations/{conversationId}/messages/{messageId}/reactions": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    },
+    "delete": {}
+  },
+  "/direct-messages": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/ws": {
+    "get": {}
+  },
+  "/elearning/admin/courses": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/admin/courses/{courseId}": {
+    "delete": {},
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/admin/courses/{courseId}/reminders": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/admin/stats": {
+    "get": {}
+  },
+  "/elearning/admin/courses/{courseId}/learners": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/admin/courses/{courseId}/learners/{userId}": {
+    "delete": {}
+  },
+  "/elearning/admin/agents": {
+    "get": {}
+  },
+  "/elearning/courses/{courseId}/certificate": {
+    "get": {}
+  },
+  "/elearning/certificates": {
+    "get": {}
+  },
+  "/elearning/courses/{courseId}/chapters/{chapterId}/contents/{contentId}/file": {
+    "get": {}
+  },
+  "/elearning/training-time": {
+    "get": {}
+  },
+  "/elearning/catalog": {
+    "get": {}
+  },
+  "/elearning/courses/{courseId}/contents/{contentId}/complete": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/profile": {
+    "get": {}
+  },
+  "/elearning/courses/{courseId}/rating": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/elearning/courses/{courseId}/start": {
+    "post": {}
+  },
+  "/dashboard/bootstrap": {
+    "get": {}
+  },
+  "/dashboard/onboarding": {
+    "put": {}
+  },
+  "/settings/bootstrap": {
+    "get": {}
+  },
+  "/settings/profile": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/profile/photo": {
+    "get": {},
+    "put": {
+      "requestBody": {
+        "content": {
+          "application/octet-stream": {}
+        }
+      }
+    },
+    "delete": {}
+  },
+  "/settings/appearance": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/general": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/notifications": {
+    "patch": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/2fa": {
+    "get": {}
+  },
+  "/settings/2fa/setup": {
+    "post": {}
+  },
+  "/settings/2fa/confirm": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/2fa/disable": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/2fa/backup-codes": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/passkeys": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/settings/passkeys/options": {
+    "post": {}
+  },
+  "/settings/passkeys/{id}": {
+    "delete": {}
+  },
+  "/settings/sessions/{id}": {
+    "delete": {}
+  },
+  "/settings/sessions/revoke-others": {
+    "post": {}
+  },
+  "/settings/password": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/auth/refresh": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/auth/logout": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  }
+}

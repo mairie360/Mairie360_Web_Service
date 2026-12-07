@@ -27,7 +27,8 @@ if (!dev) {
 
 const next = require('next');
 const { WebSocket, WebSocketServer } = require('ws');
-const contract = require('./contracts/openapi.json');
+// Paths and methods only (contracts/contract-paths.json), not the full contract with its schemas.
+const contractPaths = require('./contracts/contract-paths.json');
 const { createWsRelay } = require('./server/ws-relay.cjs');
 const { startFrontServer, stopFrontServer } = require('./server/front-server.cjs');
 
@@ -37,7 +38,7 @@ const frontUrl = () => (process.env.MAIRIE360_FRONT_URL ?? '').trim();
 
 async function main() {
   const relay = createWsRelay({
-    WebSocket, WebSocketServer, paths: () => contract.paths, bffUrl, frontUrl,
+    WebSocket, WebSocketServer, paths: () => contractPaths, bffUrl, frontUrl,
     log: (message, error) => console.warn(message, error instanceof Error ? error.message : ''),
   });
   const server = await startFrontServer({

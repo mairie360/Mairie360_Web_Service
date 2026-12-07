@@ -215,8 +215,8 @@ describe('MAIR-1230 global search of the shared header', () => {
 });
 
 describe('one front, one BFF, one OpenAPI contract', () => {
-  test('contracts/ holds a single OpenAPI contract', () => {
-    assert.deepEqual(fs.readdirSync(path.join(ROOT, 'contracts')), ['openapi.json']);
+  test('contracts/ holds a single OpenAPI contract and its paths', () => {
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, 'contracts')).sort(), ['contract-paths.json', 'openapi.json']);
   });
 
   test('the contract-gated proxy and the session entry points are the only route handlers', () => {
@@ -264,9 +264,12 @@ describe('one front, one BFF, one OpenAPI contract', () => {
     const contractImports = sources.filter(({ file }) => !/\.test\.(tsx?|jsx?)$/.test(file)).flatMap(({ file, ast }) => ast.statements.filter(ts.isImportDeclaration)
       .map((statement) => statement.moduleSpecifier.text).filter((specifier) => /openapi/i.test(specifier)).map((specifier) => ({ file, specifier })));
     assert.ok(contractImports.length > 0);
-    // Types and operations come from the one published package; only the proxy and the guard read the rebuilt snapshot.
-    const snapshotReaders = contractImports.filter(({ specifier }) => specifier.endsWith('contracts/openapi.json')).map(({ file }) => file).sort();
-    assert.deepEqual(snapshotReaders, ['lib/bff-proxy.ts', 'middleware.ts']);
+    // Types and operations come from the one published package; nothing at run time reads the full rebuilt snapshot.
+    assert.deepEqual(contractImports.filter(({ specifier }) => specifier.endsWith('contracts/openapi.json')), []);
+    // Only the proxy and the guard read its paths (contracts/contract-paths.json).
+    const pathReaders = sources.filter(({ file }) => !/\.test\.(tsx?|jsx?)$/.test(file)).flatMap(({ file, ast }) => ast.statements.filter(ts.isImportDeclaration)
+      .filter((statement) => statement.moduleSpecifier.text.endsWith('contracts/contract-paths.json')).map(() => file)).sort();
+    assert.deepEqual(pathReaders, ['lib/bff-proxy.ts', 'middleware.ts']);
     const others = contractImports.filter(({ specifier }) => !specifier.endsWith('contracts/openapi.json'));
     assert.deepEqual(others.filter(({ specifier }) => ![`${CONTRACT_PACKAGE}/endpoints/bffMairie360`, `${CONTRACT_PACKAGE}/model`].includes(specifier)).map(({ file, specifier }) => `${file} ${specifier}`), []);
   });
