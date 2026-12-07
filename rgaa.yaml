@@ -384,8 +384,8 @@ states:
     steps:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
-      # The lib DatePicker trigger is named « <label>, <text it shows> » (the popover is « <label> : choisir une date »).
-      - click: { role: button, name: "Date de début," }
+      # The lib DatePicker trigger is named « <label> (obligatoire), <text it shows> » for a required field (the popover is « <label> : choisir une date »).
+      - click: { role: button, name: "Date de début (obligatoire)," }
       - wait_for: { role: button, name: Mois précédent }
   - id: create-recurrence
     description: Weekly recurrence chosen (interval, days, end of the recurrence)
@@ -694,10 +694,12 @@ states:
     steps:
       # A first name other than the seeded « Camila »: an unchanged form has nothing to save.
       - fill: { label: Prénom, value: Camille }
+      - wait_for: { text: 1 champ modifié. }
       - click: { role: button, name: Enregistrer }
-      # The confirmation is a toast that clears its status once shown: wait for the saved name in the
-      # header instead (the status change itself is recorded by the engine for 7.5).
-      - wait_for: { role: button, name: Camille Editor }
+      # The confirmation is a toast that clears its status once shown, and the header keeps the former name
+      # until the next page load: wait for the form to be clean again, which it is once the save answered
+      # (the status change itself is recorded by the engine for 7.5).
+      - wait_for: { text: Aucune modification à enregistrer. }
   - id: security
     description: Password, second factor and passkeys of the security tab (MAIR-807, MAIR-811)
     as: agent

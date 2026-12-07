@@ -187,6 +187,9 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(within(dom, '[role="alertdialog"]', 'Retirer du groupe'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}/users/{userId}', 'DELETE').length === 1 && /Membres \(2\)/.test(text(dom)));
   assert.equal(dom.bff.calls('/admin/groups/{groupId}/users/{userId}', 'DELETE')[0].url.pathname, '/admin/groups/3/users/7');
+  // MAIR-1215: an agent cannot reach the button behind the open confirmation; once it closes (after the members
+  // reload) it clears its target, so a click before that is lost. Wait for it to close, like the agent.
+  await dom.waitFor(() => !dom.document.querySelector('[role="alertdialog"]'));
 
   await dom.click(dom.button('Supprimer ce groupe'));
   // The confirmation renders on a later pass: wait for it rather than racing the click (flaky on CI).

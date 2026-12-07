@@ -11,7 +11,16 @@ const { requireTs, root } = require('./support/typescript.cjs');
 // checked on the imports: a server module of the front imports no value from a client module.
 
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const isClientModule = (file) => /^\s*(['"])use client\1/.test(read(file));
+/** Reads the directive prologue, so a `'use client'` after a header comment counts too. */
+const isClientSource = (text, file = 'module.ts') => {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  for (const statement of source.statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) return false;
+    if (statement.expression.text === 'use client') return true;
+  }
+  return false;
+};
+const isClientModule = (file) => isClientSource(read(file), file);
 const sources = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
   const file = path.join(dir, entry.name);
   if (entry.isDirectory()) return sources(file);
@@ -64,4 +73,11 @@ test('MAIR-1215 the course routes live in a server-safe module the client model 
   assert.equal(catalogHref('category=Accueil&play=1'), `${CATALOG_ROUTE}?category=Accueil`);
   assert.equal(catalogHref('play=1'), CATALOG_ROUTE);
   assert.match(read(path.join('src', 'modules', 'elearning', 'components', 'ElearningModule', 'module-model.ts')), /from '\.\.\/\.\.\/lib\/course-routes'/);
+});
+
+test('MAIR-1215 the boundary check finds a client directive after a header comment, and only in the prologue', () => {
+  assert.equal(isClientSource("// Course routes.\n/* shared */\n'use client';\nexport const a = 1;\n"), true);
+  assert.equal(isClientSource('"use strict";\n"use client";\nexport {};\n'), true);
+  assert.equal(isClientSource("export const a = 1;\n'use client';\n"), false);
+  assert.equal(isClientSource("// 'use client' is not needed here.\nexport const a = 1;\n"), false);
 });

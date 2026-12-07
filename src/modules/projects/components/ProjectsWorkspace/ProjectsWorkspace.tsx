@@ -283,6 +283,9 @@ export function ProjectsWorkspace({
                 </div>
               )}
 
+              {/* Kept in the page outside the list, which the project details hide, and empty while nothing is
+                  duplicated, so the message is announced from both views (RGAA 7.5). */}
+              <p role="status" className="sr-only">{duplicatingMessage}</p>
               <div hidden={Boolean(selectedProject)}>
                 <WorkspaceHeader
                   title={pageTitle}
@@ -310,10 +313,10 @@ export function ProjectsWorkspace({
                 />
 
                 <section className="pt-8">
-                  {/* Kept in the page, empty while nothing is duplicated, so the message is announced (RGAA 7.5). */}
-                  <p role="status" className={duplicatingMessage ? 'mb-4 text-sm font-medium text-[#57606a]' : 'sr-only'}>
-                    {duplicatingMessage}
-                  </p>
+                  {/* The text shown under the filters; the status region outside the list announces it. */}
+                  {duplicatingMessage && (
+                    <p aria-hidden="true" className="mb-4 text-sm font-medium text-[#57606a]">{duplicatingMessage}</p>
+                  )}
                   {pageLoading && projects.length === 0 && (
                     <Skeleton label="Chargement des projets..." className="min-h-32" />
                   )}
