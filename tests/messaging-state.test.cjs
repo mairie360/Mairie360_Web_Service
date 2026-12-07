@@ -8,7 +8,7 @@ const { requireSrc } = require('./support/messages/load-ts.cjs');
 
 const {
   appendMessage, findDirectConversation, getPayloadIds, idsMatch, isPlaceholderConversationName, isUserId, replaceConversationMessages,
-  toMentionIds, toMessagingContacts, toMessagingUserId, upsertConversation,
+  toMentionIds, toMessagingContacts, toMessagingUserId, upsertConversation, refreshConversationList,
 } = requireSrc('lib/messaging-state.ts');
 
 const contract = messageBffContract();
@@ -97,3 +97,31 @@ describe('mention ids sent to the BFF (MAIR-512)', () => {
     assert.deepEqual(toMentionIds(undefined), []);
   });
 });
+
+// MAIR-1375: a refreshed list that carries no preview must not erase the one a thread read gave.
+describe('MAIR-1375 refreshConversationList', () => {
+  const known = [
+    conversation(4, 'Équipe communication', { lastMessage: 'Le dossier est prêt', lastMessageAt: '09:01' }),
+    conversation(5, 'Conseil municipal'),
+  ];
+
+  test('keeps the known preview when the refreshed entry has none', () => {
+    const refreshed = refreshConversationList(known, [conversation(4, 'Équipe communication', { unreadCount: 2 }), conversation(5, 'Conseil municipal')]);
+    assert.equal(refreshed[0].lastMessage, 'Le dossier est prêt');
+    assert.equal(refreshed[0].lastMessageAt, '09:01');
+    assert.equal(refreshed[0].unreadCount, 2, 'the rest of the entry is the refreshed one');
+    assert.equal(refreshed[1].lastMessage, undefined);
+  });
+
+  test('takes the new preview when the refreshed entry carries one', () => {
+    const refreshed = refreshConversationList(known, [conversation(4, 'Équipe communication', { lastMessage: 'Merci !', lastMessageAt: '10:00' })]);
+    assert.equal(refreshed[0].lastMessage, 'Merci !');
+    assert.equal(refreshed[0].lastMessageAt, '10:00');
+  });
+
+  test('follows the list: a conversation that disappeared is dropped, a new one is added as is', () => {
+    const refreshed = refreshConversationList(known, [conversation(6, 'Voirie', { lastMessage: 'Bonjour' })]);
+    assert.deepEqual(refreshed.map((item) => item.id), ['conversation-6']);
+  });
+});
+

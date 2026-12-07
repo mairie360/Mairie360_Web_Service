@@ -418,6 +418,24 @@ test('focus refresh formats new timestamps without changing BFF ordering or unre
   assert.equal(view.props('Messaging').conversations[0].unreadCount, 3);
 });
 
+test('MAIR-1375 the preview of a conversation survives a focus refresh whose list carries none', async () => {
+  const withPreview = conversation(4, 'Équipe communication', { lastMessage: 'Le dossier est prêt', lastMessageAt: '2026-09-27T08:15:00Z' });
+  await renderLoadedPage({ ...bootstrap(), conversations: [withPreview, conversation(6, 'Autre groupe')] });
+  assert.equal(view.props('Messaging').conversations[0].lastMessage, 'Le dossier est prêt');
+  // The refreshed list (an upstream that does not send the preview for the list) and the thread read still agree on the rest.
+  const bare = conversation(4, 'Équipe communication', { unreadCount: 3 });
+  messageBff.on('get', '/conversations', { body: { conversations: [bare, conversation(6, 'Autre groupe')] } });
+  messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
+    conversation: bare,
+    messages: [message(10, 4, 'Message actualisé', users.sophie, { sentAt: '2026-09-27T08:15:00Z' })],
+  } }));
+  browser.focus();
+  await view.waitFor(() => view.props('Messaging').messages.some(item => item.id === 'message-10'));
+  const [first] = view.props('Messaging').conversations;
+  assert.equal(first.unreadCount, 3, 'the refreshed entry is applied');
+  assert.equal(first.lastMessage, 'Le dossier est prêt', 'the known preview is kept');
+});
+
 test('send keeps user-authored date text and request payload intact, then formats only the BFF reply', async () => {
   await renderLoadedPage();
   const timestamp = '2026-09-26T14:00:00Z';
