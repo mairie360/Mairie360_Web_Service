@@ -15,9 +15,8 @@ export interface ElearningCourseCardProps {
 }
 
 /** MAIR-1257 (29/11 pass): the artifact tile, 12 px radius, 18 px padding, 24 px pills and 14 px icons. */
-// The tile's own radius, pill height and icon size (Figma F1) override the lib defaults: important classes,
+// The tile's radius (on the Card), pill height and icon size (Figma F1) override the lib defaults: important classes,
 // the CSP refuses style attributes.
-const TILE_CLASS = '!rounded-[12px]';
 const PILL_CLASS = '!h-[24px]';
 const ICON_CLASS = '!size-[14px]';
 
@@ -44,7 +43,7 @@ export const ElearningCourseCard = ({ course, onOpen, busy = false, actions }: E
   const completed = statusValue === 'completed';
   const soon = !completed && isDeadlineSoon(course.deadline);
   return (
-    <Card className={`relative flex h-full flex-col gap-3 p-[18px] transition-shadow hover:shadow-md focus-within:shadow-md ${TILE_CLASS}`} data-course-tile aria-busy={busy || undefined} data-course-id={course.id}>
+    <Card className="relative flex h-full flex-col gap-3 p-[18px] !rounded-[12px] transition-shadow hover:shadow-md focus-within:shadow-md" data-course-tile aria-busy={busy || undefined} data-course-id={course.id}>
       <div className="flex items-center justify-between gap-2">
         <Caption className="inline-flex min-w-0 items-center gap-1.5 uppercase tracking-wide" data-course-category>
           <Icon icon={BookOpen} size="s" className={ICON_CLASS} />
