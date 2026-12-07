@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useMountedAnnouncement } from '@mairie360/lib-components/primitives';
 import { StatusDefinitionEditor, workflowControl } from '@/modules/projects/components/ProjectsWorkspace/components/StatusDefinitionEditor';
 import { assertWorkflowSnapshot, canManageWorkflow, sameStatuses, validStatuses, validTemplateStatuses, WORKFLOW_UNAVAILABLE, WORKFLOW_UNVERIFIED, WorkflowWriteRefusedError, type LoadedWorkflowTask, type ProjectWorkflowPort, type ProjectWorkflowSnapshot, type StatusMigration, type TaskStatusDefinition } from '@/modules/projects/lib/projectWorkflow';
 import { workflowMessage, copyStatuses } from '@/modules/projects/components/ProjectsWorkspace/workflow-helpers';
@@ -116,11 +117,15 @@ function ConnectedProjectWorkflow({ projectId, role, port, onSnapshot, onMutatio
     }
   };
   const canManage = canManageWorkflow(role);
+  // The status regions stay in the page, empty until the panel has been shown once: a region inserted with its
+  // message is not announced (RGAA 7.5). Empty, they take no room (`sr-only`).
+  const loadingMessage = useMountedAnnouncement(loading ? 'Chargement des statuts…' : '');
+  const noticeMessage = useMountedAnnouncement(notice || '');
   return <section aria-label="Statuts et tâches du projet" className="mairie-workflow-panel mb-5 min-w-0 space-y-4 rounded-md border border-[#d9d5d0] bg-white p-4">
     <h2 className="font-semibold text-[#172033]">Statuts des tâches du projet</h2>
-    {loading && <p role="status">Chargement des statuts…</p>}
+    <p role="status" className={loadingMessage ? undefined : 'sr-only'}>{loadingMessage}</p>
     {error && <p role="alert" className="text-sm text-[#a40e26] [overflow-wrap:anywhere]">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
+    <p role="status" className={noticeMessage ? undefined : 'sr-only'}>{noticeMessage}</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={workflowControl} disabled={loading || pending} onClick={() => void read()}>Relire les statuts</button>
       {canManage && snapshot && <button type="button" className={workflowControl} disabled={!saveProjectStatuses || pending || loading || uncertain} onClick={() => { setEditing(true); editingRef.current = true; }}>Paramétrer les statuts</button>}

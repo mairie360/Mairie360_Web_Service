@@ -50,7 +50,9 @@ export const WeekGrid = ({
           // Mockup `Écran/Semaine`: the day name over its number, no box; today's number on the accent pill.
           <CalendarCell
             key={dateKey(date)}
-            aria-label={`Sélectionner le ${formatFullDate(date)}`}
+            // Holds what the cell shows, the day name over its number (« Ven 16 »), so the name contains the
+            // visible text (RGAA 11.9).
+            aria-label={`Sélectionner le ${dayLabels[index]} ${formatFullDate(date)}`}
             selected={isSameDay(date, selected)}
             className="calendar-week-day flex h-14 min-h-0 flex-col items-center justify-center gap-1 border-transparent bg-transparent text-center"
             onClick={() => onSelectDate?.(date)}

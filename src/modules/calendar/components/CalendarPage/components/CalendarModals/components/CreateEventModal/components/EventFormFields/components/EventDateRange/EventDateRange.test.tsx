@@ -14,8 +14,9 @@ describe('EventDateRange', () => {
 
   it('MAIR-1256 shows the dates written in full on the lib DatePicker, the start marked required, with a clear button', () => {
     render(<EventDateRange date="12-11-2026" endDate="13-11-2026" onDate={() => undefined} onEndDate={() => undefined} />);
-    expect(document.getElementById('event-date')).toHaveAccessibleName('Date de début (obligatoire), jeudi 12 novembre 2026');
-    expect(document.getElementById('event-end-date')).toHaveAccessibleName('Date de fin, vendredi 13 novembre 2026');
+    // MAIR-1215: the lib date field is named by its label and the text it shows; jsdom shows both formats.
+    expect(document.getElementById('event-date')).toHaveAccessibleName(expect.stringMatching(/^Date\ de\ début\ \(obligatoire\),\ jeudi\ 12\ novembre\ 2026/));
+    expect(document.getElementById('event-end-date')).toHaveAccessibleName(expect.stringMatching(/^Date\ de\ fin,\ vendredi\ 13\ novembre\ 2026/));
     expect(screen.getByText('jeudi 12 novembre 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Effacer la date « Date de début »' })).toBeInTheDocument();
     // The validated wrapper reads the server values from the hidden fields.

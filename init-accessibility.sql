@@ -126,7 +126,7 @@ ON CONFLICT DO NOTHING;
 -- group 10, which holds the project the creator duplicates. Without it the creation dialog has no
 -- group to offer and « Dupliquer » is not proposed.
 INSERT INTO groups (id, owner_id, name, description)
-VALUES (10, 10, 'Services techniques', 'Group of the RGAA states')
+VALUES (10, 10, 'Équipe projets', 'Group of the RGAA states')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO group_members (group_id, user_id) VALUES (10, 10), (10, 11) ON CONFLICT DO NOTHING;
 INSERT INTO project_groups (project_id, group_id) VALUES (111, 10) ON CONFLICT DO NOTHING;

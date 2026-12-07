@@ -503,7 +503,8 @@ describe("Projects page", () => {
     render(<ProjectsPage />);
     await user.click(await screen.findByRole("button", { name: `Actions pour ${project.title}` }));
     await user.click(screen.getByRole("menuitem", { name: "Dupliquer" }));
-    expect(await screen.findByText("Duplication du projet en cours…")).toBeTruthy();
+    // MAIR-1215: the status region outside the list announces it; the text under the filters is aria-hidden.
+    expect(await screen.findByText("Duplication du projet en cours…", { selector: '[role="status"]' })).toBeTruthy();
     await user.click(screen.getByRole("radio", { name: "Grille" }));
     await user.type(screen.getByPlaceholderText("Rechercher un projet, une étiquette…"), "éclairage");
     await waitFor(() => {
@@ -519,7 +520,7 @@ describe("Projects page", () => {
       return pageBody(query, [project, copy]);
     });
     resolveCopy(fixtures.projectDetails(copy));
-    await waitFor(() => expect(screen.queryByText("Duplication du projet en cours…")).toBeNull());
+    await waitFor(() => expect(screen.queryAllByText("Duplication du projet en cours…")).toHaveLength(0));
     const expectedQuery = { q: undefined, status: "all", priority: "all", dueBefore: undefined, view: "grid", page: 1, limit: 50 };
     expect(getProjectsPage.mock.calls.at(-1)[0]).toEqual(expectedQuery);
     expect(screen.getByPlaceholderText("Rechercher un projet, une étiquette…").value).toBe("");

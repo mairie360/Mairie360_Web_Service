@@ -42,6 +42,7 @@ export function RolesTable({ roles, loading, locked, selectedId, onOpen, onDelet
     <DataTable<AdministrationRole> label="Rôles" columns={columns} rows={roles ?? []} rowKey={(role) => String(role.id)} state={state} skeletonRows={4}
       onRowClick={locked ? undefined : onOpen} rowLabel={(role) => `Modifier le rôle ${role.name}`}
       rowProps={(role) => ({ "aria-selected": role.id === selectedId, "data-role-id": role.id } as React.HTMLAttributes<HTMLTableRowElement>)}
-      stateProps={state === "error" ? { title: "Les rôles n’ont pas pu être chargés.", onRetry } : { title: "Aucun rôle disponible." }} />
+      // Same level as the users tab: no titled panel between the page h1 and the state title (RGAA 9.1).
+      stateProps={state === "error" ? { title: "Les rôles n’ont pas pu être chargés.", onRetry, titleAs: "h2" } : { title: "Aucun rôle disponible.", titleAs: "h2" }} />
   );
 }

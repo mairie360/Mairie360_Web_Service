@@ -7,12 +7,11 @@ import type { AdministrationTabId, ConsoleMetric } from '../ConsoleTabs';
 export const ConsoleMetrics = ({ metrics, activeTab, locked, onOpen }: { metrics: ConsoleMetric[]; activeTab: AdministrationTabId; locked: boolean; onOpen: (tab: AdministrationTabId) => void }) => (
   <div className="grid gap-4 sm:grid-cols-3">
     {metrics.map((metric) => (
-      // Named by its whole visible text, in reading order (label, value, caption), so the name contains the visible
-      // label (RGAA 11.9); the counter's own group label would otherwise name the button « Utilisateurs » alone.
-      <button type="button" key={metric.tab} disabled={locked} onClick={() => onOpen(metric.tab)} aria-pressed={activeTab === metric.tab}
-        aria-label={`${metric.label} ${metric.value} ${metric.caption}`} className="rounded-xl text-left">
-        <MetricCard labelCase="normal" label={metric.label} value={metric.value} icon={metric.icon} size="m" trend={metric.trend ?? "none"} trendLabel={metric.caption} />
-      </button>
+      // The lib clickable card (a toggle button, `aria-pressed`) is named by its own visible text, so the name contains
+      // the visible label (RGAA 11.9): an `aria-label` on a wrapping button never matched the text axe reads.
+      <MetricCard key={metric.tab} labelCase="normal" label={metric.label} value={metric.value} icon={metric.icon} size="m"
+        trend={metric.trend ?? "none"} trendLabel={metric.caption} active={activeTab === metric.tab} aria-disabled={locked || undefined}
+        onClick={() => { if (!locked) onOpen(metric.tab); }} />
     ))}
   </div>
 );
