@@ -171,6 +171,10 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(dom.button('Enregistrer le groupe'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}', 'PATCH').length === 1);
   assert.deepEqual(dom.bff.calls('/admin/groups/{groupId}', 'PATCH')[0].body, { name: 'Voirie et réseaux', description: 'Routes', color: null });
+  // MAIR-1215: the panel is a fieldset disabled while an action runs, so a click before the rename has finished is
+  // lost (a disabled fieldset ignores it, whatever the button's own `disabled`). Wait for it to be free, like an agent.
+  const idle = () => !dom.document.querySelector('fieldset[aria-busy="true"]');
+  await dom.waitFor(idle);
 
   const carlaRow = [...dom.document.querySelectorAll('div')].filter(d => d.textContent.includes('Carla Petit') && d.querySelectorAll('button').length === 1 && d.querySelector('button').textContent.trim() === 'Ajouter')
     .sort((a, b) => a.textContent.length - b.textContent.length)[0];
@@ -178,6 +182,7 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(carlaRow.querySelector('button'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}/users', 'POST').length === 1 && /Membres \(3\)/.test(text(dom)));
   assert.deepEqual(dom.bff.calls('/admin/groups/{groupId}/users', 'POST')[0].body, { group_id: 3, user_id: 8 });
+  await dom.waitFor(idle);
 
   const bobRow = [...dom.document.querySelectorAll('div')].filter(d => d.textContent.includes('Bob Martin') && d.querySelectorAll('button').length === 1 && d.querySelector('button').textContent.trim() === 'Retirer')
     .sort((a, b) => a.textContent.length - b.textContent.length)[0];
