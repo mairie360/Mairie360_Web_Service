@@ -65,8 +65,16 @@ const createId = (prefix: string) =>
 /** MAIR-817: a row of the E-learning API has a decimal id; any other id is a resource the administrator just added. */
 export const isStoredRow = (id: string) => /^[1-9]\d{0,9}$/.test(id);
 
-/** There is no upload: a new resource is a link, a quiz or « Autre »; a stored file keeps its own type. */
-export const NEW_CONTENT_TYPES: ReadonlyArray<ElearningCourseContentType> = ['link', 'quiz', 'other'];
+/** A new resource is a PDF or a video (its file is uploaded), a link, a quiz or « Autre »; a stored file keeps its own type. */
+export const NEW_CONTENT_TYPES: ReadonlyArray<ElearningCourseContentType> = ['video', 'pdf', 'link', 'quiz', 'other'];
+
+/** A new PDF or video: its file is sent to the storage before the course is saved, and the row keeps its `uploadKey`. */
+export const needsUpload = (content: ElearningCourseContentItem) =>
+  !isStoredRow(content.id) && (content.type === 'pdf' || content.type === 'video');
+
+/** What a change of type keeps: a new row forgets the file or address of its former type. */
+export const typePatch = (content: ElearningCourseContentItem, type: ElearningCourseContentType): Partial<ElearningCourseContentItem> =>
+  isStoredRow(content.id) || type === content.type ? { type } : { type, uploadKey: undefined, fileName: undefined, href: type === 'link' ? content.href : undefined };
 
 export const contentTypeOptionsFor = (content: ElearningCourseContentItem) =>
   isStoredRow(content.id) ? contentTypeOptions : contentTypeOptions.filter(option => NEW_CONTENT_TYPES.includes(option.value));
@@ -162,11 +170,17 @@ export const linkError = (content: ElearningCourseContentItem) => {
   }
 };
 
+const UPLOAD_ERROR = 'Choisissez le fichier de la ressource et attendez la fin de son envoi.';
+
+/** A new PDF or video needs its file sent first. */
+export const uploadError = (content: ElearningCourseContentItem) =>
+  needsUpload(content) && !content.uploadKey ? UPLOAD_ERROR : undefined;
+
 export const validateCourseForm = (values: ElearningCourseFormValues): CourseFormErrors => {
   const links: Record<string, string> = {};
   for (const chapter of values.chapters) {
     for (const content of chapter.contents) {
-      const error = linkError(content);
+      const error = linkError(content) ?? uploadError(content);
       if (error) links[content.id] = error;
     }
   }
@@ -198,7 +212,8 @@ const serverMessage = (path: string, message: string) => {
   const max = /At most (\d+) characters/i.exec(message);
   if (max) return `${Number(max[1]).toLocaleString('fr-FR')} caractères au maximum.`;
   if (/YYYY-MM-DD/.test(message)) return 'Saisissez une date, par exemple 30 juin 2026.';
-  if (/new content/i.test(message)) return 'Une nouvelle ressource ne peut être qu’un lien, un quiz ou « Autre » : l’envoi de fichiers n’est pas disponible.';
+  if (path.endsWith('.uploadKey') || path === 'uploadKey') return 'Le fichier n’a pas été reçu par le service de formation. Choisissez-le de nouveau.';
+  if (/new content/i.test(message)) return 'Une nouvelle ressource ne peut être qu’une vidéo, un PDF, un lien, un quiz ou « Autre ».';
   if (/duration/i.test(message) || path.endsWith('.duration')) return 'Saisissez une durée comme 12 min ou 1 h 30.';
   return 'Valeur refusée par le service de formation.';
 };
@@ -229,7 +244,7 @@ export const serverFormErrors = (details: Array<{ path?: string; message: string
     else if (content) {
       const row = values.chapters[Number(content[1])]?.contents[Number(content[2])];
       if (!row) unplaced.push(text);
-      else if (content[3] === 'href') errors.links[row.id] ??= text;
+      else if (content[3] === 'href' || content[3] === 'uploadKey') errors.links[row.id] ??= text;
       else if (['title', 'type', 'duration', 'description'].includes(content[3])) errors.fields![`content-${content[3]}-${row.id}`] ??= text;
       else unplaced.push(text);
     } else if (chapter && ['title', 'description'].includes(chapter[2]) && values.chapters[Number(chapter[1])]) {

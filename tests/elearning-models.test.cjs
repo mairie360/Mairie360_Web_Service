@@ -204,7 +204,8 @@ test('MAIR-932 / MAIR-703 the course form is checked before it is sent', () => {
   const errors = form.validateCourseForm(values);
   assert.ok(errors.title && errors.description && errors.duration);
   // MAIR-703: the E-learning API stores absolute https:// links only (a path of the site is refused too).
-  assert.deepEqual(Object.keys(errors.links), ['local', 'js', 'http']);
+  // A new PDF whose file was not sent is refused too (its typed name is not a file).
+  assert.deepEqual(Object.keys(errors.links), ['local', 'js', 'http', 'file']);
   assert.equal(form.hasCourseFormErrors(errors), true);
   assert.equal(form.firstErrorFieldId(errors), 'elearning-course-title');
   assert.equal(form.firstErrorFieldId({ links: { js: 'x' } }), 'content-resource-js');
@@ -271,8 +272,41 @@ test('MAIR-932 a 400 of the BFF is placed under the fields of the form', () => {
   assert.deepEqual(unplaced, ['Ce champ est obligatoire.', 'Valeur refusée par le service de formation.']);
   assert.equal(form.firstErrorFieldId(errors), 'elearning-course-title');
   assert.equal(form.firstErrorFieldId({ links: {}, fields: { 'chapter-title-11': 'x' } }), 'chapter-title-11');
-  // A new resource is a link, a quiz or « Autre »; a stored row keeps every type.
-  assert.deepEqual(form.contentTypeOptionsFor({ id: 'content-x', type: 'link' }).map(option => option.value), ['link', 'quiz', 'other']);
+  // A new resource is a video, a PDF (their file is uploaded), a link, a quiz or « Autre »; a stored row keeps every type.
+  assert.deepEqual(form.contentTypeOptionsFor({ id: 'content-x', type: 'link' }).map(option => option.value), ['video', 'pdf', 'link', 'quiz', 'other']);
   assert.equal(form.contentTypeOptionsFor({ id: '27', type: 'video' }).length, 7);
   assert.equal(form.createEmptyCourseContent().type, 'link');
+});
+
+test('MAIR-1322 a new PDF or video is saved only with the key of its uploaded file', () => {
+  const upload = require('../src/modules/elearning/lib/course-file-upload.ts');
+  const fresh = { id: 'content-new', title: 'Guide', type: 'pdf' };
+  assert.equal(form.needsUpload(fresh), true);
+  assert.equal(form.needsUpload({ ...fresh, type: 'video' }), true);
+  assert.equal(form.needsUpload({ ...fresh, id: '27' }), false, 'a stored file keeps its file');
+  assert.equal(form.needsUpload({ ...fresh, type: 'link' }), false);
+  assert.match(form.uploadError(fresh), /fichier de la ressource/);
+  assert.equal(form.uploadError({ ...fresh, uploadKey: 'formations/pdf/u/guide.pdf' }), undefined);
+  const values = { title: 'T', subtitle: '', description: 'D', category: '', statusValue: 'not-started', instructor: '', duration: '1 h', deadline: '',
+    requirement: 'none', level: 'none', chapters: [{ id: 'c', title: 'C', duration: '', contents: [fresh, { ...fresh, id: 'sent', uploadKey: 'formations/pdf/u/a.pdf' }] }] };
+  assert.deepEqual(Object.keys(form.validateCourseForm(values).links), ['content-new']);
+  assert.equal(form.normalizeCourseFormValues(values).chapters[0].contents[1].uploadKey, 'formations/pdf/u/a.pdf');
+  // A new row that changes type forgets the file of the former one; a stored row only changes its type.
+  assert.deepEqual(form.typePatch({ ...fresh, uploadKey: 'k', fileName: 'g.pdf' }, 'video'), { type: 'video', uploadKey: undefined, fileName: undefined, href: undefined });
+  assert.deepEqual(form.typePatch({ ...fresh, type: 'link', href: 'https://x' }, 'link'), { type: 'link' });
+  assert.deepEqual(form.typePatch({ id: '27', type: 'pdf', fileName: 'g.pdf' }, 'video'), { type: 'video' });
+  // The service's refusal of the key is shown under the file of that row.
+  const { errors } = form.serverFormErrors([{ path: 'body.details.chapters.0.contents.1.uploadKey', message: 'Refused by the e-learning service.' }], values);
+  assert.match(errors.links.sent, /pas été reçu/);
+  // The limits of the E-learning API, checked before anything is sent.
+  const file = (name, type, size) => ({ name, type, size });
+  assert.equal(upload.courseFileError('pdf', file('a.pdf', 'application/pdf', 10)), undefined);
+  assert.equal(upload.courseFileError('pdf', file('a.pdf', '', 10)), undefined, 'an unknown MIME type is read from the extension');
+  assert.equal(upload.courseFileError('pdf', file('a.docx', 'application/msword', 10)), 'Choisissez un fichier PDF.');
+  assert.equal(upload.courseFileError('video', file('a.mov', 'video/quicktime', 10)), 'Choisissez une vidéo au format MP4.');
+  assert.equal(upload.courseFileError('pdf', file('a.pdf', 'application/pdf', 0)), 'Ce fichier est vide.');
+  assert.equal(upload.courseFileError('pdf', file('a.pdf', 'application/pdf', 50 * 1024 * 1024 + 1)), 'Le PDF dépasse 50 Mo.');
+  assert.equal(upload.courseFileError('video', file('a.mp4', 'video/mp4', 500 * 1024 * 1024 + 1)), 'La vidéo dépasse 500 Mo.');
+  assert.equal(upload.isUploadedContentType('video'), true);
+  assert.equal(upload.isUploadedContentType('audio'), false);
 });

@@ -132,6 +132,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | --- | --- | --- |
 | `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Priorité de gauche à droite dans le proxy ; configurer explicitement une URL HTTP(S). Une configuration absente ou invalide renvoie un 503 non mis en cache, sans appel réseau. |
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section. |
+| `ELEARNING_STORAGE_ORIGIN` | — | Origine du stockage objet des fichiers des formations (par ex. `https://mairie360-elearning.s3.fr-par.scw.cloud`). Ajoutée au `connect-src` de la CSP à chaque requête pour que le navigateur d’un administrateur envoie (`PUT`) un PDF ou une vidéo à l’URL présignée donnée par le BFF (`POST /elearning/admin/uploads`) ; non définie, la CSP bloque l’envoi. |
 | `COMMUNE_NAME` | — | Commune nommée par l'en-tête partagé ; masquée si absente. |
 | `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution : la page de connexion vers laquelle est envoyé un agent anonyme, refusé ou déconnecté. Ce front ne l’appelle jamais. |
 | `COOKIE_DOMAIN` | .mairie.example | Domaine des cookies `accessToken` / `refreshToken` que ce front écrit quand il renouvelle ou termine la session (partagés avec Login). Obligatoire en production, où les cookies sont `Secure`. |

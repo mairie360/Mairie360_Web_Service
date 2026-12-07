@@ -2,6 +2,8 @@ import type {
   AdminAgentsResponse,
   AdminCourseCreateBody,
   AdminStatsResponse,
+  AdminUpload,
+  AdminUploadBody,
   AgentIdentity,
   CompleteContentBody,
   CourseLearner,
@@ -19,6 +21,8 @@ export type components = {
   schemas: {
     AdminAgentsResponse: AdminAgentsResponse;
     AdminCourseCreateBody: AdminCourseCreateBody;
+    AdminUpload: AdminUpload;
+    AdminUploadBody: AdminUploadBody;
     AdminStatsResponse: AdminStatsResponse;
     AgentIdentity: AgentIdentity;
     CompleteContentBody: CompleteContentBody;

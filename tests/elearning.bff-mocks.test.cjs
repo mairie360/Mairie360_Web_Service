@@ -47,6 +47,8 @@ const CONSUMED = [
   'GET /elearning/admin/agents',
   'POST /elearning/admin/courses/{courseId}/learners',
   'DELETE /elearning/admin/courses/{courseId}/learners/{userId}',
+  // The presigned upload of a new PDF or video.
+  'POST /elearning/admin/uploads',
   'GET /search',
   // MAIR-1267: the section's sign-out ends the session through the single BFF.
   'POST /auth/logout',
@@ -537,6 +539,52 @@ describe('catalog actions against the contract-driven BFF E-learning', () => {
     assert.equal(update.body.title, 'Renommée');
     assert.equal(remove.body, undefined);
     assert.equal(state.mutationError, null);
+  });
+
+  test('MAIR-1322 a course file is signed by the BFF, then sent to the storage without the session cookie', async () => {
+    const { uploadCourseFile } = require('../src/modules/elearning/lib/course-file-upload.ts');
+    const STORAGE = 'https://storage.mairie.test';
+    bffElearning.on('post', '/elearning/admin/uploads', ({ body }) => ({ status: 201, body: {
+      uploadKey: 'formations/pdf/7d3c/Guide.pdf', uploadUrl: `${STORAGE}/formations/pdf/7d3c/Guide.pdf?X-Amz-Signature=s`, method: 'PUT',
+      headers: { 'Content-Type': body.contentType, 'Content-Length': String(body.sizeBytes) }, expiresInSeconds: 900, fileName: 'Guide.pdf',
+    } }));
+    const puts = [];
+    const runtimeFetch = globalThis.fetch;
+    // The storage is the one origin the page reaches beside its own (CSP connect-src): a stand-in records the PUT.
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input), 'https://front.invalid');
+      if (url.origin !== STORAGE) return runtimeFetch(input, init);
+      puts.push({ url: url.href, init });
+      return new Response(null, { status: puts.length === 1 ? 200 : 403 });
+    };
+    try {
+      const file = new File(['%PDF-1.4 guide'], 'Guide.pdf', { type: 'application/pdf' });
+      assert.deepEqual(await uploadCourseFile('pdf', file), { uploadKey: 'formations/pdf/7d3c/Guide.pdf', fileName: 'Guide.pdf' });
+      assert.deepEqual(bffElearning.requests.map((request) => request.body), [{ type: 'pdf', fileName: 'Guide.pdf', contentType: 'application/pdf', sizeBytes: 14 }]);
+      assert.equal(puts.length, 1);
+      assert.equal(puts[0].url, `${STORAGE}/formations/pdf/7d3c/Guide.pdf?X-Amz-Signature=s`);
+      assert.equal(puts[0].init.method, 'PUT');
+      assert.equal(puts[0].init.credentials, 'omit');
+      assert.equal(puts[0].init.body, file);
+      // The signed type is sent; the length is the browser's (a forbidden header name), no cookie or token.
+      assert.deepEqual([...new Headers(puts[0].init.headers)], [['content-type', 'application/pdf']]);
+      // A refusal of the storage is reported in French, and so is a refusal of the BFF.
+      await assert.rejects(uploadCourseFile('pdf', file), /L’envoi du fichier a échoué/);
+      bffElearning.on('post', '/elearning/admin/uploads', errorReply(400, 'BAD_REQUEST', 'The e-learning service refused the file.'));
+      await assert.rejects(uploadCourseFile('pdf', file), /refusé par le service de formation/);
+      assert.equal(puts.length, 2);
+    } finally {
+      globalThis.fetch = runtimeFetch;
+    }
+  });
+
+  test('MAIR-1322 an upload URL that is not an http(s) PUT receives nothing', async () => {
+    const { uploadCourseFile } = require('../src/modules/elearning/lib/course-file-upload.ts');
+    bffElearning.on('post', '/elearning/admin/uploads', { status: 201, body: {
+      uploadKey: 'formations/pdf/x/a.pdf', uploadUrl: 'javascript:alert(1)', method: 'PUT', headers: {}, expiresInSeconds: 900, fileName: 'a.pdf',
+    } });
+    await assert.rejects(uploadCourseFile('pdf', new File(['x'], 'a.pdf', { type: 'application/pdf' })), /n’est pas sûre/);
+    assert.equal(runtime.violations.length, 0);
   });
 
   test('a 501 of the BFF becomes the French not-implemented message and the catalogue is not reloaded (MAIR-513)', async () => {
