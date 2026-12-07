@@ -24,7 +24,11 @@ const CONTRACT_PACKAGE = '@mairie360/bff-mairie360-openapi';
 // The calendar section does the same for its sign-out, and reads the session identity on the local /api/user/me;
 // the messaging section for its sign-out.
 // The shell's sign-out (MAIR-1267) calls the front's own session route, like the sign-out of each section.
-const FETCH_OWNERS = ['lib/logout.ts', 'modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts', 'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts',
+const FETCH_OWNERS = ['lib/logout.ts', 'modules/administration/lib/auth-session.ts', 'modules/administration/lib/logout.ts', 'modules/calendar/lib/auth-session.ts', 'modules/calendar/lib/logout.ts', 'modules/elearning/lib/auth-session.ts',
+  // The e-learning course files: the PUT of a PDF or video to the presigned URL of the object storage
+  // the BFF signed, without the session cookie (the CSP only opens connect-src to ELEARNING_STORAGE_ORIGIN).
+  'modules/elearning/lib/course-file-upload.ts',
+  'modules/messages/lib/logout.ts', 'modules/projects/lib/auth-token.ts',
   // The settings section: its sign-out.
   'modules/settings/lib/logout.ts'];
 // axios only carries the generated operations: the shared client, and the projects section's own client and

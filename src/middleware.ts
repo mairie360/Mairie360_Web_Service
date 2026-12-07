@@ -10,6 +10,9 @@ export const middleware = createAuthGuard({
     const origin = publicOrigin(process.env.MAIRIE360_FRONT_URL);
     return origin ? `${origin}/parametres` : undefined;
   },
+  // The e-learning administration sends course files straight to the object storage (presigned PUT): its
+  // origin, read at each request, is the only other origin the page may connect to.
+  contentSecurityPolicy: () => ({ connectSources: [process.env.ELEARNING_STORAGE_ORIGIN] }),
 });
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)", "/openapi.json", "/swagger.json"],

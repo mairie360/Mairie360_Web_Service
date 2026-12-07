@@ -4273,6 +4273,34 @@
         }
       }
     },
+    "/elearning/admin/uploads": {
+      "post": {
+        "operationId": "postElearningAdminUploads",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUpload"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUploadBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/elearning/admin/agents": {
       "get": {
         "operationId": "getElearningAdminAgents",
@@ -6799,6 +6827,86 @@
           "deadline",
           "progress",
           "lastReminderAt"
+        ]
+      },
+      "AdminUpload": {
+        "type": "object",
+        "properties": {
+          "uploadKey": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/AdminUploadMethod"
+          },
+          "headers": {
+            "$ref": "#/components/schemas/AdminUploadHeaders"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fileName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadKey",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds",
+          "fileName"
+        ]
+      },
+      "AdminUploadBody": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/AdminUploadBodyType"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "type",
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "AdminUploadBodyType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "video"
+        ]
+      },
+      "AdminUploadHeaders": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "AdminUploadMethod": {
+        "type": "string",
+        "enum": [
+          "PUT"
         ]
       },
       "AdminUserCreateBody": {
@@ -10041,6 +10149,9 @@
           },
           "required": {
             "type": "boolean"
+          },
+          "uploadKey": {
+            "type": "string"
           }
         },
         "required": [

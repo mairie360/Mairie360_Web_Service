@@ -22,6 +22,8 @@ export interface ElearningCourseContentItem {
   durationSeconds?: number;
   fileName?: string;
   href?: string;
+  /** Key of the file uploaded for a new PDF or video (the administrator's course form only). */
+  uploadKey?: string;
   completed?: boolean;
   required?: boolean;
 }

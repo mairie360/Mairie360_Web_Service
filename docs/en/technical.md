@@ -129,6 +129,7 @@ Values below are local examples or explicitly described behavior, not production
 | --- | --- | --- |
 | `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Left-to-right proxy precedence; configure an HTTP(S) URL explicitly. Missing or invalid configuration returns an uncached 503 without contacting an upstream. |
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Public origin of this front: same-origin guards, server-side reads and the URL of every section. |
+| `ELEARNING_STORAGE_ORIGIN` | — | Origin of the object storage of the e-learning course files (e.g. `https://mairie360-elearning.s3.fr-par.scw.cloud`). Added to the CSP `connect-src` at each request so that an administrator's browser can `PUT` a PDF or video to the presigned URL the BFF gives (`POST /elearning/admin/uploads`); unset, uploads are blocked by the CSP. |
 | `COMMUNE_NAME` | — | Commune named by the shared header; hidden when unset. |
 | `LOGIN_FRONT_URL` | — | Validated runtime Login origin: the sign-in page an anonymous, refused or signed-out agent is sent to. This front never calls it. |
 | `COOKIE_DOMAIN` | .mairie.example | Domain of the `accessToken` / `refreshToken` cookies this front writes when it renews or ends the session (shared with Login). Required in production, where the cookies are `Secure`. |
