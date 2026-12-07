@@ -94,9 +94,9 @@ test('production keeps the non-root standalone Node and curl runtime without unu
   assert.match(runner, /^USER nextjs$/m);
   assert.match(runner, /^ENV PORT=5000$/m);
   // The Node server around Next (it relays the messaging WebSocket) starts the app; it is copied next to the
-  // standalone output with what the trace does not include: its relay, the contract it reads and `ws`.
+  // standalone output with what the trace does not include: its relay, the contract paths it reads and `ws`.
   assert.match(runner, /^CMD \["node", "server\.cjs"\]$/m);
-  for (const copied of ['/app/server.cjs ./server.cjs', '/app/server ./server', '/app/contracts/openapi.json ./contracts/openapi.json', '/app/node_modules/ws ./node_modules/ws']) {
+  for (const copied of ['/app/server.cjs ./server.cjs', '/app/server ./server', '/app/contracts/contract-paths.json ./contracts/contract-paths.json', '/app/node_modules/ws ./node_modules/ws']) {
     assert.ok(runner.includes(`COPY --from=builder --chown=nextjs:nodejs ${copied}\n`), copied);
   }
   assert.doesNotMatch(runner, /NODE_AUTH_TOKEN|\.npmrc|npm|yarn|corepack|COPY \. \./);
