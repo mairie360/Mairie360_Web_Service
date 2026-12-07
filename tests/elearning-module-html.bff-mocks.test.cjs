@@ -965,14 +965,18 @@ test('MAIR-1323 un-ticking a content ticked by mistake reaches the BFF and shows
   const course = f.course();
   await renderPlayer(course);
   const receipt = f.contentCompleteResponse();
-  const unticked = { ...receipt, completed: false, content: { ...receipt.content, completed: false } };
+  // The receipt of the BFF: the content, its chapter and the course are no longer completed.
+  const content = { ...receipt.content, completed: false };
+  const chapter = { ...receipt.chapter, completed: false, contents: [content] };
+  const unticked = { ...receipt, progress: 0, completedRequiredContents: 0, completedChapters: 0, completed: false, chapters: [chapter], chapter, content };
 
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: unticked });
   assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, unticked)), true);
   const [, untick] = requests();
   assert.deepEqual(untick.body, { chapterId: receipt.chapter.id, completed: false });
-  assert.doesNotMatch(view.text(), /ne permet pas encore de décocher/);
-  assert.doesNotMatch(view.html, /role="alert"/);
+  assert.doesNotMatch(view.text(), /ne permet pas encore de décocher|Progression non enregistrée/);
+  // The progress the BFF answered is shown: the chapter is to do again.
+  assert.match(view.text(), /0 \/ 1 chapitres/);
 
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: receipt });
   assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, { ...receipt, content: { ...receipt.content, completed: true } })), true);
@@ -985,15 +989,15 @@ test('MAIR-1323 un-ticking a content ticked by mistake reaches the BFF and shows
   ]);
 });
 
-test('MAIR-1323 a refused un-ticking is shown in French and keeps the content ticked', async () => {
+test('MAIR-1323 a refused un-ticking is reported and keeps the confirmed progress', async () => {
   const course = f.course();
   await renderPlayer(course);
   const receipt = f.contentCompleteResponse();
   const unticked = { ...receipt, content: { ...receipt.content, completed: false } };
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', errorReply(404, 'NOT_FOUND', 'Course not found.'));
   assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, unticked)), false);
-  assert.doesNotMatch(view.text(), /Course not found/);
-  assert.match(view.html, /role="alert"/);
+  assert.match(view.text(), /Progression non enregistrée/);
+  assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/contents/{contentId}/complete']);
 });
 
 test('a 501 of the BFF is shown in French, never with its English message', async () => {
