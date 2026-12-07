@@ -1,5 +1,6 @@
 import { createServer, request as proxyRequest } from 'node:http';
 import { spawn } from 'node:child_process';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync, openSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,15 @@ import { fileURLToPath } from 'node:url';
 export const fixtureFile = fileURLToPath(new URL('../tests/fixtures/performance.json', import.meta.url));
 export const fixture = JSON.parse(readFileSync(fixtureFile, 'utf8'));
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+// The front verifies the session cookie's EdDSA signature (JWT_PUBLIC_KEY): the laboratory signs its session like the
+// authentication API, with a key pair of its own run, and hands the front the public half.
+const sessionKeys = generateKeyPairSync('ed25519');
+const sessionPublicKey = sessionKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+function laboratorySessionJwt() {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const input = `${encode({ alg: 'EdDSA', typ: 'JWT' })}.${encode({ sub: '1', iss: 'mairie360-core', aud: 'mairie360', exp: 4102444800 })}`;
+  return `${input}.${sign(null, Buffer.from(input), sessionKeys.privateKey).toString('base64url')}`;
+}
 
 /** Loopback-only laboratory fixture. Production frontend code is unchanged. */
 export async function startPerformancePreview(source, { port = 0, log = 'performance-server.log' } = {}) {
@@ -24,8 +34,7 @@ export async function startPerformancePreview(source, { port = 0, log = 'perform
     const url = new URL(req.url, 'http://localhost');
     if (!url.pathname.startsWith('/_next/') && !/\.[a-z0-9]+$/i.test(url.pathname)) console.log('LAB', req.method, url.pathname);
     if (url.pathname === '/qa/session') {
-      const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-      const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: '1', exp: 4102444800 })}.laboratory`;
+      const token = laboratorySessionJwt();
       res.writeHead(302, { 'Location': fixture.module === 'Calendars' ? '/?view=month&date=2026-10-15' : '/', 'Cache-Control': 'no-store', ...(fixture.module === 'Login' ? {} : { 'Set-Cookie': `mairie360_lab_session=${token}; Path=/; HttpOnly; SameSite=Lax` }) });
       res.end(); return;
     }
@@ -62,6 +71,7 @@ export async function startPerformancePreview(source, { port = 0, log = 'perform
   // Exercise actual server reads against the same delayed loopback fixture.
   // Without these runtime values an SSR benchmark would measure the client fallback.
   environment.MAIRIE360_BFF_URL = origin;
+  environment.JWT_PUBLIC_KEY = sessionPublicKey;
   const fd = openSync(log, 'w');
   child = spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '--port', String(nextPort)], { cwd: source, env: environment, stdio: ['ignore', fd, fd] });
   closeSync(fd);
