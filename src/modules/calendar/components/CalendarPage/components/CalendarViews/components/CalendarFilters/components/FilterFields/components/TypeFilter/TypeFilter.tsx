@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-import { Checkbox, Field, controlClass, controlStyle } from '@mairie360/lib-components/primitives';
+import { Checkbox, Field, controlClass, controlSizeClass } from '@mairie360/lib-components/primitives';
 import { getEventColor, getEventTone } from '@/modules/calendar/page/constants';
 import { joinClasses } from '@/modules/calendar/components/CalendarPage/calendar-style';
 
@@ -82,7 +82,7 @@ export const TypeFilter = ({ id, options, value, onChange, variant = 'menu' }: T
       <Field htmlFor={id} label="Type">
         <button ref={triggerRef} type="button" id={id} aria-expanded={open} aria-controls={`${id}-menu`}
           aria-label={`Type : ${summary}`} onClick={() => setOpen(!open)}
-          className={joinClasses(controlClass(false), 'flex w-full items-center gap-2 text-left')} style={controlStyle('m')}>
+          className={joinClasses(controlClass(false), controlSizeClass('m'), 'flex w-full items-center gap-2 text-left')}>
           {value.length > 0 && <span className="flex shrink-0 gap-1">{value.map((category) => <CategoryDot key={category} category={category} />)}</span>}
           <span className={joinClasses('min-w-0 flex-1 truncate', value.length === 0 && 'text-[var(--mairie-muted)]')}>{summary}</span>
           <ChevronDown aria-hidden="true" className={joinClasses('size-4 shrink-0 text-[var(--mairie-muted)] transition-transform', open && 'rotate-180')} />

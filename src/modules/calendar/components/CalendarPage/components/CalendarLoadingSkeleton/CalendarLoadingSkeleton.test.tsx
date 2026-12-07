@@ -12,3 +12,11 @@ it('MAIR-484: the skeleton is busy and decorative, it announces no status of its
   expect(screen.queryByRole('status')).toBeNull();
   expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
 });
+
+it('MAIR-1307: pads the skeleton with a class, never a style attribute', () => {
+  const { container, rerender } = render(<CalendarLoadingSkeleton />);
+  expect(container.firstElementChild).toHaveClass('p-[var(--mairie-space-m)]');
+  expect(container.firstElementChild).not.toHaveAttribute('style');
+  rerender(<CalendarLoadingSkeleton padding="none" />);
+  expect(container.firstElementChild).toHaveClass('p-0');
+});

@@ -11,7 +11,8 @@ it('MAIR-1253 a group shows the users icon on a raised disc instead of initials'
   const disc = container.querySelector('[data-group-avatar]') as HTMLElement;
   expect(disc).toHaveAttribute('aria-hidden', 'true');
   expect(disc.querySelector('svg')).not.toBeNull();
-  expect(disc.style.width).toBe('var(--mairie-avatar-m)');
+  expect(disc).toHaveClass('size-[var(--mairie-avatar-m)]');
+  expect(disc).not.toHaveAttribute('style');
   expect(container.textContent).not.toMatch(/\[É|ÉV/);
 });
 it('MAIR-1253 a group with a photo keeps the photo', () => {

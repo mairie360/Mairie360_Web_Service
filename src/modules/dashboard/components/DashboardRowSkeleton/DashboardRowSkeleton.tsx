@@ -12,8 +12,8 @@ export const DashboardRowSkeleton = ({ kind }: { kind: DashboardRowSkeletonKind 
   <div aria-hidden="true" data-skeleton={kind} className={`dashboard-row dashboard-row-skeleton dashboard-${kind}-row`}>
     {kind === "event" ? <Skeleton shape="block" size="l" className="dashboard-event-date" animated /> : null}
     <span className="min-w-0 flex-1">
-      <span className="dashboard-row-line"><Skeleton size="m" style={{ width: "60%" }} animated />{kind === "event" ? null : <Skeleton size="m" style={{ width: "4rem" }} animated />}</span>
-      <span className="dashboard-row-line"><Skeleton size="s" style={{ width: "40%" }} animated />{kind === "project" ? <Skeleton size="s" style={{ width: "33%" }} animated /> : null}</span>
+      <span className="dashboard-row-line"><Skeleton size="m" className="!w-[60%]" animated />{kind === "event" ? null : <Skeleton size="m" className="!w-[4rem]" animated />}</span>
+      <span className="dashboard-row-line"><Skeleton size="s" className="!w-[40%]" animated />{kind === "project" ? <Skeleton size="s" className="!w-[33%]" animated /> : null}</span>
     </span>
   </div>
 );

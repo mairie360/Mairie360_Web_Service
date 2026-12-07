@@ -9,7 +9,7 @@ it('preserves preference drafts across tabs without calling a profile or invente
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les préférences' }));
   expect((await screen.findByRole('alert')).textContent).toContain('aucune modification du compte');
   rerender(<SettingsPendingFeatures tab="appearance" />);
-  fireEvent.click(screen.getByLabelText('Sombre')); expect(screen.getByLabelText('Aperçu de l’apparence').style.background).toBe('var(--mairie-navigation-background)');
+  fireEvent.click(screen.getByLabelText('Sombre')); expect(screen.getByLabelText('Aperçu de l’apparence').classList.contains('bg-[var(--mairie-navigation-background)]')).toBe(true); expect(screen.getByLabelText('Aperçu de l’apparence').style.fontSize).toBe('17px');
   rerender(<SettingsPendingFeatures tab="notifications" />); expect(screen.getByLabelText('Messages').checked).toBe(false);
   rerender(<SettingsPendingFeatures tab="profile" />);
 });

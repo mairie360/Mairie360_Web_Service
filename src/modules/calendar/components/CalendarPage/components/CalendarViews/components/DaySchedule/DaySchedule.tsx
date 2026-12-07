@@ -1,4 +1,5 @@
 import React from 'react';
+import { useChildrenCssProperties, useCssProperties } from '@mairie360/lib-components/react';
 
 import { defaultDayLabels, defaultHours } from '@/modules/calendar/components/CalendarPage/calendar-constants';
 import {
@@ -30,6 +31,11 @@ export const DaySchedule = ({
   const visibleEndMinutes = timeToMinutes(hours[hours.length - 1] || '23:00') + 60;
   const timelineHeight = hours.length * calendarHourHeight;
   const positionedEvents = getPositionedEventsForDate(events, parsedDate, visibleStartMinutes, visibleEndMinutes);
+  // Timeline geometry is computed: set through the CSSOM (the CSP refuses style attributes).
+  const labels = useChildrenCssProperties<HTMLDivElement>(hours.map((_hour, index) => ({ top: index * calendarHourHeight + 6 })));
+  const slots = useChildrenCssProperties<HTMLDivElement>(hours.map((_hour, index) => ({ top: index * calendarHourHeight, height: calendarHourHeight - 4 })));
+  const labelColumn = useCssProperties<HTMLDivElement>({ height: timelineHeight }, labels);
+  const slotColumn = useCssProperties<HTMLDivElement>({ height: timelineHeight }, slots);
 
   return (
     <div className={joinClasses('space-y-4', className)} {...props}>
@@ -40,26 +46,24 @@ export const DaySchedule = ({
       </div>
 
       <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-2">
-        <div className="relative" style={{ height: timelineHeight }}>
-          {hours.map((hour, index) => (
+        <div ref={labelColumn} className="relative">
+          {hours.map((hour) => (
             <div
               key={hour}
               className="absolute right-0 text-right text-sm leading-5 text-[var(--mairie-muted)]"
-              style={{ top: index * calendarHourHeight + 6 }}
             >
               {hour}
             </div>
           ))}
         </div>
 
-        <div className="relative" style={{ height: timelineHeight }}>
-          {hours.map((hour, index) => (
+        <div ref={slotColumn} className="relative">
+          {hours.map((hour) => (
             <button
               key={`${dateKey(parsedDate)}-${hour}`}
               type="button"
               aria-label={`${formatFullDate(parsedDate)} à ${hour}`}
               className="absolute left-0 right-0 rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] transition-colors hover:border-[var(--mairie-border)] hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]/30"
-              style={{ top: index * calendarHourHeight, height: calendarHourHeight - 4 }}
               onClick={() => onSelectSlot?.(parsedDate, hour)}
             />
           ))}
@@ -79,7 +83,7 @@ export const DaySchedule = ({
                   !range.isStart && 'rounded-l-sm border-l-4 border-l-[var(--mairie-accent)]',
                   !range.isEnd && 'rounded-r-sm border-r-4 border-r-[var(--mairie-accent)]'
                 )}
-                style={{
+                cssProperties={{
                   top,
                   height,
                   left: `calc(${lane * width}% + 2px)`,

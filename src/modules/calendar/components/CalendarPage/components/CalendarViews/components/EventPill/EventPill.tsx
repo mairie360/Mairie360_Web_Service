@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
 import { Icon } from '@mairie360/lib-components/primitives';
+import { useCssProperties, type CssProperties } from '@mairie360/lib-components/react';
 
 import { getEventTone, getShownParticipation, participationLabels } from '@/modules/calendar/page/constants';
 import { getEventTimeLabel } from '@/modules/calendar/components/CalendarPage/calendar-date';
@@ -11,7 +12,8 @@ interface EventPillProps {
   event: CalendarEvent;
   onClick?: (event: CalendarEvent) => void;
   className?: string;
-  style?: React.CSSProperties;
+  /** Computed position and size in a grid (top, height, left, width…), set through the CSSOM: the CSP refuses style attributes. */
+  cssProperties?: CssProperties;
   showTime?: boolean;
   /** MAIR-905: one line « 09:00 Titre » (month cells) instead of the title above the time range. */
   inline?: boolean;
@@ -21,7 +23,8 @@ interface EventPillProps {
   startOnly?: boolean;
 }
 
-export const EventPill = ({ event, onClick, className, style, showTime = true, inline = false, compact = false, startOnly = false }: EventPillProps) => {
+export const EventPill = ({ event, onClick, className, cssProperties = {}, showTime = true, inline = false, compact = false, startOnly = false }: EventPillProps) => {
+  const geometry = useCssProperties<HTMLDivElement>(cssProperties);
   const timeLabel = showTime ? (startOnly ? event.startTime || null : getEventTimeLabel(event)) : null;
   const startLabel = showTime && inline ? event.startTime || null : null;
   const participation = getShownParticipation(event.category, event.myParticipation);
@@ -64,7 +67,7 @@ export const EventPill = ({ event, onClick, className, style, showTime = true, i
       data-visibility={privateEvent ? 'private' : undefined}
       data-dimmed={event.searchDimmed ? 'true' : undefined}
       title={typeof event.title === 'string' ? event.title : undefined}
-      style={style}
+      ref={geometry}
       {...clickableProps}
     >
       <div className={joinClasses('min-w-0 text-left', compact ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
