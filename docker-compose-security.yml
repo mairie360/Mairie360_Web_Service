@@ -311,6 +311,6 @@ services:
       - -c
       - rules.tsv
       - -z
-      - "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=accessToken=${ACCESS_TOKEN:?ACCESS_TOKEN is signed by stack_secrets.sh, run ./security_test.sh}"
+      - "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=__Host-accessToken=${ACCESS_TOKEN:?ACCESS_TOKEN is signed by stack_secrets.sh, run ./security_test.sh}"
     networks:
       - backend

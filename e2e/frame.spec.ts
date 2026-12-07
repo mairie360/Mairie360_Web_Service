@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cookieHeader, mintAccessToken, signInAs, users } from './support/session';
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, cookieHeader, mintAccessToken, sessionCookie, signInAs, users } from './support/session';
 
 // Journeys of the single front itself (MAIR-1235), on the real stack of docker-compose-e2e.yml (the
 // single BFF and the five business APIs): one shell around the sections, fed by the session read of
@@ -103,7 +103,8 @@ const LOGIN = 'http://login.invalid/';
 
 async function sessionCookies(context: import('@playwright/test').BrowserContext, baseURL: string) {
   const cookies = await context.cookies(new URL('/api/auth/logout', baseURL).href);
-  return Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
+  const values = Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
+  return { accessToken: values[ACCESS_TOKEN_COOKIE], refreshToken: values[REFRESH_TOKEN_COOKIE] };
 }
 
 test('MAIR-1285 an expired access token is renewed with the refresh token and the page opens', async ({ page, context, request, baseURL }) => {
@@ -115,11 +116,10 @@ test('MAIR-1285 an expired access token is renewed with the refresh token and th
   const { refresh_token: refreshToken } = await signIn.json();
   expect(typeof refreshToken).toBe('string');
 
-  const host = new URL(baseURL!).hostname;
   const expired = mintAccessToken(users.member, -60);
   await context.addCookies([
-    { name: 'accessToken', value: expired, domain: host, path: '/' },
-    { name: 'refreshToken', value: refreshToken, domain: host, path: '/api' },
+    sessionCookie(baseURL!, ACCESS_TOKEN_COOKIE, expired),
+    sessionCookie(baseURL!, REFRESH_TOKEN_COOKIE, refreshToken, '/api'),
   ]);
   await page.goto('/');
 
@@ -137,7 +137,7 @@ test('MAIR-1285 an expired access token is renewed with the refresh token and th
 test('MAIR-1285 a sign-out the authentication API refuses still clears the session and opens Login', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   // A refresh token the authentication API does not know: the revocation is refused.
-  await context.addCookies([{ name: 'refreshToken', value: 'unknown-refresh-token', domain: new URL(baseURL!).hostname, path: '/api' }]);
+  await context.addCookies([sessionCookie(baseURL!, REFRESH_TOKEN_COOKIE, 'unknown-refresh-token', '/api')]);
   await page.goto('/');
   await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
 

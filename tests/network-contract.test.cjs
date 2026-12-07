@@ -220,7 +220,7 @@ describe('one front, one BFF, one OpenAPI contract', () => {
   });
 
   test('the contract-gated proxy and the session entry points are the only route handlers', () => {
-    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/current-user', '/api/auth/logout', '/api/auth/me', '/api/auth/refresh', '/api/auth/resume', '/api/auth/role', '/api/auth/session', '/api/user/me']);
+    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/current-user', '/api/auth/handoff', '/api/auth/logout', '/api/auth/me', '/api/auth/refresh', '/api/auth/resume', '/api/auth/role', '/api/auth/session', '/api/user/me']);
   });
 
   test('requests are only forwarded to the the single BFF URL', () => {

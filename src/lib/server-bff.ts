@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import { isExpiredJwt, publicOrigin } from '@mairie360/lib-components/shared';
 import { createBffClient, type requestBff } from './bff-client';
 import { configuredBffUrl, forwardToBff } from './bff-proxy';
+import { ownSessionCookieNames, accessCookieHeader } from '@/lib/session-cookie-names';
 
 /**
  * The generated client for server rendering: no-store GET reads only, through the same contract-gated
@@ -14,13 +15,13 @@ import { configuredBffUrl, forwardToBff } from './bff-proxy';
 export async function createServerBffClient() {
   const origin = publicOrigin(process.env.MAIRIE360_FRONT_URL);
   if (!origin || !configuredBffUrl()) return null;
-  const access = (await cookies()).get('accessToken')?.value;
+  const access = (await cookies()).get(ownSessionCookieNames().access)?.value;
   if (!access || isExpiredJwt(access)) return null;
   const transport: typeof requestBff = async <T>(path: string, init: RequestInit = {}) => {
     const target = new URL(path, origin);
     if (target.origin !== origin || (init.method ?? 'GET') !== 'GET') throw new Error('Read unavailable');
     const request = new NextRequest(target, { method: 'GET', cache: 'no-store',
-      headers: { Accept: 'application/json', Cookie: `accessToken=${access}` } });
+      headers: { Accept: 'application/json', Cookie: accessCookieHeader(access) } });
     const response = await forwardToBff(request, configuredBffUrl(), target.pathname);
     if (!response.ok) throw new Error('Read unavailable');
     return await response.json() as T;

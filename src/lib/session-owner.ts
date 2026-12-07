@@ -8,6 +8,8 @@ import { trustedClientIpHeaders } from './trusted-client-ip';
  */
 export const sessionOwner: SessionServerConfig = {
   sessionBffUrl: () => configuredBffUrl(),
+  // Host-only cookies (`__Host-` / `__Secure-` on HTTPS). `COOKIE_DOMAIN` no longer scopes them: it only lets the lib
+  // expire the shared cookies the former fronts set on the parent domain.
   cookieOptions: () => ({
     secure: process.env.NODE_ENV === 'production',
     domain: process.env.COOKIE_DOMAIN?.trim() || undefined,
@@ -17,7 +19,10 @@ export const sessionOwner: SessionServerConfig = {
   trustedHeaders: trustedClientIpHeaders,
 };
 
-/** The resume page renews like the proxy; Login is only the sign-in page of a lost session. */
+/**
+ * The resume page renews like the proxy, and the handoff route opens the session Login hands over with a one-time
+ * code; Login is only the sign-in page of a lost session.
+ */
 export const sessionResume = {
   loginUrl: () => process.env.LOGIN_FRONT_URL?.trim() ?? '',
   frontUrl: () => process.env.MAIRIE360_FRONT_URL?.trim() ?? '',
