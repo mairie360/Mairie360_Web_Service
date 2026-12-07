@@ -36,10 +36,18 @@ function upstreamSocketUrl(baseUrl, path) {
   } catch { return undefined; }
 }
 
-/** The `accessToken` cookie when it is well formed and, for a JWT, not expired. */
-function liveAccessToken(cookieHeader, now = Date.now()) {
+/**
+ * Name of this front's access cookie: host-only `__Host-accessToken` on HTTPS (production), the plain name otherwise,
+ * as the session handlers of the lib set it.
+ */
+function accessCookieName(env = process.env) {
+  return env.NODE_ENV === 'production' ? '__Host-accessToken' : 'accessToken';
+}
+
+/** This front's access cookie when it is well formed and, for a JWT, not expired. */
+function liveAccessToken(cookieHeader, now = Date.now(), name = accessCookieName()) {
   const token = String(cookieHeader ?? '').split(';').map(part => part.trim())
-    .find(part => part.startsWith('accessToken='))?.slice('accessToken='.length);
+    .find(part => part.startsWith(name + '='))?.slice(name.length + 1);
   if (!cookieValue(token)) return undefined;
   const segments = token.split('.');
   if (segments.length !== 3) return token;
@@ -171,4 +179,4 @@ function createWsRelay({ WebSocket, WebSocketServer, paths, bffUrl, frontUrl, no
   return handleUpgrade;
 }
 
-module.exports = { createWsRelay, liveAccessToken, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };
+module.exports = { createWsRelay, liveAccessToken, accessCookieName, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };

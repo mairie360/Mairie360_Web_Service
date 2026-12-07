@@ -6,6 +6,7 @@ import { isExpiredJwt, publicOrigin } from '@mairie360/lib-components/shared';
 import { proxyBffRequest } from '@/lib/bff-proxy';
 import { serverMessagingSelection } from './messaging-page-query';
 import { parseMessagingBootstrapReceipt, parseMessagingThreadReceipt, MESSAGES_INITIAL_UNAVAILABLE, type InitialMessagingPage } from './messaging-bootstrap-receipt';
+import { ownSessionCookieNames, accessCookieHeader } from '@/lib/session-cookie-names';
 
 export async function loadInitialMessagingPage(accessToken: string | undefined, requested: string): Promise<InitialMessagingPage> {
   const unavailable = { status: 'unavailable' as const, message: MESSAGES_INITIAL_UNAVAILABLE };
@@ -14,7 +15,7 @@ export async function loadInitialMessagingPage(accessToken: string | undefined, 
   const adapter: AxiosAdapter = async config => {
     const target = new URL(axios.getUri(config), origin);
     if (config.method?.toUpperCase() !== 'GET' || target.origin !== origin) throw new Error(MESSAGES_INITIAL_UNAVAILABLE);
-    const request = new NextRequest(target, { method: 'GET', headers: { Accept: 'application/json', Cookie: `accessToken=${encodeURIComponent(accessToken!)}` } });
+    const request = new NextRequest(target, { method: 'GET', headers: { Accept: 'application/json', Cookie: accessCookieHeader(accessToken!) } });
     const response = await proxyBffRequest(request, { params: Promise.resolve({ path: target.pathname.split('/').filter(Boolean).map(decodeURIComponent) }) });
     if (!response.ok) { await response.body?.cancel(); throw new Error(MESSAGES_INITIAL_UNAVAILABLE); }
     return { data: await response.json(), status: response.status, statusText: response.statusText, headers: {}, config };
@@ -29,5 +30,5 @@ export async function loadInitialMessagingPage(accessToken: string | undefined, 
 
 /** The conversations and the requested thread for a document render of `/messagerie`, read with the session cookie of the request. */
 export async function loadMessagesRoute(searchParams: Record<string, string | string[] | undefined> | undefined) {
-  return loadInitialMessagingPage((await cookies()).get('accessToken')?.value, serverMessagingSelection(searchParams ?? {}));
+  return loadInitialMessagingPage((await cookies()).get(ownSessionCookieNames().access)?.value, serverMessagingSelection(searchParams ?? {}));
 }

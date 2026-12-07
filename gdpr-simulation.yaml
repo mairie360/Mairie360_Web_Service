@@ -26,7 +26,7 @@ personas: 4
 erased: 1
 erase:
   - name: delete the persona's task
-    request: {method: DELETE, path: "/projects/{{project_id}}/tasks/{{task_id}}", headers: &session {Cookie: "accessToken={{env.ADMIN_JWT}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: DELETE, path: "/projects/{{project_id}}/tasks/{{task_id}}", headers: &session {Cookie: "__Host-accessToken={{env.ADMIN_JWT}}", Origin: "http://localhost:5000"}}
     expect: [204]
   - name: delete the persona's project
     request: {method: DELETE, path: "/projects/{{project_id}}", headers: *session}
@@ -53,9 +53,10 @@ erase:
     request: {method: DELETE, path: "/admin/users/{{user_id}}", headers: *session}
     expect: [204]
 browser:
-  target: http://mairie360-front:5000
+  target: http://localhost:5000
   # Session of the journey: the front relays it to its BFF as a Bearer token.
-  cookies: {accessToken: "{{env.ADMIN_JWT}}"}
+  # Host-only Secure cookie of the production image, kept by the browser on http://localhost.
+  cookies: {"__Host-accessToken": "{{env.ADMIN_JWT}}"}
   # The messaging page keeps its WebSocket open and reads again while it is offline: it may never reach
   # networkidle. Every page is left its 2 s of client-side activity after `load`.
   wait_until: load

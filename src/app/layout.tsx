@@ -11,6 +11,7 @@ import { FrontUrlsProvider } from "@/lib/front-urls-provider";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@mairie360/lib-components/styles.css";
 import "./globals.css";
+import { ownSessionCookieNames } from '@/lib/session-cookie-names';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,7 +44,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const role = jwtDisplayRole(cookieStore.get('accessToken')?.value);
+  const role = jwtDisplayRole(cookieStore.get(ownSessionCookieNames().access)?.value);
   const appearance = parseAppearanceCookie(cookieStore.get(APPEARANCE_COOKIE)?.value);
   const timeZone = instanceTimeZone(process.env.INSTANCE_TIMEZONE);
   const { user, modules } = await loadFrameSession();

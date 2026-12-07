@@ -276,7 +276,7 @@ services:
       # Reserved test destination: anonymous readiness returns307, without
       # contacting a real Login. Authenticated ZAP requests are unchanged.
       LOGIN_FRONT_URL: http://login.invalid/
-      MAIRIE360_FRONT_URL: http://mairie360-front:5000/
+      MAIRIE360_FRONT_URL: http://localhost:5000/
     expose:
       - "5000"
     networks:
@@ -318,5 +318,6 @@ services:
         mkdir -p /tmp/engine && tar -C /engine --exclude=./node_modules -cf - . | tar -C /tmp/engine -xf - &&
         cd /tmp/engine && npm ci --no-audit --no-fund --no-update-notifier --loglevel=error &&
         node simulation/simulate.mjs /journey/gdpr-simulation.yaml /run
-    networks:
-      - backend
+    # Same network namespace as the front: the browser opens http://localhost:5000 and keeps the
+    # Secure `__Host-accessToken` cookie of the production image (as in docker-compose-e2e.yml).
+    network_mode: service:mairie360-front

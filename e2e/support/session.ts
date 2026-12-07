@@ -6,7 +6,15 @@ import type { BrowserContext } from '@playwright/test';
 // only the public key, and the journeys sign the session of a seeded user with the private one,
 // exactly like Core would. The front only checks the `exp` claim before relaying the cookie as a
 // Bearer token, and the BFF reads the user's role from the token's `role` claim, as Login issues it.
-export const ACCESS_TOKEN_COOKIE = 'accessToken';
+// The stacks run the production image, whose session cookies are host-only and Secure: `__Host-accessToken` on `/`,
+// `__Secure-refreshToken` on `/api`. Chromium keeps Secure cookies on http://localhost, the origin the runner opens.
+export const ACCESS_TOKEN_COOKIE = '__Host-accessToken';
+export const REFRESH_TOKEN_COOKIE = '__Secure-refreshToken';
+
+/** A session cookie of this front, with the attributes its prefix requires (Secure, host-only). */
+export function sessionCookie(baseURL: string, name: string, value: string, path = '/') {
+  return { name, value, domain: new URL(baseURL).hostname, path, secure: true, httpOnly: true, sameSite: 'Strict' as const };
+}
 
 export interface SeededUser {
   /** `users.id` in init-test.sql (claim `sub`). */
@@ -70,5 +78,5 @@ export function cookieHeader(user: SeededUser) {
 
 /** Signs the browser context in as a seeded user, as Login would after a successful sign-in. */
 export async function signInAs(context: BrowserContext, baseURL: string, user: SeededUser) {
-  await context.addCookies([{ name: ACCESS_TOKEN_COOKIE, value: mintAccessToken(user), url: baseURL }]);
+  await context.addCookies([sessionCookie(baseURL, ACCESS_TOKEN_COOKIE, mintAccessToken(user))]);
 }

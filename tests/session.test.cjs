@@ -135,7 +135,8 @@ describe('déconnexion partagée explicite', () => {
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(harness.cookies.has('accessToken'), false);
     assert.equal(harness.cookies.has('refreshToken'), false);
-    assert.match(response.headers.get('set-cookie'), /Domain=\.mairie.test/i);
+    // MAIR-1287: the session cookies are host-only, even with COOKIE_DOMAIN configured.
+    assert.doesNotMatch(response.headers.get('set-cookie'), /Domain=/i);
     assert.deepEqual(harness.ownerCalls.map(x => x.url.pathname), ['/auth/logout']);
     assert.deepEqual(logouts().map(x => x.body), [{ refresh_token: 'logout-refresh' }]);
     assert.equal(logouts()[0].headers.cookie, undefined);

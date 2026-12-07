@@ -104,7 +104,7 @@ test('a forged session is refused by the BFF', async ({ request }) => {
   const { privateKey } = generateKeyPairSync('ed25519');
   const signature = sign(null, Buffer.from(`${header}.${payload}`), privateKey).toString('base64url');
   const response = await request.get('/dashboard/bootstrap', {
-    headers: { Cookie: `accessToken=${header}.${payload}.${signature}`, Accept: 'application/json' },
+    headers: { Cookie: `__Host-accessToken=${header}.${payload}.${signature}`, Accept: 'application/json' },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(401);
