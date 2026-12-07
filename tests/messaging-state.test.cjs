@@ -98,7 +98,7 @@ describe('mention ids sent to the BFF (MAIR-512)', () => {
   });
 });
 
-// MAIR-1375: a refreshed list that carries no preview must not erase the one a thread read gave.
+// A refreshed list that carries no preview must not erase the one a thread read gave.
 describe('MAIR-1375 refreshConversationList', () => {
   const known = [
     conversation(4, 'Équipe communication', { lastMessage: 'Le dossier est prêt', lastMessageAt: '09:01' }),
