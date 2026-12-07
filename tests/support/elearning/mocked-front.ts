@@ -75,7 +75,8 @@ export function useMockedFront({ before, after, beforeEach, afterEach }: NodeTes
     fakeWindow = installWindow();
     setBrowserFrontUrls({ ELEARNING_FRONT_URL: FRONT_ORIGIN, LOGIN_FRONT_URL: 'https://login.mairie.test/' });
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await runtime.settle();
     bffElearning.requests.forEach((request) => elearningOperations.add(`${request.method} ${request.template}`));
     removeWindow();
     assert.deepEqual([...bffElearning.violations, ...runtime.violations], []);
