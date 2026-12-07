@@ -100,10 +100,24 @@ describe('page calls (src/lib/settings-api.ts) against the published BFF_Setting
     bffSettings.on('POST', '/settings/passkeys', ops['POST /settings/passkeys'].reply);
     bffSettings.on('DELETE', '/settings/passkeys/{id}', ops['DELETE /settings/passkeys/{id}'].reply);
     assert.deepEqual(await loadPasskeys(), ops['GET /settings/passkeys'].reply.body);
-    assert.deepEqual(await passkeyOptions(), ops['POST /settings/passkeys/options'].reply.body);
+    assert.deepEqual(await passkeyOptions({ current_password: 'secret' }), ops['POST /settings/passkeys/options'].reply.body);
     assert.deepEqual(await registerPasskey({ label: 'Téléphone', credential: { id: 'cred' } }), ops['POST /settings/passkeys'].reply.body);
     assert.equal(await deletePasskey(12), undefined);
     assert.deepEqual(front.browserCalls.map(call => `${call.method} ${call.path}`), ['GET /settings/passkeys', 'POST /settings/passkeys/options', 'POST /settings/passkeys', 'DELETE /settings/passkeys/12']);
+  });
+
+  test('MAIR-1286 the passkey creation sends its proof to the BFF, and a wrong proof is told apart from a refusal', async () => {
+    const ops = fixtures.SETTINGS_OPERATIONS;
+    bffSettings.on('POST', '/settings/passkeys/options', ops['POST /settings/passkeys/options'].reply);
+    await passkeyOptions({ current_password: 'secret' });
+    await passkeyOptions({ code: '123456' });
+    assert.deepEqual(bffSettings.calls('/settings/passkeys/options', 'POST').map(call => call.body), [{ current_password: 'secret' }, { code: '123456' }]);
+    assert.ok(bffSettings.requests.every(request => request.headers.authorization === `Bearer ${fixtures.ACCESS_TOKEN}`));
+
+    bffSettings.on('POST', '/settings/passkeys/options', bffError(422, 'Unprocessable'));
+    await assert.rejects(passkeyOptions({ current_password: 'wrong' }), (error) => error.status === 422);
+    bffSettings.on('POST', '/settings/passkeys/options', bffError(403, 'Forbidden'));
+    await assert.rejects(passkeyOptions({ current_password: 'secret' }), (error) => error.status === 403);
   });
 
   test('MAIR-1230: the header search reads GET /search through the contract proxy with the agent session', async () => {

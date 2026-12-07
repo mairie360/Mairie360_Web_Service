@@ -33,7 +33,9 @@ describe('PasskeysSection (MAIR-811)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Créer la passkey' }));
     expect(within(dialog).getByText('Donnez un nom à cette passkey.')).toBeTruthy();
     await user.type(within(dialog).getByRole('textbox', { name: /Nom de la passkey/ }), 'Téléphone');
+    await user.type(within(dialog).getByLabelText(/Mot de passe actuel/), 'secret');
     await user.click(within(dialog).getByRole('button', { name: 'Créer la passkey' }));
+    expect(api.passkeyOptions).toHaveBeenCalledWith({ current_password: 'secret' });
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Passkey « Téléphone » ajoutée.'));
     expect(api.registerPasskey).toHaveBeenCalledWith({ label: 'Téléphone', credential: { id: 'cred' } });
     expect(await screen.findByText('Téléphone')).toBeTruthy();
@@ -53,6 +55,7 @@ describe('PasskeysSection (MAIR-811)', () => {
     expect(await screen.findByText('Aucune passkey')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Créer une passkey/ }));
     await user.type(screen.getByRole('textbox', { name: /Nom de la passkey/ }), 'Clé');
+    await user.type(screen.getByLabelText(/Mot de passe actuel/), 'secret');
     await user.click(screen.getByRole('button', { name: 'Créer la passkey' }));
     expect(await screen.findByText('Votre mairie n’autorise pas les passkeys.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Créer une passkey/ })).toBeNull();
