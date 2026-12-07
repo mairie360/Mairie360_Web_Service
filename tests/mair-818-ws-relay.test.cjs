@@ -193,8 +193,9 @@ test('MAIR-818 other paths are left to Next', async () => {
 test('MAIR-818 relay helpers: cookie, handshake, upstream URL and close-code mapping', () => {
   assert.equal(liveAccessToken(`a=1; accessToken=${LIVE}`), LIVE);
   assert.equal(liveAccessToken(`accessToken=${EXPIRED}`), undefined);
-  assert.equal(liveAccessToken('accessToken=opaque-token'), 'opaque-token');
-  assert.equal(liveAccessToken('accessToken=a.%%%.c'), 'a.%%%.c', 'a token that is not a readable JWT is left to the BFF');
+  // MAIR-1306: a value that is not a readable, unexpired JWT is refused here, no longer left to the BFF.
+  assert.equal(liveAccessToken('accessToken=opaque-token'), undefined);
+  assert.equal(liveAccessToken('accessToken=a.%%%.c'), undefined);
   assert.equal(liveAccessToken(undefined), undefined);
   const headers = { upgrade: 'websocket', connection: 'keep-alive, Upgrade', 'sec-websocket-version': '13', 'sec-websocket-key': randomBytes(16).toString('base64') };
   assert.equal(isWebSocketHandshake({ method: 'GET', headers }), true);

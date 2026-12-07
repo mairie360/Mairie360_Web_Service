@@ -13,6 +13,10 @@ const { STATUS_CODES } = require('node:http');
 
 const MAX_FRAME_BYTES = 4096;
 const HANDSHAKE_TIMEOUT_MS = 10_000;
+// Sockets held at once (handshakes in progress included): every one costs an upstream connection to the BFF.
+const MAX_SOCKETS = 1000;
+const MAX_SOCKETS_PER_CLIENT = 20;
+const TOO_MANY = 'Trop de connexions en temps réel sont ouvertes. Réessayez dans quelques instants.';
 const UPSTREAM_UNAVAILABLE = 1013;
 const SESSION_EXPIRED = 'Votre session a expiré. Veuillez vous reconnecter.';
 const UNAVAILABLE = 'La réception en temps réel est temporairement indisponible.';
@@ -36,17 +40,43 @@ function upstreamSocketUrl(baseUrl, path) {
   } catch { return undefined; }
 }
 
-/** The `accessToken` cookie when it is well formed and, for a JWT, not expired. */
+/**
+ * The `accessToken` cookie when it is a JWT (three base64url segments, a JSON payload with a numeric `exp`) that has
+ * not expired. Anything else is refused before any upstream call: the session cookie is always such a JWT, and
+ * relaying arbitrary values would let a client make the BFF verify junk at will.
+ */
 function liveAccessToken(cookieHeader, now = Date.now()) {
   const token = String(cookieHeader ?? '').split(';').map(part => part.trim())
     .find(part => part.startsWith('accessToken='))?.slice('accessToken='.length);
   if (!cookieValue(token)) return undefined;
   const segments = token.split('.');
-  if (segments.length !== 3) return token;
+  if (segments.length !== 3 || !segments.every(segment => /^[A-Za-z0-9_-]+$/.test(segment))) return undefined;
   try {
     const { exp } = JSON.parse(Buffer.from(segments[1], 'base64url').toString('utf8'));
-    return typeof exp === 'number' && exp * 1000 <= now ? undefined : token;
-  } catch { return token; }
+    return typeof exp === 'number' && exp * 1000 > now ? token : undefined;
+  } catch { return undefined; }
+}
+
+/**
+ * The client's address for the per-client cap, or `undefined` when it is not known. Behind the ingress every socket
+ * comes from the ingress pod, so only its `X-Real-IP` (or the last `X-Forwarded-For` hop, the one the ingress added)
+ * tells the agents apart, and only when the deployment says the ingress owns those headers
+ * (`TRUST_INGRESS_IP_HEADERS=true`, like the HTTP proxy): a browser could forge them otherwise. Without that opt-in
+ * the TCP peer may be the ingress itself, so only the global cap applies (a per-client cap would then hold every
+ * agent of the instance together).
+ */
+function clientAddress(request, trustIngressHeaders) {
+  if (!trustIngressHeaders) return undefined;
+  const realIp = String(request.headers['x-real-ip'] ?? '').trim();
+  if (realIp) return realIp;
+  const hops = String(request.headers['x-forwarded-for'] ?? '').split(',').map(hop => hop.trim()).filter(Boolean);
+  return hops.length ? hops[hops.length - 1] : undefined;
+}
+
+/** A positive integer from the environment, or the default. */
+function positiveInt(value, fallback) {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 /** RFC 6455 §4.2.1: a `GET` asking for `Upgrade: websocket`, version 13, with a 16-byte base64 key. */
@@ -61,13 +91,14 @@ function isWebSocketHandshake(request) {
 }
 
 /** Answers a refused handshake on the raw socket with the front's error body, then closes it. */
-function refuse(socket, status, message) {
+function refuse(socket, status, message, extraHeaders = []) {
   if (socket.destroyed) return;
   const body = JSON.stringify({ error: { message } });
   socket.end([
     `HTTP/1.1 ${status} ${STATUS_CODES[status]}`,
     'Content-Type: application/json; charset=utf-8',
     'Cache-Control: no-store',
+    ...extraHeaders,
     'Connection: close',
     `Content-Length: ${Buffer.byteLength(body)}`,
     '', body,
@@ -111,10 +142,33 @@ function bridge(client, upstream, open) {
  * Builds the upgrade handler. `handleUpgrade(request, socket, head)` returns `false` for another path (left to Next)
  * and handles the contract's `/ws` otherwise. `config` is read on every handshake, like the proxy's settings.
  */
-function createWsRelay({ WebSocket, WebSocketServer, paths, bffUrl, frontUrl, now = Date.now, handshakeTimeout = HANDSHAKE_TIMEOUT_MS, log = () => undefined }) {
+function createWsRelay({
+  WebSocket, WebSocketServer, paths, bffUrl, frontUrl, now = Date.now, handshakeTimeout = HANDSHAKE_TIMEOUT_MS, log = () => undefined,
+  maxSockets = positiveInt(process.env.WS_MAX_CONNECTIONS, MAX_SOCKETS),
+  maxSocketsPerClient = positiveInt(process.env.WS_MAX_CONNECTIONS_PER_CLIENT, MAX_SOCKETS_PER_CLIENT),
+  trustIngressHeaders = () => process.env.TRUST_INGRESS_IP_HEADERS === 'true',
+}) {
   const path = '/ws';
   const server = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES, perMessageDeflate: false, clientTracking: false });
   const open = new Set();
+  // Sockets held per client address, from the accepted handshake until the browser socket closes.
+  const held = new Map();
+  let total = 0;
+
+  /** Counts the socket until it closes, or answers `false` when a cap is reached (`client` undefined: global only). */
+  function hold(socket, client) {
+    const mine = client === undefined ? 0 : held.get(client) ?? 0;
+    if (total >= maxSockets || mine >= maxSocketsPerClient) return false;
+    total += 1;
+    if (client !== undefined) held.set(client, mine + 1);
+    socket.once('close', () => {
+      total -= 1;
+      if (client === undefined) return;
+      const left = (held.get(client) ?? 1) - 1;
+      if (left > 0) held.set(client, left); else held.delete(client);
+    });
+    return true;
+  }
 
   function handleUpgrade(request, socket, head) {
     let pathname;
@@ -129,6 +183,10 @@ function createWsRelay({ WebSocket, WebSocketServer, paths, bffUrl, frontUrl, no
     if (request.headers.origin !== ownOrigin) { refuse(socket, 403, 'Cette demande doit provenir de cet outil Mairie360.'); return true; }
     const token = liveAccessToken(request.headers.cookie, now());
     if (!token) { refuse(socket, 401, SESSION_EXPIRED); return true; }
+    if (!hold(socket, clientAddress(request, trustIngressHeaders()))) {
+      refuse(socket, 429, TOO_MANY, ['Retry-After: 30']);
+      return true;
+    }
 
     // Only the bearer goes upstream: no cookie, no browser header.
     const upstream = new WebSocket(target, {
@@ -168,7 +226,9 @@ function createWsRelay({ WebSocket, WebSocketServer, paths, bffUrl, frontUrl, no
 
   /** Closes every relayed browser socket (and through it its upstream), e.g. `1001` on shutdown. */
   handleUpgrade.closeAll = (code = 1001, reason = 'going away') => { for (const client of open) client.close(code, reason); };
+  /** Sockets currently held, in total and per client address (tests, diagnostics). */
+  handleUpgrade.held = () => ({ total, perClient: new Map(held) });
   return handleUpgrade;
 }
 
-module.exports = { createWsRelay, liveAccessToken, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };
+module.exports = { createWsRelay, liveAccessToken, clientAddress, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };
