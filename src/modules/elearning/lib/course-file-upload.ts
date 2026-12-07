@@ -1,4 +1,5 @@
 import type { AdminUploadBodyType } from '@mairie360/bff-mairie360-openapi/model';
+import { ObjectStorageError, putSignedObject } from '@/lib/object-storage';
 import { signCourseFileUpload, type AdminUpload } from './elearning-api';
 
 /** Types of a course content whose file the administrator uploads. */
@@ -24,16 +25,6 @@ export function courseFileError(type: UploadedContentType, file: File): string |
   return undefined;
 }
 
-/** Only an absolute http(s) address (the presigned URL of the object storage) receives the file. */
-function uploadTarget(answer: AdminUpload) {
-  try {
-    const url = new URL(answer.uploadUrl);
-    return ['https:', 'http:'].includes(url.protocol) && url.hostname && answer.method === 'PUT' ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export class CourseFileUploadError extends Error {
   constructor(message: string) {
     super(message);
@@ -57,19 +48,15 @@ export async function uploadCourseFile(type: UploadedContentType, file: File, si
       ? 'Ce fichier a été refusé par le service de formation. Vérifiez son type et sa taille.'
       : 'L’envoi du fichier n’a pas pu commencer. Réessayez.');
   }
-  const target = uploadTarget(answer);
-  if (!target) throw new CourseFileUploadError('L’adresse d’envoi reçue n’est pas sûre. Réessayez.');
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(answer.headers ?? {})) {
-    // The browser sets the length of the body itself (a forbidden header name).
-    if (typeof value === 'string' && name.toLowerCase() !== 'content-length') headers.set(name, value);
-  }
-  let response: Response;
   try {
-    response = await fetch(target, { method: 'PUT', headers, body: file, credentials: 'omit', signal });
-  } catch {
-    throw new CourseFileUploadError('L’envoi du fichier a échoué. Vérifiez votre connexion et réessayez.');
+    await putSignedObject(answer, file, signal);
+  } catch (error) {
+    const failure = error instanceof ObjectStorageError ? error.failure : 'network';
+    throw new CourseFileUploadError({
+      unsafe: 'L’adresse d’envoi reçue n’est pas sûre. Réessayez.',
+      network: 'L’envoi du fichier a échoué. Vérifiez votre connexion et réessayez.',
+      refused: 'L’envoi du fichier a échoué. Réessayez.',
+    }[failure]);
   }
-  if (!response.ok) throw new CourseFileUploadError('L’envoi du fichier a échoué. Réessayez.');
   return { uploadKey: answer.uploadKey, fileName: answer.fileName };
 }
