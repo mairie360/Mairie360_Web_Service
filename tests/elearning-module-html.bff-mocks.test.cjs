@@ -18,7 +18,7 @@ const { framedElearning, COURSE_ROUTE } = require('./support/elearning/framed-el
 // Client-only fallback/interactions; the async page's SSR contract is tested separately. The section is mounted as
 // the root layout mounts it: in the shared shell, or bare on the course screen route.
 const Home = framedElearning(router);
-const { CONTENT_UNCOMPLETION_UNAVAILABLE_MESSAGE, fullCatalogCapabilities, pinnedBffCapabilities } = require('../src/modules/elearning/features/elearning/bffCapabilities.ts');
+const { fullCatalogCapabilities, pinnedBffCapabilities } = require('../src/modules/elearning/features/elearning/bffCapabilities.ts');
 const { NOT_IMPLEMENTED_MESSAGE } = require('../src/modules/elearning/lib/bff-client.ts');
 
 // lib-components 2.5.1 (RGAA 11.9): a clickable MetricCard is named by its visible text, not an `aria-label` of its own.
@@ -914,10 +914,10 @@ test('MAIR-1235 the shared shell opens the profile in the settings section, in p
   }
 });
 
-// MAIR-513 then E-learning V2: the pinned BFF_Elearning stores ratings and administers courses; only `completed: false`
-// still answers 501. The page wires every served callback; no « indisponible » notice is left.
+// MAIR-513 then E-learning V2: the pinned BFF stores ratings and administers courses. The page wires every served
+// callback; no « indisponible » notice is left.
 test('the page wires the rating and administration callbacks the pinned BFF serves', async () => {
-  assert.deepEqual(pinnedBffCapabilities, { courseRating: true, courseManagement: true, contentUncompletion: false });
+  assert.deepEqual(pinnedBffCapabilities, { courseRating: true, courseManagement: true });
   const course = f.course();
   await renderLoadedCatalog(f.catalogResponse([course], f.currentUser({ isAdmin: true })));
   const props = view.props('ElearningCatalog');
@@ -961,21 +961,39 @@ test('a refused rating keeps the choice of the agent on the end screen', async (
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/rating']);
 });
 
-test('un-ticking a completed content is refused locally in French, ticking it still reaches the BFF', async () => {
+test('MAIR-1323 un-ticking a content ticked by mistake reaches the BFF and shows the progress it answers', async () => {
   const course = f.course();
   await renderPlayer(course);
   const receipt = f.contentCompleteResponse();
-  const untick = { ...receipt, content: { ...receipt.content, completed: false } };
+  const unticked = { ...receipt, completed: false, content: { ...receipt.content, completed: false } };
 
-  assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, untick)), false);
-  assertLiveMessage(view.html, 'alert', CONTENT_UNCOMPLETION_UNAVAILABLE_MESSAGE);
-  assert.deepEqual(operations(), ['GET /elearning/catalog']);
+  bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: unticked });
+  assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, unticked)), true);
+  const [, untick] = requests();
+  assert.deepEqual(untick.body, { chapterId: receipt.chapter.id, completed: false });
+  assert.doesNotMatch(view.text(), /ne permet pas encore de décocher/);
+  assert.doesNotMatch(view.html, /role="alert"/);
 
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: receipt });
   assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, { ...receipt, content: { ...receipt.content, completed: true } })), true);
-  const [, write] = requests();
+  const write = requests().filter(request => request.method === 'POST')[1];
   assert.deepEqual(write.body, { chapterId: receipt.chapter.id, completed: true });
-  assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/contents/{contentId}/complete', 'GET /elearning/catalog']);
+  assert.deepEqual(operations(), [
+    'GET /elearning/catalog',
+    'POST /elearning/courses/{courseId}/contents/{contentId}/complete', 'GET /elearning/catalog',
+    'POST /elearning/courses/{courseId}/contents/{contentId}/complete', 'GET /elearning/catalog',
+  ]);
+});
+
+test('MAIR-1323 a refused un-ticking is shown in French and keeps the content ticked', async () => {
+  const course = f.course();
+  await renderPlayer(course);
+  const receipt = f.contentCompleteResponse();
+  const unticked = { ...receipt, content: { ...receipt.content, completed: false } };
+  bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', errorReply(404, 'NOT_FOUND', 'Course not found.'));
+  assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, unticked)), false);
+  assert.doesNotMatch(view.text(), /Course not found/);
+  assert.match(view.html, /role="alert"/);
 });
 
 test('a 501 of the BFF is shown in French, never with its English message', async () => {

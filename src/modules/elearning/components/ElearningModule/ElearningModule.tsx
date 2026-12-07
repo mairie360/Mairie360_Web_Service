@@ -18,7 +18,7 @@ import { createCatalogActions } from '../../features/elearning/catalogActions';
 import { createInsightActions, type InsightState } from '../../features/elearning/insightActions';
 import { createEnrolmentActions } from '../../features/elearning/enrolmentActions';
 import type { AdminStatsResponse, TrainingTimeResponse } from '../../lib/elearning-api';
-import { CONTENT_UNCOMPLETION_UNAVAILABLE_MESSAGE, pinnedBffCapabilities } from '../../features/elearning/bffCapabilities';
+import { pinnedBffCapabilities } from '../../features/elearning/bffCapabilities';
 import type { CatalogCapabilities } from '../../features/elearning/bffCapabilities';
 import { withCategoryReset, withStatusReset } from '../../features/elearning/catalogFilters';
 import { usePageUrlState } from '@/lib/use-page-url-state';
@@ -169,12 +169,8 @@ export function ElearningModule({
     course: CatalogCourse,
     payload: ContentCompletePayload,
   ) => {
+    // `completed: false` un-ticks a content ticked by mistake: the BFF marks its whole chapter as not completed.
     const completed = payload.content.completed ?? true;
-    // The E-learning API cannot mark a chapter as not completed (the BFF answers 501): refuse here, without a call.
-    if (!completed && !capabilities.contentUncompletion) {
-      setMutationError(CONTENT_UNCOMPLETION_UNAVAILABLE_MESSAGE);
-      return false;
-    }
     return actions.completeContent(course.id, payload.chapter.id, payload.content.id, completed);
   };
 

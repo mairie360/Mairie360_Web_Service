@@ -104,4 +104,31 @@ describe('CoursePlayer', () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(screen.queryByText('Ouverture impossible')).toBeNull();
   });
+  it('MAIR-1323 un-ticks a completed chapter through one of its contents, sent as not completed', async () => {
+    const user = userEvent.setup();
+    const onContentComplete = vi.fn().mockResolvedValue(true);
+    renderPlayer({ onContentComplete });
+    await user.click(screen.getByRole('button', { name: 'Précédent' }));
+    expect(screen.getByRole('heading', { name: 'Introduction' })).toBeVisible();
+    const actions = screen.getByRole('region', { name: 'Actions du chapitre' });
+    expect(within(actions).getByText('Chapitre terminé')).toBeVisible();
+
+    await user.click(within(actions).getByRole('button', { name: 'Marquer comme non terminé' }));
+    await waitFor(() => expect(onContentComplete).toHaveBeenCalledTimes(1));
+    const [sentCourse, payload] = onContentComplete.mock.calls[0];
+    expect(sentCourse.id).toBe('c');
+    expect(payload.chapter).toMatchObject({ id: 'a', completed: false });
+    expect(payload.content).toMatchObject({ id: 'a1', completed: false });
+    expect(payload.completedChapters).toBe(0);
+  });
+
+  it('MAIR-1323 offers no un-ticking without a completion callback nor on a chapter still to do', async () => {
+    const user = userEvent.setup();
+    renderPlayer();
+    await user.click(screen.getByRole('button', { name: 'Précédent' }));
+    expect(screen.queryByRole('button', { name: 'Marquer comme non terminé' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Marquer comme non terminé' })).toBeNull();
+  });
 });
