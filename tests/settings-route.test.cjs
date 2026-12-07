@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test, beforeEach, afterEach } = require('node:test');
+const { forgedSessionJwt, signedSessionJwt } = require('./support/session-key.cjs');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { requireSrc } = require('./support/settings/load-ts.cjs');
@@ -23,7 +24,7 @@ beforeEach(() => {
   process.env.LOGIN_FRONT_URL = 'https://login.mairie.test';
   process.env.COMMUNE_NAME = 'Saint-Pierre';
   for (const key of Object.keys(cookieBag)) delete cookieBag[key];
-  cookieBag.accessToken = ['e30', Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url'), 'signature'].join('.');
+  cookieBag.accessToken = signedSessionJwt({ exp: Math.floor(Date.now() / 1000) + 600 });
   calls = [];
 });
 afterEach(() => {
@@ -41,7 +42,7 @@ function bff(body, status = 200) {
   };
 }
 
-test('MAIR-1235 the section names itself and is rendered on demand', () => {
+test('MAIR-1235 the section names itself and is rendered on demand', async () => {
   assert.equal(metadata.title, 'Paramètres');
   assert.equal(dynamic, 'force-dynamic');
 });
@@ -67,12 +68,12 @@ test('MAIR-1235 a refused read, or a missing or expired session, leaves the clie
 
   bff(fixtures.bootstrap());
   calls = [];
-  cookieBag.accessToken = ['e30', Buffer.from(JSON.stringify({ exp: 1 })).toString('base64url'), 'signature'].join('.');
+  cookieBag.accessToken = signedSessionJwt({ exp: 1 });
   assert.equal((await Page()).props.initialData, null);
   assert.equal(calls.length, 0);
 });
 
-test('MAIR-1235 the loading boundary of the route announces the settings', () => {
+test('MAIR-1235 the loading boundary of the route announces the settings', async () => {
   const Loading = requireSrc('app/parametres/loading.tsx').default;
   const html = renderToStaticMarkup(React.createElement(Loading));
   assert.match(html, /aria-busy="true"/);
@@ -80,10 +81,10 @@ test('MAIR-1235 the loading boundary of the route announces the settings', () =>
   assert.doesNotMatch(html, /<main\b/, 'the shell owns the main area');
 });
 
-test('MAIR-1235 a legacy /profile bookmark opens the settings section of this front', () => {
+test('MAIR-1235 a legacy /profile bookmark opens the settings section of this front', async () => {
   const { NextRequest } = require('next/server');
   const { middleware } = requireSrc('middleware.ts');
-  const response = middleware(new NextRequest('https://mairie.test/profile', { headers: { cookie: `accessToken=${cookieBag.accessToken}` } }));
+  const response = await middleware(new NextRequest('https://mairie.test/profile', { headers: { cookie: `accessToken=${cookieBag.accessToken}` } }));
   assert.ok([307, 308].includes(response.status));
   assert.equal(response.headers.get('location'), 'https://mairie.test/parametres');
 });

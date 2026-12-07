@@ -78,3 +78,11 @@ test('MAIR-1235 stack_secrets.sh exports the secrets the two APIs refuse to star
     assert.match(script, new RegExp(`^export (.* )?${name}( |$)`, 'm'), name);
   }
 });
+
+for (const file of FILES) {
+  test(`MAIR-1293: ${file} hands the front the public key that verifies session JWTs`, () => {
+    const front = load(file)['mairie360-front'];
+    assert.ok(front, 'mairie360-front service');
+    assert.match(String(front.environment.JWT_PUBLIC_KEY), /^\$\{JWT_PUBLIC_KEY:\?/, 'required, from stack_secrets.sh');
+  });
+}

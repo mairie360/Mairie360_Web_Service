@@ -77,13 +77,31 @@ export class FrontRuntime {
     this.originalFetch = globalThis.fetch;
     this.previousFrontUrl = process.env.MAIRIE360_FRONT_URL;
     process.env.MAIRIE360_FRONT_URL = FRONT_ORIGIN;
-    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => this.fetch(input, init)) as typeof fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const pending = this.fetch(input, init);
+      this.inFlight.add(pending);
+      const settled = () => { this.inFlight.delete(pending); };
+      pending.then(settled, settled);
+      return pending;
+    }) as typeof fetch;
   }
 
   restore(): void {
     if (this.originalFetch) globalThis.fetch = this.originalFetch;
     if (this.previousFrontUrl === undefined) delete process.env.MAIRIE360_FRONT_URL;
     else process.env.MAIRIE360_FRONT_URL = this.previousFrontUrl;
+  }
+
+  /** Requests a test left running, tracked so the next test never receives their answer. */
+  private readonly inFlight = new Set<Promise<Response>>();
+
+  /**
+   * Waits for the requests a finished test left running (a read the page started just before it unmounted). The
+   * middleware verifies the session signature asynchronously, so such a request can otherwise be answered after the
+   * next test has reset the cookies and the window, and act on that test's page.
+   */
+  async settle(): Promise<void> {
+    while (this.inFlight.size) await Promise.allSettled([...this.inFlight]);
   }
 
   reset(): void {
@@ -95,11 +113,11 @@ export class FrontRuntime {
   }
 
   /** Navigation de page (window.location.assign) : seul le middleware s'applique, les pages ne sont pas rendues. */
-  navigate(pathname: string): { status: number; location: string | null; setCookie: string | null } {
+  async navigate(pathname: string): Promise<{ status: number; location: string | null; setCookie: string | null }> {
     const url = new URL(pathname, FRONT_ORIGIN);
     if (!middlewareApplies(url.pathname)) throw new Error(`${pathname} n'est pas une page protégée par le middleware`);
     const headers = new Headers(this.accessToken ? { cookie: `accessToken=${this.accessToken}` } : {});
-    const response = middleware(new NextRequest(url, { headers }));
+    const response = await middleware(new NextRequest(url, { headers }));
     return { status: response.status, location: response.headers.get('location'), setCookie: response.headers.get('set-cookie') };
   }
 
@@ -138,7 +156,7 @@ export class FrontRuntime {
     let request = new NextRequest(url, { ...init, method, headers } as ConstructorParameters<typeof NextRequest>[1]);
 
     if (middlewareApplies(url.pathname)) {
-      const response = middleware(request);
+      const response = await middleware(request);
       if (response.headers.get('x-middleware-next') !== '1') {
         // Manual fetch redirects expose only an opaque response in a real browser.
         // Follow-mode retains the previous cross-origin/CORS failure reproduction.

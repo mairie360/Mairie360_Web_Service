@@ -653,9 +653,9 @@ describe('catalog actions against the contract-driven BFF E-learning', () => {
     assert.deepEqual(operations(), ['POST /elearning/courses/{courseId}/rating']);
   });
 
-  test('an expired document returns through the canonical Login owner without cookie changes', () => {
+  test('an expired document returns through the canonical Login owner without cookie changes', async () => {
     runtime.accessToken = f.accessToken(2, 1);
-    const navigation = runtime.navigate('/?course=4');
+    const navigation = await runtime.navigate('/?course=4');
     assert.equal(navigation.status, 307); assert.equal(navigation.setCookie, null);
     const target = new URL(navigation.location);
     assert.equal(target.searchParams.get('next'), '/?course=4');

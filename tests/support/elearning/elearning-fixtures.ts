@@ -134,8 +134,10 @@ export function apiError(code: string, message: string, details: Array<{ path?: 
   return { error: { code: ERROR_CODES.has(code) ? code : (LEGACY_CODES[code] ?? 'INTERNAL_ERROR'), message, details } };
 }
 
-/** Jeton au format JWT : le middleware du front ne lit que `exp`, la signature est vérifiée par les BFFs. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { signedSessionJwt } = require('../session-key.cjs') as { signedSessionJwt: (claims: Record<string, unknown>) => string };
+
+/** Session JWT signed like the authentication service with the key of `JWT_PUBLIC_KEY`: the guard checks its signature. */
 export function accessToken(sub: string | number = 2, exp = 4_102_444_800): string {
-  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: String(sub), exp })}.signature`;
+  return signedSessionJwt({ sub: String(sub), exp });
 }

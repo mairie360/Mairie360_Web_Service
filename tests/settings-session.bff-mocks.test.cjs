@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test, before, after, beforeEach, afterEach } = require('node:test');
+const { forgedSessionJwt, signedSessionJwt } = require('./support/session-key.cjs');
 const { NextRequest } = require('next/server');
 const { ROOT, requireSrc } = require('./support/settings/load-ts.cjs');
 const { OpenApiContract } = require('./support/settings/openapi-contract.cjs');
@@ -16,7 +17,7 @@ const front = createFront({ cookies: {}, upstreams: () => [mock.url] });
 const envKeys = ['MAIRIE360_BFF_URL', 'LOGIN_FRONT_URL', 'COOKIE_DOMAIN'];
 const savedEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
 const savedWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-const jwt = exp => `e30.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
+const jwt = exp => signedSessionJwt({ exp });
 let routedFetch;
 let destinations;
 
@@ -26,13 +27,13 @@ before(async () => {
   routedFetch = globalThis.fetch;
   // Exercise the actual middleware before the unchanged contract catch-all.
   // Upstream fetches keep the existing harness's AsyncLocalStorage isolation.
-  globalThis.fetch = (input, init = {}) => {
+  globalThis.fetch = async (input, init = {}) => {
     const url = new URL(input instanceof Request ? input.url : String(input), ORIGIN);
     if (url.origin !== ORIGIN || url.pathname.startsWith('/api/')) return routedFetch(input, init);
     const headers = new Headers(init.headers);
     headers.set('cookie', Object.entries(front.cookies).map(([key, value]) => `${key}=${value}`).join('; '));
-    const gate = middleware(new NextRequest(url, { ...init, headers }));
-    return gate.status === 200 ? routedFetch(input, init) : Promise.resolve(gate);
+    const gate = await middleware(new NextRequest(url, { ...init, headers }));
+    return gate.status === 200 ? routedFetch(input, init) : gate;
   };
 });
 after(async () => {
@@ -62,10 +63,10 @@ const page = (cookies = {}, pathname = '/', method = 'GET') => new NextRequest(`
 
 for (const [label, cookie] of [
   ['missing', undefined], ['empty', ''], ['expired', jwt(1)], ['malformed JWT payload', 'e30.not-json.fixture'],
-  ['opaque', 'opaque-session'], ['two segments', 'a.b'], ['missing expiry', jwt(undefined)], ['non-numeric expiry', jwt('4102444800')], ['null expiry', jwt(null)],
+  ['opaque', 'opaque-session'], ['two segments', 'a.b'], ['missing expiry', jwt(undefined)], ['non-numeric expiry', jwt('4102444800')], ['null expiry', jwt(null)], ['forged', forgedSessionJwt()],
 ]) {
-  test(`${label} cookie redirects a page to the configured local resume route without rendering Settings`, () => {
-    const response = middleware(page(cookie === undefined ? {} : { accessToken: cookie }));
+  test(`${label} cookie redirects a page to the configured local resume route without rendering Settings`, async () => {
+    const response = await middleware(page(cookie === undefined ? {} : { accessToken: cookie }));
     assert.equal(response.status, 307);
     const destination = new URL(response.headers.get('location'));
     assert.equal(destination.origin, ORIGIN);
@@ -77,9 +78,9 @@ for (const [label, cookie] of [
   });
 }
 
-test('authenticated pages retain the current nonce CSP; expiry hints are not signature validation', () => {
+test('authenticated pages retain the current nonce CSP; expiry hints are not signature validation', async () => {
   for (const token of [jwt(4102444800), fixtures.ACCESS_TOKEN]) {
-    const response = middleware(page({ accessToken: token }));
+    const response = await middleware(page({ accessToken: token }));
     assert.equal(response.status, 200);
     const nonce = response.headers.get('x-middleware-request-x-nonce');
     assert.ok(nonce);
@@ -87,11 +88,11 @@ test('authenticated pages retain the current nonce CSP; expiry hints are not sig
   }
 });
 
-test('missing, unsafe or credential-bearing frontend configuration fails closed instead of localhost fallback', () => {
+test('missing, unsafe or credential-bearing frontend configuration fails closed instead of localhost fallback', async () => {
   for (const value of [undefined, '', 'javascript:alert(1)', 'https://user:password@login.test.example/']) {
     if (value === undefined) delete process.env.MAIRIE360_FRONT_URL;
     else process.env.MAIRIE360_FRONT_URL = value;
-    const response = middleware(page());
+    const response = await middleware(page());
     assert.equal(response.status, 503);
     assert.equal(response.headers.get('location'), null);
     assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -99,28 +100,28 @@ test('missing, unsafe or credential-bearing frontend configuration fails closed 
   process.env.MAIRIE360_FRONT_URL = ORIGIN;
 });
 
-test('document refusal does not change cookies and non-GET documents do not replay bodies', () => {
+test('document refusal does not change cookies and non-GET documents do not replay bodies', async () => {
   process.env.COOKIE_DOMAIN = '.test.example';
-  const response = middleware(page({ accessToken: jwt(1) }, '/', 'POST'));
+  const response = await middleware(page({ accessToken: jwt(1) }, '/', 'POST'));
   assert.equal(response.status, 401);
   assert.equal(response.headers.get('location'), null);
   assert.equal(response.headers.get('set-cookie'), null);
 });
 
-test('metadata with dotted paths is explicitly covered without broadening static-asset matching', () => {
+test('metadata with dotted paths is explicitly covered without broadening static-asset matching', async () => {
   assert.ok(config.matcher.includes('/openapi.json'));
   assert.ok(config.matcher.includes('/swagger.json'));
   assert.ok(config.matcher.some(value => value.includes('_next/static') && value.includes('.*\\..*')));
   for (const pathname of ['/openapi.json', '/swagger.json']) {
-    const response = middleware(page({}, pathname));
+    const response = await middleware(page({}, pathname));
     assert.equal(response.status, 404);
     assert.equal(response.headers.get('location'), null);
     assert.equal(mock.requests.length, 0);
   }
 });
 
-test('an expired document keeps its canonical query for the Login owner recovery', () => {
-  const response = middleware(page({ accessToken: jwt(1) }, '/?tab=security'));
+test('an expired document keeps its canonical query for the Login owner recovery', async () => {
+  const response = await middleware(page({ accessToken: jwt(1) }, '/?tab=security'));
   assert.equal(response.status, 307);
   const target = new URL(response.headers.get('location'));
   assert.equal(target.searchParams.get('next'), '/?tab=security');
