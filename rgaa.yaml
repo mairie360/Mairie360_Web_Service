@@ -191,7 +191,8 @@ states:
     steps:
       - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
       - click: { role: radio, name: Grille }
-      - wait_for: { text: 1/3 tâches }
+      # The grid view names its list (the cards are the same as on the board).
+      - wait_for: { role: heading, name: Projets en grille }
   - id: board-table
     as: manager
     route: /projets
@@ -383,7 +384,8 @@ states:
     steps:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
-      - click: { role: button, name: Ouvrir le calendrier pour Date de début }
+      # The lib DatePicker trigger is named « <label>, <text it shows> » (the popover is « <label> : choisir une date »).
+      - click: { role: button, name: "Date de début," }
       - wait_for: { role: button, name: Mois précédent }
   - id: create-recurrence
     description: Weekly recurrence chosen (interval, days, end of the recurrence)
@@ -401,8 +403,8 @@ states:
     steps:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
-      - click: { role: button, name: Sélectionner des personnes }
-      - wait_for: { role: listbox }
+      - click: { role: button, name: Ajouter un participant… }
+      - wait_for: { role: listbox, name: Personnes }
   - id: create-time-error
     description: End time before the start time (client validation, nothing written)
     as: agent
@@ -411,8 +413,9 @@ states:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
       - fill: { label: Titre, value: Visite du chantier }
-      - select: { label: Heure de début, value: 10 h 00 }
-      - select: { label: Heure de fin, value: 09 h 00 }
+      # Time fields (lib TimeField, input type=time): filled as HH:MM.
+      - fill: { label: Heure de début, value: "10:00" }
+      - fill: { label: Heure de fin, value: "09:00" }
       - click: { role: button, name: Enregistrer, exact: true }
       - wait_for: { text: L’heure de fin doit suivre l’heure de début. }
   - id: event-details
@@ -498,7 +501,8 @@ states:
       # ?conversation=<id> cannot be used.
       - click: { role: button, name: Contact Sample }
       - wait_for: { role: heading, name: Contact Sample }
-      - wait_for: { text: "Bonjour, pouvez-vous me transmettre le planning de la semaine ?" }
+      # The message of Contact Sample (its text also shows in the conversation list).
+      - wait_for: { selector: '[data-direction="incoming"]' }
   - id: conversation-search-no-result
     description: Conversation search without a match
     as: agent
@@ -617,7 +621,8 @@ states:
     route: /e-learning
     steps:
       - wait_for: { role: button, name: Isolated stack onboarding }
-      - fill: { selector: 'input[type="search"]', value: zzz introuvable }
+      # By its label: the header of the shell has a search field too.
+      - fill: { label: Rechercher une formation, value: zzz introuvable }
       - wait_for: { text: Aucune formation ne correspond }
   - id: category-filter-open
     description: Category filter listbox opened
@@ -687,11 +692,12 @@ states:
     as: editor
     route: /parametres
     steps:
-      - fill: { label: Prénom, value: Camila }
+      # A first name other than the seeded « Camila »: an unchanged form has nothing to save.
+      - fill: { label: Prénom, value: Camille }
       - click: { role: button, name: Enregistrer }
       # The confirmation is a toast that clears its status once shown: wait for the saved name in the
       # header instead (the status change itself is recorded by the engine for 7.5).
-      - wait_for: { role: button, name: Camila Editor }
+      - wait_for: { role: button, name: Camille Editor }
   - id: security
     description: Password, second factor and passkeys of the security tab (MAIR-807, MAIR-811)
     as: agent

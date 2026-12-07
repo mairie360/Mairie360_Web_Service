@@ -21,7 +21,9 @@ describe('CalendarViews', () => {
   it('MAIR-911: keeps the toolbar and shows a skeleton while the calendar loads', () => {
     const { container } = render(<CalendarViews calendar={make()} gridRef={React.createRef()} state="loading" />);
     // MAIR-484: the skeleton is decorative, the page's permanent region announces the load (RGAA 7.5).
-    expect(screen.queryByRole('status')).toBeNull();
+    // MAIR-1215: the toolbar's period region stays mounted, empty, so that a change of period is announced.
+    const statuses = screen.queryAllByRole('status').filter((node) => !node.classList.contains('calendar-period-status'));
+    expect(statuses).toEqual([]);
     expect(container.querySelector('[data-calendar-skeleton][aria-busy="true"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: /précédent/i })).toBeInTheDocument();
     expect(container.querySelector('.calendar-month-grid')).toBeNull();

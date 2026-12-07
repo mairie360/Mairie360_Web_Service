@@ -100,7 +100,8 @@ test('real page marks today after bootstrap, keeps selection independent and rea
   assert.notEqual(today()[0].getAttribute('aria-selected'), 'true');
   await dom.click(dom.button('Semaine'));
   assert.ok(dom.document.querySelector('.calendar-week-grid'));
-  assert.deepEqual(today().map((button) => button.getAttribute('aria-label')), ['Sélectionner le 9 Octobre 2026']);
+  // MAIR-1215: a week header also names the short day it shows (RGAA 11.9).
+  assert.deepEqual(today().map((button) => button.getAttribute('aria-label')), ['Sélectionner le Ven 9 Octobre 2026']);
   assert.ok(dom.front.calendarBff.requests.length);
   assert.ok(dom.front.calendarBff.requests.every((request) => request.method === 'GET'), 'View/selection changes do not invent a BFF write');
 });

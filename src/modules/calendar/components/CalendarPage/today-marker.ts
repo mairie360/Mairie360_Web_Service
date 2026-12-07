@@ -9,6 +9,9 @@ function todayControlLabel(instant: Date): string {
   return `Sélectionner le ${date.getDate()} ${month.charAt(0).toUpperCase()}${month.slice(1)} ${date.getFullYear()}`;
 }
 
+/** A week header also names the short day it shows (« Sélectionner le Ven 16 Octobre 2026 »). */
+const withoutDayName = (label: string) => label.replace(/^Sélectionner le \p{L}+\.? (?=\d)/u, 'Sélectionner le ');
+
 export function markTodayInGrid(root: DateGrid | null, date: Date): boolean {
   if (!root) return false;
 
@@ -16,7 +19,7 @@ export function markTodayInGrid(root: DateGrid | null, date: Date): boolean {
   let found = false;
 
   root.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sélectionner le "]').forEach((button) => {
-    if (button.getAttribute('aria-label') === label) {
+    if (withoutDayName(button.getAttribute('aria-label') ?? '') === label) {
       button.setAttribute('aria-current', 'date');
       found = true;
     } else if (button.getAttribute('aria-current') === 'date') {

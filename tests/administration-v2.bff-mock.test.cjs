@@ -35,6 +35,10 @@ const within = (dom, selector, label) => [...dom.document.querySelectorAll(`${se
 const tab = (dom, label) => [...dom.document.querySelectorAll('[role="tab"]')].find(element => element.textContent.includes(label));
 const row = (dom, name) => [...dom.document.querySelectorAll('tbody tr')].find(element => element.textContent.includes(name));
 
+/** MAIR-1215: a console counter, named by its visible text (label, value, caption) like the lib clickable MetricCard. */
+const counter = (dom, label) => [...dom.document.querySelectorAll('[data-m360-component~="MetricCard"][aria-pressed]')]
+  .find((element) => element.textContent.trim().startsWith(label));
+
 test('MAIR-885 the console reads users, roles and groups once, with V2 states and no sessions tab', async t => {
   const dom = await administrationDom(t, { configure: seed(), expected: 'Bob Martin' });
   // The « N actifs » caption is the total of a one-row read of the active accounts.
@@ -205,9 +209,10 @@ test('MAIR-1259 the counters read « ↗ N actifs » and the tabs carry their co
   const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/users', request => ({
     body: new URLSearchParams(request.url.search).get('account_status') === 'active' ? { users: [bob], page: 1, page_size: 1, total: 2, total_pages: 2 } : page([admin, bob, carla]),
   }))), expected: 'Bob Martin' });
-  await dom.waitFor(() => /2 actifs/.test(dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]')?.textContent ?? ''));
-  assert.equal(dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]').getAttribute('aria-label'), 'Utilisateurs 3 2 actifs');
-  assert.ok(dom.button('Rôles 3 Modèles d’accès'));
+  await dom.waitFor(() => /2 actifs/.test(counter(dom, 'Utilisateurs')?.textContent ?? ''));
+  assert.equal(counter(dom, 'Utilisateurs').textContent.replace(/\s+/g, ''), 'Utilisateurs32actifs');
+  assert.equal(counter(dom, 'Utilisateurs').hasAttribute('aria-label'), false, 'named by its visible text (RGAA 11.9)');
+  assert.equal(counter(dom, 'Rôles').textContent.replace(/\s+/g, ''), 'Rôles3Modèlesd’accès');
   assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0']);
   // The list stands in its frame, without the « Utilisateurs » panel title; the columns follow the mockup.
   assert.deepEqual([...dom.document.querySelectorAll('thead th')].map(cell => cell.textContent.trim()), ['Utilisateur', 'Rôle', 'Statut', 'Service', 'Dernière connexion', 'Actions']);
@@ -265,13 +270,13 @@ test('MAIR-1259 a suspension or a reactivation reads « N actifs » again', asyn
       : { body: page([admin, bob, carla]) })
     .on('post', '/admin/users/{userId}/suspend', () => { active = 1; return { status: 204 }; })
     .on('post', '/admin/users/{userId}/reactivate', () => { active = 2; return { status: 204 }; })), expected: 'Bob Martin' });
-  const counter = () => dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]')?.getAttribute('aria-label') ?? '';
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 2 actifs');
+  const users = () => (counter(dom, 'Utilisateurs')?.textContent ?? '').replace(/\s+/g, '');
+  await dom.waitFor(() => users() === 'Utilisateurs32actifs');
   await dom.click(dom.button('Suspendre Bob Martin'));
   await dom.click(within(dom, '[role="alertdialog"]', 'Suspendre'));
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 1 actifs');
+  await dom.waitFor(() => users() === 'Utilisateurs31actifs');
   await dom.click(dom.button('Réactiver Bob Martin'));
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 2 actifs');
+  await dom.waitFor(() => users() === 'Utilisateurs32actifs');
   assert.equal(requests(dom.bff).filter(line => line === ACTIVE_READ).length >= 3, true, 'one active read per change of the active accounts');
 });
 

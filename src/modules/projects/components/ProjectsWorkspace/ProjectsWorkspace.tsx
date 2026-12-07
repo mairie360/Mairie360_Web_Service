@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Alert, ConfirmModal, Skeleton, ToastProvider } from '@mairie360/lib-components/primitives';
+import { Alert, ConfirmModal, Skeleton, ToastProvider, useMountedAnnouncement } from '@mairie360/lib-components/primitives';
 import { KanbanBoard } from './components/KanbanBoard';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { ProjectPage } from './components/ProjectPage';
@@ -135,6 +135,7 @@ export function ProjectsWorkspace({
   const editedProject = editingProjectId ? projects.find(project => project.id === editingProjectId) : undefined;
   // The shared shell shows the account of the page's `access`, the commune of the deployment and signs out through this section.
   const account = shellUser(session);
+  const duplicatingMessage = useMountedAnnouncement(duplicatingProjectIds.length > 0 ? 'Duplication du projet en cours…' : '');
   useFrameSlot({ user: { name: account.name, role: account.role }, commune, onLogout: logout });
   return (
     <ToastProvider regionLabel="Notifications des projets">
@@ -309,11 +310,10 @@ export function ProjectsWorkspace({
                 />
 
                 <section className="pt-8">
-                  {duplicatingProjectIds.length > 0 && (
-                    <p role="status" className="mb-4 text-sm font-medium text-[#57606a]">
-                      Duplication du projet en cours…
-                    </p>
-                  )}
+                  {/* Kept in the page, empty while nothing is duplicated, so the message is announced (RGAA 7.5). */}
+                  <p role="status" className={duplicatingMessage ? 'mb-4 text-sm font-medium text-[#57606a]' : 'sr-only'}>
+                    {duplicatingMessage}
+                  </p>
                   {pageLoading && projects.length === 0 && (
                     <Skeleton label="Chargement des projets..." className="min-h-32" />
                   )}

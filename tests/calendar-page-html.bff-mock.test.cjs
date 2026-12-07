@@ -552,7 +552,10 @@ test('MAIR-1256: the calendar card header is one line « ‹ › <period> [Aujou
   assert.ok(order.every((index) => index >= 0), `every control is in the card: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'previous, next, period, today, then the views');
   assert.equal(periodHeading(), period);
-  assert.match(card, /<h2 [^>]*aria-live="polite"[^>]*>/, 'the period change is announced');
+  // MAIR-1215: the title is no live region (inserted with its text, it was never announced); an empty status region
+  // beside it announces the next period.
+  assert.doesNotMatch(card, /<h2 [^>]*aria-live=/);
+  assert.match(card, /<span role="status" class="calendar-period-status sr-only"><\/span>/, 'the period change is announced');
   assert.equal(view.find('Panel').some(({ props }) => props.title === period), false, 'the period is no longer a separate panel title');
   const today = card.match(/<button [^>]*>Aujourd’hui<\/button>/)?.[0] ?? '';
   assert.match(today, /data-variant="outline"/, '« Aujourd’hui » is an outline button');
@@ -829,8 +832,9 @@ test('MAIR-557: the details dialog offers the actions granted by the event detai
 });
 
 test('MAIR-484: one main landmark and one status region, mounted before its text, across load and refresh (RGAA 9.2, 12.6, 7.5)', async () => {
-  // The header search keeps its own (empty) result-count region in its search form (MAIR-1230): the page's is the other one.
-  const statuses = (html) => withoutToastRegions(html).replace(/<form role="search" aria-label="Rechercher"[\s\S]*?<\/form>/g, '').match(/<[a-z]+\b[^>]*role="status"[^>]*>[\s\S]*?<\/[a-z]+>/g) ?? [];
+  // The header search keeps its own (empty) result-count region in its search form (MAIR-1230), and the toolbar
+  // its period region (MAIR-1215): the page's is the other one.
+  const statuses = (html) => withoutToastRegions(html).replace(/<form role="search" aria-label="Rechercher"[\s\S]*?<\/form>/g, '').replace(/<span role="status" class="calendar-period-status sr-only">[^<]*<\/span>/g, '').match(/<[a-z]+\b[^>]*role="status"[^>]*>[\s\S]*?<\/[a-z]+>/g) ?? [];
   const html = await renderLoadedPage();
   assert.equal((html.match(/<main\b/g) ?? []).length, 1, 'only the AppShell main landmark');
   // Loaded: the region is already there, empty, so the next load only changes its text.
