@@ -96,6 +96,35 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
     void run(async () => (await completeOne(chapters, chapter.id, content)).ok);
   };
 
+  /**
+   * « Marquer comme non terminé »: the learner ticked the chapter by mistake. Progress is kept per chapter, so one
+   * content of the chapter is sent with `completed: false` and the service un-completes the whole chapter (only it:
+   * the following chapters keep their state). The screen moves once the service confirmed.
+   */
+  const uncompleteChapter = () => {
+    const content = chapter ? getChapterContents(chapter)[0] : undefined;
+    if (!chapter || !content || !onContentComplete) return;
+    void run(async () => {
+      const unticked = chapters.map(item => item.id !== chapter.id ? item : {
+        ...item,
+        completed: false,
+        contents: getChapterContents(item).map(entry => ({ ...entry, completed: false })),
+      });
+      const payload = {
+        ...getElearningCourseProgressSummary(unticked),
+        chapter: { ...chapter, completed: false },
+        content: { ...content, completed: false },
+      };
+      try {
+        const ok = await confirmedResult(onContentComplete(course, payload));
+        if (ok && mounted.current) setFinished(false);
+        return ok;
+      } catch {
+        return false;
+      }
+    });
+  };
+
   /** « Marquer comme terminé »: every content of the chapter still to do, one after the other (MAIR-925). */
   const completeChapter = () => {
     if (!chapter) return;
@@ -165,7 +194,14 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
   const footer = (
     <div role="region" aria-label="Actions du chapitre" className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3">
       <Button variant="outline" tone="neutral" label="Précédent" disabled={index === 0 || busy} onClick={() => setCurrentId(chapters[index - 1]?.id)} />
-      {chapter.completed ? <StatusPill dot tone="success" label="Chapitre terminé" /> : (
+      {chapter.completed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill dot tone="success" label="Chapitre terminé" />
+          {onContentComplete && getChapterContents(chapter).length > 0 ? (
+            <Button variant="outline" tone="neutral" label="Marquer comme non terminé" disabled={busy} onClick={uncompleteChapter} />
+          ) : null}
+        </div>
+      ) : (
         <Button tone="success" label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || remaining.length === 0} onClick={completeChapter} />
       )}
       {last ? (
