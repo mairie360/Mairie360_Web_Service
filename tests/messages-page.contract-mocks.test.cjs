@@ -2181,53 +2181,29 @@ async function recoveryCommand(label) {
   assert.ok(button, 'Visible recovery command ' + label);
   await view.act(() => button.props.onClick());
 }
-test('unconfirmed logout stays visible through polling and focus until the user returns to Login', async () => {
+// MAIR-1285: whatever the single BFF answers, the sign-out clears the session and ends on Login.
+test('MAIR-1285 without a refresh cookie the sign-out expires the cookies and ends on Login', async () => {
   await renderLoadedPage();
   await view.settle();
-  await view.fire(props => String(props.placeholder).startsWith('Écrire un message'), 'onChange', { target: { value: 'Brouillon conservé' } });
-  // MAIR-1267: without a refresh cookie the front cannot end the session at the authentication API: the closure
-  // stays unconfirmed and the single BFF is not called.
   delete network.cookies.refreshToken;
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La fermeture de la session serveur n’a pas pu être confirmée'));
+  await view.waitFor(() => browser.window.location.assigned.length === 1);
   assert.deepEqual(network.cookies, {});
-  const calls = network.browserCalls.length;
-  browser.tickIntervals(2000);
-  browser.focus();
-  browser.setHidden(true);
-  browser.setHidden(false);
-  await view.settle();
-  assert.equal(network.browserCalls.length, calls, 'background reads pause instead of displacing the recovery commands');
-  assert.deepEqual(browser.window.location.assigned, []);
-  assert.equal(browser.window.location.reloads, 0);
-  assert.match(view.text(), /La fermeture de la session serveur n’a pas pu être confirmée/);
-  assert.equal(view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0].props.value, 'Brouillon conservé');
-  await recoveryCommand('Retour à la connexion');
-  assert.equal(new URL(browser.window.location.assigned[0]).searchParams.get('redirect'), browser.window.location.href);
+  assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.equal(messageBff.calls('/auth/logout').length, 0);
 });
-test('a failed explicit logout pauses background reads while preserving a successful manual retry', async () => {
+test('MAIR-1285 a refused revocation still clears the session and ends on Login', async () => {
   await renderLoadedPage();
   await view.settle();
   network.cookies.refreshToken = 'disposable-page-retry-refresh';
   network.ownerOverride = () => Response.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable', details: [] } }, { status: 503 });
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La déconnexion n’a pas abouti'));
-  const calls = network.browserCalls.length;
-  browser.tickIntervals(2000);
-  browser.focus();
-  await view.settle();
-  assert.equal(network.browserCalls.length, calls);
-  assert.deepEqual(browser.window.location.assigned, []);
-  assert.equal(network.cookies.refreshToken, 'disposable-page-retry-refresh');
-  network.ownerOverride = undefined;
-  messageBff.on('post', '/auth/logout', { status: 204 });
-  await recoveryCommand('Réessayer');
   await view.waitFor(() => browser.window.location.assigned.length === 1);
   assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.deepEqual(network.cookies, {});
+  assert.doesNotMatch(view.text(), /La déconnexion n’a pas abouti/);
 });
-test('an already pending polling401 cannot hide an unconfirmed explicit logout', async (t) => {
+test('an already pending polling401 cannot send the agent elsewhere than Login during a sign-out', async (t) => {
   await renderLoadedPage();
   await view.settle();
   let rejectRead;
@@ -2236,13 +2212,11 @@ test('an already pending polling401 cannot hide an unconfirmed explicit logout',
   await view.waitFor(() => typeof rejectRead === 'function');
   delete network.cookies.refreshToken;
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La fermeture de la session serveur n’a pas pu être confirmée'));
+  await view.waitFor(() => browser.window.location.assigned.length === 1);
   rejectRead(new BffRequestError('Session expirée', 401));
   await view.settle();
-  assert.deepEqual(browser.window.location.assigned, []);
+  assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.equal(browser.window.location.reloads, 0);
-  assert.match(view.text(), /La fermeture de la session serveur n’a pas pu être confirmée/);
-  assert.equal(messageBff.calls('/auth/logout').length, 0);
 });
 
 // MAIR-204: BFF_Message marks direct conversations with `kind: 'direct'` and the contact's `contactId`.
