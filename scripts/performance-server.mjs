@@ -43,7 +43,10 @@ export async function startPerformancePreview(source, { port = 0, log = 'perform
       req.once('close', () => clearInterval(timer)); return;
     }
     const labCookie = (req.headers.cookie ?? '').split(';').map(value => value.trim()).find(value => value.startsWith('mairie360_lab_session='));
-    const proxyHeaders = { ...req.headers, cookie: labCookie ? `accessToken=${labCookie.slice('mairie360_lab_session='.length)}` : '' };
+    // The front runs in production, where its access cookie is `__Host-accessToken`; the plain name is kept for the
+    // baseline build of a base branch that predates it.
+    const labToken = labCookie ? labCookie.slice('mairie360_lab_session='.length) : '';
+    const proxyHeaders = { ...req.headers, cookie: labToken ? `__Host-accessToken=${labToken}; accessToken=${labToken}` : '' };
     if (url.pathname !== '/' && !url.pathname.startsWith('/_next/') && !/\.[a-z0-9]+$/i.test(url.pathname)) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: { message: 'No laboratory fixture for this route' } })); return; }
     const upstream = proxyRequest({ hostname: '127.0.0.1', port: nextPort, path: req.url, method: req.method, headers: proxyHeaders }, response => {
       res.writeHead(response.statusCode, response.headers); response.pipe(res);
