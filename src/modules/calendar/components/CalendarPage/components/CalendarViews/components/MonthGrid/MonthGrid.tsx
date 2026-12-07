@@ -17,11 +17,12 @@ import type { CalendarEvent, MonthGridProps } from '@/modules/calendar/component
 export type { CalendarDateInput, CalendarEvent, MonthGridProps } from '@/modules/calendar/components/CalendarPage/calendar-types';
 
 /** Mockup `Calendrier/MonthCell`: a fixed height, the day number on top, then at most three rows of events. */
-const weekHeight = 104;
-const dayHeaderHeight = 34;
-const eventRowHeight = 18;
-const eventRowGap = 2;
 const maxRows = 3;
+// The geometry is written as classes (the CSP refuses style attributes): a week is 104 px high, its events
+// start under the 34 px day header on 3 rows of 18 px, 2 px apart; the 7 day columns and the rows below.
+const columnClasses = ['col-[1]', 'col-[2]', 'col-[3]', 'col-[4]', 'col-[5]', 'col-[6]', 'col-[7]'];
+const rowClasses = ['row-[1]', 'row-[2]', 'row-[3]'];
+const twoLinesRowClass = 'row-[1/span_2]';
 
 /** One week's days and the events of each, in start-time order. */
 const getDayEvents = (events: CalendarEvent[], weekCells: Array<Date | null>) =>
@@ -81,7 +82,7 @@ export const MonthGrid = ({
           const days = weekDays[weekIndex] || [];
 
           return (
-            <div key={`week-${weekIndex}`} className="relative" style={{ height: weekHeight }}>
+            <div key={`week-${weekIndex}`} className="relative h-[104px]">
               <div className="absolute inset-0 z-0 grid grid-cols-7 gap-1.5">
                 {week.map((date, index) =>
                   date ? (
@@ -101,8 +102,7 @@ export const MonthGrid = ({
               </div>
 
               <div
-                className="pointer-events-none absolute inset-x-0 z-20 grid grid-cols-7 gap-x-1.5"
-                style={{ top: dayHeaderHeight, rowGap: eventRowGap, gridTemplateRows: `repeat(${maxRows}, ${eventRowHeight}px)` }}
+                className="pointer-events-none absolute inset-x-0 top-[34px] z-20 grid grid-cols-7 grid-rows-[repeat(3,18px)] gap-x-1.5 gap-y-[2px]"
               >
                 {days.flatMap((dayEvents, column) => {
                   const date = week[column];
@@ -115,8 +115,7 @@ export const MonthGrid = ({
                       onClick={onEventClick}
                       showTime={twoLines}
                       startOnly
-                      className={monthEventClassName}
-                      style={{ gridColumn: column + 1, gridRow: twoLines ? '1 / span 2' : row + 1 }}
+                      className={joinClasses(monthEventClassName, columnClasses[column], twoLines ? twoLinesRowClass : rowClasses[row])}
                     />
                   ));
                   if (!hidden) return pills;
@@ -124,8 +123,7 @@ export const MonthGrid = ({
                     <button
                       key={`more-${dateKey(date)}`}
                       type="button"
-                      className="calendar-more-events pointer-events-auto mx-2 justify-self-start rounded-full px-1.5 text-xs font-semibold leading-[18px] text-[var(--mairie-accent)] hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]"
-                      style={{ gridColumn: column + 1, gridRow: maxRows }}
+                      className={`calendar-more-events ${columnClasses[column]} ${rowClasses[maxRows - 1]} pointer-events-auto mx-2 justify-self-start rounded-full px-1.5 text-xs font-semibold leading-[18px] text-[var(--mairie-accent)] hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]`}
                       aria-label={`Plus d’événements le ${formatFullDate(date)} : ${hidden} autre${hidden > 1 ? 's' : ''}, ouvrir la vue Jour`}
                       onClick={() => onShowDay(date)}
                     >

@@ -32,5 +32,5 @@ it('ignores the close button and Escape while a request is pending', async () =>
 
 it('MAIR-878 is the small lib dialog (480 px) of the mockup', () => {
   frame();
-  expect(screen.getByRole('dialog', { name: 'Nouveau message' })).toHaveStyle({ maxWidth: '480px' });
+  expect(screen.getByRole('dialog', { name: 'Nouveau message' })).toHaveClass('max-w-[480px]');
 });

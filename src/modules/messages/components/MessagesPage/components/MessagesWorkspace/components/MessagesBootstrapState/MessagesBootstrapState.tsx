@@ -26,7 +26,7 @@ export function MessagesBootstrapState({ loading, error, onRetry }: MessagesBoot
           ? "Les conversations sont en cours de chargement."
           : "Les conversations n’ont pas pu être chargées. Vous pouvez réessayer."}
       </Text>
-      {loading && <Skeleton className="h-64" />}
+      {loading && <Skeleton />}
       <div>
         <RetryButton
           loading={loading}

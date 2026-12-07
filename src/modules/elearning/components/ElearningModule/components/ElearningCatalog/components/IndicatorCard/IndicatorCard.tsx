@@ -47,7 +47,8 @@ export const IndicatorCard = ({ label, value, icon, caption, gauge, linkLabel, a
       {caption ? <Caption as="span" tone="muted">{caption}</Caption> : null}
       {percent !== undefined ? (
         <span aria-hidden="true" data-gauge={percent} className="block h-1.5 w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)]">
-          <span className="block h-full rounded-full bg-[var(--mairie-action-background)]" style={{ width: `${percent}%` }} />
+          {/* A whole percentage: the lib stylesheet carries every `w-[0%]`…`w-[100%]` (the CSP refuses style attributes). */}
+          <span className={`block h-full rounded-full bg-[var(--mairie-action-background)] w-[${percent}%]`} />
         </span>
       ) : null}
       <span className="mt-auto inline-flex items-center gap-1 pt-1.5 text-sm font-medium text-[var(--mairie-accent)]" data-indicator-link>

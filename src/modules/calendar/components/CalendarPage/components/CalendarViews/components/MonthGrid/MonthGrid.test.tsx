@@ -39,7 +39,7 @@ it('MAIR-905 / MAIR-1222: a lone event shows its title then its start time, seve
   expect(screen.getByRole('button', { name: /Second/ })).toHaveAttribute('data-tone', 'warning');
 });
 
-it('MAIR-1222 a lone event takes two rows (title, then start time); two or three events one row each', () => {
+it('MAIR-1222 MAIR-1307 a lone event takes two rows (title, then start time); two or three events one row each', () => {
   const events = [
     { id: 1, title: 'Réunion de service', date: '2026-11-10', startTime: '09:00', endTime: '10:00', category: 'meeting' },
     { id: 2, title: 'Commission', date: '2026-11-12', startTime: '14:00', endTime: '15:30', category: 'meeting' },
@@ -47,10 +47,11 @@ it('MAIR-1222 a lone event takes two rows (title, then start time); two or three
   ];
   render(<MonthGrid onShowDay={vi.fn()} currentDate="2026-11-12" events={events} onEventClick={vi.fn()} />);
   const lone = screen.getByRole('button', { name: /Réunion de service/ });
-  expect(lone).toHaveStyle({ gridRow: '1 / span 2' });
+  expect(lone).toHaveClass('row-[1/span_2]');
+  expect(lone).not.toHaveAttribute('style');
   expect(lone.children[1]).toHaveTextContent('09:00');
-  expect(screen.getByRole('button', { name: /Commission/ })).toHaveStyle({ gridRow: '1' });
-  expect(screen.getByRole('button', { name: /Conseil municipal/ })).toHaveStyle({ gridRow: '2' });
+  expect(screen.getByRole('button', { name: /Commission/ })).toHaveClass('row-[1]');
+  expect(screen.getByRole('button', { name: /Conseil municipal/ })).toHaveClass('row-[2]');
   expect(screen.getByRole('button', { name: /Commission/ })).toHaveTextContent(/^Commission$/);
   expect(screen.queryByRole('button', { name: /^Plus d’événements/ })).not.toBeInTheDocument();
 });
