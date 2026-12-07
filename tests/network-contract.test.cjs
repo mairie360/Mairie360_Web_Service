@@ -220,7 +220,7 @@ describe('one front, one BFF, one OpenAPI contract', () => {
   });
 
   test('MAIR-1307 the contract-gated proxy, the session entry points and the CSP report receiver are the only route handlers', () => {
-    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/current-user', '/api/auth/logout', '/api/auth/me', '/api/auth/refresh', '/api/auth/resume', '/api/auth/role', '/api/auth/session', '/api/csp-report', '/api/user/me']);
+    assert.deepEqual(ROUTES.map(({ segments }) => `/${segments.join('/')}`).sort(), ['/[...path]', '/api/auth/current-user', '/api/auth/handoff', '/api/auth/logout', '/api/auth/me', '/api/auth/refresh', '/api/auth/resume', '/api/auth/role', '/api/auth/session', '/api/csp-report', '/api/user/me']);
   });
 
   test('requests are only forwarded to the the single BFF URL', () => {

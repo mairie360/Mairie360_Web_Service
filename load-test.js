@@ -121,7 +121,7 @@ export function setup() {
 
 /** The page of a section and the data reads of that page, with the session cookie. */
 function sectionReads(data, { route, reads: paths, endpoint, session }) {
-  const cookie = { Cookie: `accessToken=${data.token}` };
+  const cookie = { Cookie: `__Host-accessToken=${data.token}` };
   // redirects: 0: a redirect (e.g. to the Login front when the cookie is refused) must fail the
   // check instead of being followed outside the stack.
   const pageParams = { headers: cookie, redirects: 0, tags: { endpoint: 'page' } };
@@ -174,7 +174,7 @@ function createdProjectId(response) {
 }
 
 function projectsWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('project lifecycle', () => {
     const dueDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
@@ -232,7 +232,7 @@ function calendarReads(data) {
 }
 
 function calendarWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('event lifecycle', () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -285,7 +285,7 @@ function messagingReads(data) {
 const CONTACT_ID = __ENV.PERF_CONTACT_ID || '3';
 
 function messagingWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('message sending', () => {
     const sent = http.post(
@@ -348,7 +348,7 @@ function firstContent(response) {
 }
 
 function elearningWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('course start', () => {
     const catalog = http.get(`${BASE_URL}/elearning/catalog`, { headers, redirects: 0, tags: { endpoint: 'elearning' } });
@@ -382,7 +382,7 @@ function settingsReads(data) {
 }
 
 function settingsWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('settings write', () => {
     const timezone = __ITER % 2 === 0 ? 'Europe/Paris' : 'Europe/Brussels';
@@ -411,7 +411,7 @@ function administrationReads(data) {
 }
 
 function administrationWrites(data) {
-  const headers = { Cookie: `accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const headers = { Cookie: `__Host-accessToken=${data.token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
 
   group('group lifecycle', () => {
     const name = `k6 ${__VU}-${__ITER}-${Date.now()}`;

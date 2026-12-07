@@ -11,6 +11,7 @@ import { administrationErrorMessage } from './administration-error';
 import { readPageUrlState } from '@/lib/page-url-state';
 import { usersQueryOf, usersUrlSchema } from './administration-query';
 import type { InitialAdministration } from './administration-response';
+import { ownSessionCookieNames, accessCookieHeader } from '@/lib/session-cookie-names';
 
 function unavailable(error: string): InitialAdministration {
   const session: AuthSession = { user: { name: '', role: 'Guest' }, groups: [], roles: ['Guest'], role: 'Guest', isAdmin: false, loading: false, error };
@@ -20,12 +21,12 @@ function unavailable(error: string): InitialAdministration {
 export async function readInitialAdministration(search: string): Promise<InitialAdministration> {
   const origin = publicOrigin(process.env.MAIRIE360_FRONT_URL);
   if (!origin) return unavailable('Le service d’administration est temporairement indisponible. Réessayez.');
-  const access = (await cookies()).get('accessToken')?.value;
+  const access = (await cookies()).get(ownSessionCookieNames().access)?.value;
   if (isExpiredJwt(access)) return unavailable('Votre session doit être renouvelée. Réessayez depuis cette page.');
   const request: typeof requestBff = async <T>(path: string, init: RequestInit = {}) => {
     const target = new URL(path, origin);
     if (target.origin !== origin || (init.method ?? 'GET') !== 'GET') throw new BffRequestError(503);
-    const response = await forwardToBff(new NextRequest(target, { method: 'GET', headers: { Accept: 'application/json', Cookie: `accessToken=${encodeURIComponent(access!)}` } }), configuredBffUrl(), target.pathname);
+    const response = await forwardToBff(new NextRequest(target, { method: 'GET', headers: { Accept: 'application/json', Cookie: accessCookieHeader(access!) } }), configuredBffUrl(), target.pathname);
     if (!response.ok) throw new BffRequestError(response.status);
     return await response.json() as T;
   };
