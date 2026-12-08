@@ -14,7 +14,6 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    maxWorkers: 1,
     // Role queries over the full library stylesheet in jsdom are slow, and slower still under coverage on a CI
     // runner: the heaviest form and page journeys of a section take 20 to 30 s there.
     testTimeout: 60000,
