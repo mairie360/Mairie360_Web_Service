@@ -92,7 +92,7 @@ test('the component driver calls the real declared command, archives its inputs,
   assert.equal(result.exitCode, 0);
   assert.equal(result.published, true);
   assert.equal(invoked.command, process.platform === 'win32' ? 'npm.cmd' : 'npm');
-  assert.deepEqual(invoked.args, ['run', 'test:components', '--', '--maxWorkers=1']);
+  assert.deepEqual(invoked.args, ['run', 'test:components']);
   const manifest = JSON.parse(await fs.readFile(path.join(value.root, 'coverage/component-run/run.json')));
   assert.deepEqual(manifest.sources, value.sources);
   assert.equal(manifest.exitCode, 0);
