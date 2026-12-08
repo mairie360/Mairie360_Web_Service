@@ -87,7 +87,7 @@ services:
       - backend
 
   seeder:
-    image: postgres:18-alpine
+    image: postgres:19-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
     container_name: mairie360-front-a11y-seeder
     depends_on:
       liquibase:
@@ -102,7 +102,7 @@ services:
       - backend
 
   seeder-a11y:
-    image: postgres:18-alpine
+    image: postgres:19-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
     container_name: mairie360-front-a11y-seeder-a11y
     depends_on:
       seeder:
