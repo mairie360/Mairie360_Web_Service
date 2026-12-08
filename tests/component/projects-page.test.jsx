@@ -124,7 +124,7 @@ describe("Projects page", () => {
     await user.click(screen.getByRole('button', { name: 'Nouvelle tâche' }));
     expect(sheetTitle().value).toBe('Brouillon collision conservé — dernière saisie');
     expect(createProjectTask).toHaveBeenCalledOnce();
-  }, 15_000); // The longest journey of the file: close to the default 5 s under coverage.
+  }); // The longest journey of the file (12 to 16 s under coverage): the 60 s of vitest.config.mjs, not a tighter cap.
   it('verifies only a distinct malformed copy by keyboard GET and re-enables its source without a replay', async () => {
     const user = userEvent.setup(), first = fixtures.projectListItem();
     const created = fixtures.projectListItem({ id: 'new-distinct-id', title: 'Copie canonique vérifiée' });

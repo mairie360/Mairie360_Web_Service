@@ -14,7 +14,9 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    maxWorkers: 1,
+    // MAIR-1215: half the cores (2 workers on the 4 vCPU CI runner). One worker made the phase take 11 min in CI;
+    // every core (the default) starves the heaviest form and page journeys of CPU until they time out.
+    maxWorkers: "50%",
     // Role queries over the full library stylesheet in jsdom are slow, and slower still under coverage on a CI
     // runner: the heaviest form and page journeys of a section take 20 to 30 s there.
     testTimeout: 60000,
