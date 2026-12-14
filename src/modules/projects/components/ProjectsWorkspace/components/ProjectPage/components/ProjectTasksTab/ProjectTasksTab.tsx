@@ -6,6 +6,8 @@ import type { Project, ProjectTask } from '@/modules/projects/types/project';
 import type { TaskColumnStatus, useDetailTaskForm } from '../../use-detail-task-form';
 import type { TaskCollaborationState } from '../../use-task-collaboration';
 import type { TaskFiltersState } from '../../use-task-filters';
+import { isProjectReadOnly } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { CompletedTasks } from './components/CompletedTasks';
 import { TaskBoard } from './components/TaskBoard';
 import { TaskDeleteConfirm } from './components/TaskDeleteConfirm';
 import { TaskListView } from './components/TaskListView';
@@ -16,6 +18,7 @@ import { TaskToolbar, type TaskView } from './components/TaskToolbar';
 import {
   archivedTasksMore, assigneeLoads, isTaskOverdue, TASK_COLUMNS, TASK_DUE_OPTIONS, TASK_STATUS_OPTIONS, type TaskDueFilter,
 } from './task-board-model';
+import { useArchivedTasks } from './use-archived-tasks';
 import { useTaskBoard } from './use-task-board';
 
 type TaskForm = Omit<ReturnType<typeof useDetailTaskForm>, 'noticeRef'>;
@@ -79,7 +82,19 @@ export function ProjectTasksTab({
   const canEdit = (task: ProjectTask) => task.permissions?.canEdit !== false;
   // MAIR-1137 (C15): opening a task shows its page; the edit is « Modifier » only.
   const openTask = (task: ProjectTask) => onViewTask ? onViewTask(task.id) : taskForm.edit(task);
-  const viewed = viewedTaskId ? board.boardTasks.find((item) => item.task.id === viewedTaskId) ?? null : null;
+  // MAIR-1421 (F34, F36): the completed tasks Project API archived, listed under the board (open from the start in a
+  // closed project, whose tasks are all there) and opened read-only like the archived ones the board still shows.
+  const closed = isProjectReadOnly(project);
+  const [completedOpen, setCompletedOpen] = React.useState(closed);
+  const completed = useArchivedTasks(project.id, completedOpen, project);
+  const completedHeadingRef = React.useRef<HTMLButtonElement>(null);
+  const showCompleted = () => {
+    setCompletedOpen(true);
+    completedHeadingRef.current?.focus();
+  };
+  const boardViewed = viewedTaskId ? board.boardTasks.find((item) => item.task.id === viewedTaskId) ?? null : null;
+  const completedViewed = viewedTaskId && !boardViewed ? completed.tasks.find((task) => task.id === viewedTaskId) : undefined;
+  const viewed = boardViewed ?? (completedViewed ? { task: completedViewed, column: 'done' as const, archived: true, moving: false } : null);
   const loads = React.useMemo(() => assigneeLoads(tasks), [tasks]);
 
   return (
@@ -137,6 +152,7 @@ export function ProjectTasksTab({
           columns={columns}
           items={items}
           archivedLabel={archivedTasksMore(Math.max(0, project.tasks.archived - board.keptArchived))}
+          onShowArchived={showCompleted}
           isOverdue={(task) => isTaskOverdue(task)}
           canMove={canMove}
           canDelete={canDelete}
@@ -177,6 +193,24 @@ export function ProjectTasksTab({
       )}
       </div>
 
+      {project.tasks.archived > 0 && (
+        <CompletedTasks
+          count={project.tasks.archived}
+          open={completedOpen}
+          onToggle={() => setCompletedOpen((value) => !value)}
+          tasks={completed.tasks}
+          loading={completed.loading}
+          error={completed.error}
+          onRetry={completed.retry}
+          hasNextPage={completed.hasNextPage}
+          loadingMore={completed.loadingMore}
+          moreError={completed.moreError}
+          onLoadMore={() => void completed.loadMore()}
+          onOpenTask={openTask}
+          closed={closed}
+          headingRef={completedHeadingRef}
+        />
+      )}
       </>
       )}
 
