@@ -15,6 +15,11 @@ for (const [status, message] of [
   assert.equal(passwordFailure(new BffRequestError('upstream text', status, null)), message);
 });
 
+test('MAIR-1421 a reused password (BFF 409 CONFLICT) reads « Ce mot de passe a déjà été utilisé, choisissez-en un nouveau. »', () => {
+  const body = { error: { code: 'CONFLICT', message: 'Conflict', details: [] } };
+  assert.equal(passwordFailure(new BffRequestError('Conflict', 409, body)), 'Ce mot de passe a déjà été utilisé, choisissez-en un nouveau.');
+});
+
 test('a network failure never shows its technical message', () => {
   assert.equal(passwordFailure(new TypeError('fetch failed')), 'Le mot de passe n’a pas été modifié. Réessayez.');
 });
