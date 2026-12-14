@@ -290,7 +290,9 @@ services:
       mairie360-front:
         condition: service_healthy
     volumes:
-      - ./.zap/rules.tsv:/zap/wrk/rules.tsv:ro
+      # MAIR-1406: a module pass of security_test.sh (TEST_MODULES) mounts its own copy of the rules, with the
+      # pages of the other sections out of scope; the single pass keeps .zap/rules.tsv.
+      - ${ZAP_RULES_FILE:-./.zap/rules.tsv}:/zap/wrk/rules.tsv:ro
     # zap-baseline.py: spider + passive scan (fit for a web UI, where the BFFs replay
     #   their OpenAPI with zap-api-scan.py).
     # -j: the AJAX spider renders the page in a headless browser and follows the fetch()
