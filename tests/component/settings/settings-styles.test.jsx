@@ -8,6 +8,7 @@ import Home from './framed-settings';
 import { loadSettings, saveProfile } from '@/modules/settings/lib/settings-api';
 import { setBrowserFrontUrls } from '@/lib/front-urls';
 import fixtures from '@tests/support/settings/settings-fixtures.cjs';
+import { baseStyles } from '../base-styles';
 
 vi.mock('@/modules/settings/lib/settings-api', () => ({ searchEverywhere: vi.fn(), loadTwoFactor: vi.fn(async () => ({ enabled: false, backup_codes_remaining: 0 })), loadSettings: vi.fn(), saveProfile: vi.fn() }));
 const require = createRequire(import.meta.url);
@@ -29,7 +30,7 @@ beforeEach(() => {
     ELEARNING_FRONT_URL: 'https://training.example/', CALENDAR_FRONT_URL: 'https://calendar.example/',
     ADMINISTRATION_FRONT_URL: 'https://admin.example/', SETTINGS_FRONT_URL: 'https://settings.example/' });
   vi.mocked(loadSettings).mockResolvedValue(fixtures.bootstrap());
-  style = document.createElement('style'); style.textContent = stylesheet; document.head.append(style);
+  style = document.createElement('style'); style.textContent = baseStyles(stylesheet); document.head.append(style);
 });
 afterEach(() => { style.remove(); setBrowserFrontUrls({}); });
 
