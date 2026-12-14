@@ -18,6 +18,9 @@ TEST_MODULE_SECTIONS=(
   "admin /administration"
 )
 
+# Status of a pass whose stack could not be removed (test_modules_compose_pass): the run stops there.
+TEST_MODULES_CLEANUP_FAILED=75
+
 # test_modules_list <zap|k6>: the modules of that kind, one per line.
 test_modules_list() {
   case "${1:-}" in
@@ -129,7 +132,11 @@ test_modules_compose_pass() {
   docker compose -f "$compose_file" logs "$service"
 
   echo "==> [$label] [4/4] Removing the stack..."
-  docker compose -f "$compose_file" down -v
+  # A stack left behind (its database volume included) would be reused by the next pass: retry once, then stop the run.
+  if ! docker compose -f "$compose_file" down -v && ! docker compose -f "$compose_file" down -v; then
+    echo "[$label] the stack could not be removed: no other pass runs on its leftovers."
+    return "$TEST_MODULES_CLEANUP_FAILED"
+  fi
 
   echo "----------------------------------------"
   echo "[$label] exit code: $exit_code"
@@ -150,8 +157,15 @@ test_modules_run() {
     # An array, not `while read`: docker compose would read the rest of the list from stdin.
     local list=()
     mapfile -t list <<<"$modules"
+    local pass_status
     for module in "${list[@]}"; do
-      "$pass" "$module" </dev/null || failed+=("$module")
+      "$pass" "$module" </dev/null
+      pass_status=$?
+      if [ "$pass_status" -eq "$TEST_MODULES_CLEANUP_FAILED" ]; then
+        echo "Stopping the $kind passes after $module: its stack is still there."
+        return 1
+      fi
+      [ "$pass_status" -eq 0 ] || failed+=("$module")
     done
     if [ "${#failed[@]}" -gt 0 ]; then
       echo "Failed $kind modules: ${failed[*]}"

@@ -3,6 +3,7 @@
 // These tests pin that contract without docker: the module list (format, one module per section of
 // src/lib/sections.ts), the TEST_MODULES selection of both scripts, and the union of the module passes, which must
 // scan / load everything the single pass over the whole front does.
+require('./support/load-ts.cjs');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
@@ -109,6 +110,25 @@ test('MAIR-1406: both scripts run exactly the passes TEST_MODULES names, each on
 });
 
 /** The `*` OUTOFSCOPE regexes of a module's ZAP pass (what zap-baseline.py turns into context exclusions). */
+test('MAIR-1406: a pass whose stack cannot be removed stops the run, so no module reuses its database', () => {
+  // A fake `docker`: every command passes except `down`, which fails on the module named by DOWN_FAILS.
+  const fakeDocker = `docker() {
+  case " $* " in
+    *" down "*) echo "DOWN[$PASS_LABEL]"; [ "$PASS_LABEL" != "\${DOWN_FAILS:-none}" ] ;;
+    *) return 0 ;;
+  esac
+}`;
+  const pass = 'compose_pass() { PASS_LABEL="$1"; echo "PASS[$1]"; test_modules_compose_pass docker-compose-security.yml security-scan "$1"; }';
+  const run = bash(`${fakeDocker}\n${pass}\ntest_modules_run zap compose_pass`, { TEST_MODULES: 'projects,calendar,admin', DOWN_FAILS: 'calendar' });
+  assert.equal(run.status, 1);
+  assert.deepEqual(run.lines.filter((line) => line.startsWith('PASS[')), ['PASS[projects]', 'PASS[calendar]'], 'admin must not start on the calendar stack');
+  assert.deepEqual(run.lines.filter((line) => line.startsWith('DOWN[')), ['DOWN[projects]', 'DOWN[calendar]', 'DOWN[calendar]'], 'the removal is retried once');
+  assert.match(run.stdout, /Stopping the zap passes after calendar/);
+
+  const clean = bash(`${fakeDocker}\n${pass}\ntest_modules_run zap compose_pass`, { TEST_MODULES: 'projects,calendar' });
+  assert.equal(clean.status, 0, clean.stdout);
+});
+
 function zapExclusions(module) {
   const result = bash(`test_modules_zap_rules ${module} .zap/rules.tsv`);
   assert.equal(result.status, 0, result.stderr);
