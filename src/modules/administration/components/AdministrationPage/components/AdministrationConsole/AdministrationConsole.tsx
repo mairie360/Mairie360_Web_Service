@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { administrationApi } from '@/modules/administration/lib/administration-api';
 import { usePageUrlState } from '@/lib/use-page-url-state';
-import { administrationUrlSchema } from '@/modules/administration/lib/administration-query';
+import { administrationUrlSchema, usersQueryOf, usersUrlSchema } from '@/modules/administration/lib/administration-query';
+import { readPageUrlState } from '@/lib/page-url-state';
 import type { InitialConsole } from '@/modules/administration/lib/administration-response';
 import { UsersPanel } from './components/UsersPanel';
 import { RolesPanel } from './components/RolesPanel';
@@ -30,26 +31,39 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
   const { busyAction, loading, runAction } = data;
   const activeTab = pageUrl.state.tab as AdministrationTabId;
   const setActiveTab = (tab: AdministrationTabId) => pageUrl.update({ tab });
-  const [usersTotal, setUsersTotal] = useState<number | null>(initial?.users?.total ?? null);
+  // MAIR-1421: the « Utilisateurs » counter and its « N actifs » caption both count the accounts of the list's search
+  // (state and role filters aside): `search` is the search the total was read with, the active read uses the same one.
+  const [initialCounted] = useState(() => {
+    const query = usersQueryOf(readPageUrlState(initialSearch ?? "", usersUrlSchema));
+    return { total: query.status || query.roleId ? null : initial?.users?.total ?? null, search: query.search ?? "" };
+  });
+  const [counted, setCounted] = useState(initialCounted);
+  const usersTotal = counted.total;
+  const setUsersTotal = useCallback((total: number | null, search = "") => setCounted((current) => {
+    const next = total === null ? { total: null, search: current.search } : { total, search };
+    // The same count read again keeps its object: no second « N actifs » read for an unchanged total.
+    return next.total === current.total && next.search === current.search ? current : next;
+  }), []);
   const [usersRefresh, setUsersRefresh] = useState(0);
   // Bumped after a users action that may change the active accounts: the « N actifs » read is done again.
   const [activeRevision, setActiveRevision] = useState(0);
-  // « N actifs » under the users counter: the total of the active accounts, read with the same list operation
-  // (one row) each time the whole list total is known again; « — » until then. The server render's read is kept.
-  const [activeUsers, setActiveUsers] = useState<number | null>(initial?.activeUsers ?? null);
-  // The server render's read covers the first (total, refresh) pair: keyed rather than a one-shot flag, so the
-  // StrictMode effect replay of that same pair does not read again from the browser.
-  const seededActiveKey = useRef<string | null>(typeof initial?.activeUsers === "number" ? `${initial?.users?.total ?? null}:0:0` : null);
+  // « N actifs » under the users counter: the total of the active accounts of the same search, read with the same list
+  // operation (one row) each time the counted total is known again; « — » until then. The server render's read is kept.
+  const [activeUsers, setActiveUsers] = useState<number | null>(initialCounted.total === null ? null : initial?.activeUsers ?? null);
+  // The server render's read covers the first (total, search, refresh) key: keyed rather than a one-shot flag, so the
+  // StrictMode effect replay of that same key does not read again from the browser.
+  const seededActiveKey = useRef<string | null>(typeof initial?.activeUsers === "number" && initialCounted.total !== null
+    ? JSON.stringify([initialCounted.total, initialCounted.search, 0, 0]) : null);
   useEffect(() => {
-    const key = `${usersTotal}:${usersRefresh}:${activeRevision}`;
+    const key = JSON.stringify([counted.total, counted.search, usersRefresh, activeRevision]);
     if (seededActiveKey.current === key) return;
     seededActiveKey.current = null;
     setActiveUsers(null);
-    if (usersTotal === null) return;
+    if (counted.total === null) return;
     let current = true;
-    administrationApi.listUsers({ status: "active", pageSize: 1 }).then((page) => { if (current) setActiveUsers(page.total); }, () => undefined);
+    administrationApi.listUsers({ search: counted.search, status: "active", pageSize: 1 }).then((page) => { if (current) setActiveUsers(page.total); }, () => undefined);
     return () => { current = false; };
-  }, [usersTotal, usersRefresh, activeRevision]);
+  }, [counted.total, counted.search, usersRefresh, activeRevision]);
   const locked = busyAction !== null;
   const runUsersAction: RunAction = async (key, successMessage, action, refresh) => {
     const done = await runAction(key, successMessage, action, refresh);

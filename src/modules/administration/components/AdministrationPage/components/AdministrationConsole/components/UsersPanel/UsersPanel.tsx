@@ -25,7 +25,7 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
   roles: AdministrationRole[];
   busyAction: string | null;
   runAction: RunAction;
-  onTotalChange: (total: number | null) => void;
+  onTotalChange: (total: number | null, search?: string) => void;
   /** The signed-in administrator. */
   currentUserId: number | null;
   /** Incremented by the header « Actualiser »: the visible page is read again. */

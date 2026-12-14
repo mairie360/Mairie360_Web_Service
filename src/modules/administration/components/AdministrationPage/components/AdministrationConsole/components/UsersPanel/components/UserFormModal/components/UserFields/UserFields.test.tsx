@@ -22,4 +22,15 @@ describe('UserFields', () => {
     await userEvent.selectOptions(select, '3');
     expect(onChange).toHaveBeenCalledWith('serviceId', '3');
   });
+
+  it('MAIR-1421: the service field names no « Services » tab, which the console no longer has', () => {
+    const { container } = render(<UserFields prefix="create" form={form} services={[]} onChange={vi.fn()} />);
+    expect(container.textContent).not.toMatch(/onglet/);
+    expect(container.textContent).not.toMatch(/« Services »/);
+  });
+
+  it('MAIR-1421 F2: the phone field says which numbers are accepted', () => {
+    render(<UserFields prefix="create" form={form} services={[]} onChange={vi.fn()} />);
+    expect(screen.getByText(/06 12 34 56 78/)).toBeTruthy();
+  });
 });

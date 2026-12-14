@@ -282,6 +282,44 @@ describe('administration API client against a contract-driven BFF User mock', ()
       assert.equal(await administrationApi.updateGroup(5, { name: 'Conseil', description: '' }), null);
     });
 
+    test('MAIR-1421 F2 the user form sends a French phone as FR and its digits, an international one with its +', async () => {
+      const account = { email: 'camille.lefebvre@mairie.test', first_name: 'Camille', last_name: 'Lefebvre', password: 'MotDePasse123' };
+      bff.on('post', '/admin/users', { status: 201, body: { id: 12, message: 'User created successfully!' } });
+      bff.on('patch', '/admin/users/{userId}', { status: 204 });
+      await administrationApi.createUser({ ...account, phone_number: '06 12 34 56 78' });
+      await administrationApi.createUser({ ...account, phone_number: '+33 6 12 34 56 78' });
+      await administrationApi.updateUser(12, { phone_number: '07-98-76-54-32' });
+      await administrationApi.updateUser(12, { phone_number: null });
+      assert.deepEqual(bff.requests.map(({ body }) => [body.phone_number, body.phone_country]), [
+        ['0612345678', 'FR'], ['+33612345678', undefined], ['0798765432', 'FR'], [null, undefined],
+      ]);
+    });
+
+    test('MAIR-1421 F2 a phone that is no phone number is refused as the phone, before any call', async () => {
+      const account = { email: 'camille.lefebvre@mairie.test', first_name: 'Camille', last_name: 'Lefebvre', password: 'MotDePasse123' };
+      await assert.rejects(administrationApi.createUser({ ...account, phone_number: '12 34' }), (error) => {
+        assert.match(administrationErrorMessage(error), /^Téléphone : saisissez un numéro français/);
+        assert.doesNotMatch(administrationErrorMessage(error), /mot de passe/i);
+        return true;
+      });
+      await assert.rejects(administrationApi.updateUser(12, { phone_number: '33612345678' }), (error) => /^Téléphone :/.test(administrationErrorMessage(error)));
+      assert.deepEqual(bff.requests, []);
+    });
+
+    test('MAIR-1421 F2 a 400 naming phone_number is reported on the phone, never as a password refusal', async () => {
+      const account = { email: 'camille.lefebvre@mairie.test', first_name: 'Camille', last_name: 'Lefebvre', password: 'MotDePasse123', phone_number: '06 12 34 56 78' };
+      const refused = { status: 400, body: { error: { code: 'BAD_REQUEST', message: 'Invalid `phone_number`: is not a phone number of the selected country', details: [] } }, outOfContract: true };
+      bff.on('post', '/admin/users', refused);
+      await assert.rejects(administrationApi.createUser(account), (error) => {
+        const message = administrationErrorMessage(error);
+        assert.match(message, /Vérifiez le champ signalé : Téléphone : ce numéro n’est pas valide/);
+        assert.doesNotMatch(message, /mot de passe/i);
+        return true;
+      });
+      bff.on('patch', '/admin/users/{userId}', refused);
+      await assert.rejects(administrationApi.updateUser(12, { phone_number: '06 12 34 56 78' }), (error) => /Téléphone : ce numéro n’est pas valide/.test(administrationErrorMessage(error)));
+    });
+
 
   });
 
