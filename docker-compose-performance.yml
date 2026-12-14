@@ -291,6 +291,8 @@ services:
       BASE_URL: http://mairie360-front:5000
       # k6 cannot sign Ed25519: the token is signed by stack_secrets.sh (sub=2, like Core signs it).
       ACCESS_TOKEN: ${ACCESS_TOKEN:?ACCESS_TOKEN is signed by stack_secrets.sh, run ./performance_test.sh}
+      # MAIR-1406: the module of a pass of performance_test.sh (TEST_MODULES); empty plays every section.
+      LOAD_TEST_MODULE: ${LOAD_TEST_MODULE:-}
     command: ["run", "/load-test.js"]
     networks:
       - backend
