@@ -19,9 +19,9 @@ permissions:
 jobs:
   dev_exception:
     name: Dev dependency exception
-    uses: mairie360/CICD/.github/workflows/frontend-dev-exception.yml@4c03010af27c1428001cc4c699adc8cb934f14b8 # v5.17.0
+    uses: mairie360/CICD/.github/workflows/frontend-dev-exception.yml@17e73df559d80be1621e92fb4f835bdcb5395594 # v5.18.0
     with:
       package_name: mairie360-front
-      cicd_ref: 4c03010af27c1428001cc4c699adc8cb934f14b8 # v5.17.0
+      cicd_ref: 17e73df559d80be1621e92fb4f835bdcb5395594 # v5.18.0
       node_version: "24.22.1"
       reason: ${{ inputs.reason }}
