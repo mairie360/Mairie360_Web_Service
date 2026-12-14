@@ -1,0 +1,865 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mairie360/CICD/main/tests/a11y/rgaa.schema.json
+# RGAA 4.1.2 scope of the single front (MAIR-316), one block of states per section, checked by the rgaa job of mairie360/CICD
+# promote-prod.yml on the staging image (format: CICD README, "RGAA scope").
+version: 1
+target: http://mairie360-front:5000
+
+# Sessions (MAIR-680): the engine signs an EdDSA accessToken for the user of a state (as:), like Core
+# API, with the run's JWT_PRIVATE_KEY that docker-compose-accessibility.yml hands to the runner
+# (accessibility_test.sh generates the key pair). No secret is committed here.
+session:
+  jwt_timeout: 3600
+
+users:
+  # Responsable (init-accessibility.sql): owns the projects of the board, can create and manage
+  # projects. Used by every non-mutating state.
+  manager:
+    id: 10
+    role: responsable
+  # Responsable owning only project 111, for project-duplicated (writes a project): the states run
+  # in parallel, the ones played as manager must not see the copy.
+  creator:
+    id: 11
+    role: responsable
+  # Seed user of init-test.sql (role User). Dashboard: projects, open tasks and upcoming events of
+  # init-accessibility.sql. Projects: member of two projects, read-only board. Calendar: creator and member of
+  # the events of January 2026 (edit / delete allowed).
+  agent:
+    id: 2
+    role: user
+  # Dashboard: same role, no project, task or event.
+  empty:
+    id: 3
+    role: user
+  # Calendar: Responsable sharing a group with user 2, validates the pending event 901.
+  responsable:
+    id: 4
+    role: responsable
+  # Calendar: only for event-created, which writes an event (the states run in parallel, the ones played as
+  # agent must not see it). Same seeded user as `empty`: an event does not fill the dashboard's project and task cards.
+  writer:
+    id: 3
+    role: user
+  # Role User without any project: empty board. Messaging: no conversation.
+  newcomer:
+    id: 12
+    role: user
+  # Messaging: only for message-sent, which posts a message in its own direct conversation with user 20 (the states
+  # run in parallel, the ones played as agent must not see it).
+  messenger:
+    id: 22
+    role: user
+  # E-learning: course 1 in progress, only for course-content-completed (it writes a completion).
+  progress:
+    id: 23
+    role: user
+  # Settings: only for profile-saved, which changes the profile (the states run in parallel, the ones played as
+  # agent must not see the change).
+  editor:
+    id: 30
+    role: user
+  # Administration: administrator of init-accessibility.sql, for every state of the console (none writes).
+  admin:
+    id: 40
+    role: admin
+
+criteria:
+  # Images: the icons of the shell, the toolbar, the cards and the dialogs.
+  - "1.1"
+  - "1.2"
+  - "1.3"
+  # 1.4-1.9: no CAPTCHA, chart, image of text or figure caption.
+  # 2.x: no frame. 4.x: no media.
+  - "3.1"
+  - "3.2"
+  - "3.3"
+  # Data table of the "Tableau" view. 5.1-5.2: simple table (one header row), no summary needed;
+  # 5.3, 5.8: no layout table.
+  - "5.4"
+  - "5.5"
+  - "5.6"
+  - "5.7"
+  # Links: the navigation of the shell (lib-components AppShell).
+  - "6.1"
+  - "6.2"
+  # Scripts: tabs of the views, filter listboxes, card menus, dialogs, status messages.
+  # 7.2: no script with an alternative; 7.4: filters and views update the page, no change of context.
+  - "7.1"
+  - "7.3"
+  - "7.5"
+  - "8.1"
+  - "8.2"
+  - "8.3"
+  - "8.4"
+  - "8.5"
+  - "8.6"
+  - "8.9"
+  # 8.7, 8.8: no text in another language; 8.10: no right-to-left text.
+  - "9.1"
+  - "9.2"
+  - "9.3"
+  # 9.4: no quotation.
+  - "10.1"
+  - "10.2"
+  - "10.3"
+  - "10.4"
+  - "10.5"
+  - "10.6"
+  - "10.7"
+  - "10.8"
+  - "10.9"
+  - "10.10"
+  - "10.11"
+  - "10.12"
+  # Tooltips of the icon buttons (lib-components ToolTip).
+  - "10.13"
+  - "10.14"
+  # Search, filters, project and task forms, comments.
+  - "11.1"
+  - "11.2"
+  - "11.3"
+  - "11.4"
+  - "11.5"
+  - "11.6"
+  - "11.7"
+  - "11.8"
+  - "11.9"
+  - "11.10"
+  - "11.11"
+  - "11.12"
+  - "11.13"
+  # 12.1-12.5: one page per section, the navigation between sections is the shell (12.6); no site map
+  # nor site search. 12.10: no keyboard shortcut.
+  - "12.6"
+  - "12.7"
+  - "12.8"
+  - "12.9"
+  - "12.11"
+  # 13.1: the success / error alerts close themselves after 3 s.
+  - "13.1"
+  # 13.2: no new window. 13.3: the support request and the diagnostic of the settings are downloaded files, built
+  # in the browser. 13.4-13.8: no cryptic or moving content.
+  - "13.3"
+  - "13.9"
+  # Drag and drop of the cards between the columns of the board (path-based gesture).
+  - "13.10"
+  - "13.11"
+  # 13.12: no device motion.
+
+states:
+  # ---- Dashboard section (/) ----
+  - id: dashboard
+    description: Cards filled with the projects, open tasks and upcoming events of the user
+    as: agent
+    route: /
+    steps:
+      - wait_for: { text: Bienvenue sur votre espace Mairie360. }
+      - wait_for: { text: Rénovation de la salle des fêtes }
+      - wait_for: { text: Conseil municipal }
+  - id: dashboard-empty
+    description: Empty project and task cards (user without project or task; the seeded events are public, so they still show)
+    as: empty
+    route: /
+    steps:
+      - wait_for: { text: Bienvenue sur votre espace Mairie360. }
+      - wait_for: { text: Aucun projet récent. }
+      - wait_for: { text: Aucune tâche en attente. }
+  - id: user-menu
+    description: Header menu of the user opened (profile, logout)
+    as: agent
+    route: /
+    steps:
+      - wait_for: { text: Bienvenue sur votre espace Mairie360. }
+      # The welcome tour (MAIR-1176) opens over the page for an account that has not done it.
+      - click: { role: button, name: Passer }
+      - click: { role: button, name: Perf }
+      - wait_for: { text: Déconnexion }
+  # No anonymous state: since MAIR-404 the middleware sends a page without a session to Login (or
+  # answers 503 when the Login URL is not usable), so the dashboard itself is never rendered.
+
+  # ---- Projects section (/projets) ----
+  # Board of a Responsable: Kanban view (default), the other views, filters and empty result. The view switch is the
+  # lib SegmentedControl (radios), the filters are native selects (MAIR-828): a filtered board replaces an open list.
+  - id: board-kanban
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+  - id: board-grid
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Grille }
+      # The grid view names its list (the cards are the same as on the board).
+      - wait_for: { role: heading, name: Projets en grille }
+  - id: board-table
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Tableau }
+      - wait_for: { role: columnheader, name: Progression }
+  - id: status-filter-applied
+    description: Board filtered on one status
+    as: manager
+    route: /projets?status=in-progress
+    steps:
+      - wait_for: { role: combobox, name: Tous les statuts }
+  - id: priority-filter-applied
+    description: Board filtered on one priority
+    as: manager
+    route: /projets?priority=high
+    steps:
+      - wait_for: { role: combobox, name: Toutes les priorités }
+  - id: search-no-result
+    description: Grid view with a search that matches no project (empty state)
+    as: manager
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+      - click: { role: radio, name: Grille }
+      - fill: { role: searchbox, value: introuvable }
+      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }
+  # Card menu and the dialogs it opens (the deletion stops at the confirmation).
+  - id: card-menu-open
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - wait_for: { role: menu }
+  - id: delete-confirmation
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - click: { role: menuitem, name: Supprimer }
+      - wait_for: { role: dialog, name: Supprimer le projet }
+  - id: edit-project-dialog
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Plan de mobilité douce }
+      - click: { role: menuitem, name: Modifier }
+      - wait_for: { role: heading, name: Modifier le projet }
+  # New project dialog in four steps (MAIR-1136): empty, then « Suivant » on an empty first step.
+  - id: new-project-dialog
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Nouveau projet }
+      - wait_for: { role: heading, name: Nouveau projet }
+  - id: new-project-errors
+    description: « Suivant » on an empty first step (messages under the fields)
+    as: manager
+    route: /projets
+    steps:
+      - click: { role: button, name: Nouveau projet }
+      - click: { selector: 'button[type="submit"]:text-is("Suivant")' }
+      - wait_for: { text: Le titre est obligatoire. }
+  # Project page (MAIR-846) and its tabs.
+  - id: project-detail
+    as: manager
+    route: /projets?project=project-101
+    steps:
+      - wait_for: { role: navigation, name: Fil d’Ariane }
+  - id: project-detail-edit
+    description: « Modifier » of the project page (modal)
+    as: manager
+    route: /projets?project=project-101
+    steps:
+      - click: { role: button, name: Modifier }
+      - wait_for: { role: heading, name: Modifier le projet }
+  - id: project-tasks
+    description: « Tâches » tab of the project page (board of the tasks)
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - wait_for: { role: button, name: Ouvrir la tâche Remplacement des fenêtres }
+  - id: new-task-dialog
+    description: « Nouvelle tâche » window, first step
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Nouvelle tâche }
+      - wait_for: { role: dialog, name: Nouvelle tâche }
+  - id: task-delete-confirmation
+    description: Confirmation of a task deletion from its « … » menu (stops there)
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Actions pour Remplacement des fenêtres }
+      - click: { role: menuitem, name: Supprimer la tâche }
+      - wait_for: { role: dialog, name: "Supprimer la tâche ?" }
+  - id: deep-link-task
+    description: Link to a task (?project=&task=), the board highlights the task
+    as: manager
+    route: /projets?project=project-101&task=task-1002
+    steps:
+      - wait_for: { selector: 'article[aria-current="true"]' }
+  - id: task-collaboration
+    description: Page of a task with its comments and history
+    as: manager
+    route: /projets?project=project-101&tab=tasks
+    steps:
+      - click: { role: button, name: Ouvrir la tâche Remplacement des fenêtres }
+      - wait_for: { text: Aucun commentaire. }
+  - id: deep-link-invalid
+    description: Invalid project link (error alert)
+    as: manager
+    route: /projets?project=a&project=b
+    steps:
+      - wait_for: { text: Lien de projet invalide. }
+  # Writing state, with its own user.
+  - id: project-duplicated
+    description: Success message after a duplication
+    as: creator
+    route: /projets
+    steps:
+      - click: { role: button, name: Actions pour Marché de Noël }
+      - click: { role: menuitem, name: Dupliquer }
+      - wait_for: { text: dupliqué }
+  # Role User: read-only board and project page.
+  - id: agent-board
+    as: agent
+    route: /projets
+    steps:
+      - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
+  - id: agent-project-detail
+    as: agent
+    route: /projets?project=project-101
+    steps:
+      - wait_for: { role: navigation, name: Fil d’Ariane }
+  # No project at all.
+  - id: empty-board
+    as: newcomer
+    route: /projets
+    steps:
+      - click: { role: radio, name: Grille }
+      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }
+
+  # ---- Calendar section (/calendrier) ----
+  - id: month
+    description: Month view (default) with the events of January 2026
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+  - id: week
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: radio, name: Semaine }
+      - wait_for: { selector: .calendar-week-grid }
+      - wait_for: { role: button, name: Réunion de quartier }
+  - id: day
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: radio, name: Jour }
+      - wait_for_hidden: { selector: .calendar-month-grid }
+      # Only the 15th is shown: the event of the 13th leaves the grid.
+      - wait_for_hidden: { role: button, name: Réunion de quartier }
+  - id: empty-month
+    description: Next month, without any event
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Période suivante }
+      - wait_for_hidden: { role: button, name: Réunion de quartier }
+  - id: create-dialog
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Créer, exact: true }
+      - wait_for: { role: dialog, name: Nouvel événement }
+  - id: create-date-picker
+    description: Date picker of the start date opened in the create dialog
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Créer, exact: true }
+      # The lib DatePicker trigger is named « <label> (obligatoire), <text it shows> » for a required field (the popover is « <label> : choisir une date »).
+      - click: { role: button, name: "Date de début (obligatoire)," }
+      - wait_for: { role: button, name: Mois précédent }
+  - id: create-recurrence
+    description: Weekly recurrence chosen (interval, days, end of the recurrence)
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Créer, exact: true }
+      - select: { label: Récurrence, value: Chaque semaine }
+      - wait_for: { label: Intervalle }
+  - id: create-assignees
+    description: Assignee listbox opened in the create dialog
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Créer, exact: true }
+      - click: { role: button, name: Ajouter un participant… }
+      - wait_for: { role: listbox, name: Personnes }
+  - id: create-time-error
+    description: End time before the start time (client validation, nothing written)
+    as: agent
+    route: /calendrier
+    steps:
+      - wait_for: { role: button, name: Réunion de quartier }
+      - click: { role: button, name: Créer, exact: true }
+      - fill: { label: Titre, value: Visite du chantier }
+      # Time fields (lib TimeField, input type=time): filled as HH:MM.
+      - fill: { label: Heure de début, value: "10:00" }
+      - fill: { label: Heure de fin, value: "09:00" }
+      - click: { role: button, name: Enregistrer, exact: true }
+      - wait_for: { text: L’heure de fin doit suivre l’heure de début. }
+  - id: event-details
+    description: Details of an event opened from its link (?date=&event=)
+    as: agent
+    route: /calendrier?date=2026-01-15&event=900
+    steps:
+      # The sidebar repeats the description: look for it in the dialog.
+      - wait_for: { role: dialog }
+      - wait_for: { selector: '[role="dialog"] p:has-text("Séance publique du conseil municipal.")' }
+  - id: event-recurring
+    description: Details of a weekly event
+    as: agent
+    route: /calendrier?date=2026-01-13&event=904
+    steps:
+      - wait_for: { role: dialog }
+      - wait_for: { selector: '[role="dialog"] p:has-text("Accueil des habitants sans rendez-vous.")' }
+  - id: event-edit
+    description: Edit form of an event (nothing saved)
+    as: agent
+    route: /calendrier?date=2026-01-15&event=900
+    steps:
+      - click: { role: button, name: Modifier }
+      - wait_for: { role: dialog, name: Modifier l’événement }
+  - id: event-pending
+    description: Event waiting for the approval of a Responsable, seen by its creator
+    as: agent
+    route: /calendrier?date=2026-01-16&event=901
+    steps:
+      - wait_for: { role: dialog }
+      - wait_for: { selector: '[role="dialog"] p:has-text("Initiation aux démarches en ligne.")' }
+      - wait_for: { selector: '[role="dialog"] >> text=En attente' }
+  - id: event-to-validate
+    description: The same event seen by the Responsable (Valider / Refuser, not clicked)
+    as: responsable
+    route: /calendrier?date=2026-01-16&event=901
+    steps:
+      - wait_for: { role: dialog }
+      - wait_for: { selector: '[role="dialog"] p:has-text("Initiation aux démarches en ligne.")' }
+      - wait_for: { role: button, name: Valider, exact: true }
+  - id: event-created
+    description: An event created (the dialog closes, the event appears in the month)
+    as: writer
+    route: /calendrier
+    steps:
+      - wait_for: { role: radio, name: Mois }
+      - click: { role: button, name: Créer, exact: true }
+      - fill: { label: Titre, value: Visite du chantier }
+      - click: { role: button, name: Enregistrer, exact: true }
+      - wait_for_hidden: { role: dialog }
+      # The pill of the month grid (the sidebar lists the event too).
+      - wait_for: { selector: '.calendar-month-grid [role="button"][title="Visite du chantier"]' }
+  # ---- Messaging section (/messagerie) ----
+  # Agent (user 2): member of the group "Équipe accueil" and of a direct conversation with user 20 ("Contact Sample").
+  - id: conversation-group
+    description: Group conversation selected on load (newest), incoming and outgoing messages
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      # A new page has the pointer at (0, 0), over the desktop navigation: hovered, the band opens to
+      # 248 px and pushes the module aside, then closes as the next click moves the pointer, which
+      # shifts the target between press and release. Every state that clicks or types moves the
+      # pointer onto the module first.
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # Not the last message: the list item of the active conversation may repeat that one.
+      - wait_for: { text: "Bonjour à tous, la réunion d'équipe est avancée à 14 h." }
+  - id: conversation-direct
+    description: The direct conversation, selected in the list
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # A direct conversation is listed and titled after the other member (user 20, "Contact
+      # Sample"), not after its stored title; the BFF ids are not the database ids, so
+      # ?conversation=<id> cannot be used.
+      - click: { role: button, name: Contact Sample }
+      - wait_for: { role: heading, name: Contact Sample }
+      # The message of Contact Sample (its text also shows in the conversation list).
+      - wait_for: { selector: '[data-direction="incoming"]' }
+  - id: conversation-search-no-result
+    description: Conversation search without a match
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - fill: { role: searchbox, name: Rechercher une conversation, value: zzz }
+      - wait_for: { text: Aucune conversation trouvée. }
+  - id: new-message-dialog
+    description: '"Nouveau message" dialog open'
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      # MAIR-1157: « Nouveau message » is an entry of the « + » menu of the list.
+      - click: { role: button, name: Nouvelle conversation }
+      - click: { role: menuitem, name: Nouveau message }
+      - wait_for: { role: dialog }
+      - wait_for: { label: Destinataire }
+  - id: create-group-dialog
+    description: '"Créer un groupe" dialog open, with the member checkboxes'
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Nouvelle conversation }
+      - click: { role: menuitem, name: Créer un groupe }
+      - wait_for: { role: dialog }
+      - wait_for: { label: Nom du groupe }
+  - id: more-actions-menu
+    description: Conversation actions menu open (its delete action is immediate, never clicked)
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Plus d'actions }
+      - wait_for: { role: menuitem, name: Supprimer la conversation }
+  - id: emoji-menu
+    description: Emoji picker of the composer open
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Insérer un emoji }
+      - wait_for: { role: button, name: Ajouter 👍 }
+  - id: mention-suggestions
+    description: Mention suggestions of the composer open
+    as: agent
+    route: /messagerie
+    steps:
+      - wait_for: { role: heading, name: Équipe accueil }
+      # The page is server-rendered: a click before hydration does nothing (data-hydrated, set by React).
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - click: { role: button, name: Mentionner une personne }
+      - wait_for: { role: option, name: "@Camille Martin" }
+  - id: conversation-not-found
+    description: Unknown conversation requested in the URL (error message, role="alert")
+    as: agent
+    route: /messagerie?conversation=inconnue
+    steps:
+      - wait_for: { text: La conversation demandée est introuvable ou inaccessible. }
+  - id: empty-inbox
+    description: User without any conversation
+    as: newcomer
+    route: /messagerie
+    steps:
+      # MAIR-1171: the empty list and the thread each say so.
+      - wait_for: { text: Aucune conversation pour l’instant. }
+      - wait_for: { text: Commencez à échanger }
+  - id: message-sent
+    description: A message sent in the composer, shown in the conversation
+    as: messenger
+    route: /messagerie
+    steps:
+      # The messenger's only conversation, a direct one with user 20: titled after that member.
+      - wait_for: { role: heading, name: Contact Sample }
+      - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
+      - hover: { selector: '.messages-module-stack' }
+      - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
+      - fill: { role: combobox, name: Écrire un message, value: "Merci, je m'en occupe." }
+      - click: { role: button, name: Envoyer, exact: true }
+      # The text is in the thread and in the preview of the list: wait for the thread's status.
+      - wait_for: { text: Message envoyé., exact: true }
+  # ---- E-learning section (/e-learning) ----
+  # Agent (user 2): enrolled in course 1 of init-test.sql, not started.
+  - id: catalog
+    as: agent
+    route: /e-learning
+    steps:
+      - wait_for: { role: button, name: Isolated stack onboarding }
+  - id: catalog-empty
+    description: Search without result (empty state)
+    as: agent
+    route: /e-learning
+    steps:
+      - wait_for: { role: button, name: Isolated stack onboarding }
+      # By its label: the header of the shell has a search field too.
+      - fill: { label: Rechercher une formation, value: zzz introuvable }
+      - wait_for: { text: Aucune formation ne correspond }
+  - id: category-filter-open
+    description: Category filter listbox opened
+    as: agent
+    route: /e-learning
+    steps:
+      - click: { role: button, name: Catégorie }
+      - wait_for: { role: menu }
+  - id: status-filter-open
+    description: Status filter listbox opened
+    as: agent
+    route: /e-learning
+    steps:
+      - click: { role: button, name: Statut }
+      - wait_for: { role: menu }
+  - id: course-details
+    description: Sheet of a course, opened from the URL (no start request)
+    as: agent
+    route: /e-learning?course=1
+    steps:
+      - wait_for: { role: dialog }
+  - id: course-missing
+    description: Link to a course that does not exist any more
+    as: agent
+    route: /e-learning?course=999
+    steps:
+      - wait_for: { text: Cette formation n’est plus disponible }
+  - id: course-player
+    description: Course screen (focus layout, its own route outside the shell), opened from the URL
+    as: agent
+    route: /e-learning/lecture?play=1
+    steps:
+      - wait_for: { role: button, name: Quitter la formation }
+  - id: course-content-completed
+    description: A content marked as done on the course screen (progress updated)
+    as: progress
+    route: /e-learning/lecture?play=1
+    steps:
+      - click: { role: button, name: Marquer Welcome guide comme terminé }
+      - wait_for: { role: button, name: Welcome guide terminé }
+  # No state for the course rating nor the administration (create, edit, delete): the pinned
+  # BFF answers 501 to them, so the front hides those controls (pinnedBffCapabilities,
+  # MAIR-513). Add the states back with the BFF release that serves them.
+  # ---- Settings section (/parametres) ----
+  # Agent (user 2): two other sessions seeded by init-accessibility.sql.
+  - id: profile
+    as: agent
+    route: /parametres
+    steps:
+      - wait_for: { role: heading, name: Informations personnelles }
+  - id: profile-edited
+    description: A field changed, the save button enabled
+    as: agent
+    route: /parametres
+    steps:
+      - fill: { label: Prénom, value: Camille }
+      - wait_for: { role: button, name: Enregistrer }
+  - id: profile-email-changed
+    description: E-mail changed, the current password is asked for
+    as: agent
+    route: /parametres
+    steps:
+      - fill: { label: E-mail, value: camille.martin@mairie360.fr }
+      - wait_for: { label: Mot de passe actuel }
+  - id: profile-saved
+    description: Confirmation after a save
+    as: editor
+    route: /parametres
+    steps:
+      # A first name other than the seeded « Camila »: an unchanged form has nothing to save.
+      - fill: { label: Prénom, value: Camille }
+      - wait_for: { text: 1 champ modifié. }
+      - click: { role: button, name: Enregistrer }
+      # The confirmation is a toast that clears its status once shown, and the header keeps the former name
+      # until the next page load: wait for the form to be clean again, which it is once the save answered
+      # (the status change itself is recorded by the engine for 7.5).
+      - wait_for: { text: Aucune modification à enregistrer. }
+  - id: security
+    description: Password, second factor and passkeys of the security tab (MAIR-807, MAIR-811)
+    as: agent
+    route: /parametres
+    steps:
+      - click: { role: tab, name: Sécurité }
+      - wait_for: { label: Mot de passe actuel }
+      - wait_for: { role: heading, name: Double authentification }
+      - wait_for: { role: heading, name: Passkeys }
+  - id: sessions
+    description: The list of open sessions (MAIR-851, own tab)
+    as: agent
+    route: /parametres
+    steps:
+      - click: { role: tab, name: Sessions }
+      - wait_for: { role: heading, name: Sessions, exact: true }
+      - wait_for: { role: table, name: Sessions actives, exact: true }
+  # MAIR-1258: the history sits behind « Historique (n) » of the same panel.
+  - id: session-history
+    description: The ended sessions, behind the Actives / Historique switch
+    as: agent
+    route: /parametres?tab=sessions
+    steps:
+      - click: { role: radio, name: Historique }
+      - wait_for: { role: table, name: Historique des sessions, exact: true }
+  # MAIR-767: Core_API serves ISO 8601 session dates, so the lib SessionList shows the seeded
+  # sessions as active with their "Déconnecter" action.
+  - id: session-revoke-dialog
+    description: Confirmation dialog before revoking another open session
+    as: agent
+    route: /parametres?tab=sessions
+    steps:
+      - click: { role: button, name: Déconnecter la session Firefox 140 sur Windows }
+      - wait_for: { role: dialog }
+  - id: notifications
+    as: agent
+    route: /parametres?tab=notification-preferences
+    steps:
+      - wait_for: { role: heading, name: Préférences de notification }
+  - id: appearance
+    as: agent
+    route: /parametres?tab=appearance
+    steps:
+      - wait_for: { role: heading, name: Apparence }
+  - id: general
+    as: agent
+    route: /parametres?tab=general
+    steps:
+      - wait_for: { role: heading, name: Langue et région }
+  # ---- Administration section (/administration) ----
+  # Users tab (default tab), V2 (MAIR-824): 6 rows per page, actions on each row, forms in modals.
+  - id: users
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+  - id: users-page-2
+    description: Second page of the users table
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Suivant, exact: true }
+      - wait_for: { text: "Page 2 /" }
+  - id: users-search-empty
+    description: A search without result (empty state)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - fill: { label: Rechercher, exact: true, value: zzzz }
+      - wait_for: { text: Aucun utilisateur ne correspond }
+  - id: user-create-form
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Nouvel utilisateur }
+      - wait_for: { role: dialog, name: Nouvel utilisateur }
+  - id: user-record
+    description: The record of a user (identity, role, state, sessions)
+    as: admin
+    route: /administration
+    steps:
+      - click: { text: remi.aubert@mairie360.fr }
+      - wait_for: { role: dialog, name: Fiche utilisateur }
+  - id: user-edit
+    description: "The edit modal (no password section: an administrator never changes a password)"
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Modifier Rémi Aubert }
+      - wait_for: { role: dialog, name: Modifier l’utilisateur }
+  - id: user-suspend-confirm
+    description: Suspension confirmation dialog (cancelled by the end of the state, nothing written)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Suspendre Rémi Aubert }
+      - wait_for: { role: alertdialog }
+  - id: user-delete-confirm
+    description: Deletion confirmation dialog (cancelled by the end of the state, nothing deleted)
+    as: admin
+    route: /administration
+    steps:
+      - wait_for: { text: remi.aubert@mairie360.fr }
+      - click: { role: button, name: Supprimer Rémi Aubert }
+      - wait_for: { role: alertdialog }
+  # Roles tab.
+  - id: roles
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+  - id: role-edit
+    description: The role modal
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+      - click: { selector: '.administration-panel button[aria-label^="Modifier le rôle"] >> nth=0' }
+      - wait_for: { role: dialog }
+  - id: role-delete-confirm
+    description: "Deletion dialog of a role (a system role: nothing can be deleted)"
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Rôles }
+      - wait_for: { text: Administrateur système }
+      - click: { selector: '.administration-panel button[aria-label^="Supprimer"] >> nth=0' }
+      - wait_for: { role: alertdialog }
+  # Groups tab. No empty-group state: core-api only lists the groups the administrator belongs to,
+  # and the owner is always a member.
+  - id: groups
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - wait_for: { text: Services techniques }
+  - id: group-detail
+    description: A group opened in its panel, its members and the user search to add one
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - click: { text: Services techniques }
+      - wait_for: { text: remi.aubert@mairie360.fr }
+  - id: group-delete-confirm
+    description: Deletion confirmation dialog of a group (nothing deleted)
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Groupes }
+      - click: { text: Services techniques }
+      - click: { role: button, name: Supprimer ce groupe }
+      - wait_for: { role: alertdialog }
+# No state for a user without the Admin role: the page renders its error message, but the
+# navigation never reaches network idle (page.goto timeout, see the MAIR-316 report).
+# No "no session" state: the middleware redirects to LOGIN_FRONT_URL without a cookie.

@@ -1,0 +1,92 @@
+# GDPR usage simulation of the single front (MAIR-497), played by mairie360/CICD
+# tests/gdpr/simulation on the test stack only (docker-compose-gdpr-simulation.yml,
+# gdpr_simulation_test.sh; format: CICD README, "GDPR simulation").
+#
+# Fictitious personas with unique values go through gdpr-journey.yaml on the front's origin. Dashboard: it only
+# reads, so their values are sent in query strings and in a path the proxy refuses. Projects: their
+# names, e-mails and phone numbers are written in projects, tasks, labels and comments, in query
+# strings and in deliberate errors. Their projects are then opened in the browser (board, table and
+# grid views, searches naming them): what the front prints in the browser console or keeps in
+# localStorage / sessionStorage, the requests and cookies of the pages, the logs of every container
+# (front, BFFs, APIs, Postgres, Redis), the Redis keys and the database after the purge are then
+# checked and reviewed (CICD analyze.mjs). The erased persona's task, project and copy are deleted
+# after its pages, the only deletion the front offers. Calendar: their names, e-mails and phone numbers are
+# written in an event, shown in the month, week and day views; the erased persona's event is deleted.
+# Messaging: their names, e-mails and phone numbers are written in a group, its messages and a direct message, and
+# sent in query strings; the group is opened in the browser, and the erased persona's group is deleted.
+# E-learning: their names are written in a course and sent in query strings; the catalogue is searched for them in
+# the browser. The front offers no deletion the persona could ask for there.
+# Settings: their name and phone are saved in the profile of the account of the journey and shown by the profile and
+# general tabs; the profile is restored after the erased persona.
+# Administration: an account holding their name, e-mail and phone is created and searched in the console; the erased
+# persona's account is archived.
+version: 1
+journey: gdpr-journey.yaml
+personas: 4
+erased: 1
+erase:
+  - name: delete the persona's task
+    request: {method: DELETE, path: "/projects/{{project_id}}/tasks/{{task_id}}", headers: &session {Cookie: "accessToken={{env.ADMIN_JWT}}", Origin: "http://mairie360-front:5000"}}
+    expect: [204]
+  - name: delete the persona's project
+    request: {method: DELETE, path: "/projects/{{project_id}}", headers: *session}
+    expect: [204]
+  - name: delete the copy of the persona's project
+    request: {method: DELETE, path: "/projects/{{copy_id}}", headers: *session}
+    expect: [204]
+  - name: the persona's project is gone
+    request: {method: GET, path: "/projects/{{project_id}}", headers: *session}
+    expect: [404]
+  - name: delete the persona's event
+    request: {method: DELETE, path: "/calendar/events/{{event_id}}", headers: *session}
+    expect: [204]
+  - name: the persona's event is gone
+    request: {method: GET, path: "/calendar/events/{{event_id}}", headers: *session}
+    expect: [404]
+  - name: delete the persona's group
+    request: {method: DELETE, path: "/conversations/{{group_id}}", headers: *session}
+    expect: [200, 204]
+  - name: put back the profile the journey read before saving the persona's name and phone in it
+    request: {method: PATCH, path: /settings/profile, headers: *session, json: {first_name: "{{own_first_name}}", last_name: "{{own_last_name}}", phone: null}}
+    expect: [200]
+  - name: archive the persona's account
+    request: {method: DELETE, path: "/admin/users/{{user_id}}", headers: *session}
+    expect: [204]
+browser:
+  target: http://mairie360-front:5000
+  # Session of the journey: the front relays it to its BFF as a Bearer token.
+  cookies: {accessToken: "{{env.ADMIN_JWT}}"}
+  # The messaging page keeps its WebSocket open and reads again while it is offline: it may never reach
+  # networkidle. Every page is left its 2 s of client-side activity after `load`.
+  wait_until: load
+  pages:
+    - name: dashboard
+      path: "/"
+    - name: board searching the persona
+      path: "/projets?q={{marker.last_name}}"
+    - name: table searching the persona's e-mail
+      path: "/projets?view=table&q={{marker.email}}"
+    - name: grid of every project
+      path: "/projets?view=grid"
+    - name: month of the persona's event
+      path: "/calendrier?view=month&date=2030-06-15"
+    - name: week of the persona's event
+      path: "/calendrier?view=week&date=2030-06-15"
+    - name: the persona's event
+      path: "/calendrier?view=day&date=2030-06-15&event={{event_id}}"
+    - name: conversations
+      path: "/messagerie"
+    - name: the persona's group conversation
+      path: "/messagerie?conversation={{group_id}}"
+    - name: catalog searching the persona
+      path: "/e-learning?q={{marker.last_name}}"
+    - name: catalog searching the persona's e-mail
+      path: "/e-learning?q={{marker.email}}"
+    - name: profile
+      path: "/parametres?tab=profile"
+    - name: general settings
+      path: "/parametres?tab=general"
+    - name: users searching the persona's e-mail
+      path: "/administration?tab=users&usersSearch={{marker.email}}"
+    - name: users searching the persona
+      path: "/administration?tab=users&usersSearch={{marker.last_name}}"

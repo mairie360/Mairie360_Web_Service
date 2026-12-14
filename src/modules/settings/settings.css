@@ -1,0 +1,180 @@
+/* Layout rules of the settings section, scoped to its shell class or to its own classes: none reshapes the shared
+ * shell (header, navigation). Colours, surfaces and components are the library's. */
+/* Prototype presentation; business fields and unavailable states stay contract-backed. */
+.settings-app-shell main { padding: 32px; }
+.settings-page {
+  min-width: 0;
+  color: #172033;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.settings-page > header h1 { font-size: 28px; line-height: 1.25; }
+.settings-page > header p { margin-top: 8px; color: #5f6770; }
+.settings-page > [role="alert"], .settings-page > [role="status"] { margin-top: 16px; }
+.settings-tabs { margin: 26px 0 32px; }
+.settings-page :is(button, input, textarea, summary):focus-visible { outline: 2px solid #1256a6; outline-offset: 2px; }
+.settings-panel > :is(form, [data-settings-mutation], section) { padding: 20px; border-color: #d8d2ca; border-radius: 12px; box-shadow: 0 5px 15px rgb(23 32 51 / 14%), 0 1px 3px rgb(23 32 51 / 12%); }
+.settings-panel h2 { font-size: 17px; line-height: 25.5px; font-weight: 400; }
+.settings-profile-fields { display: grid; gap: 17px; margin-top: 25.5px; }
+.settings-profile-fields label { min-width: 0; font-size: 15.9375px; line-height: 1.4286; font-weight: 500; }
+.settings-profile-fields input {
+  height: 38.25px;
+  border-color: #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #172033;
+  font-weight: 400;
+}
+.settings-assistance-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #e0dbd4;
+  border-radius: 16px;
+  padding: 28px;
+  background: white;
+  color: #172033;
+  box-shadow: 0 20px 60px #0003;
+}
+.settings-assistance-dialog::backdrop { background: #0006; }
+.settings-assistance-dialog > * + * { margin-top: 20px; }
+.settings-assistance-dialog :is(input, textarea) { min-width: 0; }
+@media (min-width: 640px) {
+    .settings-page > header h1 { font-size: 30px; }
+  .settings-panel > :is(form, [data-settings-mutation], section) { padding: 25.5px; }
+}
+@media (min-width: 1024px) {
+  .settings-profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-profile-fields .settings-profile-wide { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .settings-app-shell main { padding: 20px 14px; }
+}
+
+.settings-feature-card { min-width: 0; padding: 25px; border: 1px solid #d8d2ca; border-radius: 12px; background: white; box-shadow: 0 5px 15px rgb(23 32 51 / 14%), 0 1px 3px rgb(23 32 51 / 12%); overflow-wrap: anywhere; }
+.settings-feature-card h2 { margin-bottom: 12px; }
+.settings-feature-card :is(button, select, input, textarea) { max-width: 100%; }
+.settings-feature-card button { margin-top: 12px; }
+@media (max-width: 767px) { .settings-feature-card { padding: 20px; } }
+
+/* Selected direction: Profil en sections (MAIR-544/545). */
+.settings-app-shell {
+  --settings-background: var(--mairie-background);
+  --settings-surface: var(--mairie-surface);
+  --settings-text: var(--mairie-text);
+  --settings-muted: var(--mairie-muted);
+  --settings-accent: var(--mairie-accent);
+  --settings-field-border: var(--mairie-control-border);
+  --settings-soft-border: var(--mairie-border);
+  --settings-shadow: var(--mairie-shadow);
+}
+.settings-app-shell main { background: var(--settings-background); }
+.settings-page { color: var(--settings-text); font-size: 17px; }
+/* The lib PageHeader owns the title typography. */
+.settings-tabs { margin-block: 28px 24px; }
+.settings-feature-card, .settings-panel > :is(form, [data-settings-mutation], section) {
+  border-color: var(--settings-soft-border); border-radius: 16px;
+  background: var(--settings-surface); color: var(--settings-text); box-shadow: var(--settings-shadow); padding: 28px;
+}
+.settings-feature-card h2, .settings-panel h2 { font-size: 25px; font-weight: 700; line-height: 1.3; margin-bottom: 4px; letter-spacing: -0.01em; }
+.settings-section-description { color: var(--settings-muted); font-size: 16px; line-height: 1.5; }
+.settings-photo-row { display: flex; align-items: center; gap: 36px; margin-top: 22px; padding-bottom: 26px; border-bottom: 1px solid var(--settings-soft-border); }
+.settings-photo-avatar { width: 112px; height: 112px; border: 5px solid #d8e7f7; color: white; font-size: 36px; font-weight: 700; }
+.settings-photo-controls { min-width: 0; flex: 1; }
+.settings-photo-controls h3 { font-size: 18px; font-weight: 650; margin-bottom: 10px; }
+.settings-file-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.settings-file-picker { position: relative; display: inline-flex; align-items: center; min-height: 42px; padding: 8px 16px; border: 1px solid var(--settings-field-border); border-radius: 8px; background: #f8fafc; color: var(--settings-accent); cursor: pointer; font-weight: 600; }
+.settings-file-picker:focus-within { outline: 3px solid var(--settings-accent); outline-offset: 3px; }
+.settings-file-name { min-width: 0; overflow-wrap: anywhere; color: var(--settings-muted); }
+.settings-photo-controls > p { margin-top: 8px; color: var(--settings-muted); }
+.settings-photo-controls button { min-height: 42px; }
+.settings-profile-fields { gap: 24px 36px; margin-top: 24px; }
+.settings-profile-fields label { font-size: 17px; font-weight: 650; }
+.settings-profile-fields input { height: 44px; border-color: var(--settings-field-border); border-radius: 8px; background: #f8fafc; color: var(--settings-text); font-size: 17px; }
+.settings-profile-fields input:focus-visible { outline: 3px solid var(--settings-accent); outline-offset: 3px; }
+.settings-primary-action { margin-top: 20px; min-height: 46px; padding: 11px 22px; border-radius: 8px; background: var(--settings-accent); font-weight: 650; }
+.settings-page :is(input, select, textarea) { max-width: 100%; }
+.settings-feature-card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border-color: var(--settings-field-border); }
+.settings-professional-card summary { cursor: pointer; border-radius: 8px; }
+.settings-professional-heading { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.settings-draft-badge { font-size: 14px; line-height: 1.5; font-weight: 500; background: #d8f0f0; color: #11666a; padding: 4px 10px; border-radius: 999px; }
+.settings-professional-card summary > .settings-section-description { display: block; margin-top: 8px; }
+.settings-page .sr-only { margin: 0; }
+.settings-feature-card :is(button, input, textarea, select) { transition: background-color 120ms, border-color 120ms; }
+@media (max-width: 767px) {
+  .settings-page > header h1 { font-size: 30px; }
+  .settings-page > header p { font-size: 16px; }
+  .settings-feature-card, .settings-panel > :is(form, [data-settings-mutation], section) { padding: 20px; }
+  .settings-feature-card h2, .settings-panel h2 { font-size: 22px; }
+  .settings-photo-row { gap: 18px; flex-wrap: wrap; }
+  .settings-photo-avatar { width: 80px; height: 80px; font-size: 28px; }
+  .settings-photo-controls { flex-basis: 150px; }
+  .settings-profile-fields { gap: 22px; }
+  }
+@media (prefers-reduced-motion: reduce) {
+  .settings-feature-card :is(button, input, textarea, select) { transition: none; }
+}
+
+/* Retained companion layout around the shared shell. */
+.app-skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-180%); padding: 12px 18px; border-radius: 8px; background: white; color: #1256a6; font-weight: 650; }
+.app-skip-link:focus { transform: none; outline: 3px solid #1256a6; outline-offset: 3px; }
+.app-main-content { min-width: 0; }
+.app-main-content:focus-visible { outline: 3px solid #1256a6; outline-offset: -3px; }
+
+.page-title-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 20px; }
+.page-title-row > div { min-width: 0; }
+.page-title-row > div > h1 { font-size: 36px; line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; }
+.page-title-row > div > p { margin-top: 8px; color: #475569; font-size: 18px; line-height: 1.5; }
+.page-current-date { min-height: 24px; max-width: 100%; margin-top: 8px; font-size: 14px; color: #475569; }
+@media (max-width: 767px) { .page-title-row > div > h1 { font-size: 30px; } .page-title-row > div > p { font-size: 16px; } .page-current-date { margin-top: 0; } }
+
+/* Match the approved profile rhythm without hiding any fields. */
+.settings-feature-panels { margin-top: 0; }
+.settings-photo-row { margin-top: 20px; padding-bottom: 22px; }
+.settings-photo-controls > p { font-size: 14px; }
+.settings-profile-fields { gap: 20px 36px; margin-top: 20px; }
+.settings-account-card > :is(form, [data-settings-mutation]) { margin-top: 16px; }
+.settings-profile-fields { margin-top: 16px; }
+.settings-profile-fields label > span:last-child:not(:first-child) { font-size: 14px; line-height: 20px; }
+.settings-photo-row { margin-top: 16px; }
+.settings-page > .page-title-row > div > p { margin-top: 5px; }
+.settings-tabs { margin-block: 24px 20px; }
+@media (min-width: 768px) { .settings-app-shell main { padding: 24px 40px; } }
+
+/* Artifact layout: one content column for the band, the tabs and the panels. */
+.settings-page { width: 100%; max-width: 1440px; margin-inline: auto; }
+.settings-hero { width: 100%; }
+/* Tabs: the lib floating pill bar, as wide as its tabs and sticky at the top of the scrolling area. */
+.settings-tabs { z-index: 15; }
+.settings-tabs [role="tablist"] { width: fit-content; }
+/* Profile on two columns: « Photo de profil » (4/12) beside « Informations personnelles » (8/12). The server pass
+   renders the form as a disabled fieldset, which then carries the grid. */
+.settings-profile-grid, .settings-profile-grid > fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mairie-space-l); align-items: stretch; }
+.settings-profile-grid:has(> fieldset) { display: block; }
+/* MAIR-1258: Security on two columns as in the artifact, the password form beside « Protection du compte ». */
+.settings-security-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mairie-space-l); align-items: start; }
+.settings-photo-card > :last-child, .settings-profile-card > :last-child { display: flex; flex: 1; flex-direction: column; gap: var(--mairie-space-m); }
+.settings-photo-card .settings-profile-photo { width: 100%; }
+.settings-directory-preview { display: flex; flex-direction: column; gap: var(--mairie-space-xs); margin-top: auto; }
+.settings-directory-card { display: flex; padding: 12px; border: 1px solid var(--mairie-border); border-radius: var(--mairie-radius-l); background: var(--mairie-surface); box-shadow: var(--mairie-shadow); }
+/* Save bar: sticky a little above the bottom edge, at the end of its card; the scrolling area keeps room under
+   it so a focused field is never hidden behind the bar. */
+.settings-profile-actions { bottom: var(--mairie-space-m); margin-top: auto; }
+.settings-app-shell main:has(.settings-profile-actions) { scroll-padding-bottom: 96px; }
+@media (min-width: 1180px) {
+  .settings-profile-grid, .settings-profile-grid > fieldset { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .settings-security-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .settings-profile-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* MAIR-1258 (29/11 pass), as in the artifact. Panels: 24 px inner margins (the lib Panel uses 20 px; a flush panel
+   keeps none). */
+.settings-page [data-m360-component~="Panel"] > header { padding-inline: var(--mairie-space-l); padding-top: var(--mairie-space-l); }
+.settings-page [data-m360-component~="Panel"] > header + div[class*="px-5"] { padding-inline: var(--mairie-space-l); padding-bottom: var(--mairie-space-l); }
+/* Protection score: the meter's label stays for screen readers only, the row reads « bar · 2/3 · pill ». */
+.settings-protection-score [data-m360-component~="ProgressMeter"] > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Passkeys: sentence-case headers, 62 px rows with the key chip. */
+.settings-passkeys thead th { text-transform: none; letter-spacing: normal; }
+.settings-passkeys tbody td { height: 62px; }

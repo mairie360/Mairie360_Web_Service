@@ -1,0 +1,258 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- the shell must catch the plain links a section renders, so these tests render them. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+import { AppFrame, LOGOUT_FAILED, frameSidebarItems, hrefsForModules, unreadCount, useAppFrame, useFrameSlot, type FrameSlot } from '.';
+import { frontUrl } from '@/lib/front-urls';
+import { navigation, resetNavigation } from '@tests/component/next-navigation';
+import { SECTIONS } from '@/lib/sections';
+
+vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
+
+const fronts: Record<string, string> = {
+  LOGIN_FRONT_URL: 'https://login.test/',
+  PROJECT_FRONT_URL: 'https://projects.test/',
+  CALENDAR_FRONT_URL: 'https://calendar.test/',
+  MESSAGE_FRONT_URL: 'https://messages.test/',
+  ELEARNING_FRONT_URL: 'https://elearning.test/',
+  SETTINGS_FRONT_URL: 'https://settings.test/',
+  ADMINISTRATION_FRONT_URL: 'https://admin.test/',
+};
+
+function Section({ slot }: { slot?: FrameSlot }) {
+  useFrameSlot(slot ?? {});
+  const { logoutError } = useAppFrame();
+  return <p data-testid="section">{logoutError || 'section'}</p>;
+}
+
+const desktopNavigation = (container: HTMLElement) => container.querySelector('aside[aria-label="Navigation principale"]') as HTMLElement;
+
+beforeEach(() => { vi.mocked(frontUrl).mockImplementation((key) => fronts[key]); });
+
+describe('AppFrame', () => {
+  it('renders the section inside the one shared shell, with the header, the navigation and the main area', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+    expect(container.querySelector('header')).toBeInTheDocument();
+    expect(desktopNavigation(container)).toBeInTheDocument();
+    expect(within(container.querySelector('main') as HTMLElement).getByTestId('section')).toHaveTextContent('section');
+  });
+
+  it('marks the dashboard entry current and carries the dashboard shell class on the root route', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector('.dashboard-app-shell')).toBeInTheDocument();
+    const current = desktopNavigation(container).querySelector('[aria-current="page"]');
+    expect(current).toHaveTextContent('Tableau de bord');
+  });
+
+  it('falls back to the dashboard on a route no mounted section owns', () => {
+    resetNavigation('/inconnu');
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(desktopNavigation(container).querySelector('[aria-current="page"]')).toHaveTextContent('Tableau de bord');
+  });
+
+  it('shows the account read by the layout in the user menu', () => {
+    render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin', role: 'Administrateur' }}><Section /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
+  });
+
+  it('uses the account and the commune of the section while the layout has none, and drops them when it leaves', async () => {
+    const slot = { user: { first_name: 'Alice', last_name: 'Martin' }, commune: 'Saint-Pierre' };
+    const { container, rerender } = render(<AppFrame><Section slot={slot} /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Alice Martin/ })).toBeInTheDocument();
+    expect(container.querySelector('header')).toHaveTextContent('Saint-Pierre');
+    rerender(<AppFrame><p>autre section</p></AppFrame>);
+    await waitFor(() => expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre'));
+    expect(screen.queryByRole('button', { name: /Alice Martin/ })).toBeNull();
+  });
+
+  it('keeps the account and the commune of the layout over those of the section', () => {
+    const { container } = render(
+      <AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }} commune="Saint-Denis">
+        <Section slot={{ user: { first_name: 'Alice' }, commune: 'Saint-Pierre' }} />
+      </AppFrame>,
+    );
+    expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
+    expect(container.querySelector('header')).toHaveTextContent('Saint-Denis');
+    expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre');
+  });
+
+  it('shows no commune and no sample name when neither the instance nor the section names one', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector('header')?.textContent).not.toMatch(/Mairie de|Saint-/);
+  });
+
+  it('labels the training entry « E-learning » and counts the unread messages on « Messagerie »', () => {
+    expect([12, 0, null, undefined, 100, -1, 1.5].map(unreadCount)).toEqual([12, undefined, undefined, undefined, 100, undefined, undefined]);
+    const items = frameSidebarItems(5);
+    expect(items.find((item) => item.id === 'messages')?.count).toBe(5);
+    expect(items.find((item) => item.id === 'training')?.label).toBe('E-learning');
+    expect(frameSidebarItems(0).find((item) => item.id === 'messages')).not.toHaveProperty('count');
+    expect(frameSidebarItems().map((item) => item.id)).toEqual(frameSidebarItems(3).map((item) => item.id));
+  });
+
+  it('names the unread count on « Messagerie » with the lib counter, « 9+ » above nine', () => {
+    const { container, rerender } = render(<AppFrame><Section slot={{ unreadMessages: 3 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie 3 à traiter', hidden: true })).toBeInTheDocument();
+    rerender(<AppFrame><Section slot={{ unreadMessages: 120 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie 9+ à traiter', hidden: true })).toHaveTextContent('9+');
+    rerender(<AppFrame><Section slot={{ unreadMessages: 0 }} /></AppFrame>);
+    expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie', hidden: true })).toBeInTheDocument();
+  });
+
+  it('counts the alerts of the section on the header bell and opens its panel, always with its latest handler', () => {
+    const first = vi.fn(); const latest = vi.fn();
+    const { rerender } = render(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: first } }} /></AppFrame>);
+    rerender(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: latest } }} /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 2 non lues' }));
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    rerender(<AppFrame><Section slot={{ notifications: { count: 0, onOpen: latest } }} /></AppFrame>);
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('fills the main area for the messaging and lets the other sections scroll with the page inset', () => {
+    const { container, unmount } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector("main")?.className).toMatch(/\boverflow-auto\b/);
+    unmount();
+    resetNavigation('/messagerie');
+    const messaging = render(<AppFrame><Section /></AppFrame>);
+    expect(messaging.container.querySelector('.messages-app-shell')).toBeInTheDocument();
+    expect(messaging.container.querySelector("main")?.className).not.toMatch(/\boverflow-auto\b/);
+    expect(desktopNavigation(messaging.container).querySelector('[aria-current="page"]')).toHaveTextContent('Messagerie');
+  });
+
+  it('renders a focused task of a section (the course screen) bare: no shell, and the section still reaches the frame', () => {
+    resetNavigation('/e-learning/lecture');
+    const { container } = render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section slot={{ unreadMessages: 2 }} /></AppFrame>);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(0);
+    expect(container.querySelector('header')).toBeNull();
+    expect(container.querySelector('main')).toBeNull();
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+
+  it('offers every section on its route of this origin, whatever front URL is configured', () => {
+    // No former front is configured: every section is a route of this front all the same.
+    vi.mocked(frontUrl).mockImplementation(() => undefined);
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
+    // Administration is admin-only: an account without that role is not offered it.
+    const titles = SECTIONS.filter((section) => section.id !== 'admin').map((section) => section.title);
+    expect(new Set(entries)).toEqual(new Set(titles));
+  });
+
+  it('MAIR-916 offers in every section only the modules the role of the session opens, the profile whatever the role', () => {
+    const { container } = render(<AppFrame modules={['dashboard', 'calendar']}><Section /></AppFrame>);
+    const entries = [...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent);
+    expect(new Set(entries)).toEqual(new Set(['Tableau de bord', 'Calendrier']));
+  });
+
+  it('MAIR-916 keeps the destination of the opened modules and of the profile only', () => {
+    const hrefs = { dashboard: '/', projects: '/projets', settings: '/parametres', profile: '/parametres' };
+    expect(hrefsForModules(hrefs, ['dashboard'])).toEqual({ dashboard: '/', projects: undefined, settings: undefined, profile: '/parametres' });
+    expect(hrefsForModules(hrefs, undefined)).toBe(hrefs);
+  });
+
+  it('MAIR-916 offers every entry when the session names no module list', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect([...desktopNavigation(container).querySelectorAll('nav button')].map((button) => button.textContent)).toContain('Projets');
+  });
+
+  it('opens a link of a section to another section through the client router, the shell staying in place', () => {
+    const { container } = render(<AppFrame><a href="/projets?project=4">Projet</a><a href={`${window.location.origin}/calendrier`}>Agenda</a></AppFrame>);
+    fireEvent.click(screen.getByText('Projet'));
+    fireEvent.click(screen.getByText('Agenda'));
+    expect(navigation.pushes).toEqual(['/projets?project=4', '/calendrier']);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+  });
+
+  it('leaves to the browser a link it must open itself: new tab, download, other origin, BFF path, anchor, modified click', () => {
+    render(<AppFrame>
+      <a href="/projets" target="_blank">Onglet</a>
+      <a href="/projets" download>Fichier</a>
+      <a href="https://login.test/">Connexion</a>
+      <a href="/messages/attachments/3">Pièce jointe</a>
+      <a href="#contenu">Contenu</a>
+      <a href="/calendrier">Agenda</a>
+    </AppFrame>);
+    for (const text of ['Onglet', 'Fichier', 'Connexion', 'Pièce jointe', 'Contenu']) {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      screen.getByText(text).dispatchEvent(event);
+    }
+    fireEvent.click(screen.getByText('Agenda'), { ctrlKey: true });
+    fireEvent.click(screen.getByText('Agenda'), { button: 1 });
+    expect(navigation.pushes).toEqual([]);
+  });
+
+  it('stops opening section links once the shell is gone', () => {
+    const { unmount } = render(<AppFrame><a href="/projets">Projet</a></AppFrame>);
+    const link = screen.getByText('Projet');
+    unmount();
+    document.body.appendChild(link);
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    link.remove();
+    expect(navigation.pushes).toEqual([]);
+  });
+
+  it('sends a destination inside this front through the client router, so the shell stays mounted', () => {
+    const { container } = render(<AppFrame><Section /></AppFrame>);
+    fireEvent.click([...desktopNavigation(container).querySelectorAll('nav button')].find((button) => button.textContent === 'Tableau de bord') as HTMLElement);
+    expect(navigation.pushes).toEqual(['/']);
+    expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);
+  });
+
+  it('hands a failed sign-out to the section, which shows it with its own notices', async () => {
+    vi.mocked(frontUrl).mockImplementation((key) => (key === 'LOGIN_FRONT_URL' ? undefined : fronts[key]));
+    render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
+    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
+    // The lib header confirms the sign-out first.
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent(LOGOUT_FAILED));
+  });
+
+  it('signs out through the section when it owns a sign-out, always with its latest handler', async () => {
+    const first = vi.fn(); const latest = vi.fn();
+    const user = { first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' };
+    const { rerender } = render(<AppFrame user={user}><Section slot={{ onLogout: first }} /></AppFrame>);
+    rerender(<AppFrame user={user}><Section slot={{ onLogout: latest }} /></AppFrame>);
+    fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
+    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    // The default hand-off to Login did not run: no failure is reported to the section.
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+
+  it('shows a section account that only has a display name, with its role', () => {
+    render(<AppFrame><Section slot={{ user: { name: 'Responsable', role: undefined } }} /></AppFrame>);
+    expect(screen.getByRole('button', { name: /Responsable/ })).toBeInTheDocument();
+  });
+
+  it('drives the search of a section from the header field, under the name of the section', () => {
+    const onChange = vi.fn();
+    render(<AppFrame><Section slot={{ search: { scopeLabel: 'Calendrier', value: 'conseil', onChange } }} /></AppFrame>);
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveValue('conseil');
+    fireEvent.change(field, { target: { value: 'budget' } });
+    expect(onChange).toHaveBeenCalledWith('budget');
+  });
+
+  it('leaves the header search uncontrolled when the section has no search of its own', () => {
+    render(<AppFrame><Section /></AppFrame>);
+    expect(screen.getByRole('combobox')).toHaveValue('');
+  });
+
+  it('exposes the global search of the shared header', () => {
+    render(<AppFrame><Section /></AppFrame>);
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+  });
+
+  it('gives a section rendered outside the shell inert frame values', () => {
+    render(<Section slot={{ unreadMessages: 3 }} />);
+    expect(screen.getByTestId('section')).toHaveTextContent('section');
+  });
+});

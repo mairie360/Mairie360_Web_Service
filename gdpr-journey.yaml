@@ -1,0 +1,453 @@
+# GDPR usage simulation journey of the single front (MAIR-497), played by mairie360/CICD
+# tests/gdpr/simulation for every persona of gdpr-simulation.yaml (gdpr-marker.yaml format of
+# MAIR-290).
+#
+# The journeys of the sections (dashboard, projects, calendar, messaging, e-learning, settings, then administration), sent to the front's own origin: the same-origin proxy
+# (src/lib/bff-proxy.ts) relays it to the BFF with the accessToken cookie as a Bearer token, as for
+# the browser, so the logs of the front see the persona's values in the bodies, the query strings
+# and the deliberate errors. The proxy only forwards same-origin requests (Origin) and the paths of
+# contracts/openapi.json; the first step defines the session headers the next ones reuse
+# (*session).
+version: 1
+target: http://mairie360-front:5000
+wait: /
+# Session of the run (the seeded admin), signed by gdpr_simulation_test.sh.
+env: [ADMIN_JWT]
+steps:
+  - name: read the bootstrap
+    request: {method: GET, path: /dashboard/bootstrap, headers: &session {Cookie: "accessToken={{env.ADMIN_JWT}}", Origin: "http://mairie360-front:5000"}}
+  - name: read the bootstrap with a query string holding the marker
+    request: {method: GET, path: "/dashboard/bootstrap?search={{marker.email}}&name={{marker.first_name}}+{{marker.last_name}}&phone={{marker.phone}}", headers: *session}
+  - name: read the bootstrap with an invalid token (deliberate error)
+    request: {method: GET, path: "/dashboard/bootstrap?search={{marker.email}}", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  - name: read a route that does not exist (deliberate error)
+    request: {method: GET, path: "/dashboard/{{marker.last_name}}?email={{marker.email}}", headers: *session}
+    expect: [404]
+  # ---- Projects section: the project and the task are kept, the pages of gdpr-simulation.yaml display them,
+  # and only the erased personas' ones are deleted (erase steps). ----
+  - name: create a project naming the marker
+    request:
+      method: POST
+      path: /projects
+      headers: *session
+      json:
+        title: "Move of {{marker.first_name}} {{marker.last_name}}"
+        description: "Reach {{marker.last_name}} at {{marker.phone}} or {{marker.email}}"
+        status: todo
+        priority: high
+        responsibleId: user-1
+        assigneeIds: [user-1]
+        labels: ["{{marker.last_name}}"]
+        dueDate: "2030-12-31T00:00:00Z"
+        # Group seeded by init-test.sql: every project needs one.
+        groupId: group-1
+    expect: [201]
+    capture:
+      project_id: body.project.id
+  - name: create a project with a refused title (deliberate error)
+    request:
+      method: POST
+      path: /projects
+      headers: *session
+      json: {title: "<{{marker.last_name}}>", description: "{{marker.email}}", status: todo, priority: high, responsibleId: user-1, assigneeIds: [], labels: [], dueDate: "2030-12-31T00:00:00Z", groupId: group-1}
+    expect: [400]
+  - name: create a project with a responsible of the wrong form (deliberate error)
+    request:
+      method: POST
+      path: /projects
+      headers: *session
+      json: {title: "Project {{marker.first_name}}", description: "x", status: todo, priority: high, responsibleId: "{{marker.email}}", assigneeIds: [], labels: [], dueDate: "{{marker.phone}}", groupId: group-1}
+    expect: [400]
+  - name: search the projects for the marker (query string)
+    request: {method: GET, path: "/projects-page?q={{marker.last_name}}&view=table&page=1&limit=20", headers: *session}
+  - name: search the projects with a refused status (deliberate error, query string)
+    request: {method: GET, path: "/projects-page?q={{marker.email}}&status={{marker.first_name}}", headers: *session}
+    expect: [400]
+  - name: add a task naming the marker
+    request:
+      method: POST
+      path: "/projects/{{project_id}}/tasks"
+      headers: *session
+      json: {title: "Call {{marker.first_name}} at {{marker.phone}}", status: todo, priority: medium, responsibleId: user-1, assigneeIds: [user-1], labels: ["{{marker.email}}"], dueDate: "2030-12-31T00:00:00Z"}
+    expect: [201]
+    capture:
+      task_id: body.id
+  - name: comment the task with the marker
+    request:
+      method: POST
+      path: "/projects/{{project_id}}/tasks/{{task_id}}/comments"
+      headers: *session
+      json: {message: "Done with {{marker.first_name}} {{marker.last_name}}, {{marker.email}}"}
+    expect: [201]
+  - name: comment the task with a refused message (deliberate error)
+    request:
+      method: POST
+      path: "/projects/{{project_id}}/tasks/{{task_id}}/comments"
+      headers: *session
+      json: {message: "<{{marker.phone}}>"}
+    expect: [400]
+  - name: read the task collaboration
+    request: {method: GET, path: "/projects/{{project_id}}/tasks/{{task_id}}/collaboration", headers: *session}
+  - name: update the task with the marker
+    request:
+      method: PATCH
+      path: "/projects/{{project_id}}/tasks/{{task_id}}"
+      headers: *session
+      json: {title: "Call {{marker.last_name}} at {{marker.phone}}"}
+  - name: set an unknown task status (deliberate error)
+    request:
+      method: PATCH
+      path: "/projects/{{project_id}}/tasks/{{task_id}}/status"
+      headers: *session
+      json: {status: "{{marker.last_name}}"}
+    expect: [400]
+  - name: update the project with the marker
+    request:
+      method: PATCH
+      path: "/projects/{{project_id}}"
+      headers: *session
+      json: {description: "New contact {{marker.email}}, {{marker.phone}}"}
+  - name: update a project that does not exist (deliberate error)
+    request:
+      method: PATCH
+      path: /projects/999999
+      headers: *session
+      json: {description: "Contact {{marker.email}}"}
+    expect: [400, 404]
+  - name: duplicate the project
+    request: {method: POST, path: "/projects/{{project_id}}/duplicate", headers: *session}
+    expect: [201]
+    capture:
+      copy_id: body.project.id
+  - name: read the projects with an invalid token (deliberate error)
+    request: {method: GET, path: "/projects-page?view=table", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- Calendar section: the event is kept for the pages of gdpr-simulation.yaml; only the erased personas' one
+  # is deleted (erase steps). ----
+  - name: create an event naming the marker
+    request:
+      method: POST
+      path: /calendar/events
+      headers: *session
+      json:
+        title: "Meeting {{marker.first_name}} {{marker.last_name}}"
+        date: "2030-06-15"
+        startTime: "09:00"
+        endTime: "10:00"
+        category: meeting
+        location: "Office of {{marker.last_name}}"
+        description: "Call {{marker.phone}} or write to {{marker.email}}"
+    expect: [201]
+    capture:
+      event_id: body.id
+  - name: create an event with a refused title (deliberate error)
+    request:
+      method: POST
+      path: /calendar/events
+      headers: *session
+      json: {title: "<{{marker.last_name}}>", date: "2030-06-15", description: "{{marker.email}}"}
+    expect: [400]
+  - name: create an event with a date of the wrong format (deliberate error)
+    request:
+      method: POST
+      path: /calendar/events
+      headers: *session
+      json: {title: "Meeting {{marker.first_name}}", date: "{{marker.phone}}"}
+    # The dates are checked as real days since main's isCalendarDate (a 502 before): 400.
+    expect: [400]
+  - name: create an event with a value of the wrong type (deliberate error)
+    request:
+      method: POST
+      path: /calendar/events
+      headers: *session
+      json: {title: "Meeting {{marker.first_name}}", date: "2030-06-15", canEdit: "{{marker.email}}"}
+    expect: [400]
+  - name: list the events
+    request: {method: GET, path: "/calendar/events?from=2030-06-01&to=2030-06-30", headers: *session}
+  - name: list the events with a refused range (deliberate error, query string)
+    request: {method: GET, path: "/calendar/events?from={{marker.email}}&to={{marker.phone}}", headers: *session}
+    expect: [400]
+  - name: read the bootstrap with a refused range (deliberate error, query string)
+    request: {method: GET, path: "/calendar/bootstrap?from={{marker.last_name}}&to=2030-06-30", headers: *session}
+    expect: [400]
+  - name: list the assignees
+    request: {method: GET, path: "/calendar/assignees?from=2030-06-01&to=2030-06-30", headers: *session}
+  - name: update the event with the marker
+    request:
+      method: PATCH
+      path: "/calendar/events/{{event_id}}"
+      headers: *session
+      json: {title: "Meeting {{marker.last_name}}", description: "New number {{marker.phone}}, {{marker.email}}"}
+  - name: update an event that does not exist (deliberate error)
+    request:
+      method: PATCH
+      path: /calendar/events/999999
+      headers: *session
+      json: {title: "Meeting {{marker.last_name}}", description: "{{marker.email}}"}
+    expect: [404]
+  - name: update the event with a refused location (deliberate error)
+    request:
+      method: PATCH
+      path: "/calendar/events/{{event_id}}"
+      headers: *session
+      json: {location: "<{{marker.email}}>"}
+    expect: [400]
+  - name: approve the event with an unknown status (deliberate error)
+    request:
+      method: PATCH
+      path: "/calendar/events/{{event_id}}/approval"
+      headers: *session
+      json: {approvalStatus: "{{marker.last_name}}"}
+    expect: [400]
+  - name: list the events with an invalid token (deliberate error)
+    request: {method: GET, path: "/calendar/events?from=2030-06-01&to=2030-06-30", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- Messaging section: the group and its messages are kept for the pages of gdpr-simulation.yaml; only the
+  # erased personas' group is deleted afterwards. User 3 (init-test.sql) is the other member.
+  - name: search the contacts for the marker (query string)
+    request: {method: GET, path: "/contacts?search={{marker.last_name}}&limit=10", headers: *session}
+  - name: search the contacts with a refused limit (deliberate error, query string)
+    request: {method: GET, path: "/contacts?search={{marker.email}}&limit=0", headers: *session}
+    expect: [400]
+  - name: search the conversations for the marker (query string)
+    request: {method: GET, path: "/conversations?search={{marker.first_name}}&limit=10", headers: *session}
+  - name: search the conversations with a refused limit (deliberate error, query string)
+    request: {method: GET, path: "/conversations?search={{marker.phone}}&limit={{marker.last_name}}", headers: *session}
+    expect: [400]
+  - name: create a group named after the marker
+    request:
+      method: POST
+      path: /groups
+      headers: *session
+      json: {name: "Team {{marker.last_name}}", description: "Reach {{marker.first_name}} at {{marker.phone}}", memberIds: [3]}
+    expect: [201]
+    capture:
+      group_id: body.conversation.id
+  - name: create a group with a refused name (deliberate error)
+    request:
+      method: POST
+      path: /groups
+      headers: *session
+      json: {name: "<{{marker.last_name}}>", description: "{{marker.email}}", memberIds: [3]}
+    expect: [400]
+  - name: send a message holding the marker
+    request:
+      method: POST
+      path: "/conversations/{{group_id}}/messages"
+      headers: *session
+      json: {content: "Hello {{marker.first_name}} {{marker.last_name}}, call {{marker.phone}} or {{marker.email}}"}
+    expect: [201]
+  - name: send a message with a refused content (deliberate error)
+    request:
+      method: POST
+      path: "/conversations/{{group_id}}/messages"
+      headers: *session
+      json: {content: "<b>{{marker.email}}</b>"}
+    expect: [400]
+  - name: send a message to a conversation that does not exist (deliberate error)
+    request:
+      method: POST
+      path: /conversations/999999/messages
+      headers: *session
+      json: {content: "Hello {{marker.last_name}}, {{marker.phone}}"}
+    # Message API 2.1.0 (the stack's) answers 404; 403 is kept for a chat the caller may not post in.
+    expect: [403, 404]
+  - name: read the messages
+    request: {method: GET, path: "/conversations/{{group_id}}/messages?limit=20", headers: *session}
+  - name: read the messages with a refused cursor (deliberate error, query string)
+    request: {method: GET, path: "/conversations/{{group_id}}/messages?before={{marker.email}}", headers: *session}
+    expect: [400]
+  - name: send a direct message holding the marker
+    request:
+      method: POST
+      path: /direct-messages
+      headers: *session
+      json: {recipientId: 3, message: "Private: {{marker.first_name}} {{marker.last_name}}, {{marker.phone}}"}
+    expect: [201]
+  - name: send a direct message to a refused recipient (deliberate error)
+    request:
+      method: POST
+      path: /direct-messages
+      headers: *session
+      json: {recipientId: "{{marker.email}}", message: "Private: {{marker.last_name}}"}
+    expect: [400]
+  - name: read the bootstrap with an invalid token (deliberate error)
+    request: {method: GET, path: /messaging/bootstrap, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- E-learning section: reads, a course naming the marker (kept, the pages of gdpr-simulation.yaml search it)
+  # and deliberate errors.
+  - name: read the profile
+    request: {method: GET, path: /elearning/profile, headers: *session}
+  - name: edit the e-learning profile, which the BFF does not serve (deliberate error)
+    request:
+      method: PATCH
+      path: /elearning/profile
+      headers: *session
+      json: {email: "{{marker.email}}", phone: "+33{{marker.phone}}"}
+    # Profile edits go through Settings: the contract only declares GET, so the proxy answers 405
+    # without relaying the body.
+    expect: [405]
+  - name: search the catalog for the marker's phone (query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.phone}}", headers: *session}
+  - name: search the catalog for the marker (query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.last_name}}&page=1&pageSize=10", headers: *session}
+  - name: search the catalog with a refused status (deliberate error, query string)
+    request: {method: GET, path: "/elearning/catalog?search={{marker.email}}&status={{marker.first_name}}", headers: *session}
+    expect: [400]
+  - name: create a course naming the marker
+    request:
+      method: POST
+      path: /elearning/admin/courses
+      headers: *session
+      json: {id: "gdpr-marker", title: "Course of {{marker.last_name}}", description: "Ask {{marker.first_name}} at {{marker.email}}", instructor: "{{marker.first_name}} {{marker.last_name}}"}
+    expect: [201]
+  - name: create a course with a refused body (deliberate error)
+    request:
+      method: POST
+      path: /elearning/admin/courses
+      headers: *session
+      json: {title: "Course of {{marker.last_name}}", description: 5, instructor: "{{marker.email}}"}
+    expect: [400]
+  - name: rate a course with a value of the wrong type (deliberate error)
+    request:
+      method: POST
+      path: /elearning/courses/4/rating
+      headers: *session
+      json: {rating: "{{marker.phone}}"}
+    expect: [400]
+  - name: start a course that does not exist (deliberate error)
+    request:
+      method: POST
+      path: /elearning/courses/999999/start
+      headers: *session
+      json: {source: "{{marker.email}}"}
+    expect: [400, 404]
+  - name: read the profile with an invalid token (deliberate error)
+    request: {method: GET, path: /elearning/profile, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- Settings section: the marker is saved in the profile of the account of the journey (restored after the
+  # erased persona by gdpr-simulation.yaml) and sent in refused edits.
+  - name: read the settings
+    request: {method: GET, path: /settings/bootstrap, headers: *session}
+    # The profile the journey overwrites next: gdpr-simulation.yaml puts it back after the erased persona.
+    capture:
+      own_first_name: body.profile.first_name
+      own_last_name: body.profile.last_name
+  - name: save the marker's profile
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      # Core API (MAIR-480) parses a national number only with its country.
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", phone: "{{marker.phone}}", phone_country: FR}
+  - name: change the e-mail with a wrong current password (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      json: {email: "{{marker.email}}", current_password: "{{marker.password}}"}
+    expect: [403]
+  - name: change the e-mail without the current password (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      json: {email: "{{marker.email}}"}
+    expect: [400]
+  - name: save a refused e-mail (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      json: {email: "{{marker.last_name}}", current_password: "{{marker.password}}"}
+    expect: [400]
+  - name: save a refused phone and name (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      json: {first_name: "<{{marker.first_name}}>", phone: "+{{marker.phone}}"}
+    expect: [400]
+  - name: save an unknown profile field (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/profile
+      headers: *session
+      json: {address: "1 rue {{marker.last_name}}", phone: "{{marker.phone}}"}
+    expect: [400]
+  - name: save a general preference of the wrong type (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/general
+      headers: *session
+      json: {home_page: "/{{marker.email}}", auto_open_notifications: "{{marker.phone}}"}
+    expect: [400]
+  - name: save a refused theme (deliberate error)
+    request:
+      method: PATCH
+      path: /settings/appearance
+      headers: *session
+      json: {theme: "{{marker.last_name}}"}
+    expect: [400]
+  - name: read the settings with an invalid token (deliberate error)
+    request: {method: GET, path: "/settings/bootstrap?email={{marker.email}}", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    expect: [401]
+  # ---- Administration section: an account is created for the persona, searched, updated; the erased persona's
+  # account is archived by gdpr-simulation.yaml.
+  # There is no public sign-up: an administrator creates the account.
+  - name: create the marker account (admin)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+    expect: [201]
+  - name: create the same e-mail again (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}"}
+    expect: [409]
+  - name: create an account with a too short password (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "x{{marker.email}}", password: "Mk1!"}
+    expect: [400]
+  - name: create an account with an invalid e-mail (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.last_name}}", password: "{{marker.password}}"}
+    expect: [400]
+  - name: search the marker in the admin list (query string)
+    request:
+      method: GET
+      path: "/admin/users?search={{marker.email}}"
+      headers: *session
+    capture:
+      user_id: body.users.0.id
+  - name: update the marker as admin (names and phone)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: *session
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+  - name: update the marker with an invalid phone (deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: *session
+      json: {phone_number: "{{marker.phone}}{{marker.last_name}}"}
+    expect: [400]
+  - name: reset the marker's password as admin (route removed, deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}/password"
+      headers: *session
+      json: {new_password: "{{marker.password}}3"}
+    expect: [404]
