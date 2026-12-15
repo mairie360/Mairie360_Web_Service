@@ -56,13 +56,27 @@ export function isEmailChanged(confirmed: SettingsProfile, current: SettingsProf
   return current.email.trim().toLowerCase() !== confirmed.email.trim().toLowerCase();
 }
 
+/**
+ * MAIR-1384: a French national number reads in pairs of digits, as in the artifact (« 06 12 34 56 78 »). Core stores it
+ * without spaces; any other text (an international number included) is shown as stored.
+ */
+export function formatPhone(value: string | null | undefined): string {
+  const phone = value?.trim() ?? '';
+  const compact = phone.replace(/[\s.-]/g, '');
+  if (/^0\d{9}$/.test(compact)) return compact.replace(/(\d{2})(?=\d)/g, '$1 ');
+  return value ?? '';
+}
+
+/** Two phone values are the same number when they only differ by the spacing `formatPhone` adds. */
+const samePhone = (a: string | null | undefined, b: string | null | undefined) => formatPhone(a ?? '') === formatPhone(b ?? '');
+
 export function profilePatch(initial: SettingsProfile, current: SettingsProfile): SettingsProfilePatch {
   const patch: SettingsProfilePatch = {};
 
   if (current.first_name !== initial.first_name) patch.first_name = current.first_name;
   if (current.last_name !== initial.last_name) patch.last_name = current.last_name;
   if (current.email !== initial.email) patch.email = current.email;
-  if (current.phone !== initial.phone) patch.phone = current.phone ?? null;
+  if (!samePhone(current.phone, initial.phone)) patch.phone = current.phone ?? null;
   if ((current.job_title ?? null) !== (initial.job_title ?? null)) patch.job_title = current.job_title?.trim() || null;
   if ((current.biography ?? null) !== (initial.biography ?? null)) patch.biography = current.biography?.trim() || null;
 

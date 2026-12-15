@@ -20,7 +20,7 @@ async function change(view, tag, name, value, more = {}) {
   await view.act(() => host.props.onChange({ target: { value, ...more } }));
 }
 // MAIR-608: the submit buttons are lib presets (no static text on the form), so each form carries a stable data-form name.
-const formNames = { 'Enregistrer les informations professionnelles': 'professional', 'Changer le mot de passe': 'password', 'Appliquer la politique': 'instance-updates' };
+const formNames = { 'Enregistrer les informations professionnelles': 'professional', 'Enregistrer (mot de passe)': 'password', 'Appliquer la politique': 'instance-updates' };
 const submit = (view, text) => view.fire((props, ownText, tag) => tag === 'form' && (ownText.includes(text) || props['data-form'] === formNames[text]), 'onSubmit');
 const preferences = { messages: true, projects: true, calendar: true, theme: 'system', fontFamily: 'system', fontSize: 17, density: 'normal', homePage: 'dashboard', autoOpenNotifications: false };
 
@@ -42,15 +42,15 @@ test('password submission validates confirmation and clears secrets only after a
   const calls = []; let reject = true;
   const view = panel(t, 'security', { changePassword: async (...args) => { calls.push(args); if (reject) throw new Error('Refus de confirmation'); } });
   for (const [name, value] of [['current', 'ancien-2026'], ['next', 'nouveau-2026'], ['confirmation', 'incorrect-2026']]) await change(view, 'input', name, value);
-  await submit(view, 'Changer le mot de passe');
+  await submit(view, 'Enregistrer (mot de passe)');
   assert.match(view.text(), /ne correspondent pas/);
   assert.equal(calls.length, 0);
   await change(view, 'input', 'confirmation', 'nouveau-2026');
-  await submit(view, 'Changer le mot de passe');
+  await submit(view, 'Enregistrer (mot de passe)');
   assert.match(view.text(), /Refus de confirmation/);
   assert.equal(control(view, 'input', 'current').props.value, 'ancien-2026');
   reject = false;
-  await submit(view, 'Changer le mot de passe');
+  await submit(view, 'Enregistrer (mot de passe)');
   assert.deepEqual(calls, [['ancien-2026', 'nouveau-2026'], ['ancien-2026', 'nouveau-2026']]);
   assert.match(view.text(), /Mot de passe modifié/);
   assert.ok(['current', 'next', 'confirmation'].every(name => control(view, 'input', name).props.value === ''));

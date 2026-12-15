@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { PasswordField, SaveButton, SectionTitle } from "@mairie360/lib-components/primitives";
+import { KeyRound } from "lucide-react";
+import { FormActions, Panel, PasswordField } from "@mairie360/lib-components/primitives";
 
-import { validatePassword } from '@/modules/settings/lib/settings-features';
+import { MIN_PASSWORD_LENGTH, validatePassword } from '@/modules/settings/lib/settings-features';
 import SettingsMutationForm from '@/modules/settings/components/SettingsPage/components/SettingsMutationForm';
 
 export interface PasswordFormProps {
@@ -16,35 +17,47 @@ export interface PasswordFormProps {
 
 type PasswordKey = "current" | "next" | "confirmation";
 const labels: Record<PasswordKey, string> = { current: "Mot de passe actuel", next: "Nouveau mot de passe", confirmation: "Confirmer le mot de passe" };
-/** MAIR-1258 (29/11 pass): the artifact's help under the new password; the length is Core's rule (`validatePassword`). */
-export const NEW_PASSWORD_HINT = "8 caractères minimum. Évitez les mots de passe courants, votre e-mail, votre prénom et votre nom.";
+const placeholders: Partial<Record<PasswordKey, string>> = { next: "Saisir le nouveau mot de passe", confirmation: "Saisir à nouveau" };
+const EMPTY = { current: "", next: "", confirmation: "" };
+/** The artifact's help under the new password; the length is the API's rule (`MIN_PASSWORD_LENGTH`, MAIR-1384). */
+export const NEW_PASSWORD_HINT = `${MIN_PASSWORD_LENGTH} caractères minimum. Évitez les mots de passe courants, votre e-mail, votre prénom et votre nom.`;
 
-/** The password change card of the Security tab. */
+const changedStatus = (count: number) => count === 0
+  ? "Aucune modification à enregistrer."
+  : `${count} champ${count > 1 ? "s" : ""} modifié${count > 1 ? "s" : ""}.`;
+
+/**
+ * « Mot de passe » of the Security tab (MAIR-1384, artifact): the current password on its own row, the new one and its
+ * confirmation side by side, then the Annuler / Enregistrer bar with the count of the fields filled in.
+ */
 export const PasswordForm = ({ busy, epoch, onInvalid, onSubmit, children }: PasswordFormProps) => {
-  const [passwords, setPasswords] = useState({ current: "", next: "", confirmation: "" });
+  const [passwords, setPasswords] = useState(EMPTY);
   const [cleared, setCleared] = useState(epoch);
-  if (cleared !== epoch) { setCleared(epoch); setPasswords({ current: "", next: "", confirmation: "" }); }
+  if (cleared !== epoch) { setCleared(epoch); setPasswords(EMPTY); }
+  const changed = (Object.keys(passwords) as PasswordKey[]).filter(key => passwords[key] !== "").length;
   const field = (key: PasswordKey, hint?: string) => (
-    <PasswordField key={key} name={key} id={`settings-password-${key}`} label={labels[key]} hint={hint} required autoComplete={key === "current" ? "current-password" : "new-password"} disabled={busy} value={passwords[key]} onChange={event => setPasswords(current => ({ ...current, [key]: event.target.value }))} />
+    <PasswordField key={key} name={key} id={`settings-password-${key}`} label={labels[key]} hint={hint} placeholder={placeholders[key]} required
+      autoComplete={key === "current" ? "current-password" : "new-password"} disabled={busy} value={passwords[key]}
+      onChange={event => setPasswords(current => ({ ...current, [key]: event.target.value }))} />
   );
   return (
-    <SettingsMutationForm className="settings-feature-card" data-form="password" onSubmit={event => {
+    <SettingsMutationForm className="settings-password-form" data-form="password" noValidate onSubmit={event => {
       event.preventDefault();
       const error = validatePassword(passwords.current, passwords.next, passwords.confirmation);
       if (error) { onInvalid(error); return; }
-      onSubmit(passwords.current, passwords.next, () => setPasswords({ current: "", next: "", confirmation: "" }));
+      onSubmit(passwords.current, passwords.next, () => setPasswords(EMPTY));
     }}>
-      <SectionTitle>Mot de passe</SectionTitle>
-      {/* The current password on its own row, then the new one and its confirmation side by side, the help under the
-          first column (artifact). */}
-      <div className="mt-4 space-y-3">
-        {field("current")}
-        <div className="settings-password-pair grid gap-3 sm:grid-cols-2" data-password-pair>
-          {field("next", NEW_PASSWORD_HINT)}
-          {field("confirmation")}
+      <Panel icon={KeyRound} title="Mot de passe" description={`Utilisez au moins ${MIN_PASSWORD_LENGTH} caractères.`} className="settings-password" fill divider>
+        <div className="settings-password-fields">
+          {field("current")}
+          <div className="settings-field-grid" data-password-pair>
+            {field("next", NEW_PASSWORD_HINT)}
+            {field("confirmation")}
+          </div>
         </div>
-      </div>
-      <SaveButton type="submit" label="Changer le mot de passe" variant="outline" tone="neutral" className="mt-4" disabled={busy} />
+        <FormActions sticky dirty={changed > 0} status={changedStatus(changed)} busy={busy} saveLabel="Enregistrer" cancelLabel="Annuler"
+          onCancel={() => setPasswords(EMPTY)} className="settings-password-actions" />
+      </Panel>
       {children}
     </SettingsMutationForm>
   );

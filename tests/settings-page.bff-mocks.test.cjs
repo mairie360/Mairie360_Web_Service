@@ -408,7 +408,8 @@ test('MAIR-851: the sessions tab lists the sessions of the bootstrap, or their u
   assert.match(view.text(), /Les sessions sont temporairement indisponibles\./);
 
   await view.click('Notifications');
-  assert.match(view.html, /<h2[^>]*>Préférences de notification<\/h2>/);
+  assert.match(view.html, /<h2[^>]*>Canaux<\/h2>/);
+  assert.match(view.html, /<h2[^>]*>Types de notifications<\/h2>/);
   // MAIR-902: one switch per notification, each saved at once (no form, no « Enregistrer »).
   assert.match(view.text(), /Les changements s’appliquent immédiatement\./);
   const preferencesDom = new (require('jsdom').JSDOM)(view.html);
@@ -953,7 +954,7 @@ test('MAIR-1258 (29/11 pass) Security: score row, second factor row, password he
     const pair = document.querySelector('[data-password-pair]');
     const inputs = [...pair.querySelectorAll('input')].map(input => input.id);
     assert.deepEqual(inputs, ['settings-password-next', 'settings-password-confirmation']);
-    assert.match(pair.firstElementChild.textContent, /8 caractères minimum\. Évitez les mots de passe courants/);
+    assert.match(pair.firstElementChild.textContent, /12 caractères minimum\. Évitez les mots de passe courants/);
     assert.doesNotMatch(pair.lastElementChild.textContent, /caractères minimum/);
     // Passkeys: the create button in a bar above the table, not in the header; the name carries its key chip.
     const passkeys = document.querySelector('.settings-passkeys');
