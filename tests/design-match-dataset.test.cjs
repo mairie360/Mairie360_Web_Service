@@ -79,3 +79,12 @@ test('MAIR-1388 the plan maps every frame of the artifact copy, or says why it c
     if (entry.skip !== undefined) assert.ok(entry.skip.trim().length > 10, `${id}: say why it is skipped`);
   }
 });
+
+test('MAIR-1388 the artifact copy leaves the driver to the engine', () => {
+  // The comparison engine (mairie360/CICD actions/design-match) serves its reference maquette/driver.js when the
+  // copy has none: the driver is the same in every artifact, and the front's Semgrep refuses its
+  // postMessage(…, '*') to the engine's page. Recopy the artifact without maquette/driver.js.
+  const fs = require('node:fs');
+  assert.equal(fs.existsSync(path.join(ROOT, 'design-match/artifact/maquette/driver.js')), false);
+  assert.ok(fs.existsSync(path.join(ROOT, 'design-match/artifact/maquette/frames.js')), 'the frames of the artifact stay in the copy');
+});

@@ -231,8 +231,9 @@ différents, les textes dont le style calculé diffère (regroupés par composan
 `--mairie-*` qui diffèrent. Tout ce dont il a besoin est dans `design-match/` :
 
 - `artifact/` : la copie des fichiers de l’artefact (les artefacts sont privés sur claude.ai, la CI ne peut pas les
-  télécharger). Les recopier quand l’artefact est validé ; les identifiants des frames sont stables, le plan les
-  associe.
+  télécharger). Les recopier quand l’artefact est validé, sauf `maquette/driver.js` : le moteur sert sa copie de
+  référence (la même dans chaque artefact), que le Semgrep du front refuserait (`postMessage` vers `'*'`). Les
+  identifiants des frames sont stables, le plan les associe.
 - `design-match.json` : le plan, frame → route, scénario du BFF simulé et étapes (grammaire du
   `maquette/driver.js` de l’artefact) ; une frame que le front ne peut pas encore atteindre porte `skip` avec la
   raison (la fiche d’un projet et la lecture d’une formation, pas encore dans le jeu de données ; le retard du temps

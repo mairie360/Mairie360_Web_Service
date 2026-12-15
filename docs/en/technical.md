@@ -227,7 +227,9 @@ differing pixels, the texts whose computed style differs (grouped by lib compone
 that differ. Everything it needs lives in `design-match/`:
 
 - `artifact/`: the copy of the artifact's files (the artifacts are private on claude.ai, the CI cannot fetch them).
-  Copy them again when the artifact is validated; frame ids are stable, the plan maps them.
+  Copy them again when the artifact is validated, except `maquette/driver.js`: the engine serves its reference
+  copy (the same in every artifact), which the front's Semgrep would refuse (`postMessage` to `'*'`). Frame ids
+  are stable, the plan maps them.
 - `design-match.json`: the plan, frame → route, scenario of the simulated BFF and steps (grammar of the artifact's
   `maquette/driver.js`); a frame the front cannot reach yet carries `skip` with the reason (the project detail and
   the course reader, not in the dataset yet; the realtime delay; the navigation band that unfolds on hover; the
