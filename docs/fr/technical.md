@@ -223,6 +223,41 @@ Avant un lancement Docker, vérifier les variables de service, les secrets de bu
 
 `scripts/test-modules.sh <zap|k6>` affiche les modules des deux stacks, un par section de `src/lib/sections.ts` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `settings`, `admin`) ; la liste est dans `scripts/test-modules-lib.sh`, que `security_test.sh` et `performance_test.sh` chargent. La promotion staging de mairie360/CICD lance un job de matrice par module avec `TEST_MODULES=<module>`. `TEST_MODULES` accepte une liste séparée par des virgules ou des espaces, ou `all` (tous les modules à la suite, chacun sur une stack neuve) ; vide ou absente, la passe unique sur tout le front est conservée. Une passe ZAP d'un module explore toujours le front depuis `/` (le tableau de bord, le shell partagé, les assets et les chemins du BFF relayés par le proxy) avec une copie de `.zap/rules.tsv` qui met hors périmètre les pages des autres sections (lignes `*  OUTOFSCOPE`, que `zap-baseline.py` transforme en exclusions de son contexte de scan) ; une passe k6 d'un module ne joue que les parcours de sa section (`MODULES` de `load-test.js`, choisi par `LOAD_TEST_MODULE`) avec les deux mêmes scénarios, et seulement les seuils des endpoints de sa section plus les seuils partagés. `tests/test-modules.test.cjs` vérifie la liste, la sélection et que les passes des modules couvrent ensemble chaque page et chaque parcours et seuil de la passe unique.
 
+### Comparaison avec l’artefact (MAIR-1388, epic MAIR-1386)
+
+Le job `design_match` de la CI (mairie360/CICD `actions/design-match`, informatif jusqu’à MAIR-1376) compare le
+front aux 49 frames de l’artefact « Front unique Mairie360 » ; son résumé donne, par frame, la part de pixels
+différents, les textes dont le style calculé diffère (regroupés par composant de la lib) et les variables
+`--mairie-*` qui diffèrent. Tout ce dont il a besoin est dans `design-match/` :
+
+- `artifact/` : la copie des fichiers de l’artefact (les artefacts sont privés sur claude.ai, la CI ne peut pas les
+  télécharger). Les recopier quand l’artefact est validé ; les identifiants des frames sont stables, le plan les
+  associe.
+- `design-match.json` : le plan, frame → route, scénario du BFF simulé et étapes (grammaire du
+  `maquette/driver.js` de l’artefact) ; une frame que le front ne peut pas encore atteindre porte `skip` avec la
+  raison (la fiche d’un projet et la lecture d’une formation, pas encore dans le jeu de données ; le retard du temps
+  réel ; la bande de navigation qui se déplie au survol ; l’onglet Sécurité que la console d’administration n’a pas
+  encore).
+- `mock-bff.mjs` + `dataset.mjs` + `contract-sample.mjs` : le BFF unique simulé. Il sert le jeu de données partagé
+  de l’artefact (Claire Martin, l’horloge figée au 2026-12-07) dans le scénario que le moteur demande avant chaque
+  frame (`default`, `empty`, `error`, `calendar-unavailable`, `loading`), la plus petite réponse du contrat pour
+  toute autre lecture, et fabrique le cookie de session (`/__design-match/cookies`, un JWT non signé : la garde du
+  front ne lit que son expiration). `tests/design-match-dataset.test.cjs` valide chaque réponse contre
+  `contracts/openapi.json` et vérifie que le plan associe chaque frame de la copie.
+- `start.mjs` : démarre le BFF simulé (4010) et le build de production du front (5000).
+
+En local : `npm run build`, `node design-match/start.mjs`, puis le moteur d’un checkout de mairie360/CICD :
+`node actions/design-match/run.mjs --plan <front>/design-match/design-match.json --out /tmp/design-match` (avec
+`CHROMIUM_PATH` vers un Chromium ; `--frames <id,...>` pour itérer sur quelques frames).
+
+Règles des feuilles des sections, tenues par `tests/section-styles-guard.test.cjs` : pas de `font-family`, pas de
+`font-size` en pixels (un jeton `--mairie-text-*`, ou des `rem` quand aucun jeton ne convient), pas de règle sur un
+élément nu (html, body, un titre, un contrôle) hors de la feuille de base ; une exception nomme son sélecteur et sa
+raison. L’état de chargement d’une section est le `SectionLoading` partagé (`src/components/SectionLoading`) : le
+titre, les squelettes de la lib, le statut pour les lecteurs d’écran seulement et aucun `<main>` à lui.
+`e2e/frame.spec.ts` vérifie, sur chaque section, la racine à 16 px, la police de la lib et la hauteur des champs de
+l’échelle des contrôles de la lib.
+
 ### Parcours de bout en bout (MAIR-603)
 
 `./e2e_test.sh` démarre `docker-compose-e2e.yml` (la stack de performance avec un exécuteur

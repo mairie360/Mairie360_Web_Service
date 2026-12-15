@@ -95,3 +95,45 @@ test('MAIR-1235 a data read without a session answers 401 instead of a cross-ori
 
   expect(response.status()).toBe(401);
 });
+
+// MAIR-1388 (epic MAIR-1386): the front draws what the artifacts draw. On every section, in the real browser: the
+// 16 px root of the artifacts, the lib's font on the body, and fields at the height of the lib's control scale.
+const SECTIONS = ['/', '/projets', '/calendrier', '/messagerie', '/e-learning', '/administration', '/parametres'];
+
+for (const route of SECTIONS) {
+  test(`MAIR-1388 ${route} keeps the 16 px root, the lib font and the lib field height`, async ({ page, context, baseURL }) => {
+    await signInAs(context, baseURL!, users.manager);
+    await page.goto(route);
+    // One main: the shell's (a section's loading state renders none of its own, MAIR-1388).
+    await expect(page.locator('main')).toHaveCount(1);
+    await expect(page.locator('main')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+
+    const measured = await page.evaluate(() => {
+      const style = (element: Element) => getComputedStyle(element);
+      const fields = [...document.querySelectorAll('main [data-m360-component~="Field"] input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden])')]
+        .filter(field => field.getBoundingClientRect().height > 0);
+      // lib-components <= 2.15 still forced 44 px on every input of `main` (a tag rule MAIR-1387 removed).
+      const legacyFieldRule = [...document.styleSheets].some(sheet => {
+        try { return [...sheet.cssRules].some(rule => rule.cssText.includes('body.mairie-ui main :is(input')); } catch { return false; }
+      });
+      return {
+        root: style(document.documentElement).fontSize,
+        body: style(document.body).fontSize,
+        font: style(document.body).fontFamily,
+        control: parseFloat(style(document.documentElement).getPropertyValue('--mairie-control-m')),
+        fields: fields.map(field => field.getBoundingClientRect().height),
+        legacyFieldRule,
+      };
+    });
+
+    expect(measured.root).toBe('16px');
+    expect(measured.body).toBe('16px');
+    expect(measured.font).toMatch(/Geist/);
+    if (measured.legacyFieldRule) {
+      test.info().annotations.push({ type: 'pending', description: 'field height: lib-components with MAIR-1387 not adopted yet' });
+      return;
+    }
+    for (const height of measured.fields) expect(height).toBeLessThanOrEqual(measured.control);
+  });
+}

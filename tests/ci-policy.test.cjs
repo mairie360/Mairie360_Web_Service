@@ -153,7 +153,11 @@ test('the reusable frontend workflow retains blocking defaults and only declared
   assert.deepEqual(workflow().jobs.CICD, {
     permissions: { contents: 'write', packages: 'write', 'id-token': 'write' },
     uses: `mairie360/CICD/.github/workflows/frontend-cicd.yml@${cicdCommit}`,
-    with: { package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true },
+    with: {
+      package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true,
+      // MAIR-1388: the comparison with the artifact copy, informative until MAIR-1376.
+      design_match_plan: 'design-match/design-match.json', design_match_mode: 'informative',
+    },
     secrets: {
       CODECOV_TOKEN: '${{ secrets.CODECOV_TOKEN }}',
       N8N_WEBHOOK_SECRET: '${{ secrets.N8N_WEBHOOK_SECRET }}',

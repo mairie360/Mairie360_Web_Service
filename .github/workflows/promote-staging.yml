@@ -24,11 +24,11 @@ jobs:
       contents: read
       packages: write
       actions: read
-    uses: mairie360/CICD/.github/workflows/promote-staging.yml@17e73df559d80be1621e92fb4f835bdcb5395594 # v5.18.0
+    uses: mairie360/CICD/.github/workflows/promote-staging.yml@e5845277e315ffd4aedde7ec15608733a0ebd923 # v5.19.0
     with:
       stack: fronts
       package_name: mairie360-front
-      cicd_version: "17e73df559d80be1621e92fb4f835bdcb5395594" # v5.18.0
+      cicd_version: "e5845277e315ffd4aedde7ec15608733a0ebd923" # v5.19.0
       sha: ${{ inputs.sha }}
     secrets:
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

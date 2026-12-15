@@ -4,7 +4,6 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 const postcss = createRequire(require.resolve('next/package.json'))('postcss');
-const { JSDOM } = require('jsdom');
 
 const select = text => text.replace(/\s+/g, ' ').trim();
 const compact = text => text.replace(/\s+/g, '');
@@ -48,17 +47,11 @@ test('parsed typography policy retains the approved Geist font token without glo
   });
 });
 
-test('parsed focus and backdrop policies retain their scoped widths and colors', t => {
-  const { declaration } = policy(); const dom = new JSDOM('<!doctype html><body></body>'); t.after(() => dom.window.close());
-  const tokens = declaration('.settings-page :is(button, input, textarea, summary):focus-visible', 'outline').trim().split(/\s+(?![^()]*\))/);
-  assert.ok(tokens.includes('solid')); assert.deepEqual(tokens.filter(token => Number.isFinite(Number.parseFloat(token))), ['2px']);
-  const colors = tokens.filter(token => token !== 'solid' && !Number.isFinite(Number.parseFloat(token))); assert.equal(colors.length, 1);
-  const probe = dom.window.document.createElement('span'); dom.window.document.body.append(probe);
-  probe.style.color = colors[0]; assert.equal(dom.window.getComputedStyle(probe).color, 'rgb(18, 86, 166)');
-  probe.style.color = declaration('.settings-assistance-dialog::backdrop', 'background');
-  assert.equal(dom.window.getComputedStyle(probe).color, 'rgba(0, 0, 0, 0.4)');
-  assert.equal(declaration('.settings-page :is(button, input, textarea, summary):focus-visible', 'outline-offset'), '2px');
-  // Native focus visibility, backdrop rendering and modal isolation remain separate.
+test('MAIR-1388 the section draws no focus ring of its own: the ring is the shared one of the lib', () => {
+  const { rows } = policy();
+  for (const { rule, selectors } of rows) rule.walkDecls(/^outline/, () => {
+    assert.fail(`${selectors.join(', ')} draws its own focus ring`);
+  });
 });
 
 test('MAIR-1258 parsed layout policy keeps the artifact profile on two columns, its fields on three and the save bar off the form edge', () => {

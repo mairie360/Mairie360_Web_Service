@@ -1,0 +1,81 @@
+// MAIR-1388: the version comparison (design-match/, mairie360/CICD actions/design-match) serves the front from a
+// shared dataset through a simulated BFF. Every answer it serves must be one the real BFF could give: each one is
+// validated against the contract, and the simulated server is exercised end to end (scenarios, cookies, refusals).
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { test } = require('node:test');
+const { ROOT } = require('./support/load-ts.cjs');
+const { OpenApiContract } = require('./support/openapi-contract.ts');
+
+const contract = OpenApiContract.load(path.join(ROOT, 'contracts/openapi.json'));
+const load = file => import(path.join(ROOT, 'design-match', file));
+
+function validateAnswer(key, body) {
+  const [method, template] = key.split(' ');
+  const match = { template, operation: contract.document.paths[template]?.[method.toLowerCase()], pathParams: {} };
+  assert.ok(match.operation, `${key} is not an operation of the contract`);
+  const { documented, schema } = contract.responseSchema(match, 200);
+  assert.ok(documented, `${key}: no success answer in the contract`);
+  return schema ? contract.validate(schema, JSON.parse(JSON.stringify(body)), key) : [];
+}
+
+test('MAIR-1388 every answer of the shared dataset is a contract answer, in every scenario', async () => {
+  const { scenarios } = await load('dataset.mjs');
+  assert.ok(scenarios.default.answers['GET /me'], 'the session of the comparison');
+  for (const [name, scenario] of Object.entries(scenarios)) {
+    for (const [key, body] of Object.entries(scenario.answers ?? {})) assert.deepEqual(validateAnswer(key, body), [], `${name}: ${key}`);
+    for (const key of scenario.errors ?? []) assert.ok(contract.document.paths[key.split(' ')[1]], `${name}: ${key} is not a path of the contract`);
+  }
+});
+
+test('MAIR-1388 the smallest contract answer is valid for every read of the contract', async () => {
+  const { createSampler } = await load('contract-sample.mjs');
+  const sampler = createSampler(contract.document);
+  for (const [template, operations] of Object.entries(contract.document.paths)) {
+    if (!operations.get) continue;
+    // Binary answers (files, photos) reference a `Blob` the contract does not define: never served as JSON.
+    if (/"\$ref":"#\/components\/schemas\/Blob"/.test(JSON.stringify(operations.get.responses))) continue;
+    const body = sampler.answer('get', template);
+    if (body !== undefined) assert.deepEqual(validateAnswer(`GET ${template}`, body), [], template);
+  }
+});
+
+test('MAIR-1388 the simulated BFF serves the scenario asked, mints the session cookie and refuses unknown routes', async () => {
+  const { startMockBff } = await load('mock-bff.mjs');
+  const bff = await startMockBff({ port: 0, frontReady: async () => false });
+  try {
+    const me = await fetch(`${bff.url}/me`);
+    assert.equal(me.status, 200);
+    assert.equal((await me.json()).user.first_name, 'Claire');
+    assert.equal((await fetch(`${bff.url}/projects/p-1/statuses`)).status, 200, 'a read the dataset does not name gets the contract sample');
+    assert.equal((await fetch(`${bff.url}/not-a-route`)).status, 404);
+    assert.equal((await fetch(`${bff.url}/__design-match/ready`)).status, 503, 'not ready while the front does not answer');
+
+    const [cookie] = await (await fetch(`${bff.url}/__design-match/cookies`)).json();
+    assert.equal(cookie.name, 'accessToken');
+    const payload = JSON.parse(Buffer.from(cookie.value.split('.')[1], 'base64url').toString());
+    assert.ok(payload.exp * 1000 > Date.now(), 'the session outlives the run');
+
+    const refused = await fetch(`${bff.url}/__design-match/scenario`, { method: 'POST', body: JSON.stringify({ scenario: 'nope' }) });
+    assert.equal(refused.status, 400);
+    assert.equal((await fetch(`${bff.url}/__design-match/scenario`, { method: 'POST', body: JSON.stringify({ scenario: 'error' }) })).status, 204);
+    assert.equal((await fetch(`${bff.url}/dashboard/bootstrap`)).status, 503);
+    await fetch(`${bff.url}/__design-match/scenario`, { method: 'POST', body: JSON.stringify({ scenario: 'empty' }) });
+    assert.deepEqual((await (await fetch(`${bff.url}/dashboard/bootstrap`)).json()).projects, []);
+  } finally {
+    await bff.close();
+  }
+});
+
+test('MAIR-1388 the plan maps every frame of the artifact copy, or says why it cannot', async () => {
+  const { readFileSync } = require('node:fs');
+  const vm = require('node:vm');
+  const plan = JSON.parse(readFileSync(path.join(ROOT, 'design-match/design-match.json'), 'utf8'));
+  const sandbox = { window: {} };
+  vm.runInNewContext(readFileSync(path.join(ROOT, 'design-match', plan.artifact, 'maquette/frames.js'), 'utf8'), sandbox);
+  const ids = sandbox.window.M360_MAQUETTE.frames.map(frame => frame.id);
+  assert.deepEqual(Object.keys(plan.frames).sort(), [...ids].sort());
+  for (const [id, entry] of Object.entries(plan.frames)) {
+    if (entry.skip !== undefined) assert.ok(entry.skip.trim().length > 10, `${id}: say why it is skipped`);
+  }
+});

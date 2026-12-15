@@ -1,8 +1,5 @@
-import { Skeleton } from "@mairie360/lib-components/primitives";
+import { SectionLoading } from "@/components/SectionLoading";
 
 export default function LoadingCalendar() {
-  return <section aria-busy="true" aria-label="Chargement du calendrier" style={{ padding: '2rem' }}>
-    <p role="status" aria-live="polite">Chargement du calendrier…</p>
-    <div className="grid gap-4">{[0, 1, 2].map(row => <Skeleton key={row} shape="block" size="s" />)}</div>
-  </section>;
+  return <SectionLoading title="Calendrier" status="Chargement du calendrier…" layout="rows" />;
 }

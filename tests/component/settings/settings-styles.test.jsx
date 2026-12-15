@@ -52,8 +52,9 @@ function shadow(value) {
 describe('actual Settings page with the published shell and consumer styles', () => {
   it('applies the reference typography, main inset and panel shadows', async () => {
     await page();
-    expect(getComputedStyle(document.documentElement).fontSize).toBe('17px');
-    expect(getComputedStyle(document.querySelector('.settings-page')).fontSize).toBe('17px');
+    // MAIR-1388: the 16 px root of the artifacts; the section sets no size of its own.
+    expect(getComputedStyle(document.documentElement).fontSize).toBe('16px');
+    expect(getComputedStyle(document.querySelector('.settings-page')).fontSize).toBe('16px');
     expect(getComputedStyle(screen.getByRole('main')).padding).toBe('32px');
     const user = userEvent.setup();
     const skip = screen.getByRole('link', { name: 'Aller au contenu' });
