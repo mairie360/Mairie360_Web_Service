@@ -185,6 +185,8 @@ existing 1/2/3-column breakpoints.
 
 This front's only contract is the published `@mairie360/bff-mairie360-openapi` package, pinned to an exact version: a release `X.Y.Z`, or, while no release is cut, the `0.0.0-dev.<sha>` package the CICD publishes for the current commit of Mairie360_BFF `main` (MAIR-509), or, once that commit is released on staging, the `0.0.0-staging.<sha40>` package of the same commit, preferred on a staging release for readability (MAIR-600; no range, no `0.0.0-staging.<short sha>`; `scripts/contract-version.mjs` holds the policy; the stacks run the upstream images on the moving tag of the stage under test, `${UPSTREAM_TAG:-dev}`, MAIR-998), never the local BFF checkout. To adopt a newly published version:
 
+A pull request may also pin `0.0.0-pr-<n>-<sha7>`, the preview the CICD publishes for an open pull request of the BFF (MAIR-1244), to test a contract change before the BFF merges it; the `contract_pins` check of mairie360/CICD fails until it is replaced by the `0.0.0-dev-<sha7>` of the merge commit.
+
 ```bash
 npm install --save-exact @mairie360/bff-mairie360-openapi@<version>
 npm run contracts:sync
