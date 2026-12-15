@@ -9,7 +9,7 @@ import { DashboardPendingTasks } from '@/modules/dashboard/components/DashboardP
 import { DashboardUpcomingEvents } from '@/modules/dashboard/components/DashboardUpcomingEvents';
 import { DashboardTrainings } from '@/modules/dashboard/components/DashboardTrainings';
 import { useSectionNavigation } from '@/lib/section-navigation';
-import { calendarEventHref, dashboardUrls, projectHref, trainingHref } from './dashboard-links';
+import { calendarEventHref, dashboardUrls, pendingTasksHref, projectHref, trainingHref } from './dashboard-links';
 
 export interface DashboardGridProps {
   /** Null while the first read is pending: every tile shows its skeleton rows (MAIR-899). */
@@ -29,8 +29,9 @@ export const DashboardGrid = ({ data, view, onRetry }: DashboardGridProps) => {
       <DashboardPanel onRetry={onRetry} title="Projets récents" kind="projects" action="Voir les projets" href={dashboardUrls.project} loading={loading} empty={view?.projects.length === 0} unavailable={data?.sources.projects === "unavailable"}>
         <DashboardRecentProjects bare loading={loading} projects={view?.projects} onViewAll={() => navigateTo(dashboardUrls.project)} onSelect={(project) => navigateTo(projectHref(project.id))} />
       </DashboardPanel>
-      <DashboardPanel onRetry={onRetry} title="Tâches en attente" kind="tasks" action="Voir les tâches" href={dashboardUrls.project} loading={loading} empty={view?.tasks.length === 0} unavailable={data?.sources.tasks === "unavailable"}>
-        <DashboardPendingTasks bare loading={loading} tasks={view?.tasks} onViewAll={() => navigateTo(dashboardUrls.project)} onSelect={(selected) => {
+      {/* MAIR-1421 F19: « Voir les tâches » opens tasks, not the list of projects. */}
+      <DashboardPanel onRetry={onRetry} title="Tâches en attente" kind="tasks" action="Voir les tâches" href={pendingTasksHref(data?.tasks)} loading={loading} empty={view?.tasks.length === 0} unavailable={data?.sources.tasks === "unavailable"}>
+        <DashboardPendingTasks bare loading={loading} tasks={view?.tasks} onViewAll={() => navigateTo(pendingTasksHref(data?.tasks))} onSelect={(selected) => {
           const task = data?.tasks.find((candidate: { projectId: string; id: string }) => `${candidate.projectId}:${candidate.id}` === selected.id);
           if (task) navigateTo(projectHref(task.projectId, task.id));
         }} />

@@ -98,7 +98,8 @@ export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null
       id: project.id,
       name: project.title,
       progress: project.progress,
-      status: project.status === 'done' ? 'completed' as const : 'in-progress' as const,
+      // MAIR-1421 F20: each status of the BFF keeps its own pill (« À faire » was shown « En cours »).
+      status: project.status === 'done' ? 'completed' as const : project.status,
       dueDate: formatDueDate(project.dueDate),
     })),
     tasks: data.tasks.slice(0, DASHBOARD_TILE_ROWS).map((task) => ({

@@ -191,7 +191,8 @@ test('MAIR-1255 business journey: the dashboard opens, each panel shows its item
   // MAIR-1235: on the routes of the single origin, whatever former front URLs are configured.
   assert.deepEqual(actions, [
     ['Voir les projets', `${front.origin}/projets`],
-    ['Voir les tâches', `${front.origin}/projets`],
+    // MAIR-1421 F19: the tasks of the project of the first pending task, not the list of projects.
+    ['Voir les tâches', `${front.origin}/projets?project=project-42&amp;tab=tasks`],
     ['Ouvrir le calendrier', `${front.origin}/calendrier`],
     ['Voir les formations', `${front.origin}/e-learning`],
   ]);
@@ -235,7 +236,9 @@ test('the first pass renders the loading state, the next one the data of GET /da
   for (const expected of ['Budget participatif', 'Rénovation de la médiathèque', 'Validation', 'Relecture', 'Conseil municipal', 'Permanence']) {
     assert.match(view.text(), new RegExp(expected), `${expected} is rendered`);
   }
-  assert.deepEqual(view.props('DashboardRecentProjects').projects.map((project) => project.status), ['in-progress', 'completed']);
+  // MAIR-1421 F20: the project « en revue » of the BFF keeps its status (it was shown « En cours »).
+  assert.deepEqual(view.props('DashboardRecentProjects').projects.map((project) => project.status), ['review', 'completed']);
+  assert.match(view.text(), /En revue/);
   assert.equal(view.find('DashboardQuickActions').length, 0);
   assert.match(view.text(), /1 déc\. 2026/);
   assert.match(view.text(), /30 juin 2026/);

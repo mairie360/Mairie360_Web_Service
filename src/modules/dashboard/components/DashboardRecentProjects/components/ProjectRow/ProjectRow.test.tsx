@@ -42,8 +42,17 @@ describe('ProjectRow (MAIR-608)', () => {
     expect(meter.textContent).toContain('65 %');
   });
   it('maps every dashboard status to a shared status and clamps progress', () => {
-    expect(projectStatusBadge).toEqual({ 'in-progress': 'inprogress', completed: 'done', paused: 'draft' });
+    expect(projectStatusBadge).toEqual({ todo: 'todo', 'in-progress': 'inprogress', review: 'review', completed: 'done', paused: 'draft' });
     expect([clampProgress(-5), clampProgress(42.4), clampProgress(Number.NaN)]).toEqual([0, 42.4, 0]);
+  });
+
+  it('MAIR-1421 F20 shows a project « À faire » as « À faire », not « En cours »', () => {
+    const { rerender } = render(<ProjectRow project={{ ...defaultDashboardProjects[0], status: 'todo' }} />);
+    expect(screen.getByRole('button')).toHaveAttribute('data-project-status', 'todo');
+    expect(screen.getByText('À faire')).toHaveAttribute('data-status', 'todo');
+    expect(screen.queryByText('En cours')).toBeNull();
+    rerender(<ProjectRow project={{ ...defaultDashboardProjects[0], status: 'review' }} />);
+    expect(screen.getByText('En revue')).toHaveAttribute('data-status', 'review');
   });
 
   it('MAIR-1255 draws the status pill with its leading dot', () => {

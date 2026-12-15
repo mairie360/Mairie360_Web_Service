@@ -21,6 +21,20 @@ export function projectHref(projectId: string, taskId?: string): string | undefi
   return destination.toString();
 }
 
+/**
+ * MAIR-1421 F19: destination of « Voir les tâches ». The projects section has no list of tasks across projects, so it
+ * opens the « Tâches » tab of the project of the first pending task (the BFF sends the most urgent first); the
+ * projects list only when no task is pending.
+ */
+export function pendingTasksHref(tasks: ReadonlyArray<{ projectId: string }> | undefined): string | undefined {
+  const projectId = tasks?.find((task) => task.projectId)?.projectId;
+  const href = projectId ? projectHref(projectId) : undefined;
+  if (!href) return dashboardUrls.project;
+  const destination = new URL(href);
+  destination.searchParams.set("tab", "tasks");
+  return destination.toString();
+}
+
 /** Calendar front opened on the day of the event with the event selected. */
 export function calendarEventHref(event: { id: string; startsAt: string }): string | undefined {
   const calendarUrl = dashboardUrls.calendar;

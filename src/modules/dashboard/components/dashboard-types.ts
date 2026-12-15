@@ -3,7 +3,8 @@ import type { LucideIcon } from 'lucide-react';
 
 export type DashboardTone = 'blue' | 'green' | 'purple' | 'orange' | 'red';
 export type DashboardTrendTone = 'positive' | 'negative' | 'neutral';
-export type DashboardProjectStatus = 'in-progress' | 'completed' | 'paused';
+/** MAIR-1421 F20: the four statuses of the BFF (`todo`, `in-progress`, `review`, `done` → `completed`), plus `paused`. */
+export type DashboardProjectStatus = 'todo' | 'in-progress' | 'review' | 'completed' | 'paused';
 export type DashboardTaskPriority = 'high' | 'medium' | 'low';
 export type DashboardQuickActionId = 'new-document' | 'schedule-event' | 'contact-team' | 'view-reports';
 

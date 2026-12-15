@@ -104,10 +104,13 @@ Figma: [feature index](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh?node-
   states are centred.
 - Tile titles stand alone (« Projets récents », « Événements à venir »): no count after them, although the bootstrap
   still carries `metrics.totalProjects` and `metrics.eventsThisMonth`. The « Voir les… » header links are underlined
-  text links (3 px offset, the underline thickens on hover). The content takes the full width of the shell.
+  text links (3 px offset, the underline thickens on hover). « Voir les tâches » opens the « Tâches » tab of the
+  project of the first pending task (`/projets?project=<id>&tab=tasks`; the projects section has no list of tasks
+  across projects), the projects list when no task is pending (MAIR-1421 F19). The content takes the full width of the shell.
 - Compact rows (MAIR-907, F1/F5): at most 3 per tile (first projects and tasks, soonest events), no background, a
   `--mairie-border` rule between rows, 10 px inset, `--mairie-surface-raised` on hover, `--mairie-accent` focus ring.
-  Projects: name and status, then a calendar icon with the deadline (« 15 déc. 2026 »), the progress track over the
+  Projects: name and status (« À faire », « En cours », « En revue », « Terminé »: the status of the BFF, MAIR-1421
+  F20), then a calendar icon with the deadline (« 15 déc. 2026 »), the progress track over the
   rest of the line and its percentage on the right (trainings use the same line); tasks: title and priority pill (with
   its dot, like the status pills), then the deadline, relative up to six days ahead (« Aujourd’hui », « Demain »,
   « Dans 3 jours », « En retard · <date> », MAIR-1255); each tile header is separated from its rows by a rule; events: date badge (bold day without leading zero, lowercase abbreviated month
