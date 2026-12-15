@@ -88,7 +88,37 @@ test('an unavailable single BFF leaves the public resume GET as an uncached JSON
   calls(); route();
 });
 
-for (const next of ['https://outside.example/', '//outside.example/', '/api/auth/refresh']) test(`the public resume GET rejects the unsafe document target ${next} before owner renewal`, async () => {
+// MAIR-1423: in production (Secure cookies) a visit without any session reaches Login only when COOKIE_DOMAIN is set;
+// without it the front answers 503 (the e2e stack of the prod promotion lacked it).
+test('MAIR-1423 in production, a resume without any session is handed to Login once COOKIE_DOMAIN is set', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.COOKIE_DOMAIN = '.mairie.test';
+  runtime.refreshToken = undefined;
+  runtime.accessToken = undefined;
+  owner(async () => assert.fail('no refresh token: nothing to renew'));
+  const response = await fetch('/api/auth/resume?next=%2Fprojets');
+  assert.equal(response.status, 303);
+  const destination = new URL(response.headers.get('location'));
+  assert.equal(destination.origin, loginOrigin);
+  assert.equal(destination.searchParams.get('redirect'), FRONT_ORIGIN + '/projets');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(runtime.owner.calls, []);
+  route();
+});
+
+test('MAIR-1423 in production without COOKIE_DOMAIN, the resume refuses (503) instead of reaching Login', async () => {
+  process.env.NODE_ENV = 'production';
+  runtime.refreshToken = undefined;
+  runtime.accessToken = undefined;
+  owner(async () => assert.fail('an incomplete session configuration renews nothing'));
+  const response = await fetch('/api/auth/resume?next=%2Fprojets');
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('location'), null);
+  assert.deepEqual(runtime.owner.calls, []);
+  route();
+});
+
+for (const next of ['https://outside.example/','//outside.example/', '/api/auth/refresh']) test(`the public resume GET rejects the unsafe document target ${next} before owner renewal`, async () => {
   owner(async () => assert.fail('an invalid document target cannot renew a session'));
   const response = await fetch('/api/auth/resume?next=' + encodeURIComponent(next));
   assert.equal(response.status, 400);

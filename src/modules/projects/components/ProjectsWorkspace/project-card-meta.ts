@@ -79,11 +79,16 @@ export function instanceToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: getInstanceTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** MAIR-829: « En retard » — the due date is past in the instance time zone and the project is not done. */
-export function isProjectOverdue(project: Pick<Project, 'dueDate' | 'status'>, now = new Date()) {
+/**
+ * MAIR-829: « En retard » — the due date is past in the instance time zone and the project is not done. `now` is a
+ * moment, or the instance day (`YYYY-MM-DD`) of `useInstanceToday`; `null` (day not known yet: server render and
+ * hydration, MAIR-1423) is never late.
+ */
+export function isProjectOverdue(project: Pick<Project, 'dueDate' | 'status'>, now: Date | string | null = new Date()) {
+  if (now === null) return false;
   // An absent or impossible date (« Sans échéance », « Échéance invalide ») is never late.
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(project.dueDate) && formatProjectDate(project.dueDate) !== 'Échéance invalide';
-  return project.status !== 'done' && valid && project.dueDate < instanceToday(now);
+  return project.status !== 'done' && valid && project.dueDate < (typeof now === 'string' ? now : instanceToday(now));
 }
 
 const ALL_PROJECT_STATUSES: Project['status'][] = ['todo', 'in-progress', 'review', 'on-hold', 'done'];
