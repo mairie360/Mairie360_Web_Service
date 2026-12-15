@@ -738,12 +738,14 @@ states:
     as: agent
     route: /parametres?tab=notification-preferences
     steps:
-      - wait_for: { role: heading, name: Préférences de notification }
+      # MAIR-1384: the tab holds « Canaux » then « Types de notifications ».
+      - wait_for: { role: heading, name: Canaux, exact: true }
   - id: appearance
     as: agent
     route: /parametres?tab=appearance
     steps:
-      - wait_for: { role: heading, name: Apparence }
+      # MAIR-1384: one « Affichage » card, as in the artifact.
+      - wait_for: { role: heading, name: Affichage, exact: true }
   - id: general
     as: agent
     route: /parametres?tab=general
@@ -849,7 +851,7 @@ states:
     route: /administration
     steps:
       - click: { role: tab, name: Groupes }
-      - click: { text: Services techniques }
+      - click: { role: button, name: Gérer les membres de Services techniques }
       - wait_for: { text: remi.aubert@mairie360.fr }
   - id: group-delete-confirm
     description: Deletion confirmation dialog of a group (nothing deleted)
@@ -857,9 +859,17 @@ states:
     route: /administration
     steps:
       - click: { role: tab, name: Groupes }
-      - click: { text: Services techniques }
+      - click: { role: button, name: Gérer les membres de Services techniques }
       - click: { role: button, name: Supprimer ce groupe }
       - wait_for: { role: alertdialog }
+  # Security tab (MAIR-1383): the two-factor policy, the second factor of the agents and the security alerts.
+  - id: security
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Sécurité }
+      - wait_for: { role: heading, name: Double authentification des agents }
+      - wait_for: { text: Rendre la double authentification obligatoire }
 # No state for a user without the Admin role: the page renders its error message, but the
 # navigation never reaches network idle (page.goto timeout, see the MAIR-316 report).
 # No "no session" state: the middleware redirects to LOGIN_FRONT_URL without a cookie.
