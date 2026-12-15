@@ -54,8 +54,9 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
 
   return (
     <>
-      {/* The module area of the shared shell has no padding: the page gives the mockup's 32 px (16 px on a phone). */}
-      <div className="calendar-page p-4 sm:p-8">
+      {/* The module area of the shared shell has no padding: the page gives the artifact's 20 × 24 px, 32 px at the
+          bottom (`.cal-slot`, MAIR-1380), 16 px on a phone. */}
+      <div className="calendar-page p-4 sm:px-6 sm:pb-8 sm:pt-5">
       {shell.logoutError && <div className="mb-4">
         <ErrorAlert title={shell.logoutError} onDismiss={shell.dismissLogoutError} />
         <div className="mt-3 flex flex-wrap gap-3">
@@ -67,9 +68,10 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
         onRefresh={calendar.ready ? () => void calendar.refreshData() : undefined} loading={calendar.loading} />
       {/* RGAA 7.5: mounted with the page, only its text follows the panels' loading state. */}
       <CalendarLoadingStatus state={state} />
-      <div className="calendar-board mt-6 grid items-start gap-6" ref={prepareUpcomingScrollRegion}>
-        {/* The card is named by the period heading of its one-line toolbar (« Calendrier » before the browser initialisation). */}
-        <Card className="calendar-panel min-h-[620px] overflow-hidden px-5 pb-5 pt-4" style={{ borderRadius: 'var(--mairie-radius-xl)' }}
+      <div className="calendar-board mt-5 grid items-start gap-5" ref={prepareUpcomingScrollRegion}>
+        {/* The card is named by the period heading of its one-line toolbar (« Calendrier » before the browser initialisation).
+            Artifact `.panel` (MAIR-1380): 12 px radius, 16 px padding, the toolbar as its head. */}
+        <Card className="calendar-panel min-h-[620px] overflow-hidden p-4" style={{ borderRadius: 12 }}
           aria-labelledby={calendar.ready ? PERIOD_TITLE_ID : undefined} aria-label={calendar.ready ? undefined : 'Calendrier'}
           aria-busy={state === 'loading' || undefined}>
           <CalendarViews calendar={calendar} gridRef={gridRef} state={state} titleId={PERIOD_TITLE_ID} />

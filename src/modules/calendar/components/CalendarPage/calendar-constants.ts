@@ -18,21 +18,8 @@ export const weekDayOptions = [
   { label: 'Sam', value: 6 },
 ];
 
-export const defaultHours = [
-  '06:00',
-  '07:00',
-  '08:00',
-  '09:00',
-  '10:00',
-  '11:00',
-  '12:00',
-  '13:00',
-  '14:00',
-  '15:00',
-  '16:00',
-  '17:00',
-  '18:00',
-];
+/** Hours of the week and day grids (artifact `timeView`, MAIR-1380): 07:00 to 21:00. */
+export const defaultHours = Array.from({ length: 14 }, (_, index) => `${String(7 + index).padStart(2, '0')}:00`);
 
 export const defaultEventCategories = [
   { label: 'Réunion', value: 'meeting' },

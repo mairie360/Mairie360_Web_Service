@@ -24,8 +24,12 @@ it('MAIR-911: is a busy skeleton while loading and « Statistiques indisponibles
   expect(container.querySelector('[data-calendar-skeleton][aria-busy="true"]')).not.toBeNull();
   expect(screen.queryByRole('status')).toBeNull();
   expect(screen.queryByText('Réunions')).toBeNull();
+  // MAIR-1380: the subtitle names the period whatever the state.
+  expect(screen.getByText('Chargement des chiffres du mois')).toBeVisible();
   rerender(<StatsPanel stats={stats} state="unavailable" />);
-  expect(screen.getByText('Statistiques indisponibles.')).toBeVisible();
+  expect(screen.getByText('Statistiques indisponibles')).toBeVisible();
+  expect(screen.getByText('Les chiffres du mois reviendront dès que le service répondra.')).toBeVisible();
+  expect(screen.getByText('Chiffres du mois')).toBeVisible();
   expect(screen.queryByText('Réunions')).toBeNull();
 });
 

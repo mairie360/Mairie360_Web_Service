@@ -144,6 +144,41 @@ test('the invited agent sees the event, without the actions to change it', async
   await expect(details.getByRole('button', { name: 'Modifier', exact: true })).toHaveCount(0);
 });
 
+test('MAIR-1380: changing the view keeps « À venir » and the statistics of the month, without a new read', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/calendrier');
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  const sidebar = page.locator('.calendar-sidebar');
+  await expect(sidebar).toContainText(/\d+ événements? en /);
+  const before = await sidebar.innerText();
+  const reads: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/calendar/')) reads.push(request.url()); });
+  const views = page.getByRole('radiogroup', { name: 'Changer de vue' });
+  await views.getByRole('radio', { name: 'Semaine' }).click();
+  await expect(page.locator('.calendar-time-grid')).toBeVisible();
+  expect(await sidebar.innerText()).toBe(before);
+  await views.getByRole('radio', { name: 'Jour' }).click();
+  await expect(page.locator('.calendar-day-column')).toBeVisible();
+  expect(await sidebar.innerText()).toBe(before);
+  expect(reads).toEqual([]);
+});
+
+test('MAIR-1380: the invited agent declines the meeting from its details, then accepts it again', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.member);
+  const details = await openEvent(page);
+  const participation = details.getByRole('region', { name: 'Ma participation' });
+  await expect(participation).toBeVisible();
+  const declined = page.waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith('/participation'));
+  await participation.getByRole('button', { name: 'Je décline' }).click();
+  expect((await declined).ok()).toBe(true);
+  await expect(participation.getByRole('status')).toHaveText('Déclinée');
+  await expect(participation.getByRole('button', { name: 'Je décline' })).toHaveCount(0);
+  const accepted = page.waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith('/participation'));
+  await participation.getByRole('button', { name: 'Je participe' }).click();
+  expect((await accepted).ok()).toBe(true);
+  await expect(participation.getByRole('status')).toHaveText('Je participe');
+});
+
 test('the invited agent is refused when deleting the event directly', async ({ request }) => {
   expect(eventId).not.toBe('');
   const response = await request.delete(`/calendar/events/${eventId}`, {

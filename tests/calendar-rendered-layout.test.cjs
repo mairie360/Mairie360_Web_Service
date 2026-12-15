@@ -68,11 +68,11 @@ test('MAIR-879: the lib main area keeps its own scroll, insets and typography', 
   assert.ok(skip);
 });
 
-test('MAIR-1120: real cards take the lib shadow token, the calendar defines no colour of its own', async (t) => {
+test('MAIR-1380: real cards carry their border without the shadow token (artifact `.panel`), and no colour of their own', async (t) => {
   const dom = await calendarDom(t);
   const cards = [...dom.document.querySelectorAll('.calendar-board > section, .calendar-sidebar > section')];
   assert.ok(cards.length >= 3);
-  for (const card of cards) assert.equal(dom.style(card).boxShadow, 'var(--mairie-shadow)');
+  for (const card of cards) assert.notEqual(dom.style(card).boxShadow, 'var(--mairie-shadow)');
   assert.equal(dom.style(dom.document.documentElement).getPropertyValue('--calendar-card-shadow'), '');
 });
 

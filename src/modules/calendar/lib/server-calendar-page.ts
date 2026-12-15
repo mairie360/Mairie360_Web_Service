@@ -6,7 +6,7 @@ import { isExpiredJwt, publicOrigin } from '@mairie360/lib-components/shared';
 import { proxyBffRequest } from '@/lib/bff-proxy';
 import { parseCalendarBootstrapReceipt, CALENDAR_INITIAL_UNAVAILABLE, type InitialCalendarPage } from './calendar-bootstrap-receipt';
 import { serverCalendarQuery, type CalendarPageQuery } from '@/modules/calendar/page/page-query';
-import { formatDateForQuery, getCalendarPeriodRange } from '@/modules/calendar/page/date-utils';
+import { formatDateForQuery, getCalendarReadRange } from '@/modules/calendar/page/date-utils';
 
 export async function loadInitialCalendarPage(accessToken: string | undefined, query: CalendarPageQuery): Promise<InitialCalendarPage> {
   const unavailable = { status: 'unavailable' as const, message: CALENDAR_INITIAL_UNAVAILABLE };
@@ -22,7 +22,8 @@ export async function loadInitialCalendarPage(accessToken: string | undefined, q
   };
   try {
     const api = getBffMairie360(axios.create({ adapter }));
-    const range = getCalendarPeriodRange(query.view, query.date);
+    // MAIR-1380: the month grid of the date whatever the view, like the browser reads (getCalendarReadRange).
+    const range = getCalendarReadRange(query.date);
     const { data } = await api.getCalendarBootstrap({ from: formatDateForQuery(range.from), to: formatDateForQuery(range.to) });
     return { status: 'confirmed', query, data: parseCalendarBootstrapReceipt(data) };
   } catch { return unavailable; }

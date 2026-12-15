@@ -59,10 +59,10 @@ test('loadCalendarData reads GET /calendar/bootstrap once with the declared from
   assert.equal(data.assigneeScope, 'all');
   assert.equal(data.events.length, 2);
   // L'événement du BFF est repris tel quel (droits compris), seule la couleur d'affichage est ajoutée.
-  assert.deepEqual(data.events[0], { ...calendarEvent(5), colorClassName: 'bg-[var(--mairie-secondary)] text-[var(--mairie-on-secondary)]' /* MAIR-1121: meetings navy */ });
+  assert.deepEqual(data.events[0], { ...calendarEvent(5), colorClassName: 'border border-transparent bg-[var(--mairie-secondary)] text-[var(--mairie-on-secondary)]' /* MAIR-1121: meetings navy */ });
   // Sans objets `assignees`, le front les reconstruit depuis l'annuaire du bootstrap.
   assert.deepEqual(data.events[1].assignees, [marie]);
-  assert.equal(data.events[1].colorClassName, 'bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]' /* MAIR-1121: « Autre » purple, no grey */);
+  assert.equal(data.events[1].colorClassName, 'border border-transparent bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]' /* MAIR-1121: « Autre » purple, no grey */);
 });
 
 test('loadCalendarData keeps optional bootstrap data as the BFF returns it', async () => {

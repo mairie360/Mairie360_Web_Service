@@ -12,3 +12,11 @@ it('MAIR-484: the skeleton is busy and decorative, it announces no status of its
   expect(screen.queryByRole('status')).toBeNull();
   expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
 });
+
+it('MAIR-1380: the month variant draws three weeks of day cells, hidden from assistive technologies', () => {
+  const { container } = render(<CalendarLoadingSkeleton variant="month" padding="0" />);
+  const grid = container.querySelector('.calendar-skeleton-month');
+  expect(grid).toHaveAttribute('aria-hidden', 'true');
+  expect(grid?.children).toHaveLength(21);
+  expect(screen.queryByRole('status')).toBeNull();
+});

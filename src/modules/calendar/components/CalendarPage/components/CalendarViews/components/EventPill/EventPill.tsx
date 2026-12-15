@@ -51,7 +51,8 @@ export const EventPill = ({ event, onClick, className, style, showTime = true, i
   return (
     <div
       className={joinClasses(
-        'min-w-0 overflow-hidden rounded-md px-2 py-1 text-xs font-medium leading-4',
+        // MAIR-1380 (artifact `.ev`): 3 × 7 px padding, 6 px radius, 12 px text on a 1.35 line, the title in 600.
+        'calendar-event min-w-0 overflow-hidden rounded-[6px] px-[7px] py-[3px] text-xs leading-[1.35]',
         onClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]/35',
         event.colorClassName || 'bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)]',
         event.className,
@@ -67,18 +68,18 @@ export const EventPill = ({ event, onClick, className, style, showTime = true, i
       style={style}
       {...clickableProps}
     >
-      <div className={joinClasses('min-w-0 text-left', compact ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
+      <div className={joinClasses('min-w-0 text-left font-semibold', compact ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
         {startLabel && <span className="calendar-event-time mr-1 font-semibold tabular-nums">{startLabel}</span>}
         {privateEvent && <Icon icon={Lock} size="xs" className="calendar-event-private mr-1 inline-block align-[-1px]" />}
         {startLabel
-          ? <span className={joinClasses('calendar-event-title', declined && 'line-through')}>{event.title}</span>
-          : declined ? <span className="line-through">{event.title}</span> : event.title}
+          ? <span className={joinClasses('calendar-event-title', declined && 'font-medium line-through')}>{event.title}</span>
+          : declined ? <span className="font-medium line-through">{event.title}</span> : event.title}
         {privateEvent && <span className="sr-only"> (privé)</span>}
         {stateLabel}
       </div>
       {timeLabel && !inline && (
         // Full colour of the pill: a faded time fails the contrast ratio (RGAA 3.2).
-        <div className="calendar-event-time break-words text-[11px] font-normal">{timeLabel}</div>
+        <div className="calendar-event-time truncate font-normal tabular-nums">{timeLabel}</div>
       )}
     </div>
   );

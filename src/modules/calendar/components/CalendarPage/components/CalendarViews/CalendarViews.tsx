@@ -19,7 +19,8 @@ type CalendarViewsProps = { calendar: Calendar; gridRef: Ref<HTMLDivElement>; st
 
 /**
  * Toolbar and the month, week or day grid of the current view. MAIR-911: the toolbar stays while the
- * period loads (skeleton) or cannot be read (unavailable state with « Réessayer »).
+ * period loads (skeleton) or cannot be read (unavailable state with « Réessayer »). MAIR-1380 (artifact): the toolbar
+ * is the head of the card, above a 1 px rule; the filters only come with the grid.
  */
 export const CalendarViews = ({ calendar, gridRef, state = "default", titleId }: CalendarViewsProps) => {
   // Filters hide the events that do not match; when none of the period is left, the empty state replaces the grid.
@@ -27,26 +28,27 @@ export const CalendarViews = ({ calendar, gridRef, state = "default", titleId }:
   return (
   <>
     {/* Before the browser initialisation the period would be the server's date: no toolbar yet. */}
-    {calendar.ready && <CalendarToolbar title={calendar.periodTitle} titleId={titleId} view={calendar.view} onPrevious={calendar.handlePrevious} onNext={calendar.handleNext} onToday={calendar.handleToday} onViewChange={calendar.setView} />}
-    {calendar.ready && calendar.filters && (
-      <CalendarFilters className="mt-4" filters={calendar.filters} categories={calendar.categories} services={calendar.services}
+    {calendar.ready && <CalendarToolbar className="calendar-panel-head -mx-4 -mt-4 mb-4 border-b border-[var(--mairie-border)] px-4 py-3.5"
+      title={calendar.periodTitle} titleId={titleId} view={calendar.view} onPrevious={calendar.handlePrevious} onNext={calendar.handleNext} onToday={calendar.handleToday} onViewChange={calendar.setView} />}
+    {calendar.ready && calendar.filters && state === "default" && (
+      <CalendarFilters filters={calendar.filters} categories={calendar.categories} services={calendar.services}
         activeCount={calendar.activeFilterCount} shownCount={calendar.filterCounts.shown} totalCount={calendar.filterCounts.total}
         onChange={calendar.setFilters} onClear={calendar.clearFilters} />
     )}
     {/* Decorative skeleton, the load is announced by the page's permanent status region. */}
-    {state === "loading" && <CalendarLoadingSkeleton className="mt-9" padding="var(--mairie-space-l)" />}
+    {state === "loading" && <CalendarLoadingSkeleton variant="month" padding="0" />}
     {state === "unavailable" && (
-      <DataState className="mt-9" state="unavailable" title="Calendrier indisponible."
-        description={<span role="alert">Calendrier : {calendar.readError}</span>} onRetry={() => void calendar.refreshData()} />
+      <DataState className="calendar-unavailable py-10" state="unavailable" title="Le calendrier est temporairement indisponible."
+        description={<span role="alert">Le service ne répond pas. Vos événements restent enregistrés.</span>} onRetry={() => void calendar.refreshData()} />
     )}
-    {noMatch && <NoMatchingEvents className="mt-9" onClear={calendar.clearFilters} />}
-    {state === "default" && !noMatch && <div className="calendar-grid-viewport mt-9" ref={gridRef}>
+    {noMatch && <NoMatchingEvents className="mt-3.5" onClear={calendar.clearFilters} />}
+    {state === "default" && !noMatch && <div className="calendar-grid-viewport mt-3.5" ref={gridRef}>
       {calendar.view === "month" && <MonthGrid className="calendar-month-grid" currentDate={calendar.currentDate} selectedDate={calendar.selectedDate} events={calendar.displayedEvents} onSelectDate={(date) => calendar.handleSelectSlot(date, "09:00")} onEventClick={calendar.handleEventClick} onShowDay={calendar.handleShowDay} />}
       {calendar.view === "week" && <WeekGrid className="calendar-week-grid" currentDate={calendar.currentDate} selectedDate={calendar.selectedDate} events={calendar.displayedEvents} onSelectDate={calendar.handleSelectDate} onSelectSlot={calendar.handleSelectSlot} onEventClick={calendar.handleEventClick} onShowDay={calendar.handleShowDay} />}
       {calendar.view === "day" && <DaySchedule currentDate={calendar.selectedDate} events={calendar.displayedEvents} onSelectSlot={calendar.handleSelectSlot} onEventClick={calendar.handleEventClick} />}
     </div>}
     {/* MAIR-1121: the colours of the grid, under it. */}
-    {state === "default" && !noMatch && <CalendarLegend className="mt-4" />}
+    {state === "default" && !noMatch && <CalendarLegend className="mt-3.5" />}
   </>
   );
 };
