@@ -35,9 +35,10 @@ export async function readInitialAdministration(search: string): Promise<Initial
   catch (error) { return unavailable(error instanceof BffRequestError && error.status === 401 ? 'Votre session doit être renouvelée. Réessayez depuis cette page.' : 'Les informations du profil sont indisponibles. Réessayez.'); }
   if (!session.isAdmin) return { session, console: null };
   const api = createAdministrationApi(client);
-  const query = readPageUrlState(search, usersUrlSchema);
+  const query = usersQueryOf(readPageUrlState(search, usersUrlSchema));
+  // MAIR-1421: « N actifs » counts the active accounts of the same search as the « Utilisateurs » counter.
   const [users, roles, groups, active] = await Promise.allSettled([
-    api.listUsers(usersQueryOf(query)), api.listRoles(), api.listGroups(), api.listUsers({ status: 'active', pageSize: 1 }),
+    api.listUsers(query), api.listRoles(), api.listGroups(), api.listUsers({ search: query.search, status: 'active', pageSize: 1 }),
   ]);
   const failures = [roles, groups].filter((result): result is PromiseRejectedResult => result.status === 'rejected');
   return { session, console: {

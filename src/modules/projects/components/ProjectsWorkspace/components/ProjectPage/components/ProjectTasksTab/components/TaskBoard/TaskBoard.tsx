@@ -20,6 +20,8 @@ export interface TaskBoardProps {
   items: readonly TaskBoardItem[];
   /** « + 2 tâches terminées » under « Terminé »: archived done tasks, counted but not listed. */
   archivedLabel?: string;
+  /** MAIR-1421 (F34, F36): the label opens the « Tâches terminées » section, which lists them. */
+  onShowArchived?: () => void;
   isOverdue: (task: ProjectTask) => boolean;
   /** A task whose status may change now (permission, no pending write, no verification waiting). */
   canMove: (task: ProjectTask) => boolean;
@@ -45,7 +47,7 @@ export interface TaskBoardProps {
  * showed one column per project status with a status select per card.
  */
 export function TaskBoard({
-  columns, items, archivedLabel, isOverdue, canMove, canDelete, blocked, pendingTaskIds, taskWriteErrors, highlightTaskId, highlightedTaskRef,
+  columns, items, archivedLabel, onShowArchived, isOverdue, canMove, canDelete, blocked, pendingTaskIds, taskWriteErrors, highlightTaskId, highlightedTaskRef,
   quickAddPending = false, onOpenTask, onEditTask, onMoveTask, onDeleteTask, onQuickAdd,
 }: TaskBoardProps) {
   const [draggedId, setDraggedId] = React.useState<string | null>(null);
@@ -100,7 +102,9 @@ export function TaskBoard({
             onCollapsedChange={(folded) => setColumnCollapsed(column.status, folded)}
             dropActive={target === column.status}
             emptyLabel="Aucune tâche"
-            footer={column.status === 'done' && archivedLabel ? <p className="text-center text-sm text-[var(--mairie-muted)]">{archivedLabel}</p> : undefined}
+            footer={column.status === 'done' && archivedLabel ? (onShowArchived
+              ? <p className="text-center text-sm"><button type="button" className="rounded-sm text-[var(--mairie-accent)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]" onClick={onShowArchived}>{archivedLabel}</button></p>
+              : <p className="text-center text-sm text-[var(--mairie-muted)]">{archivedLabel}</p>) : undefined}
             data-task-column={column.status}
             onDragOver={(event) => {
               if (!accepts(column.status)) return;

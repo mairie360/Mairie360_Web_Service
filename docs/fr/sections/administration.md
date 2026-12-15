@@ -22,7 +22,8 @@ et Sécurité sont retirés de la console (le service d’un agent se choisit to
 l’utilisateur).
 
 - **Compteurs** : « Utilisateurs » avec « ↗ N actifs » (lecture d’une ligne des comptes actifs, faite aussi
-  par le rendu serveur), « Rôles » avec « Modèles d’accès », « Groupes » avec « Équipes de la mairie »
+  par le rendu serveur ; MAIR-1421 : les deux comptent les comptes de la recherche de la liste, hors filtres
+  d’état et de rôle), « Rôles » avec « Modèles d’accès », « Groupes » avec « Équipes de la mairie »
   (BFF User ne donne pas le nombre de membres par groupe : le nombre d’affectations de la maquette n’est
   pas affiché).
 - **Recherche de l’en-tête** « Rechercher un agent… » : BFF User ne sert pas de `/search` global, le champ
@@ -72,7 +73,10 @@ Les formulaires utilisateur, rôle et groupe portent les règles du contrat publ
 plus composé de chiffres, espaces, `.`, `-`, `(`, `)` et d’un `+` initial facultatif, mot de
 passe temporaire d’un nouveau compte de 12 à 255 caractères (un administrateur ne change
 jamais le mot de passe d’un compte existant : l’agent passe par « Mot de passe oublié »), descriptions de 2 000 au plus. Le navigateur refuse une valeur
-invalide avec une aide en français avant toute requête. Un 400 qui arriverait malgré tout
+invalide avec une aide en français avant toute requête. Le téléphone part sous la forme lue par Core (MAIR-1421) :
+un numéro français avec `FR` et ses chiffres, un numéro international avec son `+` ; toute autre valeur est refusée
+sur le téléphone avant la requête, et un 400 dont le message nomme un champ (« Invalid `phone_number` ») est signalé
+sur ce champ, jamais sur le mot de passe. Un 400 qui arriverait malgré tout
 avec le détail des champs est expliqué champ par champ (« Prénom : ne doit pas contenir les
 caractères < ou > ») au lieu du message générique.
 

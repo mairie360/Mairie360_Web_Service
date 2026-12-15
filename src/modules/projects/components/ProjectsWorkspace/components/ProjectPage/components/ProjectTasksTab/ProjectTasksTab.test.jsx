@@ -2,7 +2,14 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import fixtures from '@tests/support/bff-fixtures.cjs';
+import { getArchivedTasks } from '@/modules/projects/lib/bffProjectClient';
 import { ProjectPage } from '../../ProjectPage';
+
+// MAIR-1421 (F34, F36): the « Tâches terminées » section reads the tasks Project API archived.
+vi.mock('@/modules/projects/lib/bffProjectClient', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getArchivedTasks: vi.fn(),
+}));
 
 const page = fixtures.projectsPage();
 const todo = fixtures.projectTask({ dueDate: '2026-01-01' });
@@ -152,5 +159,35 @@ describe('ProjectTasksTab (MAIR-859)', () => {
     expect(dialog.getByRole('region', { name: 'Attribution' }).textContent).toContain('Modifié');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer (1)' }));
     expect(onUpdateTask.mock.calls[0][2]).toMatchObject({ status: 'done' });
+  });
+
+  it('MAIR-1421 F34: « + N tâches terminées » opens the completed tasks, read on demand, and each opens read-only', async () => {
+    const user = userEvent.setup();
+    const archived = fixtures.projectTask({ id: 'task-8', title: 'Devis signé', status: 'done', completed: true });
+    vi.mocked(getArchivedTasks).mockReset().mockResolvedValue(fixtures.archivedTasks([archived]));
+    render(<ProjectPage {...props()} />);
+    const toggle = screen.getByRole('button', { name: 'Tâches terminées (2)' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(getArchivedTasks).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '+ 2 tâches terminées' }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(toggle);
+    const list = await screen.findByRole('list', { name: 'Liste des tâches terminées' });
+    expect(vi.mocked(getArchivedTasks).mock.calls[0].slice(0, 2)).toEqual(['project-1', { page: 1, limit: 20 }]);
+    await user.click(within(list).getByRole('button', { name: archived.title }));
+    const page = screen.getByRole('article', { name: archived.title });
+    expect(within(page).queryByRole('button', { name: 'Modifier', exact: true })).toBeNull();
+    expect(within(page).queryByRole('button', { name: 'Rouvrir' })).toBeNull();
+  });
+
+  it('MAIR-1421 F36: a closed project lists its completed tasks from the start, read-only', async () => {
+    const archived = fixtures.projectTask({ id: 'task-8', title: 'Devis signé', status: 'done', completed: true });
+    vi.mocked(getArchivedTasks).mockReset().mockResolvedValue(fixtures.archivedTasks([archived]));
+    const project = { ...fixtures.projectListItem({ status: 'done' }), tasks: { total: 1, completed: 1, active: 0, archived: 1 } };
+    render(<ProjectPage {...props({ project, tasks: [] })} />);
+    expect(screen.getByRole('button', { name: 'Tâches terminées (1)' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Projet clôturé : ces tâches se consultent en lecture seule.')).toBeTruthy();
+    const list = await screen.findByRole('list', { name: 'Liste des tâches terminées' });
+    expect(within(list).getByRole('button', { name: archived.title })).toBeTruthy();
   });
 });
