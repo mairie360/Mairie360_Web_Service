@@ -1,8 +1,8 @@
 "use client";
-import { Caption, ErrorAlert, RetryButton, WarningAlert, useToast } from "@mairie360/lib-components/primitives";
+import { Caption, ErrorAlert, RetryButton, WarningAlert } from "@mairie360/lib-components/primitives";
 
 import type { DashboardReadOutcome } from '../../use-dashboard-data';
-import { reloadToast } from './reload-toast';
+import { useDashboardRecovery } from '../../use-dashboard-recovery';
 
 export interface DashboardNoticesProps {
   /** A read failed: the front's own wording only (a service message never reaches the agent, MAIR-915). */
@@ -28,14 +28,17 @@ export const NOTICE_TEXTS = {
   unusableEvents: "Certains événements reçus ont une date ou une heure illisible et ne sont pas affichés.",
 } as const;
 
-/** Label of the single recovery action, from the most severe situation. */
-export const reloadLabel = ({ error, unusableEventCount }: Pick<DashboardNoticesProps, "error" | "unusableEventCount">) =>
-  error ? "Réessayer le chargement" : unusableEventCount > 0 ? "Actualiser les dates illisibles" : "Actualiser les données indisponibles";
+/** Second sentence of the sign-out banner (artifact). */
+export const LOGOUT_RETRY_HINT = "Réessayez dans quelques instants.";
 
 /**
- * The alerts above the dashboard on the lib Alert (size m, not dismissible, MAIR-915), their one recovery
- * action and the toast that announces its result. Errors are `alert`, warnings `status` (lib roles).
+ * Label of the page-level recovery action, or `undefined` when the page offers none (MAIR-1378, artifact): an
+ * unavailable source is retried from its own tile and a first read that failed from the page card, so only a read
+ * that failed under confirmed cards and unreadable event dates keep an action here.
  */
+export const reloadLabel = ({ error, unusableEventCount, hasData = true }: Pick<DashboardNoticesProps, "error" | "unusableEventCount"> & { hasData?: boolean }) =>
+  error ? (hasData ? "Réessayer le chargement" : undefined) : unusableEventCount > 0 ? "Actualiser les dates illisibles" : undefined;
+
 export type UnavailableSource = "projects" | "tasks" | "calendar";
 const unavailableLabels: Record<UnavailableSource, string> = { projects: "les projets récents", tasks: "les tâches en attente", calendar: "les événements à venir" };
 
@@ -49,28 +52,29 @@ export const unavailableSourcesText = (sources: readonly UnavailableSource[] = [
   return `${list.charAt(0).toUpperCase()}${list.slice(1)} ne peuvent pas être ${agreement} pour le moment.`;
 };
 
+/** The one-line banner of the artifact (`.db-alerts .alert`): small text, 8 × 12 px padding, title and text on one line. */
+const NOTICE_STYLE = { padding: "8px 12px", alignItems: "center" } as const;
+
+/**
+ * The banners under the welcome header on the lib Alert (not dismissible, MAIR-915, MAIR-1378): one line each, the
+ * title followed by its explanation. Errors are `alert`, warnings `status` (lib roles). The first read that failed is
+ * the page card's (DashboardFailure), not a banner.
+ */
 export const DashboardNotices = ({ error, logoutError, loading, hasUnavailableSource, unavailableSources, unusableEventCount, hasData, onReload }: DashboardNoticesProps) => {
-  const toast = useToast();
-  const recoverable = Boolean(error) || hasUnavailableSource || unusableEventCount > 0;
-  const recover = async () => {
-    const outcome = await onReload();
-    const result = reloadToast(outcome ?? null, hasData);
-    if (!result) return;
-    const options = { title: result.title, duration: 5000, showProgress: true };
-    if (result.tone === "success") toast.success(result.message, options);
-    else toast.error(result.message, options);
-  };
+  const recover = useDashboardRecovery(onReload, hasData);
+  const label = reloadLabel({ error, unusableEventCount, hasData });
+  const readFailed = Boolean(error) && hasData;
   return (
-    <div className="dashboard-notices space-y-3">
-      {logoutError && <ErrorAlert size="m" title={NOTICE_TEXTS.logoutFailed} />}
-      {error && <ErrorAlert size="m" title={NOTICE_TEXTS.readFailed} description={error !== NOTICE_TEXTS.readFailed ? error : undefined} />}
-      {hasUnavailableSource && <WarningAlert size="m" title={NOTICE_TEXTS.unavailableSource} description={unavailableSourcesText(unavailableSources)} />}
-      {unusableEventCount > 0 && <WarningAlert size="m" title={NOTICE_TEXTS.unusableEvents} />}
-      {recoverable && (
+    <div className="dashboard-notices">
+      {logoutError && <ErrorAlert size="s" title={NOTICE_TEXTS.logoutFailed} description={LOGOUT_RETRY_HINT} className="dashboard-notice" style={NOTICE_STYLE} />}
+      {readFailed && <ErrorAlert size="s" title={NOTICE_TEXTS.readFailed} description={error !== NOTICE_TEXTS.readFailed ? error : undefined} className="dashboard-notice" style={NOTICE_STYLE} />}
+      {hasUnavailableSource && <WarningAlert size="s" title={NOTICE_TEXTS.unavailableSource} description={unavailableSourcesText(unavailableSources)} className="dashboard-notice" style={NOTICE_STYLE} />}
+      {unusableEventCount > 0 && <WarningAlert size="s" title={NOTICE_TEXTS.unusableEvents} className="dashboard-notice" style={NOTICE_STYLE} />}
+      {label && (
         <div className="flex flex-wrap items-center gap-3">
-          <RetryButton label={reloadLabel({ error, unusableEventCount })} variant="outline" size="s" loading={loading} onClick={() => void recover()} />
+          <RetryButton label={label} variant="outline" size="s" loading={loading} onClick={() => void recover()} />
           {loading && <Caption role="status" tone="default">Actualisation du tableau de bord…</Caption>}
-          {hasData && error && <Caption>Les dernières données reçues restent affichées.</Caption>}
+          {readFailed && <Caption>Les dernières données reçues restent affichées.</Caption>}
         </div>
       )}
     </div>

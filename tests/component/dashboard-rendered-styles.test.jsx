@@ -93,7 +93,9 @@ describe('Dashboard styles on the actual page and published components', () => {
     expect(computed.borderBottomStyle).toBe('solid');
     expect(stylesheet).toMatch(/\.dashboard-row \{[^}]*border-color: var\(--mairie-border\)/);
     expect(stylesheet).toMatch(/\.dashboard-rows > \.dashboard-row:last-child \{ border-bottom-width: 0; \}/);
-    expect(computed.padding).toBe('10px');
+    // MAIR-1378 (artifact `.db-row`): 9 x 10 px inset, 8 px radius.
+    expect(computed.padding).toBe('9px 10px');
+    expect(computed.borderRadius).toBe('var(--mairie-radius-m)');
     expect(getComputedStyle(project.querySelector('.dashboard-row-line')).flexWrap).toBe('wrap');
     // MAIR-1255: the deadline + progress line wraps at every width; the track keeps a 60 px basis instead of
     // overflowing a narrow two-column tile.

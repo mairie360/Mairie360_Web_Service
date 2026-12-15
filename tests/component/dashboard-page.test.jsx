@@ -29,6 +29,9 @@ function bootstrap(overrides = {}) {
   };
 }
 
+/** « Réessayer » of one tile (MAIR-1378): an unavailable source is retried from its own tile. */
+const tileRetry = (title) => within(screen.getByRole("region", { name: title })).getByRole("button", { name: "Réessayer" });
+
 async function openDashboard() {
   const user = userEvent.setup();
   render(<Home />);
@@ -117,7 +120,11 @@ describe("Dashboard page", () => {
       "Projets récents", "Tâches en attente", "Événements à venir", "Mes formations",
     ]);
     const cardGrid = cardHeadings[0].closest("section").parentElement;
-    expect(heading.closest("header").nextElementSibling).toBe(cardGrid);
+    // MAIR-1378: the banners (none here) sit between the welcome and the tiles.
+    const notices = heading.closest("header").nextElementSibling;
+    expect(notices.classList.contains("dashboard-notices")).toBe(true);
+    expect(notices.childElementCount).toBe(0);
+    expect(notices.nextElementSibling).toBe(cardGrid);
     expect(cardHeadings.every(node => node.closest("section").parentElement === cardGrid)).toBe(true);
     expect(within(pageSection).getAllByRole("button", { name: /Voir les projets|Voir les tâches|Ouvrir le calendrier/ })).toHaveLength(3);
     // JSDOM does not lay out the compiled utility CSS. Pixel gaps and responsive
@@ -222,11 +229,14 @@ describe("Dashboard page", () => {
     vi.mocked(getDashboardBootstrap).mockRejectedValue(new Error("Service indisponible"));
     render(<Home />);
 
-    // MAIR-915: a fixed message, never the service's; the error DataState below the welcome.
-    expect((await findPageAlert()).textContent).toBe("Le tableau de bord est temporairement indisponible.");
+    // MAIR-915, MAIR-1378 (artifact): a fixed message, never the service's; one card below the welcome, in place of the
+    // tiles, with the error state and « Réessayer ».
+    const alert = await findPageAlert();
+    expect(within(alert).getByRole("heading", { level: 2 }).textContent).toBe("Le tableau de bord est temporairement indisponible.");
     expect(screen.queryByText(/Service indisponible/)).toBeNull();
-    expect(screen.getByText("Le tableau de bord est indisponible.")).toBeTruthy();
-    expect(screen.getByText("Vos projets, tâches et événements s'afficheront dès que le service répondra.")).toBeTruthy();
+    expect(screen.getByText("Le service n’a pas répondu. Vos projets, tâches, événements et formations s’afficheront dès qu’il répondra.")).toBeTruthy();
+    expect(within(alert).getByRole("button", { name: "Réessayer" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Projets récents" })).toBeNull();
     expect(screen.getAllByRole("heading", { name: /^Bon(?:jour|soir)/, level: 1 })).toHaveLength(1);
   });
 
@@ -234,16 +244,16 @@ describe("Dashboard page", () => {
     const user = userEvent.setup();
     vi.mocked(getDashboardBootstrap).mockRejectedValueOnce(new Error("Chargement refusé"));
     render(<Home />);
-    const retry = await screen.findByRole("button", { name: "Réessayer le chargement" });
+    const retry = await screen.findByRole("button", { name: "Réessayer" });
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(1);
     for (let index = 0; index < 20 && document.activeElement !== retry; index += 1) await user.tab();
     expect(document.activeElement).toBe(retry);
     await user.keyboard("{Enter}");
-    // MAIR-899: the tiles are drawn while loading; wait for their skeleton rows to give way to the data.
-  await waitFor(() => expect(document.querySelector("[data-skeleton]")).toBeNull());
+    // MAIR-1378: the card stays until the read answers, then the tiles show the data.
+    await screen.findByRole("button", { name: /Projet test/ });
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(2);
     expect((pageAlerts()[0] ?? null)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Réessayer le chargement" })).toBeNull();
+    expect(document.querySelector(".dashboard-failure")).toBeNull();
   });
 
   it("locks partial-source recovery until its one read completes and preserves confirmed cards on refusal", async () => {
@@ -251,7 +261,8 @@ describe("Dashboard page", () => {
     const user = await openDashboard();
     let refuse;
     vi.mocked(getDashboardBootstrap).mockImplementationOnce(() => new Promise((resolve, reject) => { refuse = reject; }));
-    const retry = screen.getByRole("button", { name: "Actualiser les données indisponibles" });
+    // MAIR-1378 (artifact): an unavailable source is retried from its own tile.
+    const retry = tileRetry("Événements à venir");
     await user.dblClick(retry);
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(2);
     expect(retry.disabled).toBe(true);
@@ -288,12 +299,12 @@ describe("Dashboard page", () => {
     await openDashboard();
     let finish;
     vi.mocked(getDashboardBootstrap).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
-    const retry = screen.getByRole("button", { name: "Actualiser les données indisponibles" });
+    const retry = tileRetry("Événements à venir");
     act(() => { fireEvent.click(retry); fireEvent.click(retry); });
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(2);
     expect(retry.disabled).toBe(true);
     await act(async () => finish(bootstrap()));
-    expect(screen.queryByRole("button", { name: "Actualiser les données indisponibles" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Événements à venir" })).queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 
   it("does not turn a logout failure into a bootstrap retry or hide confirmed cards", async () => {
@@ -302,7 +313,7 @@ describe("Dashboard page", () => {
     await user.click(await screen.findByText("Déconnexion", { exact: true }));
     // MAIR-919: lib-components 2.x confirms the logout first (MAIR-834).
     await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
-    expect((await findPageAlert()).textContent).toBe("La déconnexion est temporairement indisponible.");
+    expect((await findPageAlert()).textContent).toBe("La déconnexion est temporairement indisponible.Réessayez dans quelques instants.");
     expect(screen.getByRole("button", { name: /Projet test/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Réessayer le chargement" })).toBeNull();
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(1);
@@ -329,12 +340,12 @@ describe("Dashboard page", () => {
     vi.mocked(getDashboardBootstrap).mockResolvedValueOnce(bootstrap({
       events: [], sources: { projects: "available", tasks: "available", calendar: "unavailable" },
     }));
-    await user.click(screen.getByRole("button", { name: "Réessayer le chargement" }));
+    await user.click(within(await findPageAlert()).getByRole("button", { name: "Réessayer" }));
     await screen.findByRole("button", { name: /Projet test/ });
 
     let refuse;
     vi.mocked(getDashboardBootstrap).mockImplementationOnce(() => new Promise((resolve, reject) => { refuse = reject; }));
-    const refresh = screen.getByRole("button", { name: "Actualiser les données indisponibles" });
+    const refresh = tileRetry("Événements à venir");
     act(() => { fireEvent.click(refresh); fireEvent.click(refresh); });
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(3);
     expect(refresh.disabled).toBe(true);
@@ -359,7 +370,7 @@ describe("Dashboard page", () => {
     expect(screen.queryByText("Nouvelle lecture refusée")).toBeNull();
     expect(screen.queryByRole("button", { name: "Réessayer le chargement" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Projet test/ })).toBeNull();
-    expect(pageAlert().textContent).toBe("La déconnexion est temporairement indisponible.");
+    expect(pageAlert().textContent).toBe("La déconnexion est temporairement indisponible.Réessayez dans quelques instants.");
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(4);
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(4);
   });
