@@ -283,17 +283,25 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   }, [link.ready, loadData, rangeFrom, rangeTo]);
 
   // MAIR-1421 F42: the week and day views read the displayed month once their period is confirmed (the period read
-  // set up the context, so this is a period read, often answered by the cache of the month view).
+  // set up the context, so this is a period read, often answered by the cache of the month view). A read in flight is
+  // kept while the page reloads its period; a failed period read reads nothing more (the statistics are unavailable).
+  const monthReadRef = useRef<{ key: string; controller: AbortController } | null>(null);
+  useEffect(() => () => monthReadRef.current?.controller.abort(), []);
   useEffect(() => {
-    if (view === "month" || !link.ready || loading || !confirmedOnce) return;
+    if (view === "month" || !link.ready || loading || !confirmedOnce || readError) return;
     const range = `${statsFrom}:${statsTo}`;
-    if (monthEvents?.range === range && monthEvents.revision === dataRevision) return;
+    const key = `${range}#${dataRevision}`;
+    if ((monthEvents?.range === range && monthEvents.revision === dataRevision) || monthReadRef.current?.key === key) return;
+    monthReadRef.current?.controller.abort();
     const controller = new AbortController();
+    const read = { key, controller };
+    monthReadRef.current = read;
     dataCache.read({ from: statsFrom, to: statsTo, signal: controller.signal }).then((data) => {
       if (!controller.signal.aborted) setMonthEvents({ range, revision: dataRevision, events: data.events });
-    }, () => undefined);
-    return () => controller.abort();
-  }, [view, link.ready, loading, confirmedOnce, statsFrom, statsTo, dataRevision, monthEvents, dataCache]);
+    }, () => undefined).finally(() => {
+      if (monthReadRef.current === read) monthReadRef.current = null;
+    });
+  }, [view, link.ready, loading, confirmedOnce, readError, statsFrom, statsTo, dataRevision, monthEvents, dataCache]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
