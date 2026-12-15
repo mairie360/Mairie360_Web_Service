@@ -302,7 +302,8 @@ describe('administration API client against a contract-driven BFF User mock', ()
         assert.doesNotMatch(administrationErrorMessage(error), /mot de passe/i);
         return true;
       });
-      await assert.rejects(administrationApi.updateUser(12, { phone_number: '33612345678' }), (error) => /^Téléphone :/.test(administrationErrorMessage(error)));
+      // updateUser checks its arguments before it returns a promise, like its id check.
+      await assert.rejects(async () => administrationApi.updateUser(12, { phone_number: '33612345678' }), (error) => /^Téléphone :/.test(administrationErrorMessage(error)));
       assert.deepEqual(bff.requests, []);
     });
 
