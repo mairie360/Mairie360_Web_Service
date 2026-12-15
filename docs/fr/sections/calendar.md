@@ -198,7 +198,9 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   titre, pastille de catégorie, jour (« Aujourd’hui », « Demain », « ven. 20 nov. ») et horaires, et
   participants ; une ligne ouvre la fiche. Puis « Statistiques » : « N événements en <mois> » pour le mois
   affiché et une carte par catégorie de l'API (Réunions, Animations, Cérémonies, Autres), chacune avec
-  l'icône de son type sur une pastille couleur du module Calendrier, recalculées au changement de mois. Les
+  l'icône de son type sur une pastille couleur du module Calendrier, recalculées au changement de mois ; elles
+  comptent tout le mois affiché quelle que soit la vue (MAIR-1421 F42 : les vues semaine et jour lisent ce mois à
+  part, par le même cache). Les
   participants de « À venir » sont des avatars (trois au plus, puis « +n »).
 - **Fiche de l'événement (MAIR-929).** La fenêtre a pour titre l'événement ; dessous, la pastille de
   catégorie (et « En attente » / « Refusé » le cas échéant, « Privé » pour un événement privé) et la

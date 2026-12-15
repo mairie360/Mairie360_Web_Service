@@ -183,11 +183,14 @@ test('day navigation keeps the selected day, statistics, read range and creation
     page.result.current.setView('day');
     await page.waitFor((state) => !state.loading && front.calendarBff.requests.length === initialRequests + 1);
     page.result.current.handleNext();
-    let state = await page.waitFor((current) => !current.loading && front.calendarBff.requests.length === initialRequests + 2);
+    // MAIR-1421 F42: the day view then reads its whole month for the statistics.
+    const january = `GET /calendar/period?${rangeQuery('month', new Date(2027, 0, 1))}`;
+    let state = await page.waitFor((current) => !current.loading && front.calendarBff.sequence().includes(january));
     assert.equal(formatDateForQuery(state.currentDate), '2027-01-01');
     assert.equal(formatDateForQuery(state.selectedDate), '2027-01-01');
     assert.deepEqual([state.stats.month, state.stats.total], ['janvier', 1], 'MAIR-918: statistics of the displayed month');
-    assert.equal(front.calendarBff.sequence().at(-1), 'GET /calendar/period?from=2027-01-01&to=2027-01-01');
+    // The month read may start with the day read: their order is not part of the behaviour.
+    assert.deepEqual(front.calendarBff.sequence().slice(initialRequests).sort(), ['GET /calendar/period?from=2026-12-31&to=2026-12-31', 'GET /calendar/period?from=2027-01-01&to=2027-01-01', january].sort());
     state.openCreateModal();
     state = await page.waitFor((current) => current.createModalOpen);
     assert.equal(state.createInitialValues.date, '01-01-2027');
@@ -197,6 +200,39 @@ test('day navigation keeps the selected day, statistics, read range and creation
     assert.equal(formatDateForQuery(state.selectedDate), '2026-12-31');
     assert.deepEqual([state.stats.month, state.stats.total], ['décembre', 0]);
     assert.ok(front.calendarBff.sequence().every((call) => /^GET \/calendar\/(bootstrap|period)\?/.test(call)));
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1421 F42: the month statistics stay those of the displayed month in the month, week and day views', async () => {
+  const window = installWindow();
+  window.location.search = '?date=2027-03-17';
+  try {
+    // Three events of March 2027, in three different weeks; the period reads answer the same list.
+    const events = [
+      calendarEvent(1, { date: '2027-03-02' }),
+      calendarEvent(2, { date: '2027-03-17' }),
+      calendarEvent(3, { date: '2027-03-29' }),
+    ];
+    // Each read answers the events of its range, as the BFF does.
+    front.calendarRead(({ url }) => {
+      const query = new URL(url, 'http://calendar.test').searchParams;
+      return { body: bootstrap({ events: events.filter((event) => event.date >= query.get('from') && event.date <= query.get('to')) }) };
+    });
+    page = renderHook(useCalendarPage);
+    let state = await page.waitFor((current) => !current.loading);
+    assert.deepEqual([state.view, state.stats.month, state.stats.total], ['month', 'mars', 3]);
+    for (const mode of ['week', 'day']) {
+      page.result.current.setView(mode);
+      state = await page.waitFor((current) => !current.loading && current.view === mode);
+      // Only the event of the period is loaded for the grid; the statistics still count the whole month.
+      assert.deepEqual(state.events.map((event) => event.id), [2], mode);
+      assert.deepEqual([state.stats.month, state.stats.total], ['mars', 3], mode);
+    }
+    page.result.current.setView('month');
+    state = await page.waitFor((current) => !current.loading && current.view === 'month');
+    assert.deepEqual([state.stats.month, state.stats.total], ['mars', 3]);
   } finally {
     delete global.window;
   }
