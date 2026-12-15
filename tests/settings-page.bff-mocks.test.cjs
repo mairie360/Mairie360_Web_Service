@@ -752,14 +752,15 @@ test('MAIR-864 (P2): invalid fields are refused locally, under each field, with 
 
 test('MAIR-864: « Annuler » restores the confirmed values and the counter follows the draft', async () => {
   await renderLoadedPage();
-  assert.match(view.text(), /Aucune modification à enregistrer\./);
+  // The counter is the live status of the lib FormActions, which lib 2.15 fills on the next frame: wait for it.
+  await view.waitFor((html) => html.includes('Aucune modification à enregistrer.'));
   await view.fire((props) => props.type === 'text' && props.value === 'Anne Marie', 'onChange', { target: { value: 'Anne' } });
   await view.fire((props) => props.type === 'tel', 'onChange', { target: { value: '0611223344' } });
-  assert.match(view.text(), /2 champs modifiés\./);
+  await view.waitFor((html) => html.includes('2 champs modifiés.'));
   await view.click('Annuler');
   assert.match(view.html, /value="Anne Marie"/);
   assert.match(view.html, /value="\+33123456789"/);
-  assert.match(view.text(), /Aucune modification à enregistrer\./);
+  await view.waitFor((html) => html.includes('Aucune modification à enregistrer.'));
   assert.deepEqual(upstream(), ['GET /settings/bootstrap']);
 });
 
