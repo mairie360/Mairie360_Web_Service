@@ -17,6 +17,11 @@ export const GROUP_COLOR_STYLES: Record<GroupColor, { label: string; token: stri
 /** The CSS colour of a group (its own, or the neutral one). */
 export const groupColorToken = (color: GroupColor | null | undefined) => GROUP_COLOR_STYLES[color ?? "neutral"].token;
 
-/** « Aucun projet », « 1 projet », « 3 projets ». */
-export const projectCountLabel = (count: number | undefined) =>
-  !count ? "Aucun projet" : `${count} projet${count > 1 ? "s" : ""}`;
+/** MAIR-1383 (artifact): « 0 projet rattaché », « 1 projet rattaché », « 3 projets rattachés ». */
+export const projectCountLabel = (count: number | undefined) => {
+  const value = count ?? 0;
+  return `${value} projet${value > 1 ? "s" : ""} rattaché${value > 1 ? "s" : ""}`;
+};
+
+/** « 1 membre », « 4 membres ». */
+export const memberCountLabel = (count: number) => `${count} membre${count > 1 ? "s" : ""}`;

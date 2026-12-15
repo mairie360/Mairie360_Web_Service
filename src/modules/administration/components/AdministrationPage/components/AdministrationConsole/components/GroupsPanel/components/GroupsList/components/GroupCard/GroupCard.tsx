@@ -1,22 +1,42 @@
 "use client";
-import { Layers3 } from "lucide-react";
-import { Icon } from "@mairie360/lib-components/primitives";
+import { Pencil, Users } from "lucide-react";
+import { AvatarStack, Button, Caption, Help, StatusPill } from "@mairie360/lib-components/primitives";
 
-import type { AdministrationGroup } from '@/modules/administration/lib/administration-api';
-import { groupColorToken, projectCountLabel } from '@/modules/administration/lib/group-colors';
+import type { AdministrationGroup, AdministrationGroupMember } from '@/modules/administration/lib/administration-api';
+import { groupColorToken, memberCountLabel, projectCountLabel } from '@/modules/administration/lib/group-colors';
 
-/** One group of the list, bordered with its colour (MAIR-923) and with its projects (F20): opens its detail. */
-export const GroupCard = ({ group, selected, onOpen }: { group: AdministrationGroup; selected: boolean; onOpen: (groupId: number) => void }) => (
-  <button type="button" onClick={() => onOpen(group.id)} aria-pressed={selected} data-group-id={group.id}
-    style={{ borderLeftColor: groupColorToken(group.color), borderLeftWidth: 4 }} data-group-color={group.color ?? "default"}
-    className={"rounded-lg border p-4 text-left transition hover:border-[var(--mairie-accent)] hover:bg-[var(--mairie-accent-surface)] " + (selected ? "border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)] ring-2 ring-[var(--mairie-accent)]/10" : "border-[var(--mairie-border)] bg-[var(--mairie-surface)]")}>
-    {/* Native text inside the button keeps its accessible name complete. */}
-    <span className="flex items-center justify-between gap-3">
-      <span className="font-bold text-[var(--mairie-text)]">{group.name}</span>
-      <span className="shrink-0 font-mono text-xs text-[var(--mairie-muted)]">#{group.id}</span>
-    </span>
-    <span className="mt-1.5 line-clamp-2 block text-sm leading-5 text-[var(--mairie-muted)]">{group.description || "Aucune description"}</span>
-    <span className="mt-2 block text-xs text-[var(--mairie-muted)]">{projectCountLabel(group.project_count)}</span>
-    <span className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[var(--mairie-accent)]"><Icon icon={Layers3} size="xs" />Ouvrir le groupe</span>
-  </button>
+export interface GroupCardProps {
+  group: AdministrationGroup;
+  /** The members of the group; `undefined` while unread, `null` when the read failed (no count nor avatars then). */
+  members?: AdministrationGroupMember[] | null;
+  selected: boolean;
+  onOpen: (groupId: number) => void;
+}
+
+/**
+ * MAIR-1383 (artifact group card): the name with the colour of the group (MAIR-923), its member count, its
+ * description, its projects (F20), the avatars of its first members, then « Gérer les membres » and « Modifier »,
+ * both opening the group's drawer (details and members live together there).
+ */
+export const GroupCard = ({ group, members, selected, onOpen }: GroupCardProps) => (
+  <article data-group-id={group.id} data-group-color={group.color ?? "default"} data-selected={selected || undefined}
+    className={"flex min-w-0 flex-col gap-1.5 rounded-[var(--mairie-radius-l)] border bg-[var(--mairie-surface)] p-4 shadow-[var(--mairie-shadow)] "
+      + (selected ? "border-[var(--mairie-accent)]" : "border-[var(--mairie-border)]")}>
+    <div className="flex items-start justify-between gap-2">
+      <span className="flex min-w-0 items-start gap-2">
+        <span aria-hidden="true" className="mt-[7px] size-2.5 shrink-0 rounded-[3px]" style={{ background: groupColorToken(group.color) }} />
+        <h3 className="m-0 font-semibold text-[var(--mairie-text)]" style={{ fontSize: "var(--mairie-text-l)" }}>{group.name}</h3>
+      </span>
+      {members && <StatusPill label={memberCountLabel(members.length)} tone="neutral" size="s" />}
+    </div>
+    <Help className="line-clamp-2">{group.description || "Aucune description"}</Help>
+    <Caption>{projectCountLabel(group.project_count)}</Caption>
+    {members && (members.length
+      ? <AvatarStack label={`Membres de ${group.name}`} people={members.map((member) => ({ name: `${member.first_name} ${member.last_name}`.trim() }))} max={4} size="s" />
+      : <Caption>Aucun membre</Caption>)}
+    <div className="mt-1.5 flex flex-wrap gap-2">
+      <Button variant="outline" tone="neutral" size="s" icon={Users} aria-label={`Gérer les membres de ${group.name}`} onClick={() => onOpen(group.id)}>Gérer les membres</Button>
+      <Button variant="ghost" tone="neutral" size="s" icon={Pencil} aria-label={`Modifier le groupe ${group.name}`} onClick={() => onOpen(group.id)}>Modifier</Button>
+    </div>
+  </article>
 );
