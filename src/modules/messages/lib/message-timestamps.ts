@@ -60,9 +60,16 @@ export function formatMessageTime(value: string | undefined): string | undefined
   return date ? zoned({ hour: "2-digit", minute: "2-digit" }).format(date) : formatMessageTimestamp(value);
 }
 
+/** « Lun. »: the short weekday of the instance time zone, capitalised as the artifact writes it. */
+const weekday = (date: Date) => {
+  const label = zoned({ weekday: "short" }).format(date);
+  return label.charAt(0).toLocaleUpperCase("fr-FR") + label.slice(1);
+};
+
 /**
- * Day of a message as the thread separators and the conversation list name it: « Aujourd’hui », « Hier », then
- * « 28 oct. » (with the year when it is not the current one). `undefined` for an unknown timestamp.
+ * Day of a message as the thread separators and the conversation list name it: « Aujourd’hui », « Hier », the
+ * weekday within the last week (« Lun. », MAIR-1381), then « 28 oct. » (with the year when it is not the current
+ * one). `undefined` for an unknown timestamp.
  */
 export function formatMessageDay(value: string | undefined, now: Date = new Date()): string | undefined {
   const date = parseMessageInstant(value);
@@ -71,12 +78,15 @@ export function formatMessageDay(value: string | undefined, now: Date = new Date
   const today = dayKey(now);
   if (day === today) return "Aujourd’hui";
   // Calendar days, not 24 hours: a day can last 23 or 25 hours when the offset changes.
-  if (dayOrdinal(today) - dayOrdinal(day) === 1) return "Hier";
+  const daysAgo = dayOrdinal(today) - dayOrdinal(day);
+  if (daysAgo === 1) return "Hier";
+  // Within the week the weekday is unambiguous; a later date (or a date in the future) gets its day and month.
+  if (daysAgo > 1 && daysAgo < 7) return weekday(date);
   const sameYear = zoned({ year: "numeric" }).format(date) === zoned({ year: "numeric" }).format(now);
   return zoned({ day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
 }
 
-/** Time of the last message in the list: the hour today, the day otherwise (« Hier », « 28 oct. »). */
+/** Time of the last message in the list: the hour today, the day otherwise (« Hier », « Lun. », « 28 oct. »). */
 export function formatConversationTimestamp(value: string | undefined, now: Date = new Date()): string | undefined {
   const day = formatMessageDay(value, now);
   if (!day) return formatMessageTimestamp(value);

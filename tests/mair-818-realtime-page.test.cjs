@@ -85,7 +85,7 @@ const start = async () => {
 const threadReads = () => messageBff.calls('/conversations/{conversationId}/messages').length;
 const listReads = () => messageBff.calls('/conversations').length;
 const streamReads = () => messageBff.requests.filter((request) => request.url.pathname === '/stream').length;
-const banner = () => view.text().includes('Réception des messages retardée');
+const banner = () => view.text().includes('Réception automatique retardée');
 
 test('MAIR-818 the page opens /ws on its own origin and never the SSE stream when the browser has WebSocket', async () => {
   const socket = await start();
