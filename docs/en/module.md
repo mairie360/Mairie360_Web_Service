@@ -110,7 +110,8 @@ Figma: [feature index](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh?node-
 - Compact rows (MAIR-907, F1/F5): at most 3 per tile (first projects and tasks, soonest events), no background, a
   `--mairie-border` rule between rows, 10 px inset, `--mairie-surface-raised` on hover, `--mairie-accent` focus ring.
   Projects: name and status (« À faire », « En cours », « En revue », « Terminé »: the status of the BFF, MAIR-1421
-  F20), then a calendar icon with the deadline (« 15 déc. 2026 »), the progress track over the
+  F20), then a calendar icon with the project's own deadline (« 15 déc. 2026 », « Sans échéance » when the BFF sends
+  none), the progress track over the
   rest of the line and its percentage on the right (trainings use the same line); tasks: title and priority pill (with
   its dot, like the status pills), then the deadline, relative up to six days ahead (« Aujourd’hui », « Demain »,
   « Dans 3 jours », « En retard · <date> », MAIR-1255); each tile header is separated from its rows by a rule; events: date badge (bold day without leading zero, lowercase abbreviated month

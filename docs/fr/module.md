@@ -113,7 +113,8 @@ Figma : [index des features](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh
 - Lignes compactes (MAIR-907, F1/F5) : 3 au plus par tuile (premiers projets et tâches, événements les plus proches),
   sans fond, filet `--mairie-border` entre les lignes, marge de 10 px, `--mairie-surface-raised` au survol, focus
   `--mairie-accent`. Projets : nom et statut (« À faire », « En cours », « En revue », « Terminé » : le statut du BFF,
-  MAIR-1421 F20), puis une icône calendrier avec l'échéance (« 15 déc. 2026 »), la piste de
+  MAIR-1421 F20), puis une icône calendrier avec l'échéance propre du projet (« 15 déc. 2026 », « Sans échéance »
+  quand le BFF n'en donne pas), la piste de
   progression sur le reste de la ligne et son pourcentage à droite (même ligne pour les formations) ; tâches : titre et
   pastille de priorité (avec
   son point, comme les pastilles de statut), puis l'échéance, relative jusqu'à six jours (« Aujourd’hui », « Demain »,

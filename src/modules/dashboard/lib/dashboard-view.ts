@@ -100,7 +100,9 @@ export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null
       progress: project.progress,
       // MAIR-1421 F20: each status of the BFF keeps its own pill (« À faire » was shown « En cours »).
       status: project.status === 'done' ? 'completed' as const : project.status,
-      dueDate: formatDueDate(project.dueDate),
+      // MAIR-1421 F20: the BFF sends the project's own deadline (`YYYY-MM-DD`, shown with the date-only rule), or ""
+      // when the project has none: « Sans échéance », like a task, rather than an empty label.
+      dueDate: project.dueDate.trim() ? formatDueDate(project.dueDate) : 'Sans échéance',
     })),
     tasks: data.tasks.slice(0, DASHBOARD_TILE_ROWS).map((task) => ({
       id: `${task.projectId}:${task.id}`,

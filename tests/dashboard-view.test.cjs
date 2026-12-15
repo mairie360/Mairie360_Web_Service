@@ -61,6 +61,18 @@ describe('toDashboardModuleData', () => {
     assert.equal(view.hasUnavailableSource, false);
   });
 
+  test('MAIR-1421 F20 a project without deadline reads « Sans échéance », its own date-only deadline its UTC day', () => {
+    const projects = [
+      { id: 'p1', title: 'Sans date', progress: 0, status: 'todo', dueDate: '' },
+      { id: 'p2', title: 'Blanc', progress: 0, status: 'todo', dueDate: '  ' },
+      { id: 'p3', title: 'Datée', progress: 0, status: 'todo', dueDate: '2026-12-31' },
+    ];
+    const tasks = [{ id: 't1', title: 'Sans date', dueDate: '', priority: 'low', completed: false, projectId: 'p1' }];
+    const view = toDashboardModuleData(valid({ projects, tasks }), new Date('2026-12-01T10:00:00Z'));
+    assert.deepEqual(view.projects.map((project) => [project.status, project.dueDate]), [['todo', 'Sans échéance'], ['todo', 'Sans échéance'], ['todo', '31 déc. 2026']]);
+    assert.equal(view.tasks[0].dueLabel, 'Sans échéance');
+  });
+
   test('every contract project status maps to a status supported by the component', () => {
     const statuses = contract.schema('DashboardBootstrapProjectsItemStatus').enum;
     // One project per read: a tile shows 3 rows at most (MAIR-907).
