@@ -53,6 +53,10 @@ for (const operation of ['create', 'duplicate']) {
     test(`${operation}: ${bad} new-project receipt preserves rows, detail and draft without replay`, async () => {
       await loaded();
       await view.act(() => view.props('ProjectsWorkspace').openProjectDetails(second));
+      // The opened project then reads its workflow (statuses and completed tasks): those reads belong to
+      // the opening, not to the refused receipt, so they end before the reads are counted.
+      await view.waitFor(() => ['/projects/{projectId}/statuses', '/projects/{projectId}/archived-tasks']
+        .every(path => harness.bffProject.calls(path, 'GET').length > 0));
       const selected = structuredClone(view.props('ProjectPage').project);
       const rows = structuredClone(view.props('ProjectsWorkspace').projects);
       await prepare(operation);

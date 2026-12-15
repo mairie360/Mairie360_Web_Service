@@ -278,7 +278,10 @@ test('MAIR-1421 the « Utilisateurs » counter and its « N actifs » caption bo
     const searched = query.get('search') === 'Bob';
     if (query.get('account_status') === 'active') return { body: { users: [bob], page: 1, page_size: 1, total: searched ? 1 : 2, total_pages: searched ? 1 : 2 } };
     return { body: page(searched ? [bob] : [admin, bob, carla]) };
-  })), expected: 'Bob Martin' });
+  })
+    // The list search is also the header field of the shared shell: once its delay is over, the shell
+    // asks the global search, which finds nothing here (a slow run reaches it before the test ends).
+    .on('get', '/search', { body: { groups: [], unavailable: [] } })), expected: 'Bob Martin' });
   const users = () => (counter(dom, 'Utilisateurs')?.textContent ?? '').replace(/\s+/g, '');
   await dom.waitFor(() => users() === 'Utilisateurs32actifs');
   const React = require('react');
