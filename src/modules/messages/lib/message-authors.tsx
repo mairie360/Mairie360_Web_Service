@@ -7,6 +7,7 @@ import type {
   MessagingConversation,
   MessagingMessage,
 } from "./messaging-state";
+import { businessReferenceHref } from "./business-links";
 
 type Mention = NonNullable<ComponentProps<typeof Messaging>["mentionOptions"]>[number];
 type MentionKind = "user" | "business";
@@ -53,7 +54,7 @@ export function buildMessageMentionOptions(
 function renderMentionedContent(
   content: React.ReactNode,
   mentions: TextMention[],
-  references: Array<{ title?: string; href?: string }>,
+  references: Array<{ id?: string | number; kind?: string; title?: string; href?: string }>,
   everyone = false,
   tagged: TextMention[] = [],
 ): React.ReactNode {
@@ -77,7 +78,8 @@ function renderMentionedContent(
   for (const reference of references) {
     const label = `#${reference.title ?? ""}`;
     // A link of the message (with its page) wins over a suggestion of the same title.
-    if (reference.title?.trim() && content.includes(label) && !kinds.get(label)?.href) kinds.set(label, { kind: "business", href: reference.href });
+    // MAIR-1421 F52: a project, task or event opens its page in this front (see business-links.ts).
+    if (reference.title?.trim() && content.includes(label) && !kinds.get(label)?.href) kinds.set(label, { kind: "business", href: businessReferenceHref(reference) });
   }
 
   if (kinds.size === 0) return content;
@@ -129,8 +131,17 @@ export function presentMessageAuthors(
     const linkChips: MessagingBusinessReference[] = (message.links ?? [])
       .filter((link) => link.title && !(typeof message.content === "string" && message.content.includes(`#${link.title}`)) &&
         !(message.businessLinks ?? []).some((reference) => String(reference.id) === String(link.id)))
-      .map((link) => ({ id: String(link.id), kind: link.kind, title: link.title!, ...(link.url ? { href: link.url } : {}) }));
-    const businessLinks = linkChips.length ? [...(message.businessLinks ?? []), ...linkChips] : message.businessLinks;
+      .map((link) => {
+        const href = businessReferenceHref(link);
+        return { id: String(link.id), kind: link.kind, title: link.title!, ...(href ? { href } : {}) };
+      });
+    // MAIR-1421 F52: the chips open their page in this front too.
+    const linked = message.businessLinks?.map((reference) => {
+      const href = businessReferenceHref(reference);
+      return href === reference.href ? reference : { ...reference, ...(href ? { href } : {}) };
+    });
+    const ownLinks = linked?.some((reference, index) => reference !== message.businessLinks![index]) ? linked : message.businessLinks;
+    const businessLinks = linkChips.length ? [...(ownLinks ?? []), ...linkChips] : ownLinks;
     const references = [message.context, ...(businessLinks ?? [])]
       .filter((reference): reference is MessagingBusinessReference => !!reference);
 
@@ -146,7 +157,7 @@ export function presentMessageAuthors(
             {renderMentionedContent(
               message.content,
               mentionOptions,
-              [...businessReferences, ...references, ...(message.links ?? []).map((link) => ({ title: link.title, href: link.url }))],
+              [...businessReferences, ...references, ...(message.links ?? []).map((link) => ({ id: link.id, kind: link.kind, title: link.title, href: link.url }))],
               message.mentionsEveryone === true,
               [...(message.mentions ?? []), ...(message.groupMentions ?? []).map((group) => ({ ...group, kind: "group" }))],
             )}

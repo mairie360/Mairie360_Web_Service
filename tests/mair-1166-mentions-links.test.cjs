@@ -84,7 +84,8 @@ test('MAIR-1166 a linked element is a link to its page, everyone and groups are 
     links: [{ id: 'project-12', kind: 'project', title: 'Médiathèque', url: 'https://projets.mairie360.fr/projects/12' }],
   }], 'user-2', [], []);
   const html = renderToStaticMarkup(React.createElement('div', null, message.content));
-  assert.match(html, /<a[^>]*href="https:\/\/projets\.mairie360\.fr\/projects\/12"[^>]*>#Médiathèque<\/a>/);
+  // MAIR-1421 F52: a project opens its page in this front.
+  assert.match(html, /<a[^>]*href="\/projets\?project=12"[^>]*>#Médiathèque<\/a>/);
   assert.match(html, /<strong[^>]*data-mention-kind="user"[^>]*>@tout le monde<\/strong>/);
   assert.match(html, /<strong[^>]*data-mention-kind="user"[^>]*>@Urbanisme<\/strong>/);
   // Only a person tag opens a card; everyone and a group are not buttons and not underlined like a link.

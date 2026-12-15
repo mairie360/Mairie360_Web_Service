@@ -94,7 +94,7 @@ test('MAIR-1166 the composer suggestions come from the BFF and a send carries ev
   bff.on('get', '/conversations/{conversationId}/mention-suggestions', { body: { everyone: true, groups: [{ id: 'group-4', name: 'Urbanisme' }], people: [] } });
   bff.on('get', '/link-suggestions', { body: { items: [{ id: 'project-12', kind: 'project', title: 'Médiathèque', detail: 'Projet', url: 'https://projets.example/12' }], sources: { projects: 'available', calendar: 'available' } } });
   assert.equal((await messaging().onSuggestMentions(group, 'ur', new AbortController().signal)).groups[0].name, 'Urbanisme');
-  assert.deepEqual(await messaging().onSuggestLinks('média', new AbortController().signal), [{ id: 'project-12', kind: 'project', title: 'Médiathèque', description: 'Projet', href: 'https://projets.example/12' }]);
+  assert.deepEqual(await messaging().onSuggestLinks('média', new AbortController().signal), [{ id: 'project-12', kind: 'project', title: 'Médiathèque', description: 'Projet', href: '/projets?project=12' }]); // MAIR-1421 F52: its page in this front
 
   const content = 'Pour @tout le monde et @Urbanisme : #Médiathèque';
   bff.on('post', '/conversations/{conversationId}/messages', { status: 201, body: { message: message(30, 4, content), conversation: conversation(4, 'Équipe communication', { memberCount: 2 }) } });
