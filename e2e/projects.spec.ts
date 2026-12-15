@@ -46,7 +46,7 @@ test.describe('project manager', () => {
     await dialog.locator('#project-due-date').fill(dueDateInputValue(30));
     // MAIR-1136: the creation goes step by step; « Suivant » moves to « Organisation ».
     await dialog.getByRole('button', { name: 'Suivant', exact: true }).click();
-    await expect(dialog.getByText('Étape 2 sur 4 · Organisation')).toBeVisible();
+    await expect(dialog.getByText('Étape 2 sur 4', { exact: true })).toBeVisible();
     // A project needs a responsible or at least one team member: the manager picks themselves (« Responsable », MAIR-836).
     await dialog.getByLabel('Responsable').selectOption({ label: 'Perf Tester' });
     await dialog.getByRole('button', { name: 'Passer au récapitulatif' }).click();

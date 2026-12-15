@@ -89,3 +89,25 @@ describe('TableView V2 (MAIR-833)', () => {
     expect(ids({ key: 'responsible', direction: 'desc' }).at(-1)).toBe('project-3');
   });
 });
+
+describe('TableView (MAIR-1379, artifact)', () => {
+  it('opens sorted by due date, the nearest first, the « Échéance » header marked ascending', () => {
+    const later = fixtures.projectListItem({ id: 'project-1', title: 'Plus tard', dueDate: '2099-06-01' });
+    const sooner = fixtures.projectListItem({ id: 'project-2', title: 'Plus tôt', dueDate: '2099-01-15' });
+    render(<TableView projects={[later, sooner]} {...handlers()} />);
+    expect(screen.getAllByRole('button', { name: /^Ouvrir la fiche du projet / }).map((button) => button.textContent)).toEqual(['Plus tôt', 'Plus tard']);
+    expect(screen.getByRole('columnheader', { name: /Échéance/ }).getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('shows the key on one line, the title and labels without the description, the short date with « En retard » beside it', () => {
+    const late = fixtures.projectListItem({ id: 'project-9', description: 'Description longue du projet', dueDate: '2020-09-01', status: 'in-progress', labels: ['Voirie'] });
+    const { container } = render(<TableView projects={[late]} {...handlers()} />);
+    const row = screen.getAllByRole('row')[1];
+    expect(within(row).getByText('PRJ-09').className).toContain('whitespace-nowrap');
+    expect(within(row).queryByText('Description longue du projet')).toBeNull();
+    const due = within(row).getByText('1 sept. 2020');
+    expect(due.closest('span.whitespace-nowrap').textContent).toContain('En retard');
+    expect(row.querySelector('[data-priority]')?.querySelector('span')).toBeTruthy();
+    expect(container.querySelector('[data-projects-table]').querySelector('table')).toBeTruthy();
+  });
+});

@@ -599,7 +599,10 @@ describe("Projects page", () => {
     expect(screen.queryByRole("navigation", { name: "Pagination des projets" })).toBeNull();
     vi.mocked(getProjectsPage).mockResolvedValueOnce(fixtures.projectsPage([]));
     await user.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("0 projets")).toBeTruthy();
+    // MAIR-1379: an empty first page has no pagination footer; the recovered read clears the error.
+    await waitFor(() => expect(screen.queryByText("La pagination reçue est incohérente. Réessayez le chargement des projets.")).toBeNull());
+    await waitFor(() => expect(vi.mocked(getProjectsPage).mock.calls.length).toBeGreaterThanOrEqual(2));
+    expect(screen.queryByRole("navigation", { name: "Pagination des projets" })).toBeNull();
   });
 
   it("shows loading and then an empty BFF-backed board without inventing a project", async () => {

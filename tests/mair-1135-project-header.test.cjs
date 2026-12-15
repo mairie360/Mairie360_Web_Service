@@ -49,7 +49,7 @@ test('MAIR-1135 C4: title, then the meta line, then the description; labels no l
   assert.ok(title > -1 && meta > title && description > meta, 'title, meta line, description');
   const metaHtml = header.slice(meta, description);
   assert.match(metaHtml, /En retard/);
-  assert.match(metaHtml, /15\/01\/2020/);
+  assert.match(metaHtml, /15 janv\. 2020/); // MAIR-1379: the artifact's short date
   assert.match(metaHtml, new RegExp(project.responsible.name));
   assert.doesNotMatch(header, /Étiquettes du projet/);
   for (const label of ['Modifier', 'Nouvelle tâche']) {

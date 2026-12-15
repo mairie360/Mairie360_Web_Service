@@ -39,7 +39,7 @@ export const ProjectStatusMenu = ({ status, onChange, disabled = false }: Projec
           className="inline-flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-focus,#0969da)] disabled:opacity-60"
         >
           <StatusBadge status={projectStatusBadge[status]} />
-          <ChevronDown aria-hidden className="h-3.5 w-3.5 text-[var(--mairie-text-muted)]" />
+          <ChevronDown aria-hidden className="h-3.5 w-3.5 text-[var(--mairie-muted)]" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent role="menu" align="start" aria-label="Changer le statut" className="w-52">
