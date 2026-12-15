@@ -40,7 +40,7 @@ export const IndicatorCard = ({ label, value, icon, caption, gauge, linkLabel, a
     >
       <span className="flex w-full items-center justify-between gap-2">
         <BodySmall as="span" tone="muted">{label}</BodySmall>
-        {/* MAIR-1257 (artifact `.metric .accent`): 28 px chip. */}
+        {/* MAIR-1257 (artifact `.metric .accent`): 28 px chip. MAIR-1382: the link line weighs 550, as `.metric .go`. */}
         <IconChip icon={icon} tone="module" color="training" size="s" />
       </span>
       <Metric as="span" tone={alert ? 'danger' : 'default'}>{value}</Metric>
@@ -50,7 +50,7 @@ export const IndicatorCard = ({ label, value, icon, caption, gauge, linkLabel, a
           <span className="block h-full rounded-full bg-[var(--mairie-action-background)]" style={{ width: `${percent}%` }} />
         </span>
       ) : null}
-      <span className="mt-auto inline-flex items-center gap-1 pt-1.5 text-sm font-medium text-[var(--mairie-accent)]" data-indicator-link>
+      <span className="mt-auto inline-flex items-center gap-1 pt-1.5 text-[length:var(--mairie-text-s)] font-[550] text-[var(--mairie-accent)]" data-indicator-link>
         {linkLabel}
         <Icon icon={ArrowRight} size="xs" />
       </span>

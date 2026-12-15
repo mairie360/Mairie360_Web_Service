@@ -138,14 +138,16 @@ for (const scenario of ['foreign-content', 'negative-completion']) {
       ? { ...response.content, id: 'foreign' }
       : { ...response.content, completed: false };
     bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: response });
-    await view.click(props => props['aria-label'] === `Marquer ${content.title} comme terminé`);
+    // MAIR-1382: a chapter of one required content is completed from the footer of the course screen.
+    const completeChapter = (props, text, tag) => tag === 'button' && text === 'Marquer comme terminé';
+    await view.click(completeChapter);
     await view.waitFor(html => html.includes('La progression n’a pas été confirmée'));
     assert.equal(barProgress(), 12);
     assert.deepEqual(view.props('CoursePlayer').course, course);
     assert.equal(view.find('CourseRatingCard').length, 0);
     assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/contents/{contentId}/complete']);
-    assert.match(view.html, new RegExp(`aria-label="Marquer ${content.title} comme terminé"`));
-    assert.equal(view.hostElements(props => props['aria-label'] === `Marquer ${content.title} comme terminé`)[0].props.disabled, false);
+    assert.equal(view.props('PlayerChapter').chapter.contents[0].id, content.id);
+    assert.equal(view.hostElements(completeChapter)[0].props.disabled, false);
   });
 }
 
@@ -236,7 +238,8 @@ async function renderPlayer(course, body = f.catalogResponse([course]), Componen
   front.window().location.href = `https://elearning.test.example${COURSE_ROUTE}?play=${course.id}`;
   return renderLoadedCatalog(body, Component);
 }
-const barProgress = () => view.find('ProgressMeter').map(({ props }) => props).find(props => / chapitres$/.test(props.label))?.value;
+// MAIR-1382: the bar of the course screen reads « Progression », « 2 / 5 · 40 % » on its right.
+const barProgress = () => view.find('ProgressMeter').map(({ props }) => props).find(props => props.label === 'Progression')?.value;
 
 /**
  * The route change the section asked for last: the page of that route replaces this one, as the App Router does.
@@ -452,7 +455,9 @@ test('the agent indicators are computed from the catalogue and filter the list i
     f.course('2', { title: 'Parcours obligatoire', titleBadge: { label: 'Obligatoire', variant: 'mandatory' }, deadline: '30 nov. 2026' }),
     f.course('3', { title: 'Parcours terminé', statusValue: 'completed' }),
   ]));
-  assert.deepEqual(view.props('LearnerMetrics').metrics, { inProgress: 1, mandatoryToFinish: 1, nextDeadline: '30 nov. 2026', completed: 1, completedInYear: 0, year: new Date().getFullYear(), available: 3 });
+  // MAIR-1382: a deadline is put forward once it is passed or within 15 days.
+  const nextDeadlineSoon = Date.UTC(2026, 10, 30) - Date.now() <= 15 * 24 * 60 * 60 * 1000;
+  assert.deepEqual(view.props('LearnerMetrics').metrics, { inProgress: 1, mandatoryToFinish: 1, nextDeadline: '30 nov. 2026', nextDeadlineSoon, completed: 1, completedInYear: 0, completedInMonth: 0, year: new Date().getFullYear(), available: 3 });
   await view.click(metricCard('Obligatoires à terminer'));
   assert.equal(view.props('CatalogFilters').status, 'to-finish');
   assert.equal(view.props('CatalogFilters').requirement, 'mandatory');
@@ -547,11 +552,13 @@ test('the real chapter controls retain the selected reader and server progressio
   };
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: response });
   bffElearning.on('get', '/elearning/catalog', errorReply(503, 'UNAVAILABLE', 'Relecture du parcours refusée'));
-  await view.click(props => props['aria-label'] === 'Marquer Support officiel comme terminé');
+  // MAIR-1382: the single content of the chapter is completed from the footer.
+  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer comme terminé');
   await view.waitFor(() => operations().length === 3 && barProgress() === 37);
 
   assert.equal(barProgress(), 37);
-  assert.equal(view.hostElements(props => props['aria-label'] === 'Support officiel terminé')[0].props.disabled, true);
+  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Marquer comme terminé').length, 0);
+  assert.match(view.text(), /Chapitre terminé/);
   assert.equal(view.props('PlayerChapter').chapter.id, '42');
   assert.deepEqual(view.props('CoursePlayer').course.details.chapters, response.chapters);
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/contents/{contentId}/complete', 'GET /elearning/catalog']);
@@ -606,7 +613,9 @@ test('a BFF error is rendered as an alert with a retry button that reloads the c
   view = mount(React.createElement(Home));
   const failed = await view.waitFor((html) => hasAlert(html));
 
-  assert.match(view.text(), /Service de formation indisponible Le service de formation est indisponible/);
+  // MAIR-1382: the page header and « Catalogue » stay above the alert and the error card.
+  assert.match(view.text(), /E-learning Développez vos compétences à votre rythme\. Catalogue Le service de formation est momentanément indisponible\. Le service de formation est indisponible/);
+  assert.match(view.text(), /Les formations n’ont pas pu être chargées\. Le catalogue ne répond pas\. Vos progressions sont conservées\./);
   assert.match(failed, />Réessayer</);
   assert.equal(view.props('DataState').state, 'error');
   assert.equal(view.find('ElearningCatalog').length, 0);
@@ -806,10 +815,10 @@ test('composed status reset retains filters and independent write refusal throug
   assert.match(view.text(), /Suppression composée refusée/);
   assert.match(view.text(), /Aucune formation/);
   assert.deepEqual(view.props('ElearningCatalog').courses, []);
-  assert.equal(view.props('CatalogFilters').search, 'Parcours');
-  assert.equal(view.props('CatalogFilters').category, 'Juridique');
-  assert.equal(view.props('CatalogFilters').status, 'all');
-  assert.equal(view.props('CatalogFilters').statuses[0].value, 'all');
+  // MAIR-1382: an empty catalogue hides the filters (artifact « Catalogue vide »); the search stays in the page state.
+  assert.equal(view.find('CatalogFilters').length, 0);
+  assert.equal(view.props('ElearningCatalog').defaultSearch, 'Parcours');
+  assert.equal(view.props('ElearningCatalog').statuses[0].value, 'all');
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'PATCH /elearning/admin/courses/{courseId}', 'GET /elearning/catalog', 'DELETE /elearning/admin/courses/{courseId}', 'GET /elearning/catalog']);
 });
 
@@ -1151,8 +1160,8 @@ test('« Reprendre » follows the last activity of the agent and says when it wa
   ]));
   assert.equal(view.props('ResumeCard').suggestion.course.id, '2');
   assert.match(view.text(), /Reprendre où vous en étiez/);
-  assert.match(view.text(), /Avant le 30 juin 2026/);
-  assert.match(view.text(), /Dernière activité hier/);
+  // MAIR-1382: « Catégorie · Dernière activité hier · à terminer avant le 30 juin », as the artifact.
+  assert.match(view.text(), /Dernière activité hier · à terminer avant le 30 juin/);
 });
 
 test('the course sheet shows the V2 facts and the reminder of the administrator (MAIR-1147)', async () => {
@@ -1519,16 +1528,18 @@ test('MAIR-1230 opening a course result shows its details, an unknown course id 
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'GET /elearning/catalog'], 'one catalogue read per page load, no request loop');
 });
 
-test('MAIR-1257 (29/11 pass) tiles, « Mon suivi » links and catalogue spacing follow the artifact', async () => {
+test('MAIR-1257 (29/11 pass) / MAIR-1382 tiles, « Mon suivi » links and catalogue spacing follow the artifact', async () => {
   const html = await renderLoadedCatalog();
   const at = html.indexOf('data-course-tile');
   const tile = html.slice(html.lastIndexOf('<section', at), html.indexOf('</section>', at));
   assert.match(tile, /class="[^"]*p-\[18px\][^"]*" style="border-radius:12px"/);
-  assert.match(tile, /<h3 class="[^"]*text-lg font-semibold leading-7/);
+  assert.match(tile, /<h3 class="font-semibold" style="font-size:var\(--mairie-text-l\);line-height:1\.35;min-height:calc\(var\(--mairie-text-l\) \* 1\.35 \* 2\)"/);
   assert.match(tile, /style="width:14px;height:14px"/);
   assert.match(tile, /style="height:24px;[^"]*"[^>]*>(?:Obligatoire|Facultative)</);
   assert.doesNotMatch(tile, /size-1\.5 rounded-full bg-current"><\/span>(?:Obligatoire|Facultative)/);
-  assert.match(html, /class="mt-auto inline-flex items-center gap-1 pt-1\.5 text-sm font-medium[^"]*" data-indicator-link="true">Voir mes formations en cours/);
-  assert.match(html, /<div class="flex flex-col gap-4" data-catalogue-block="true"><h2[^>]*>Catalogue de la commune/);
-  assert.match(html, /class="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3"/);
+  assert.match(html, /class="mt-auto inline-flex items-center gap-1 pt-1\.5 [^"]*font-\[550\][^"]*" data-indicator-link="true">Voir mes formations en cours/);
+  // MAIR-1382: an agent reads « Catalogue » (the administrator keeps « Catalogue de la commune »), 20 px tiles gap.
+  assert.match(html, /<div class="flex flex-col gap-4" data-catalogue-block="true"><h2[^>]*>Catalogue</);
+  assert.doesNotMatch(html, /Catalogue de la commune/);
+  assert.match(html, /class="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3"/);
 });

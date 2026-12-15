@@ -40,9 +40,10 @@ test.describe('enrolled agent', () => {
     await expect(page.getByRole('heading', { level: 1, name: COURSE })).toBeVisible();
 
     const completed = page.waitForResponse((r) => r.request().method() === 'POST' && /\/contents\/[^/]+\/complete$/.test(new URL(r.url()).pathname));
-    await page.getByRole('button', { name: 'Marquer Welcome guide comme terminé' }).click();
+    // MAIR-1382: a chapter holding one required content is completed from the footer action.
+    await page.getByRole('region', { name: 'Actions du chapitre' }).getByRole('button', { name: 'Marquer comme terminé' }).click();
     expect((await completed).ok()).toBeTruthy();
-    await expect(page.getByRole('progressbar', { name: /chapitres$/ })).toHaveAttribute('aria-valuenow', '100');
+    await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
   });
 });
 

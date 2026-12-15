@@ -26,7 +26,7 @@ describe('SelectedCourseDetails', () => {
     expect(within(dialog).getByText('DPO')).toBeVisible();
     expect(within(dialog).getByText('1 / 2 chapitres')).toBeVisible();
     expect(within(dialog).getByText('Prochain chapitre')).toBeVisible();
-    expect(within(dialog).getByRole('progressbar', { name: 'Progression du cours' })).toHaveAttribute('aria-valuenow', '50');
+    expect(within(dialog).getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '50');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer' }));
     expect(onPlay).toHaveBeenCalledWith(course);
   });
@@ -61,5 +61,18 @@ describe('SelectedCourseDetails', () => {
     rerender(<SelectedCourseDetails course={course} details={details} starting={false} startError={null} onClose={vi.fn()} onLearners={onLearners} />);
     await userEvent.click(screen.getByRole('button', { name: 'Agents inscrits' }));
     expect(onLearners).toHaveBeenCalledWith(course);
+  });
+
+  it('MAIR-1382 puts the category above the title, lists the level and carries the icon of the main action', () => {
+    render(<SelectedCourseDetails course={{ ...course, category: 'Numérique', levelBadge: { label: 'Débutant' } }} details={details}
+      starting={false} startError={null} onClose={vi.fn()} onPlay={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: 'RGPD' });
+    expect(dialog).toHaveStyle({ maxWidth: '760px' });
+    expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent('NumériqueRGPD');
+    expect(within(dialog).getByText('Catégorie : Numérique')).toHaveClass('sr-only');
+    expect(within(dialog).getByText('Niveau').nextElementSibling).toHaveTextContent('Débutant');
+    expect(within(dialog).getByRole('heading', { level: 3, name: 'Contenu · 2 chapitres' })).toBeVisible();
+    expect(within(dialog).getByRole('heading', { level: 3, name: 'Votre avancement' })).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Continuer' }).querySelector('svg')).not.toBeNull();
   });
 });

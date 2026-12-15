@@ -16,7 +16,8 @@ describe('ElearningCourseCard', () => {
     }} />);
     expect(screen.getByText('Juridique')).toBeVisible();
     expect(screen.getByText('Obligatoire')).toBeVisible();
-    expect(screen.getByText('1 h · Débutant · 3 chapitres')).toBeVisible();
+    // MAIR-1382: duration, level and chapters are three facts, each after its icon.
+    for (const fact of ['1 h', 'Débutant', '3 chapitres']) expect(screen.getByText(fact)).toBeVisible();
     expect(screen.getByText('En cours')).toBeVisible();
     expect(screen.getByText('Avant le 30 juin 2026')).toBeVisible();
     expect(screen.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '40');
@@ -42,5 +43,20 @@ describe('ElearningCourseCard', () => {
     rerender(<ElearningCourseCard course={{ id: '2', title: 'Accueil du public', description: '', statusValue: 'completed', progress: 100, completedAt: '2026-11-08T09:00:00Z' }} />);
     expect(screen.getByText('Terminée le 8 nov.')).toBeVisible();
     expect(screen.queryByText('Formation terminée')).not.toBeInTheDocument();
+  });
+
+  it('MAIR-1382 puts a deadline forward only when it is close or passed, and draws the 8 px track', () => {
+    const later = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const close = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const { container, rerender } = render(<ElearningCourseCard course={{ id: '3', title: 'RGPD', description: '', deadline: later }} />);
+    const deadline = () => container.querySelector('[data-course-deadline]');
+    expect(deadline()).toHaveAttribute('data-tone', 'muted');
+    expect(deadline()).not.toHaveClass('font-semibold');
+    expect(deadline()?.querySelector('svg')).not.toBeNull();
+    rerender(<ElearningCourseCard course={{ id: '3', title: 'RGPD', description: '', deadline: close }} />);
+    expect(deadline()).toHaveAttribute('data-tone', 'warning');
+    expect(deadline()).toHaveClass('font-semibold');
+    expect(screen.getByRole('progressbar', { name: 'Progression' })).toHaveStyle({ height: '8px' });
+    expect(container.querySelector('h3')).toHaveStyle({ fontSize: 'var(--mairie-text-l)' });
   });
 });
