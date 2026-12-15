@@ -2,8 +2,11 @@
 
 @source "../../node_modules/@mairie360/lib-components/dist/";
 
-/* MAIR-1255: the artifacts keep the browser root size (16 px); 17 px made every rem-based block 6 % larger. */
-html {
+/* MAIR-1255: the artifacts keep the browser root size (16 px); 17 px made every rem-based block 6 % larger.
+   MAIR-1388: lib-components up to 2.15 sets 17 px on `html:has(body.mairie-ui)`, which outweighed the plain `html`
+   rule; the same selector later in the cascade wins until the lib without that rule (MAIR-1387) is adopted. */
+html,
+html:has(body.mairie-ui) {
   font-size: 16px;
 }
 
@@ -47,11 +50,6 @@ body {
   box-shadow: 8px 0 24px rgb(12 28 48 / 28%);
 }
 
-.dashboard-app-shell [aria-label="Navigation principale"] nav button {
-  flex-shrink: 0;
-  min-height: 44px;
-}
-
 /* The drawer's published Close button is z-10 and must remain clickable. */
 .dashboard-app-shell [aria-label="Navigation mobile"] [aria-label="Navigation principale"] {
   z-index: 0;
@@ -59,7 +57,7 @@ body {
 
 /* MAIR-608: the panels are lib Panels and the rows lib primitives; the page only owns layout and wrapping. */
 .dashboard-content-grid > section { min-width: 0; }
-.dashboard-rows > button { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-rows > .dashboard-row { min-width: 0; overflow-wrap: anywhere; }
 .dashboard-rows > button .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* MAIR-907 compact rows (Figma Dashboard/ProjectRow, TaskRow, EventRow): no background, a rule between rows,

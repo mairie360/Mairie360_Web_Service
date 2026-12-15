@@ -219,6 +219,41 @@ Before running Docker, check service variables, build secrets and networks in th
 
 `scripts/test-modules.sh <zap|k6>` prints the modules of the two stacks, one per section of `src/lib/sections.ts` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `settings`, `admin`); the list lives in `scripts/test-modules-lib.sh`, which `security_test.sh` and `performance_test.sh` source. The staging promotion of mairie360/CICD runs one matrix job per module with `TEST_MODULES=<module>`. `TEST_MODULES` takes a comma- or space-separated list or `all` (every module, in a row, each on a fresh stack); unset or empty keeps the single pass over the whole front. A ZAP module pass still spiders the front from `/` (the dashboard, the shared shell, the assets and the BFF paths relayed by the proxy) with a copy of `.zap/rules.tsv` that puts the pages of the other sections out of scope (`*  OUTOFSCOPE` lines, which `zap-baseline.py` turns into exclusions of its scan context); a k6 module pass plays only that section's journeys (`MODULES` of `load-test.js`, selected by `LOAD_TEST_MODULE`) with the same two scenarios and only that section's endpoint thresholds plus the shared ones. `tests/test-modules.test.cjs` checks the list, the selection and that the module passes together scan every page and load every journey and threshold of the single pass.
 
+### Comparison with the artifact (MAIR-1388, epic MAIR-1386)
+
+The `design_match` job of the CI (mairie360/CICD `actions/design-match`, informative until MAIR-1376) compares
+the front with the 49 frames of the artifact « Front unique Mairie360 »; its summary lists, per frame, the share of
+differing pixels, the texts whose computed style differs (grouped by lib component) and the `--mairie-*` variables
+that differ. Everything it needs lives in `design-match/`:
+
+- `artifact/`: the copy of the artifact's files (the artifacts are private on claude.ai, the CI cannot fetch them).
+  Copy them again when the artifact is validated, except `maquette/driver.js`: the engine serves its reference
+  copy (the same in every artifact), which the front's Semgrep would refuse (`postMessage` to `'*'`). Frame ids
+  are stable, the plan maps them. One change to redo at each copy: in `calendrier.html` the localStorage constant
+  `KEY` is renamed `STORE_NAME`, because Gitleaks' `generic-api-key` rule reads `const KEY = '…'` as a secret.
+- `design-match.json`: the plan, frame → route, scenario of the simulated BFF and steps (grammar of the artifact's
+  `maquette/driver.js`); a frame the front cannot reach yet carries `skip` with the reason (the project detail and
+  the course reader, not in the dataset yet; the realtime delay; the navigation band that unfolds on hover; the
+  Security tab the administration console does not have yet).
+- `mock-bff.mjs` + `dataset.mjs` + `contract-sample.mjs`: the simulated single BFF. It serves the shared dataset of
+  the artifact (Claire Martin, the fixed clock 2026-12-07) under the scenario the engine asks for before each frame
+  (`default`, `empty`, `error`, `calendar-unavailable`, `loading`), the smallest contract answer for any other read,
+  and mints the session cookie (`/__design-match/cookies`, an unsigned JWT: the front's guard only reads its expiry).
+  `tests/design-match-dataset.test.cjs` validates every answer against `contracts/openapi.json` and checks that the
+  plan maps every frame of the copy.
+- `start.mjs`: starts the simulated BFF (4010) and the production build of the front (5000).
+
+Locally: `npm run build`, `node design-match/start.mjs`, then the engine of a mairie360/CICD checkout:
+`node actions/design-match/run.mjs --plan <front>/design-match/design-match.json --out /tmp/design-match` (with
+`CHROMIUM_PATH` pointing at a Chromium; `--frames <id,...>` to iterate on a few frames).
+
+Rules of the section sheets, kept by `tests/section-styles-guard.test.cjs`: no `font-family`, no `font-size` in
+pixels (a `--mairie-text-*` token, or `rem` where no token fits), no rule on a bare element (html, body, a heading,
+a control) outside the base sheet; an exception names its selector and why. The loading state of a section is the
+shared `SectionLoading` (`src/components/SectionLoading`): the title, the lib's skeletons, the status for screen
+readers only and no `<main>` of its own. `e2e/frame.spec.ts` checks, on every section, the 16 px root, the lib font
+and the field height of the lib's control scale.
+
 ### End-to-end journeys (MAIR-603)
 
 `./e2e_test.sh` starts `docker-compose-e2e.yml` (the performance stack with a Playwright runner in

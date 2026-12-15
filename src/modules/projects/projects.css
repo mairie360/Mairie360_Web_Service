@@ -1,17 +1,7 @@
 /* Layout rules of the projects section, scoped to its shell class so they never reach another section.
- * Colours, the frame, buttons, cards, modals and toasts are rendered as the library draws them. */
-
-/* The projects screens are drawn on the system font, and their controls inherit it. */
-.projects-app-shell main {
-  font-family: system-ui, sans-serif;
-}
-
-.projects-app-shell main button,
-.projects-app-shell main input,
-.projects-app-shell main textarea,
-.projects-app-shell main select {
-  font: inherit;
-}
+ * Colours, the frame, buttons, cards, modals and toasts are rendered as the library draws them.
+ * MAIR-1388: the screens are drawn on the font of the lib (Geist), like the other sections; the system font the
+ * first versions forced here, and the rule that made the controls inherit it, are gone. */
 
 /* A list view fades and rises in when the view changes (the section's content, not a library component). */
 @keyframes m360-view-enter {

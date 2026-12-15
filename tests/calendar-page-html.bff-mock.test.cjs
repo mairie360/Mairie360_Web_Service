@@ -866,5 +866,5 @@ test('MAIR-1256 (29/11 pass): each statistic carries its type icon, « Réunion 
   assert.match(view.html, /data-tone="purple"[^>]*>(?:<span[^>]*><\/span>)?Autre</, '« Autre » is purple');
   assert.match(view.html, /calendar-upcoming-item [^"]*bg-\[var\(--mairie-surface-raised\)\] p-4 /);
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src/modules/calendar/calendar.css'), 'utf8');
-  assert.match(css, /\.calendar-stats \[data-m360-component~="Metric"\] \{\s*font-size: 28px !important;\s*line-height: 42px !important;/);
+  assert.match(css, /\.calendar-stats \[data-m360-component~="Metric"\] \{\s*font-size: 1\.75rem !important;\s*line-height: 2\.625rem !important;/);
 });
