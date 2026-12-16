@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "0.0.0-dev-8abf149"
+    "version": "2.0.0-dev.31"
   },
   "paths": {
     "/health": {
@@ -73,6 +73,16 @@
                 "schema": {
                   "$ref": "#/components/schemas/PasskeyRegisterOptionsResponse"
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
               }
             }
           }
@@ -5116,6 +5126,16 @@
               }
             }
           }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
         }
       }
     },
@@ -5248,6 +5268,34 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SessionLogoutView"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/exchange": {
+      "post": {
+        "operationId": "postAuthExchange",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionExchangeView"
               }
             }
           }
@@ -23103,6 +23151,27 @@
           "last_used_at"
         ]
       },
+      "PasskeyReverification": {
+        "allOf": [
+          {},
+          {
+            "type": "object",
+            "properties": {
+              "current_password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              }
+            },
+            "required": []
+          }
+        ]
+      },
       "PatchConversationsConversationIdMessagesMessageId200": {
         "type": "object",
         "properties": {
@@ -33539,6 +33608,19 @@
           "agents",
           "participants",
           "participationRate"
+        ]
+      },
+      "SessionExchangeView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "SessionLogoutView": {

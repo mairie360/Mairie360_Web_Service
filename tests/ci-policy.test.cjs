@@ -40,11 +40,11 @@ test('the reusable workflow receives only its declared named secrets', () => {
   ]);
 });
 
-test('npm release-age exception applies only to the internal shared component package', () => {
+test('npm release-age exceptions apply only to the internal shared component and contract packages', () => {
   const config = read('.npmrc');
   assert.match(config, /^min-release-age\s*=\s*7\s*$/m);
   const exclusions = [...config.matchAll(/^\s*min-release-age-exclude(?:\[\])?\s*=\s*(.+?)\s*$/gm)];
-  assert.deepEqual(exclusions.map((match) => match[1]), ['@mairie360/lib-components']);
+  assert.deepEqual(exclusions.map((match) => match[1]), ['@mairie360/lib-components', '@mairie360/bff-mairie360-openapi']);
   assert.doesNotMatch(config, /^\s*before\b/m);
 });
 
@@ -75,6 +75,7 @@ test('production and development install the lock with a required ephemeral secr
   assert.match(read('.npmrc'), /^\/\/npm\.pkg\.github\.com\/:_authToken=\$\{NODE_AUTH_TOKEN\}$/m);
   assert.match(read('.npmrc'), /^min-release-age=7$/m);
   assert.match(read('.npmrc'), /^min-release-age-exclude\[\]=@mairie360\/lib-components$/m);
+  assert.match(read('.npmrc'), /^min-release-age-exclude\[\]=@mairie360\/bff-mairie360-openapi$/m);
 });
 
 test('production, development and both consumer workflows pin the same exact official Node LTS', () => {

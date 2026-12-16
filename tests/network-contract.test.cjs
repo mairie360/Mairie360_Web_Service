@@ -260,7 +260,9 @@ describe('one front, one BFF, one OpenAPI contract', () => {
     // MAIR-1267: the single BFF (Rust) publishes its contract in the format of the APIs, dash and short sha.
     assert.equal(isAcceptedContractVersion('0.0.0-dev-8abf149'), true);
     assert.equal(isAcceptedContractVersion('0.0.0-staging-8abf149'), true);
-    for (const rejected of ['^1.1.0', '1.1', '0.0.0-staging.bccf2c3', '0.0.0-dev.bccf2c3', '0.0.0-dev-8abf14', '0.0.0-dev-8abf1499bd0084a5afffcdf1c9ec6fc5dccecae5', '0.0.0-dev-8ABF149', 'latest']) {
+    assert.equal(isAcceptedContractVersion('2.0.0-dev.31'), true);
+    assert.equal(isAcceptedContractVersion('2.0.0-rc.31'), true);
+    for (const rejected of ['^1.1.0', '1.1', '0.0.0-staging.bccf2c3', '0.0.0-dev.bccf2c3', '0.0.0-dev-8abf14', '0.0.0-dev-8abf1499bd0084a5afffcdf1c9ec6fc5dccecae5', '0.0.0-dev-8ABF149', '2.0.0-dev', '2.0.0-dev.x', '2.0.0-beta.1', '2.0.0-dev.31-1', 'latest']) {
       assert.equal(isAcceptedContractVersion(rejected), false, rejected);
     }
   });
