@@ -1,6 +1,7 @@
 "use client";
 
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 import { clearStoredAuthJwtToken } from './auth-token';
 
@@ -31,6 +32,8 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     destination.searchParams.set('redirect', publicFront.href);
   }
   navigatingLocations.add(location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(location);
   try {
     clearStoredAuthJwtToken();
     location.assign(destination.href);
@@ -38,6 +41,7 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     return true;
   } catch {
     navigatingLocations.delete(location);
+    releaseLoginNavigation(location);
     return false;
   }
 }
@@ -66,6 +70,8 @@ export async function logout() {
   clearStoredAuthJwtToken();
   if (singleSignOut && location) {
     navigatingLocations.add(location);
+    // The shared client's 401 guard must not send the agent elsewhere either.
+    claimLoginNavigation(location);
     location.assign(singleSignOut.href);
     recoveryLocations.delete(location);
     return;

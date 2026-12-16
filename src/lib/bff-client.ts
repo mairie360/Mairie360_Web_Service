@@ -15,6 +15,11 @@ export function claimLoginNavigation(location: Location): boolean {
   return true;
 }
 
+/** A section whose own navigation to Login failed gives the shared 401 guard back. */
+export function releaseLoginNavigation(location: Location): void {
+  navigatingLocations.delete(location);
+}
+
 function errorMessage(body: unknown, status: number): string {
   const payload = body as { error?: { message?: unknown }; message?: unknown } | null;
   for (const message of [payload?.error?.message, payload?.message]) {

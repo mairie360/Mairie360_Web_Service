@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation } from '@/lib/bff-client';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 
 function clearAuthStorage() {
@@ -27,6 +28,8 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
   const current = parseFrontUrl(window.location.href);
   if (own && current?.origin === own.origin) login.searchParams.set('redirect', current.href);
   navigatingLocations.add(window.location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(window.location);
   clearAuthStorage();
   window.location.assign(login.href);
   if (options.explicit) recoveryLocations.delete(window.location);
@@ -63,6 +66,8 @@ export async function logoutAndReload() {
     recoveryLocations.delete(location);
     // A late 401 of a background read must not send the agent to Login a second time.
     navigatingLocations.add(location);
+    // The shared client's 401 guard must not send the agent elsewhere either.
+    claimLoginNavigation(location);
     location.assign(destination.href);
   })();
   logoutFlights.set(location, pending);

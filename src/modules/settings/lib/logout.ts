@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { validatedFrontHref } from '@/lib/navigation';
 const parseFrontUrl = (value: string | undefined) => { const href = validatedFrontHref(value); return href ? new URL(href) : undefined; };
 
@@ -23,12 +24,15 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     destination.searchParams.set('redirect', publicFront.href);
   }
   navigatingLocations.add(location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(location);
   try {
     location.assign(destination.href);
     if (options.explicit) recoveryLocations.delete(location);
     return true;
   } catch {
     navigatingLocations.delete(location);
+    releaseLoginNavigation(location);
     return false;
   }
 }
@@ -56,6 +60,8 @@ export async function logoutAndRedirect() {
   }
   if (singleSignOut && location) {
     navigatingLocations.add(location);
+    // The shared client's 401 guard must not send the agent elsewhere either.
+    claimLoginNavigation(location);
     location.assign(singleSignOut.href);
     recoveryLocations.delete(location);
     return;

@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { parseFrontUrl } from '@/lib/front-url';
 
 export const MAIRIE360_AUTH_JWT_STORAGE_KEY = 'mairie360.auth.jwt';
@@ -83,6 +84,8 @@ export function navigateToLogin() {
   const current = parseFrontUrl(window.location.href);
   if (own && current?.origin === own.origin) login.searchParams.set('redirect', current.href);
   navigatingLocations.add(window.location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(window.location);
   clearStoredAuthJwtToken();
   window.location.assign(login.href);
 }
@@ -92,6 +95,7 @@ export function returnToLogin() {
   if (typeof window === 'undefined') return;
   recoveryLocations.delete(window.location);
   navigatingLocations.delete(window.location);
+  releaseLoginNavigation(window.location);
   navigateToLogin();
 }
 
@@ -122,6 +126,8 @@ export async function logoutAndReload() {
       /^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(singleSignOut.pathname)) destination = singleSignOut;
     if (!destination) throw new Error('La connexion partagée n’est pas configurée.');
     clearStoredAuthJwtToken();
+    // A late 401 of a shared-client read must not send the agent to Login a second time.
+    claimLoginNavigation(location);
     location.assign(destination.href);
   })();
   logoutFlights.set(location, pending);
