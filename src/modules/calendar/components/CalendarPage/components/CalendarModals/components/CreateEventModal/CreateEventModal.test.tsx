@@ -28,7 +28,8 @@ describe('CreateEventModal component', () => {
     });
     // MAIR-1256: the lib DatePicker; picking the start fills the empty end with the same day.
     pickDate('event-date', '2026-06-15');
-    expect(document.getElementById('event-date')).toHaveAccessibleName('Date de début (obligatoire), lundi 15 juin 2026');
+    // MAIR-1215: the lib date field is named by its label and the text it shows; jsdom shows both formats.
+    expect(document.getElementById('event-date')).toHaveAccessibleName(expect.stringMatching(/^Date\ de\ début\ \(obligatoire\),\ lundi\ 15\ juin\ 2026/));
     expect(document.getElementById('event-end-date')).toHaveAccessibleName(/lundi 15 juin 2026/);
     fireEvent.change(screen.getByLabelText('Heure de début'), {
       target: { value: '09:00' },

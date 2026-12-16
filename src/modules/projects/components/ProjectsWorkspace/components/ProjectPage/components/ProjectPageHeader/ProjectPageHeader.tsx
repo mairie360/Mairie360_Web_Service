@@ -3,6 +3,7 @@ import { Button, PriorityPill, StatusPill, SuccessAlert, UserIdentity } from '@m
 import { CalendarDays, ChevronLeft, Pencil, Plus } from 'lucide-react';
 
 import { formatProjectDate, getProjectNumber, isProjectOverdue, isProjectReadOnly } from '../../../../project-card-meta';
+import { useInstanceToday } from '../../../../use-instance-today';
 import { projectMessageHref } from '@/modules/projects/lib/project-message-url';
 import type { Project } from '@/modules/projects/types/project';
 import { ProjectMoreMenu } from './components/ProjectMoreMenu';
@@ -40,7 +41,10 @@ export interface ProjectPageHeaderProps {
 export const ProjectPageHeader = ({
   project, titleId, titleRef, backDisabled = false, onBack, onChangeStatus, statusDisabled, onEdit, editDisabled = false, onNewTask,
   onDuplicate, duplicateDisabled, duplicateLabel, onDelete, onReopen, reopenDisabled = false,
-}: ProjectPageHeaderProps) => (
+}: ProjectPageHeaderProps) => {
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the page).
+  const today = useInstanceToday();
+  return (
   <header className="space-y-4">
     <nav aria-label="Fil d’Ariane" className="flex items-center gap-1 text-sm text-[var(--mairie-text-muted)]">
       <Button variant="ghost" tone="neutral" size="s" icon={ChevronLeft} label="Projets" disabled={backDisabled} onClick={onBack} />
@@ -53,7 +57,7 @@ export const ProjectPageHeader = ({
         <div className="flex flex-wrap items-center gap-2" aria-label="Résumé du projet" role="group">
           <ProjectStatusMenu status={project.status} onChange={onChangeStatus} disabled={statusDisabled} />
           <PriorityPill level={project.priority} />
-          {isProjectOverdue(project) && <StatusPill label="En retard" tone="danger" dot />}
+          {isProjectOverdue(project, today) && <StatusPill label="En retard" tone="danger" dot />}
           <span aria-hidden className="mx-1 h-5 w-px bg-[var(--mairie-border)]" />
           {project.responsible.name && <UserIdentity name={project.responsible.name} variant="nameOnly" size="s" />}
           {project.dueDate && (
@@ -81,4 +85,5 @@ export const ProjectPageHeader = ({
       </div>
     </div>
   </header>
-);
+  );
+};

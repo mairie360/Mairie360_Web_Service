@@ -26,7 +26,7 @@ test('real calendar drawer opens the shared sidebar and closes through its publi
 test('real month and week grids retain bounded tracks; month titles stay on one line, week titles on two (MAIR-1123)', async (t) => {
   const dom = await calendarDom(t);
   const board = dom.document.querySelector('.calendar-board');
-  assert.equal(dom.style(board).gridTemplateColumns.replace(/\s+/g, ''), 'minmax(0,1fr)');
+  assert.equal(dom.style(board).gridTemplateColumns.replace(/\s+/g, '').replaceAll('(0px,', '(0,'), 'minmax(0,1fr)');
   assert.equal(dom.style(dom.document.querySelector('.calendar-grid-viewport')).overflowX, 'hidden');
   for (const view of ['Mois', 'Semaine']) {
     if (view === 'Semaine') await dom.click(dom.button(view));
@@ -49,11 +49,14 @@ test('real month and week grids retain bounded tracks; month titles stay on one 
 test('real upcoming panel keeps scroll and padding styles on its prepared region', async (t) => {
   const dom = await calendarDom(t), panel = dom.document.querySelector('.calendar-upcoming-panel');
   assert.ok(panel);
-  assert.equal(dom.style(dom.document.querySelector('.calendar-sidebar')).gridTemplateColumns.replace(/\s+/g, ''), 'minmax(0,1fr)');
+  // jsdom evaluates media queries at its 1024 px window: the sidebar has the tablet two tracks, still bounded.
+  assert.equal(dom.window.innerWidth, 1024);
+  assert.equal(dom.style(dom.document.querySelector('.calendar-sidebar')).gridTemplateColumns.replace(/\s+/g, '').replaceAll('(0px,', '(0,'), 'repeat(2,minmax(0,1fr))');
   const region = panel.querySelector(':scope > div');
   assert.equal(region.getAttribute('tabindex'), '0');
   assert.equal(dom.style(region).overflowY, 'auto');
-  assert.equal(dom.style(region).paddingInline, '1.25rem');
+  assert.equal(dom.style(dom.document.documentElement).fontSize, '16px');
+  assert.equal(dom.style(region).paddingInline, '20px'); // 1.25rem
   assert.equal(dom.style(region).flexGrow, '0'); assert.equal(dom.style(region).flexShrink, '1');
   assert.equal(dom.style(region).flexBasis, 'auto');
 });
@@ -72,7 +75,9 @@ test('MAIR-1120: real cards take the lib shadow token, the calendar defines no c
   const dom = await calendarDom(t);
   const cards = [...dom.document.querySelectorAll('.calendar-board > section, .calendar-sidebar > section')];
   assert.ok(cards.length >= 3);
-  for (const card of cards) assert.equal(dom.style(card).boxShadow, 'var(--mairie-shadow)');
+  // A sentinel token value proves each card shadow comes from the lib token, not from a calendar colour.
+  dom.document.documentElement.style.setProperty('--mairie-shadow', '1px 2px 3px rgb(1, 2, 3)');
+  for (const card of cards) assert.equal(dom.style(card).boxShadow, 'rgb(1, 2, 3) 1px 2px 3px');
   assert.equal(dom.style(dom.document.documentElement).getPropertyValue('--calendar-card-shadow'), '');
 });
 
@@ -100,7 +105,8 @@ test('real page marks today after bootstrap, keeps selection independent and rea
   assert.notEqual(today()[0].getAttribute('aria-selected'), 'true');
   await dom.click(dom.button('Semaine'));
   assert.ok(dom.document.querySelector('.calendar-week-grid'));
-  assert.deepEqual(today().map((button) => button.getAttribute('aria-label')), ['Sélectionner le 9 Octobre 2026']);
+  // MAIR-1215: a week header also names the short day it shows (RGAA 11.9).
+  assert.deepEqual(today().map((button) => button.getAttribute('aria-label')), ['Sélectionner le Ven 9 Octobre 2026']);
   assert.ok(dom.front.calendarBff.requests.length);
   assert.ok(dom.front.calendarBff.requests.every((request) => request.method === 'GET'), 'View/selection changes do not invent a BFF write');
 });

@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { createRequire } = require('node:module');
 const { referenceDocument } = require('./support/document-styles.cjs');
+const postcss = createRequire(require.resolve('next/package.json'))('postcss');
 
 test('Dashboard retains parsed responsive grid and surface safety policies', (t) => {
   const window = referenceDocument(t);
@@ -20,7 +22,6 @@ test('Dashboard retains parsed responsive grid and surface safety policies', (t)
       for (let index = 0; index < rule.style.length; index += 1) {
         const property = rule.style.item(index);
         const value = rule.style.getPropertyValue(property).trim();
-        if (property === 'overflow-x') assert.equal(['hidden', 'clip'].includes(value), false, 'Do not conceal horizontal overflow');
         if (selectors.includes('.dashboard-app-shell main')) {
           assert.equal(property.startsWith('margin') || property.startsWith('overflow') || property.endsWith('height') || ['transform', 'position', 'z-index', 'box-shadow'].includes(property), false, 'Keep the main surface and inset without extra geometry or stacking');
         }
@@ -36,6 +37,10 @@ test('Dashboard retains parsed responsive grid and surface safety policies', (t)
     }
   }
   visit(window.document.styleSheets[0].cssRules);
+  // Read the authored declarations: the CSSOM expands `overflow` into `overflow-x` (visually hidden helpers).
+  postcss.parse(window.document.querySelector('style').textContent).walkDecls('overflow-x', (declaration) => {
+    assert.equal(['hidden', 'clip'].includes(declaration.value.trim()), false, 'Do not conceal horizontal overflow');
+  });
   assert.equal(titleFallbackChecked, true, 'Retain the consumer fallback for truncated title markup');
   // MAIR-1107: one column of tiles on mobile, a 2 x 2 grid from 900 px.
   assert.deepEqual(grids, [

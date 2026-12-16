@@ -15,6 +15,7 @@ import {
   toTagPayload,
   toMessagingContacts,
   toMessagingUserId,
+  refreshConversationList,
   upsertConversation,
   type MessagingBusinessReference,
   type MessagingContactId,
@@ -223,7 +224,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
 
       setCurrentUser(bootstrap.currentUser);
       setContacts(toMessagingContacts(bootstrap.contacts));
-      setConversations(initialConversations);
+      setConversations((current) => refreshConversationList(current, initialConversations));
       setMessages(initialMessages);
       setConfirmedConversationIds(new Set([
         ...(selectedId === "" ? [] : [String(selectedId)]),
@@ -373,7 +374,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
             mutationCountRef.current > 0 || selectionLoadingRef.current !== null ||
             !idsMatch(activeConversationRef.current, selectedId)) return;
 
-        setConversations(list.conversations);
+        setConversations((current) => refreshConversationList(current, list.conversations));
         if (thread) {
           confirmThread(nextId);
           setMessages((current) =>

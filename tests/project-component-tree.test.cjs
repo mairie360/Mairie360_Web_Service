@@ -52,7 +52,7 @@ test('MAIR-608 the large dialogs keep their state in hooks beside them', () => {
 
 test('MAIR-608 / MAIR-829 the page feedback is the lib Alert, confirmations go through the lib ToastProvider', () => {
   const page = read(`${workspace}/ProjectsWorkspace.tsx`);
-  assert.match(page, /import \{ Alert, ConfirmModal, Skeleton, ToastProvider \} from '@mairie360\/lib-components\/primitives'/);
+  assert.match(page, /import \{ Alert, ConfirmModal, Skeleton, ToastProvider, useMountedAnnouncement \} from '@mairie360\/lib-components\/primitives'/);
   // A standalone Toast is not announced: toasts only come from useToast under the provider's live regions.
   assert.doesNotMatch(page, /<Toast\b/);
   assert.match(page, /<ToastProvider regionLabel=/);

@@ -99,7 +99,7 @@ services:
       - backend
 
   seeder:
-    image: postgres:18-alpine
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     container_name: mairie360-front-e2e-seeder
     depends_on:
       liquibase:
@@ -281,6 +281,10 @@ services:
       # Public origin of the front, the one its same-origin guards accept on writes: the browser of
       # the journeys reaches it as localhost (see the header), in the stack as on the host.
       MAIRIE360_FRONT_URL: http://localhost:5000/
+      # MAIR-1423: the image runs in production mode, where the session cookies this front writes are `Secure` and need
+      # their domain, as in every deployment: without it the lib answers 503 to every session renewal, resumption and
+      # sign-out instead of renewing or handing the agent to Login. The browser of the journeys is on localhost.
+      COOKIE_DOMAIN: localhost
       # Commune of the shared header, asserted by the settings journey.
       COMMUNE_NAME: Saint-André
     expose:
