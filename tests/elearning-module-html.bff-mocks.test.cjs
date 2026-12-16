@@ -1007,9 +1007,13 @@ test('MAIR-1285 the module guards duplicate logout clicks and ends on Login even
   const logouts=()=>bffElearning.calls('/auth/logout','post').length;
   bffElearning.on('post','/auth/logout',async()=>{await pending;return {status:503,body:{error:{code:'SERVICE_UNAVAILABLE',message:'Unavailable',details:[]}},outOfContract:true};});
   await view.act(() => { view.props('AccessibleShell').onLogout(); view.props('AccessibleShell').onLogout(); });
-  await view.waitFor(()=>logouts()===1);
-  assert.deepEqual(front.window().location.assigned,[]);
-  release();
+  // The held request is always released, so a failed assertion cannot keep the shared teardown waiting on it.
+  try {
+    await view.waitFor(()=>logouts()===1);
+    assert.deepEqual(front.window().location.assigned,[]);
+  } finally {
+    release();
+  }
   await view.waitFor(()=>front.window().location.assigned.length===1);
   assert.equal(logouts(),1);
   assert.equal(new URL(front.window().location.assigned[0]).origin,'https://login.mairie.test');
