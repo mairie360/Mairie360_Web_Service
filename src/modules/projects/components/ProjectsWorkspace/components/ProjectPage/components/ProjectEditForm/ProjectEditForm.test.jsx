@@ -23,7 +23,7 @@ describe('ProjectEditForm', () => {
     expect([...document.querySelectorAll('[id^="detail-project-"]')].map((field) => field.id).filter((id) => !id.includes('-hint') && !id.includes('-error'))).toEqual(expect.arrayContaining(['detail-project-title', 'detail-project-description', 'detail-project-status', 'detail-project-priority', 'detail-project-group', 'detail-project-responsible', 'detail-project-due-date']));
     expect(screen.getByText('Le titre est obligatoire.')).toBeTruthy();
     expect(screen.getByText('La date d’échéance est obligatoire.')).toBeTruthy();
-    expect(screen.getByText('Tous les membres du groupe verront le projet. Seuls vos groupes sont proposés.')).toBeTruthy();
+    expect(screen.getByText('Tous les membres du groupe verront le projet.')).toBeTruthy();
     expect(document.getElementById('detail-project-group').querySelector('option[value=""]')).toBeNull();
     expect(screen.getByLabelText('Responsable')).toBeTruthy();
     expect(screen.getByRole('form', { name: 'Modifier le projet' }).noValidate).toBe(true);

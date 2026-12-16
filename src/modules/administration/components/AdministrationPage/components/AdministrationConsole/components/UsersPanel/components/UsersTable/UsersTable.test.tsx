@@ -68,4 +68,10 @@ describe('UsersTable', () => {
     expect(names(inactive)).toEqual(['Modifier Inès Dupont']);
     expect(names(active).map((label) => label?.split(' ')[0])).toEqual(['Modifier', 'Suspendre', 'Supprimer']);
   });
+
+  it('MAIR-1215 titles an empty search right under the page h1, as an h2 (RGAA 9.1)', () => {
+    const on = handlers();
+    render(<UsersTable users={[]} state="empty" sort="name" currentUserId={null} locked={false} emptyTitle="Aucun utilisateur ne correspond" {...on} />);
+    expect(screen.getByRole('heading', { name: 'Aucun utilisateur ne correspond' }).tagName).toBe('H2');
+  });
 });

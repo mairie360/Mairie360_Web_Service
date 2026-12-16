@@ -36,7 +36,7 @@ export const ProjectPlanningTab = ({ tasks, milestones, onOpenTask, today = inst
         <div className="space-y-3">
           <Gantt label="Planning du projet" from={period.from} to={period.to} rows={rows} milestones={items} today={today} onRowClick={(row) => onOpenTask(row.id)} />
           {undated > 0 && (
-            <p className="text-sm text-[var(--mairie-text-muted)]">
+            <p className="text-sm text-[var(--mairie-muted)]">
               {undated === 1 ? '1 tâche sans échéance n’apparaît pas sur le planning.' : `${undated} tâches sans échéance n’apparaissent pas sur le planning.`}
             </p>
           )}

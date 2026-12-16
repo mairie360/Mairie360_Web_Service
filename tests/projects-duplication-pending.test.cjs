@@ -168,3 +168,24 @@ test('permission refusal keeps Dupliquer absent and never creates a write', asyn
   await view.act(() => props().onProjectDuplicate(project));
   assert.equal(harness.bffProject.calls(duplicatePath, 'post').length, 0);
 });
+
+test('MAIR-1215 a duplication started from the project details is announced: the status region is not in the hidden list', async () => {
+  await open();
+  const project = props().projects[0];
+  harness.bffProject.on('get', '/projects/{projectId}', { body: fixtures.projectDetails(project) });
+  await view.act(() => props().onProjectOpen(project));
+  await view.waitFor(() => view.find('ProjectPage').length === 1);
+  harness.bffProject.on('post', duplicatePath, { status: 201, body: copy });
+  const pendingRead = pause('GET', (path) => path.startsWith('/projects-page'));
+  let write;
+  try {
+    write = view.props('ProjectPage').onDuplicate(project);
+    await view.waitFor(() => pendingRead.initiated() > 0);
+    await view.settle();
+    // The list is `hidden` behind the details: a status region inside it would never reach a screen reader (RGAA 7.5).
+    const region = '<p role="status" class="sr-only">Duplication du projet en cours…</p>';
+    const at = view.html.indexOf(region);
+    assert.ok(at > -1, 'the duplication status region is in the page, with its message');
+    assert.ok(at < view.html.indexOf('<div hidden=""'), 'the region sits before the hidden list, not inside it');
+  } finally { pendingRead.release(); await Promise.allSettled([write]); pendingRead.restore(); }
+});

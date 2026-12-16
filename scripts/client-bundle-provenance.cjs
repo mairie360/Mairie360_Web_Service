@@ -51,7 +51,7 @@ function isGeneratedManifest(file) {
     && selfProperty(last.right.expression, name + '_CB') && last.right.arguments.length === 0;
 }
 
-// Actual Next 16.4.2 Webpack entries contain one empty module and only the
+// Actual Next 16.4.5 Webpack entries contain one empty module and only the
 // standard registration/bootstrap pointing to that same module. No module code
 // or arbitrary runtime call can be hidden behind an unmapped route filename.
 function isEmptyWebpackEntry(file) {
@@ -99,9 +99,9 @@ function isEmptyWebpackEntry(file) {
 }
 
 function isKnownNextPolyfill(file) {
-  if (!/^polyfills-[a-f0-9]{16}\.js$/.test(path.basename(file)) || require('next/package.json').version !== '16.4.2') return false;
+  if (!/^polyfills-[a-f0-9]{16}\.js$/.test(path.basename(file)) || require('next/package.json').version !== '16.4.5') return false;
   const bytes = fs.readFileSync(file);
-  // Verified from the SHA512-checked official next@16.4.2 npm tarball. Comparing
+  // Verified from the SHA512-checked official next@16.4.5 npm tarball (same bytes as 16.4.2). Comparing
   // only two mutable files would not establish that neither contains app code.
   if (createHash('sha256').update(bytes).digest('hex') !== '0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683') return false;
   return bytes.equals(fs.readFileSync(require.resolve('next/dist/build/polyfills/polyfill-nomodule.js')));

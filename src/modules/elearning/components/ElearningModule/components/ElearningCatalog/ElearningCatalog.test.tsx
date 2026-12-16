@@ -11,7 +11,9 @@ it('names the confirmed-empty catalogue without offering a meaningless filter re
   const empty = screen.getByRole('region', { name: 'Aucune formation publiée' });
   expect(within(empty).getByRole('heading', { name: 'Aucune formation publiée' })).toBeVisible();
   expect(within(empty).queryByRole('button')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Rechercher une formation')).toBeVisible();
+  // MAIR-1382: an empty catalogue has nothing to filter, so the filters are not shown.
+  expect(screen.queryByLabelText('Rechercher une formation')).not.toBeInTheDocument();
+  expect(screen.getByText('Les formations publiées par votre mairie apparaîtront ici.')).toBeVisible();
 });
 
 it('resets a filtered empty catalogue through its shared empty-state action without starting a course', async () => {

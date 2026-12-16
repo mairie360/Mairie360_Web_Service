@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { validatedFrontHref } from '@/lib/navigation';
 const parseFrontUrl = (value: string | undefined) => { const href = validatedFrontHref(value); return href ? new URL(href) : undefined; };
 
@@ -23,12 +24,15 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     destination.searchParams.set('redirect', publicFront.href);
   }
   navigatingLocations.add(location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(location);
   try {
     location.assign(destination.href);
     if (options.explicit) recoveryLocations.delete(location);
     return true;
   } catch {
     navigatingLocations.delete(location);
+    releaseLoginNavigation(location);
     return false;
   }
 }
@@ -37,36 +41,35 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
 export async function logoutAndRedirect() {
   const location = typeof window === 'undefined' ? undefined : window.location;
   if (location) recoveryLocations.add(location);
-  let confirmed = false;
+  // The shared client's 401 guard is held for the whole sign-out: a shared read refused while the request is pending
+  // must not open Login (with a `redirect`) over the destination the sign-out chooses.
+  const heldShared = location ? claimLoginNavigation(location) : false;
   let singleSignOut: URL | undefined;
+  // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
+  // when the revocation failed; a request that never reached the front opens Login without clearing them.
   try {
     const response = await fetch('/api/auth/logout', {
       method: 'POST', cache: 'no-store', credentials: 'same-origin', redirect: 'manual',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{}',
     });
-    const body: unknown = await response.json();
-    confirmed = response.status === 200 && typeof body === 'object' && body !== null &&
-      'session_revoked' in body && body.session_revoked === true &&
-      'message' in body && typeof body.message === 'string' && body.message.trim().length > 0;
-    if (!confirmed) throw new Error('Unconfirmed logout receipt');
-    if (typeof body === 'object' && body !== null && 'logout_url' in body) {
-      singleSignOut = parseFrontUrl(typeof body.logout_url === 'string' ? body.logout_url : undefined);
-      if (!singleSignOut || singleSignOut.protocol !== 'https:' || singleSignOut.hash ||
-        !/^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(singleSignOut.pathname)) {
-        throw new Error('Invalid single sign-out destination');
-      }
+    const body: unknown = await response.json().catch(() => null);
+    const url = body !== null && typeof body === 'object' && 'logout_url' in body && typeof body.logout_url === 'string'
+      ? parseFrontUrl(body.logout_url) : undefined;
+    if (url && url.protocol === 'https:' && !url.hash && /^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(url.pathname)) {
+      singleSignOut = url;
     }
   } catch {
-    if (location) recoveryLocations.add(location);
-    throw new Error('La déconnexion n’a pas été confirmée. Votre session reste à vérifier.');
+    // Unreachable front server: Login all the same.
   }
   if (singleSignOut && location) {
+    navigatingLocations.add(location);
     location.assign(singleSignOut.href);
     recoveryLocations.delete(location);
     return;
   }
   if (!navigateToLogin({ explicit: true })) {
     if (location) recoveryLocations.add(location);
-    throw new Error('La déconnexion est confirmée, mais le retour à la connexion est indisponible.');
+    if (location && heldShared) releaseLoginNavigation(location);
+    throw new Error('Le retour à la connexion est indisponible.');
   }
 }

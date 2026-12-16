@@ -221,7 +221,7 @@ test('generated manifests may only contain their expected data and completion ca
 
 const nextFixtures = path.join(__dirname, 'fixtures/client-bundle-next');
 
-test('actual Next 16.4.2 data manifests accept the generated comma sequence and reject executable additions', () => fixture(({ root, write, options }) => {
+test('actual Next 16.4.5 data manifests accept the generated comma sequence and reject executable additions', () => fixture(({ root, write, options }) => {
   for (const name of ['_buildManifest.js', '_ssgManifest.js']) {
     const file = path.join(root, '.next/static/build-id', name);
     const source = fs.readFileSync(path.join(nextFixtures, name), 'utf8');
@@ -240,12 +240,12 @@ test('actual empty Webpack entries require empty factories and the exact bootstr
   write(file, source); options.clientFiles.push(file);
   assert.equal(verifyClientSourceMaps(options).size, 2);
   for (const injected of [
-    source.replace('{703:()=>{}}', '{703:()=>{globalThis.Form=()=>2}}'),
-    source.replace('_.s=703', '_.s=999'),
+    source.replace('{4441:()=>{}}', '{4441:()=>{globalThis.Form=()=>2}}'),
+    source.replace('_.s=4441', '_.s=999'),
     source.replace('_.O(0,', 'globalThis.run(0,'),
-    source.replace('()=>_(_.s=703)', '()=>globalThis.Form()'),
-    source.replace('[780,10,358]', '[globalThis.Form()]'),
-    source.replace('703:()=>{}', '703:async()=>{}'),
+    source.replace('()=>_(_.s=4441)', '()=>globalThis.Form()'),
+    source.replace('[441,794,358]', '[globalThis.Form()]'),
+    source.replace('4441:()=>{}', '4441:async()=>{}'),
     source + ';globalThis.readSessionCookies=()=>2;',
   ]) { assert.notEqual(injected, source); write(file, injected); assert.throws(() => verifyClientSourceMaps(options), /source map/i); }
 }));
@@ -293,7 +293,7 @@ test('the only unmapped executable exception is the exact official pinned Next p
 
 test('Next generated fixtures retain their recorded output hashes and official package provenance', () => {
   const provenance = JSON.parse(fs.readFileSync(path.join(nextFixtures, 'provenance.json'), 'utf8'));
-  assert.equal(provenance.next, '16.4.2');
+  assert.equal(provenance.next, '16.4.5');
   assert.equal(provenance.officialPackage.polyfillSha256, '0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683');
   for (const [name, expected] of Object.entries(provenance.files)) {
     assert.equal(createHash('sha256').update(fs.readFileSync(path.join(nextFixtures, name))).digest('hex'), expected.sha256, name);

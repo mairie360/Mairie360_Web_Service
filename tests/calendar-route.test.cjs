@@ -96,4 +96,12 @@ test('MAIR-1235 the loading boundary of the route announces the calendar', () =>
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /aria-label="Chargement du calendrier"/);
   assert.match(html, /role="status"[^>]*>Chargement du calendrier…/);
+  // MAIR-1380 (artifact `calendrier/mois/chargement`): the title and its buttons stay, « Créer » waits for the data,
+  // the month grid and both side panels are skeletons.
+  assert.match(html, /Calendrier &amp; Événements/);
+  assert.match(html, /Actualiser/);
+  assert.doesNotMatch(html, />Créer</);
+  assert.match(html, /data-calendar-skeleton="month"/);
+  assert.match(html, /Chargement des chiffres du mois/);
+  assert.equal((html.match(/role="status"/g) ?? []).length, 1);
 });

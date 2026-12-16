@@ -33,5 +33,28 @@ affiche « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le
   bornes inclusives `dueBefore` / `dueAfter` de `GET /projects-page` ; les bornes d’un lien qui ne correspondent à
   aucune plage s’affichent « Du … au … » / « Jusqu’au … » / « À partir du … »), « Effacer » tant qu’un filtre est posé.
 - Vues Kanban / Tableau / Grille ; colonnes Kanban À faire, En cours, En revue, Terminé, Suspendu (`on-hold`), quel
-  que soit l’ordre du BFF. Les projets affichent leur clé `PRJ-<n>` (affichage seulement). Les cartes (Kanban, grille) affichent l’échéance « 30 mars 2027 » (MAIR-1254) ; le tableau et la fiche gardent « 30/03/2027 ». La liste occupe toute la
+  que soit l’ordre du BFF. Les projets affichent leur clé `PRJ-<n>` (affichage seulement). Les cartes (Kanban, grille) et le tableau affichent l’échéance « 30 mars 2027 » (MAIR-1254, MAIR-1379). La liste occupe toute la
   largeur.
+
+## Alignement sur l’artefact « Front unique Mairie360 » (MAIR-1379)
+
+- La section ne pose aucune règle de police : elle est rendue dans la police commune et ses contrôles gardent la
+  taille et la graisse de la bibliothèque. Le texte secondaire utilise `--mairie-muted`.
+- Liste : plus de traits sous l’en-tête et les filtres (24 px entre les blocs) ; les filtres de statut et de priorité
+  n’ont pas d’icône ; icônes de vue Kanban / Table2 / LayoutGrid. Les tons des colonnes sont ceux des statuts de la
+  bibliothèque. Une carte montre clé, statut (grille) et menu sur une ligne, une pastille de priorité avec son point et
+  « 2/6 tâches ». La grille remplit des colonnes `minmax(280px, 1fr)`. Le tableau est dans une carte, trié par échéance
+  (la plus proche d’abord) par défaut, sans la description, avec « En retard » à côté de la date. Aucun résultat :
+  « Aucun projet ne correspond aux filtres sélectionnés. » dans une carte. La pagination est masquée quand tout tient
+  sur une page. Le chargement montre l’en-tête, les filtres (désactivés) et cinq colonnes de cartes squelettes.
+- Création : une ligne au-dessus des étapes donne le nom de l’étape (« · facultatif » pour Tâches) et « Étape n sur 4 »,
+  chaque étape s’ouvre sur une phrase d’introduction, « Annuler » est à gauche d’un pied blanc et « Suivant » porte sa
+  flèche à la fin. Aide du groupe : « Tous les membres du groupe verront le projet. »
+- Page projet : libellés des indicateurs en casse de phrase avec icônes (TrendingUp, CalendarClock, Wallet,
+  TriangleAlert), une barre sous « Avancement », budget « 312 k€ » / « sur 480 k€ votés · 65 % ». La pastille de
+  l’en-tête lit « Priorité haute » et l’échéance « 15 déc. 2026 ». « Prochaines tâches » liste les 5 tâches ouvertes
+  les plus proches. « Informations » : une ligne « Période » (jour de création → échéance), le budget en barre « X
+  engagés sur Y », ni priorité ni avancement répétés.
+- Laissés de côté, aucune route ni champ du contrat du BFF ne les sert : la date de début du formulaire de création, le
+  compteur « Documents », une date de début de projet autre que son jour de création.
+

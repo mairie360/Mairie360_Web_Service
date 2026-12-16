@@ -86,7 +86,8 @@ test('the first pass renders the loading state, the second the events answered b
   // the page's permanent status region (RGAA 7.5), mounted empty first and filled on the next pass (ARIA22).
   assert.match(view.html, /<p role="status"[^>]*><\/p>/);
   assert.doesNotMatch(view.html, /Chargement des données du calendrier…/);
-  assert.equal((view.html.match(/data-calendar-skeleton=""/g) ?? []).length, 3);
+  assert.equal((view.html.match(/data-calendar-skeleton="/g) ?? []).length, 3);
+  assert.match(view.html, /data-calendar-skeleton="month"/, 'MAIR-1380: the month grid in skeleton');
   assert.doesNotMatch(view.html, /Chargement des statistiques…|Chargement des événements à venir…/);
   assert.doesNotMatch(view.text(), /Événement 5/);
   assert.doesNotMatch(view.html, new RegExp(`<h2[^>]*>${getPeriodTitle('month', initialDate)}</h2>`), 'do not expose server-local date markup before client initialization');
@@ -189,7 +190,8 @@ test('MAIR-884 F9: « Actualiser » rereads the displayed period through skeleto
   await view.waitFor(() => Boolean(reply));
   assert.equal(view.props('RefreshButton').disabled, true, '« Actualiser » cannot be pressed twice');
   assert.equal(view.find('MonthGrid').length, 0, 'the panels show their skeletons');
-  assert.equal((view.html.match(/data-calendar-skeleton=""/g) ?? []).length, 3);
+  assert.equal((view.html.match(/data-calendar-skeleton="/g) ?? []).length, 3);
+  assert.match(view.html, /data-calendar-skeleton="month"/, 'MAIR-1380: the month grid in skeleton');
   assert.match(view.html, /role="status"[^>]*>(?:<[^>]*>)*Chargement des données du calendrier…/);
   await view.act(() => reply({ body: bootstrap() }));
   await view.waitFor(() => !isCalendarPending() && view.find('MonthGrid').length === 1);
@@ -203,14 +205,17 @@ test('a BFF error is rendered as an alert with a retry button that reloads the c
   view = mount(React.createElement(Page));
   const failed = await view.waitFor((html) => withoutToastRegions(html).includes('role="alert"'));
 
-  assert.match(failed, /<span role="alert">Calendrier : Calendar API unavailable<\/span>/);
+  // MAIR-1380: the artifact's texts of an unavailable calendar.
+  assert.match(failed, /<span role="alert">Le service ne répond pas\. Vos événements restent enregistrés\.<\/span>/);
   assert.match(failed, /<button type="button"[^>]*>[\s\S]*?Réessayer<\/button>/);
   assert.doesNotMatch(view.text(), /Événement 5/);
   // MAIR-911 « API Calendar en panne »: the toolbar stays, the three panels show their unavailable states.
   assert.equal(view.find('CalendarToolbar').length, 1);
-  assert.match(view.text(), /Calendrier indisponible\./);
-  assert.match(view.text(), /Statistiques indisponibles\./);
+  assert.match(view.text(), /Le calendrier est temporairement indisponible\./);
+  assert.match(view.text(), /Statistiques indisponibles Les chiffres du mois reviendront dès que le service répondra\./);
+  assert.match(view.text(), /Chiffres du mois/);
   assert.equal(view.find('UnavailableAlert').length, 1, 'À venir offers its own retry');
+  assert.equal(view.find('CalendarFilters').length, 0, 'no filter bar over an unavailable calendar');
   assert.equal(view.find('MonthGrid').length, 0);
 
   front.calendarRead({ body: bootstrap() });
@@ -225,14 +230,14 @@ test('a BFF error is rendered as an alert with a retry button that reloads the c
 test('opening creation keeps the failed read and its retry, without claiming a refused save in the form', async () => {
   front.calendarRead({ status: 502, body: apiError('UNAVAILABLE', 'Read unavailable') });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Read unavailable'));
+  await view.waitFor(html => html.includes('Le service ne répond pas.'));
   await view.act(() => view.props('CalendarHeader').onCreate());
-  assert.match(view.html, /<span role="alert">Calendrier : Read unavailable<\/span>/);
+  assert.match(view.html, /<span role="alert">Le service ne répond pas\. Vos événements restent enregistrés\.<\/span>/);
   assert.match(view.text(), /Réessayer/);
   assert.equal(view.props('ValidatedCreateEventModal').error, null);
   assert.equal(front.calendarBff.requests.length, 1);
   await view.act(() => view.props('ValidatedCreateEventModal').onCancel());
-  assert.match(view.text(), /Read unavailable/);
+  assert.match(view.text(), /Le calendrier est temporairement indisponible\./);
 });
 
 test('a successful independent read cannot hide a refused edit or reset its draft', async () => {
@@ -246,13 +251,14 @@ test('a successful independent read cannot hide a refused edit or reset its draf
   await view.act(() => form.props.onSubmit({ preventDefault() {} }));
   await view.waitFor(html => html.includes('Edit refused'));
   front.calendarRead({ status: 502, body: apiError('UNAVAILABLE', 'Read unavailable') });
-  await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
-  await view.waitFor(html => html.includes('Read unavailable'));
+  // MAIR-1380: another month is read (a view change within the month reads nothing).
+  await view.act(() => view.props('CalendarToolbar').onNext());
+  await view.waitFor(html => html.includes('Le service ne répond pas.'));
   assert.match(view.text(), /Edit refused/);
   assert.equal(view.props('ValidatedEventDetailsModal').error, 'Edit refused');
   front.calendarRead({ body: bootstrap() });
   await view.click('Réessayer');
-  await view.waitFor(html => !html.includes('Read unavailable') && !html.includes('Chargement des données'));
+  await view.waitFor(html => !html.includes('Le service ne répond pas.') && !html.includes('Chargement des données'));
   assert.equal(view.props('ValidatedEventDetailsModal').error, 'Edit refused');
   // MAIR-926 C5: the refusal sits at the top of the edit dialog as « Impossible d’enregistrer ».
   assert.match(view.text(), /Modifier l’événement Impossible d’enregistrer Edit refused/);
@@ -277,8 +283,12 @@ test('pending and refused edit keeps its draft through reordered category reads,
   assert.match(view.html, /<fieldset[^>]*disabled=""[^>]*aria-busy="true"/);
   const reordered = bootstrap({ categories: [{ label: 'Autre reçue', value: 'other' }, { label: 'Réunion reçue', value: 'meeting' }] });
   front.calendarRead({ body: reordered });
+  // MAIR-1380: a period read comes from another month; back on the event's month, the week view reads nothing.
+  await view.act(() => view.props('CalendarToolbar').onNext());
+  await view.waitFor(() => front.calendarBff.calls('/calendar/period', 'GET').length > 0 && !isCalendarPending());
+  await view.act(() => view.props('CalendarToolbar').onPrevious());
   await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
-  await view.waitFor(() => front.calendarBff.calls('/calendar/period', 'GET').length > 0 && view.find('WeekGrid').length > 0);
+  await view.waitFor(() => view.find('WeekGrid').length > 0 && !isCalendarPending());
   assert.equal(view.props('ValidatedEventDetailsModal').categories[0].value, 'meeting', 'period reads keep the bootstrap categories');
   assert.equal(view.hostElements(props => props.id === 'event-title')[0].props.value, 'Combined draft');
   assert.equal(view.hostElements(props => props.id === 'event-category')[0].props.value, 'other');
@@ -459,12 +469,17 @@ test('MAIR-1180: a link whose filter range lies outside its period opens on the 
   assert.ok(period.get('from') <= `${year}-03-10` && `${year}-03-10` <= period.get('to'), 'the first read covers the range');
 });
 
-test('changing the view re-renders the week grid with the reloaded events', async () => {
+test('changing the view re-renders the week grid with the events of the month already read (MAIR-1380)', async () => {
   await renderLoadedPage();
+  const stats = view.props('CalendarSidebar').stats;
+  const upcoming = view.props('CalendarSidebar').upcoming.map(({ event }) => event.id);
 
   await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
-  const html = await view.waitFor(() => front.calendarBff.requests.length === 2 && !isCalendarPending());
+  const html = await view.waitFor(() => view.find('WeekGrid').length === 1 && !isCalendarPending());
 
+  assert.equal(front.calendarBff.requests.length, 1, 'the week of the displayed month needs no read');
+  assert.deepEqual(view.props('CalendarSidebar').stats, stats, 'the statistics do not change with the view');
+  assert.deepEqual(view.props('CalendarSidebar').upcoming.map(({ event }) => event.id), upcoming, '« À venir » does not change with the view');
   assert.equal(view.find('WeekGrid').length, 1);
   assert.equal(view.find('MonthGrid').length, 0);
   assert.match(html, /<button type="button" role="radio" aria-checked="true"[^>]*>Semaine<\/button>/);
@@ -552,7 +567,10 @@ test('MAIR-1256: the calendar card header is one line « ‹ › <period> [Aujou
   assert.ok(order.every((index) => index >= 0), `every control is in the card: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'previous, next, period, today, then the views');
   assert.equal(periodHeading(), period);
-  assert.match(card, /<h2 [^>]*aria-live="polite"[^>]*>/, 'the period change is announced');
+  // MAIR-1215: the title is no live region (inserted with its text, it was never announced); an empty status region
+  // beside it announces the next period.
+  assert.doesNotMatch(card, /<h2 [^>]*aria-live=/);
+  assert.match(card, /<span role="status" class="calendar-period-status sr-only"><\/span>/, 'the period change is announced');
   assert.equal(view.find('Panel').some(({ props }) => props.title === period), false, 'the period is no longer a separate panel title');
   const today = card.match(/<button [^>]*>Aujourd’hui<\/button>/)?.[0] ?? '';
   assert.match(today, /data-variant="outline"/, '« Aujourd’hui » is an outline button');
@@ -603,19 +621,23 @@ test('MAIR-918 F5: « À venir » lists the next occurrences first and a row ope
 test('calendar layout uses responsive grids and a bounded sidebar with BFF-backed events', async () => {
   const monthHtml = await renderLoadedPage();
 
-  assert.match(monthHtml, /class="calendar-page p-4 sm:p-8"/);
-  assert.match(monthHtml, /class="calendar-board mt-6 grid items-start gap-6"/);
-  assert.match(monthHtml, /class="calendar-grid-viewport mt-9"/);
+  // MAIR-1380: the artifact's insets (`.cal-slot` 20 × 24 px), 20 px between the panels, 14 px under the filters.
+  assert.match(monthHtml, /class="calendar-page p-4 sm:px-6 sm:pb-8 sm:pt-5"/);
+  assert.match(monthHtml, /class="calendar-board mt-5 grid items-start gap-5"/);
+  assert.match(monthHtml, /class="calendar-grid-viewport mt-3.5"/);
   assert.equal(view.props('MonthGrid').className, 'calendar-month-grid');
   assert.equal(view.props('CalendarSidebar').className, 'calendar-sidebar');
   assert.deepEqual(view.props('CalendarSidebar').stats.items.map((item) => [item.label, item.value]), [['Réunions', 1], ['Autres', 1]]);
   assert.deepEqual(front.calendarBff.sequence().map((line) => line.split('?')[0]), ['GET /calendar/bootstrap']);
 
   await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
-  await view.waitFor(() => front.calendarBff.requests.length === 2 && !isCalendarPending());
+  await view.waitFor(() => Boolean(view.find('WeekGrid').length) && !isCalendarPending());
 
   assert.equal(view.props('WeekGrid').className, 'calendar-week-grid');
-  assert.match(view.html, /class="calendar-grid-viewport mt-9"/);
+  assert.match(view.html, /class="calendar-grid-viewport mt-3.5"/);
+  // MAIR-1380: the week of the displayed month is already read: no new request, the statistics do not change.
+  assert.equal(front.calendarBff.requests.length, 1);
+  assert.deepEqual(view.props('CalendarSidebar').stats.items.map((item) => [item.label, item.value]), [['Réunions', 1], ['Autres', 1]]);
 });
 
 test('the create modal opens from the title bar and the created event appears in the page', async () => {
@@ -702,7 +724,8 @@ test('MAIR-1179: creating a private event posts visibility « private » and the
     title: 'Planification interne', date: new Date(), startTime: '15:00', endTime: '16:00', category: 'meeting', service: 'direction',
     location: 'Bureau du DGS', description: '', assigneeIds: [alice.id], visibility: 'private',
   }));
-  await view.waitFor((html) => html.includes('Planification interne') && !isCalendarPending());
+  // MAIR-1380: a day shows two events, the others behind « +N autres »: the grid's data says the event is there.
+  await view.waitFor(() => view.props('MonthGrid').events.some((event) => event.id === created.id) && !isCalendarPending());
   const post = front.calendarBff.requests.find((call) => call.method === 'POST');
   assert.equal(post.body.visibility, 'private');
   assert.equal(view.props('MonthGrid').events.find((event) => event.id === created.id).visibility, 'private');
@@ -766,10 +789,12 @@ for (const [label, method, route, approvalStatus] of [
     assert.doesNotMatch(dialog, new RegExp(`${label} refusé`), 'the refusal is a toast, not a title status');
     assert.match(dialog, /Événement 5/);
     assert.equal(view.props('MonthGrid').events[0].approvalStatus, event.approvalStatus);
-    // A read is not an acknowledgement of this refused detail action.
+    // A read is not an acknowledgement of this refused detail action. MAIR-1380: the week of the displayed month is
+    // already read, « Actualiser » reads it again.
     await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
-    // bootstrap, the opened event's detail (MAIR-557), the refused action and the week read.
-    await view.waitFor(() => front.calendarBff.requests.length === 4 && !isCalendarPending());
+    await view.act(() => view.props('CalendarHeader').onRefresh());
+    // bootstrap, the opened event's detail (MAIR-557), the refused action and the refresh.
+    await view.waitFor(() => front.calendarBff.requests.length === 4 && !isCalendarPending() && view.find('WeekGrid').length === 1);
     assert.ok(toastTexts().includes(`${label} refusé`), 'the error toast stays until dismissed');
     assert.equal(front.calendarBff.calls(route, method.toUpperCase()).length, 1);
     front.calendarBff.on(method, route, approvalStatus
@@ -829,8 +854,9 @@ test('MAIR-557: the details dialog offers the actions granted by the event detai
 });
 
 test('MAIR-484: one main landmark and one status region, mounted before its text, across load and refresh (RGAA 9.2, 12.6, 7.5)', async () => {
-  // The header search keeps its own (empty) result-count region in its search form (MAIR-1230): the page's is the other one.
-  const statuses = (html) => withoutToastRegions(html).replace(/<form role="search" aria-label="Rechercher"[\s\S]*?<\/form>/g, '').match(/<[a-z]+\b[^>]*role="status"[^>]*>[\s\S]*?<\/[a-z]+>/g) ?? [];
+  // The header search keeps its own (empty) result-count region in its search form (MAIR-1230), and the toolbar
+  // its period region (MAIR-1215): the page's is the other one.
+  const statuses = (html) => withoutToastRegions(html).replace(/<form role="search" aria-label="Rechercher"[\s\S]*?<\/form>/g, '').replace(/<span role="status" class="calendar-period-status sr-only">[^<]*<\/span>/g, '').match(/<[a-z]+\b[^>]*role="status"[^>]*>[\s\S]*?<\/[a-z]+>/g) ?? [];
   const html = await renderLoadedPage();
   assert.equal((html.match(/<main\b/g) ?? []).length, 1, 'only the AppShell main landmark');
   // Loaded: the region is already there, empty, so the next load only changes its text.
@@ -860,7 +886,8 @@ test('MAIR-1256 (29/11 pass): each statistic carries its type icon, « Réunion 
   assert.match(card('other'), /lucide-calendar /);
   assert.match(view.html, /data-tone="secondary-strong"[^>]*>(?:<span[^>]*><\/span>)?Réunion</, '« Réunion » is solid navy');
   assert.match(view.html, /data-tone="purple"[^>]*>(?:<span[^>]*><\/span>)?Autre</, '« Autre » is purple');
-  assert.match(view.html, /calendar-upcoming-item [^"]*bg-\[var\(--mairie-surface-raised\)\] p-4 /);
+  // MAIR-1380 (artifact `.up-row`): 10 × 12 px padding, 10 px radius.
+  assert.match(view.html, /calendar-upcoming-item [^"]*rounded-\[10px\][^"]*bg-\[var\(--mairie-surface-raised\)\] px-3 py-2\.5 /);
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src/modules/calendar/calendar.css'), 'utf8');
   assert.match(css, /\.calendar-stats \[data-m360-component~="Metric"\] \{\s*font-size: 28px !important;\s*line-height: 42px !important;/);
 });

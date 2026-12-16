@@ -1,6 +1,6 @@
 import React from 'react';
-import { CircleCheckBig, Clock3, Hourglass, TriangleAlert } from 'lucide-react';
-import { Overline } from '@mairie360/lib-components/primitives';
+import { CircleAlert, CircleCheck, Clock, Play } from 'lucide-react';
+import { Overline, Text } from '@mairie360/lib-components/primitives';
 
 import { TrainingTimeDrawer } from './components/TrainingTimeDrawer';
 import { IndicatorCard } from '../IndicatorCard';
@@ -42,20 +42,25 @@ export const LearnerMetrics = ({
   metrics, active, onSelect, trainingTime, trainingTimeState = 'loading', onTrainingTimeRetry, onDownloadCertificates,
 }: LearnerMetricsProps) => {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const cards = [
+  const cards: Array<{ label: string; value: number; icon: typeof Play; linkLabel: string; caption?: React.ReactNode; filter: MetricFilter }> = [
     {
-      label: 'Formations en cours', value: metrics.inProgress, icon: Clock3, linkLabel: 'Voir mes formations en cours',
+      label: 'Formations en cours', value: metrics.inProgress, icon: Play, linkLabel: 'Voir mes formations en cours',
       caption: metrics.inProgress ? 'reprenez là où vous vous êtes arrêté' : 'aucune formation commencée',
       filter: { status: 'in-progress', requirement: 'all' },
     },
     {
-      label: 'Obligatoires à terminer', value: metrics.mandatoryToFinish, icon: TriangleAlert, linkLabel: 'Voir les obligatoires',
-      caption: metrics.nextDeadline ? `Prochaine échéance : ${metrics.nextDeadline}` : 'aucune échéance à venir',
+      label: 'Obligatoires à terminer', value: metrics.mandatoryToFinish, icon: CircleAlert, linkLabel: 'Voir les obligatoires',
+      // MAIR-1382: the short date, put forward only when the deadline is passed or close.
+      caption: metrics.nextDeadline ? (
+        <>Prochaine échéance : {metrics.nextDeadlineSoon
+          ? <Text as="strong" size="xs" tone="warning" weight="semibold">{metrics.nextDeadline}</Text>
+          : metrics.nextDeadline}</>
+      ) : 'aucune échéance à venir',
       filter: { status: 'to-finish', requirement: 'mandatory' },
     },
     {
-      label: `Terminées en ${metrics.year}`, value: metrics.completedInYear, icon: CircleCheckBig, linkLabel: 'Voir mes formations terminées',
-      caption: undefined, filter: { status: 'completed', requirement: 'all' },
+      label: `Terminées en ${metrics.year}`, value: metrics.completedInYear, icon: CircleCheck, linkLabel: 'Voir mes formations terminées',
+      caption: metrics.completedInYear ? `dont ${metrics.completedInMonth} ce mois-ci` : undefined, filter: { status: 'completed', requirement: 'all' },
     },
   ];
   const goal = trainingTime ? `objectif annuel : ${formatDurationSeconds(trainingTime.goalMinutes * 60)}` : trainingTimeState === 'unavailable' ? 'temporairement indisponible' : undefined;
@@ -82,7 +87,7 @@ export const LearnerMetrics = ({
         <IndicatorCard
           label={`Temps de formation en ${metrics.year}`}
           value={timeValue(trainingTime, trainingTimeState)}
-          icon={Hourglass}
+          icon={Clock}
           caption={goal}
           gauge={goalShare}
           linkLabel="Voir mon historique"

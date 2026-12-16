@@ -266,7 +266,7 @@ test('retry keeps every active filter and accepts a genuinely empty successful r
   assert.deepEqual(Object.fromEntries(pageCalls().at(-1).url.searchParams), {
     q: 'éclairage public', status: 'in-progress', priority: 'high', dueBefore: projectDueBounds('overdue').dueBefore, view: 'grid', page: '1', limit: '50',
   });
-  assert.match(view.text(), /Aucun projet ne correspond à la recherche ou aux filtres sélectionnés/);
+  assert.match(view.text(), /Aucun projet ne correspond aux filtres sélectionnés/);
   assert.doesNotMatch(view.text(), /Dernières données reçues|Liste momentanément indisponible|Rénovation de l’éclairage public/);
   assert.ok(bffProject.requests.every((request) => request.method === 'GET'));
 });

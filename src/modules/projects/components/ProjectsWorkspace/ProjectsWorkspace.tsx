@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Alert, ConfirmModal, Skeleton, ToastProvider } from '@mairie360/lib-components/primitives';
+import { Alert, ConfirmModal, Skeleton, ToastProvider, useMountedAnnouncement } from '@mairie360/lib-components/primitives';
 import { KanbanBoard } from './components/KanbanBoard';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { ProjectPage } from './components/ProjectPage';
@@ -17,6 +17,7 @@ import { LogoutErrorNotice } from './components/LogoutErrorNotice';
 import { PageReadError } from './components/PageReadError';
 import { VerificationNotice } from './components/VerificationNotice';
 import { WorkspaceLoading } from './components/WorkspaceLoading';
+import { PAGE_SUBTITLE } from './page-text';
 import { getNavigationHref } from '@/lib/navigation';
 import { useSectionNavigation } from '@/lib/section-navigation';
 import { useFrameSlot } from '@/components/AppFrame';
@@ -26,8 +27,7 @@ import type { ProjectsController } from './use-projects-controller';
 import type { Project } from '@/modules/projects/types/project';
 import { NEW_PROJECT_TASK_VERIFICATION_MESSAGE, NEW_PROJECT_VERIFICATION_MESSAGE, PROJECT_VERIFICATION_MESSAGE } from '../../lib/projectReceiptVerification';
 
-/** MAIR-1134: the subtitle of the projects page. */
-export const PAGE_SUBTITLE = 'Pilotez les projets de votre mairie';
+export { PAGE_SUBTITLE }; // MAIR-1134: the subtitle of the page (MAIR-1379: in its own file, the loading state shows it).
 
 export function ProjectsWorkspace({
   commune, workflowPort,
@@ -135,6 +135,7 @@ export function ProjectsWorkspace({
   const editedProject = editingProjectId ? projects.find(project => project.id === editingProjectId) : undefined;
   // The shared shell shows the account of the page's `access`, the commune of the deployment and signs out through this section.
   const account = shellUser(session);
+  const duplicatingMessage = useMountedAnnouncement(duplicatingProjectIds.length > 0 ? 'Duplication du projet en cours…' : '');
   useFrameSlot({ user: { name: account.name, role: account.role }, commune, onLogout: logout });
   return (
     <ToastProvider regionLabel="Notifications des projets">
@@ -282,6 +283,9 @@ export function ProjectsWorkspace({
                 </div>
               )}
 
+              {/* Kept in the page outside the list, which the project details hide, and empty while nothing is
+                  duplicated, so the message is announced from both views (RGAA 7.5). */}
+              <p role="status" className="sr-only">{duplicatingMessage}</p>
               <div hidden={Boolean(selectedProject)}>
                 <WorkspaceHeader
                   title={pageTitle}
@@ -308,11 +312,10 @@ export function ProjectsWorkspace({
                   onViewModeChange={setViewMode}
                 />
 
-                <section className="pt-8">
-                  {duplicatingProjectIds.length > 0 && (
-                    <p role="status" className="mb-4 text-sm font-medium text-[#57606a]">
-                      Duplication du projet en cours…
-                    </p>
+                <section className="pt-6">
+                  {/* The text shown under the filters; the status region outside the list announces it. */}
+                  {duplicatingMessage && (
+                    <p aria-hidden="true" className="mb-4 text-sm font-medium text-[#57606a]">{duplicatingMessage}</p>
                   )}
                   {pageLoading && projects.length === 0 && (
                     <Skeleton label="Chargement des projets..." className="min-h-32" />

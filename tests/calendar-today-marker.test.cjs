@@ -80,3 +80,14 @@ test('instance UTC midnight changes the marked day and cleanup cancels the timer
   stale.callback();
   assert.equal(id, stale.id);
 });
+
+test('MAIR-1215 a week header named with the day it shows (« Ven 26 ») is still marked as today', () => {
+  const monthDay = dateButton('Sélectionner le 26 Septembre 2026');
+  const weekDay = dateButton('Sélectionner le Sam 26 Septembre 2026');
+  const otherDay = dateButton('Sélectionner le Dim 27 Septembre 2026');
+
+  assert.equal(markTodayInGrid(grid([monthDay, weekDay, otherDay]), new Date(Date.UTC(2026, 8, 26, 12))), true);
+  assert.equal(monthDay.getAttribute('aria-current'), 'date');
+  assert.equal(weekDay.getAttribute('aria-current'), 'date');
+  assert.equal(otherDay.getAttribute('aria-current'), null);
+});
