@@ -8,7 +8,6 @@ const { createCatalogActions, replaceCatalogCourse, toContractCourse } = require
 const { loadProfile } = require('../src/modules/elearning/features/elearning/profileActions.ts');
 const { pathSegment } = require('../src/modules/elearning/lib/elearning-api.ts');
 const { logout } = require('../src/modules/elearning/lib/auth-session.ts');
-const { clearStoredAuthJwtToken, formatBearerToken, getStoredAuthJwtToken, storeAuthJwtToken } = require('../src/modules/elearning/lib/auth-token.ts');
 
 // Les actions du catalogue et les anciens helpers de profil sont
 // exécutées de bout en bout : fetch navigateur -> middleware -> src/app/[...path]/route.ts -> proxy -> BFF E-learning
@@ -764,7 +763,7 @@ describe('contract helpers', () => {
 describe('logout and stored session without another BFF', () => {
   test('confirmed POST logout clears only known auth storage and returns to Login', async () => {
     confirmedOwner();
-    storeAuthJwtToken(' session-jwt ');
+    front.window().localStorage.setItem('mairie360.auth.jwt', 'session-jwt');
     front.window().localStorage.setItem('mairie360.projects.jwt', 'legacy-jwt');
     front.window().localStorage.setItem('unrelated.preference', 'keep');
     assert.equal(front.window().localStorage.getItem('mairie360.auth.jwt'), 'session-jwt');
@@ -787,24 +786,6 @@ describe('logout and stored session without another BFF', () => {
     await logout();
 
     assert.deepEqual(front.window().location.assigned, [loginReturn()]);
-  });
-
-  test('stored JWT helpers migrate the legacy key and tolerate a missing window', () => {
-    front.window().localStorage.setItem('mairie360.projects.jwt', 'legacy-jwt');
-    assert.equal(getStoredAuthJwtToken(), 'legacy-jwt');
-    assert.equal(front.window().localStorage.getItem('mairie360.auth.jwt'), 'legacy-jwt');
-    storeAuthJwtToken('   ');
-    assert.equal(front.window().localStorage.getItem('mairie360.auth.jwt'), null);
-    clearStoredAuthJwtToken();
-    assert.equal(front.window().localStorage.length, 0);
-    assert.equal(formatBearerToken('Bearer abc'), 'Bearer abc');
-
-    front.window().localStorage.getItem = () => { throw new Error('refusé'); };
-    assert.equal(getStoredAuthJwtToken(), null);
-
-    delete globalThis.window;
-    assert.equal(getStoredAuthJwtToken(), null);
-    assert.doesNotThrow(() => { storeAuthJwtToken('jwt'); clearStoredAuthJwtToken(); });
   });
 });
 

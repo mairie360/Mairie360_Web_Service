@@ -1,7 +1,7 @@
 import { frontUrl } from '@/lib/front-urls';
 import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
-import { clearStoredAuthJwtToken } from './auth-token';
+import { forgetLegacyStoredJwt } from '@/lib/legacy-jwt-storage';
 
 const navigatingLocations = new WeakSet<Location>();
 const recoveryLocations = new WeakSet<Location>();
@@ -27,7 +27,7 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
   // The shared client's 401 guard must not send the agent elsewhere either.
   claimLoginNavigation(location);
   try {
-    clearStoredAuthJwtToken();
+    forgetLegacyStoredJwt();
     location.assign(destination.href);
     if (options.explicit) recoveryLocations.delete(location);
     return true;
@@ -62,7 +62,7 @@ export async function logoutAndReload() {
   } catch {
     // Unreachable front server: Login all the same.
   }
-  clearStoredAuthJwtToken();
+  forgetLegacyStoredJwt();
   if (singleSignOut && location) {
     navigatingLocations.add(location);
     location.assign(singleSignOut.href);
