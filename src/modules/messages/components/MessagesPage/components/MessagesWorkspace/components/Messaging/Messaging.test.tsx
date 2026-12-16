@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 
 import { CreateGroupModal } from './components/CreateGroupModal';
 import { Messaging } from './Messaging';
+import { SENT_STATUS_MS } from './use-send-attempts';
 import type { MessagingMembers } from './messaging-types';
 import { MessagingComposer } from './components/ConversationComposers/components/MessagingComposer';
 import { MessagingConversationItem } from './components/MessagingSidebar/components/ConversationList/components/MessagingConversationItem';
@@ -46,7 +47,22 @@ describe('Messaging components', () => {
     expect(screen.getByText('Commencez à échanger')).toBeInTheDocument();
     expect(screen.queryByText('Marie Dubois')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nouvelle conversation' })).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/^Écrire un message/)).toBeDisabled();
+    // MAIR-1381 (artifact): without any conversation, neither header nor composer, and no action without its handler.
+    expect(screen.queryByPlaceholderText(/^Écrire un message/)).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Sélectionnez une conversation' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Commencez à échanger' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nouveau message' })).toBeNull();
+  });
+
+  it('MAIR-1381 offers « Nouveau message » and « Créer un groupe » in the empty messaging', () => {
+    render(<Messaging conversations={[]} contacts={[{ id: 'u2', name: 'Marie Dubois' }]} onNewMessageSend={vi.fn()} onCreateGroup={vi.fn()} />);
+    const state = screen.getByRole('heading', { level: 2, name: 'Commencez à échanger' }).closest('section') as HTMLElement;
+    expect(state).toHaveTextContent('Écrivez à un agent ou réunissez plusieurs agents dans un groupe.');
+    fireEvent.click(within(state).getByRole('button', { name: 'Nouveau message' }));
+    expect(screen.getByRole('dialog', { name: 'Nouveau message' })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Fermer'));
+    fireEvent.click(within(state).getByRole('button', { name: 'Créer un groupe' }));
+    expect(screen.getByRole('dialog', { name: 'Créer un groupe' })).toBeInTheDocument();
   });
 
   it('keeps an explicitly configured sidebar title', () => {
@@ -387,7 +403,7 @@ describe('Messaging components', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Événement · Conseil municipal' }));
     expect(handleBusinessReferenceClick).toHaveBeenNthCalledWith(1, project);
     expect(handleBusinessReferenceClick).toHaveBeenNthCalledWith(2, event);
-    expect(screen.getByRole('link', { name: 'rapport.pdf' })).toHaveAttribute('href', '/files/1');
+    expect(screen.getByRole('link', { name: 'Télécharger rapport.pdf' })).toHaveAttribute('href', '/files/1');
   });
 
   it('adds a system emoji to the composer', () => {
@@ -865,11 +881,12 @@ describe('Messaging send status (MAIR-1162)', () => {
   const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
   const announcement = () => document.querySelector('.sr-only[role="status"][aria-live="polite"]');
 
-  it('shows « Envoyé » under my last confirmed message, then « Envoi… » on a dimmed bubble until the send is confirmed', async () => {
+  it('shows « Envoi… » on a dimmed bubble until the send is confirmed, then « Envoyé » for a moment only (MAIR-1381)', async () => {
     const pending = deferred();
     const onSendMessage = vi.fn(() => pending.promise);
     render(<Messaging conversations={[conversation]} messages={thread} activeConversationId="c1" currentUserId="me" onSendMessage={onSendMessage} />);
-    expect(screen.getByText('Déjà envoyé').closest('[data-messaging-message-id]')).toHaveTextContent('Envoyé');
+    // MAIR-1381 (artifact): an old message carries no « Envoyé ».
+    expect(screen.queryByText('Envoyé')).toBeNull();
     type('Nouveau message'); submit();
     const bubble = document.querySelector('[data-send-status="sending"][data-direction="outgoing"]')!;
     expect(bubble).toHaveTextContent('Nouveau message'); expect(bubble).toHaveClass('opacity-60');
@@ -879,7 +896,10 @@ describe('Messaging send status (MAIR-1162)', () => {
     expect(document.querySelector('[data-send-status="sending"]')).toBeNull();
     expect(announcement()).toHaveTextContent('Message envoyé.');
     expect(screen.getByPlaceholderText(/^Écrire un message/)).toHaveValue('');
-  });
+    // The confirmed send: « Envoyé » under my last message, gone after SENT_STATUS_MS.
+    expect(screen.getByText('Déjà envoyé').closest('[data-messaging-message-id]')).toHaveTextContent('Envoyé');
+    await waitFor(() => expect(screen.queryByText('Envoyé')).toBeNull(), { timeout: SENT_STATUS_MS + 1500 });
+  }, SENT_STATUS_MS + 5000);
 
   it('keeps a failed send as a dashed « Non envoyé » bubble and retries it once without duplicating, releasing the draft', async () => {
     const retry = deferred();

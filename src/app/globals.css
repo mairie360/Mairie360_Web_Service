@@ -67,10 +67,10 @@ body {
 .dashboard-rows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .dashboard-row {
   display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px;
-  width: 100%; min-width: 0; padding: 10px; text-align: left;
+  width: 100%; min-width: 0; padding: 9px 10px; text-align: left;
   background-color: transparent;
   border-width: 0 0 1px 0; border-style: solid; border-color: var(--mairie-border);
-  border-radius: var(--mairie-radius-s);
+  border-radius: var(--mairie-radius-m);
   transition: background-color 150ms;
 }
 .dashboard-rows > .dashboard-row:last-child { border-bottom-width: 0; }
@@ -81,38 +81,64 @@ button.dashboard-row:disabled { cursor: default; }
 .dashboard-row-line > :first-child { min-width: 0; }
 .dashboard-row-meta { display: inline-flex; align-items: center; gap: 6px; }
 /* Project and training rows: the meta keeps its width, the progress track takes the rest of the line and its
-   percentage sits on its right (reference screen). The lib ProgressMeter draws « label + % » above the track:
-   the row puts that header after the track and keeps its label for screen readers only (aria-labelledby). */
+   percentage sits on its right (reference screen). MAIR-1378 (artifact `.db-row .bar`): an 8 px track with a rule,
+   dark green for the projects, and a 14 px medium muted percentage drawn by the row; the lib meter keeps its label
+   for screen readers only (aria-labelledby). */
 .dashboard-row-progress-line { flex-wrap: wrap; justify-content: flex-start; }
 .dashboard-row-progress-line > .dashboard-row-meta { flex-shrink: 0; }
 /* Basis 60 px: when the meta and 60 px of track no longer fit in the tile, the track goes to its own line. */
-.dashboard-row-progress { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; flex: 1 1 60px; min-width: 60px; }
-.dashboard-row-progress > [role="progressbar"] { flex: 1 1 auto; width: auto; min-width: 0; }
-.dashboard-row-progress > div:first-child { flex-shrink: 0; min-width: 36px; justify-content: flex-end; color: var(--mairie-muted); font-variant-numeric: tabular-nums; }
-.dashboard-row-progress > div:first-child > span:first-child {
+.dashboard-row-progress { display: flex; align-items: center; gap: 8px; flex: 1 1 60px; min-width: 60px; }
+.dashboard-row-meter { flex: 1 1 auto; min-width: 0; }
+.dashboard-row-meter > div:first-child {
   position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.dashboard-event-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.dashboard-row-meter > [role="progressbar"] { border-width: 1px; border-style: solid; border-color: var(--mairie-border); }
+/* The lib meter fills with an inline style and has no accent tone: the projects take the charte's dark green. */
+.dashboard-row-progress-accent [role="progressbar"] > div { background-color: var(--mairie-accent) !important; }
+.dashboard-row-percent { flex-shrink: 0; min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Task and event rows: the text column, then the priority pill (centred on the row) or after the date badge. */
+.dashboard-event-row, .dashboard-task-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.dashboard-row-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.dashboard-row-text > .dashboard-row-meta { align-self: flex-start; }
+/* MAIR-1378 (artifact `.db-date`): 48 px wide, tight lines, a rule around and the calendar colour on top. */
 .dashboard-event-date {
   display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 52px; min-height: 52px; border-radius: var(--mairie-radius-s);
+  width: 48px; padding: 4px 0; border-radius: var(--mairie-radius-m);
   background-color: var(--mairie-surface-raised);
-  border-width: 3px 0 0 0; border-style: solid; border-color: var(--mairie-module-calendar);
+  border-width: 1px; border-style: solid; border-color: var(--mairie-border);
+  border-top-width: 3px; border-top-color: var(--mairie-module-calendar);
 }
 /* The month reads in lowercase (« déc. »), as in the reference screen. */
 .dashboard-event-month { text-transform: lowercase; }
-/* MAIR-1110: the training progress track takes the training module colour (the lib meter fills with an inline style). */
-.dashboard-training-progress [role="progressbar"] > div { background: var(--mairie-module-training) !important; }
 @media (prefers-reduced-motion: reduce) { .mairie-skeleton-animated { animation: none; } }
 
-/* MAIR-1107: a 2 x 2 grid of equal tiles filling the height under the welcome; the page scrolls rather
-   than cutting content when it does not fit, and stacks one column under 900 px. */
+/* MAIR-1107, MAIR-1378 (artifact `.db-slot`, `.db-grid`): the page fills the height of the main area, the 2 x 2 grid of
+   equal tiles takes what the welcome and the banners leave; the page scrolls rather than cutting content when it does
+   not fit, and stacks one column under 900 px. */
+.dashboard-page { display: flex; flex-direction: column; min-height: 100%; }
 .dashboard-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 24px; }
 .dashboard-tiles > .dashboard-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .dashboard-tiles > .dashboard-panel > div:last-child, .dashboard-panel-content, .dashboard-panel-content > div { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .dashboard-tiles .dashboard-empty-state { margin: auto; }
+/* The tiles of the artifact: a 10 x 16 px header centred on its rule, the rows 8 px from the sides. The lib Panel sets
+   its header bottom padding inline, hence the !important. */
+.dashboard-tiles > .dashboard-panel > header { align-items: center; padding: 10px 16px !important; margin-bottom: 0; }
+.dashboard-tiles > .dashboard-panel > div:last-child { padding: 4px 8px 6px; }
 @media (min-width: 900px) {
-  .dashboard-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: calc(100vh - 280px); }
+  .dashboard-tiles { flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
+}
+
+/* MAIR-1378 (artifact `.db-alerts`): the banners under the welcome, 8 px apart, 14 px above the tiles; one line each,
+   the title followed by its explanation. */
+.dashboard-notices { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.dashboard-notices:empty { display: none; }
+.dashboard-notice p { display: inline; }
+.dashboard-notice p:first-child { margin-right: 6px; }
+/* MAIR-1378 (artifact `erreur`): the first read failed, one card centred in place of the tiles. */
+.dashboard-failure {
+  display: grid; place-items: center; padding: 24px 0;
+  background-color: var(--mairie-surface);
+  border-width: 1px; border-style: solid; border-color: var(--mairie-border); border-radius: var(--mairie-radius-l);
 }
 
 /* Retained companion layout around the shared shell. */
@@ -125,6 +151,10 @@ button.dashboard-row:disabled { cursor: default; }
 .page-title-row { gap: 12px 20px; }
 /* MAIR-924: the lib PageHeader « welcome » variant draws the title and subtitle; the page keeps 28 px around it. */
 .dashboard-welcome { margin-top: 28px; margin-bottom: 28px; }
+/* MAIR-1378 (artifact `.db-head`): the dashboard title does not follow the global `main h1` rule of the theme. The lib
+   welcome title sets its size and line height inline, hence the !important on the line height. */
+.dashboard-page .dashboard-welcome h1 { font-size: 34px; font-weight: 700; line-height: 1.2 !important; letter-spacing: -0.02em; }
+.dashboard-page .dashboard-welcome h1 + p { font-size: 14px; line-height: 1.5; color: var(--mairie-muted); }
 .page-current-date { min-height: 24px; max-width: 100%; }
 
 /* Companion of the selected Settings direction (MAIR-544/546). */

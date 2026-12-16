@@ -17,8 +17,10 @@ import {
 } from "./api";
 import {
   buildCreateInitialValues,
+  addMonths,
   formatDateForQuery,
   getCalendarPeriodRange,
+  getCalendarReadRange,
   getNextPeriod,
   getPeriodTitle,
   getPreviousPeriod,
@@ -58,7 +60,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     if (initial?.status !== 'confirmed') return null;
     try { return { query: initial.query, data: calendarDataFromReceipt(initial.data) }; } catch { return null; }
   });
-  const seedRange = initialReceipt ? getCalendarPeriodRange(initialReceipt.query.view, initialReceipt.query.date) : null;
+  const seedRange = initialReceipt ? getCalendarReadRange(initialReceipt.query.date) : null;
   const initialRangeRef = useRef(seedRange ? `${formatDateForQuery(seedRange.from)}:${formatDateForQuery(seedRange.to)}` : null);
   const [view, setViewState] = useState<CalendarViewMode>(initialReceipt?.query.view ?? "month");
   const pageUrl = usePageUrlState(calendarUrlSchema);
@@ -140,21 +142,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   });
 
   // MAIR-918: statistics of the displayed month, the next three occurrences from now.
-  // MAIR-1421 F42: the month statistics read the whole displayed month whatever the view. The week and day views
-  // only load their own period, so the month is read apart (`monthEvents`, through the same cache); until it is
-  // confirmed, the statistics fall back to the events of the period.
-  const statsRange = useMemo(() => getCalendarPeriodRange("month", currentDate), [currentDate]);
-  const statsFrom = formatDateForQuery(statsRange.from);
-  const statsTo = formatDateForQuery(statsRange.to);
-  const [monthEvents, setMonthEvents] = useState<{ range: string; revision: number; events: CalendarEventItem[] } | null>(null);
-  const [dataRevision, setDataRevision] = useState(0);
-  const statsEvents = view !== "month" && monthEvents?.range === `${statsFrom}:${statsTo}` ? monthEvents.events : events;
-  const stats = useMemo(() => buildStats(statsEvents, currentDate, categories), [statsEvents, currentDate, categories]);
-  // A confirmed write changes the events of the period and the month alike.
-  const updateEvents = useCallback((change: (current: CalendarEventItem[]) => CalendarEventItem[]) => {
-    setEvents(change);
-    setMonthEvents((current) => (current ? { ...current, events: change(current.events) } : current));
-  }, []);
+  const stats = useMemo(() => buildStats(events, currentDate, categories), [events, currentDate, categories]);
   // MAIR-935: the top-bar search dims, in the three views, the events whose title and location do not match.
   const [searchQuery, setSearchQuery] = useState('');
   // The filters (date range, types, service) live in the URL and hide what does not match; the search then dims.
@@ -175,8 +163,11 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     () => getCalendarPeriodRange(view, currentDate),
     [currentDate, view],
   );
-  const rangeFrom = useMemo(() => formatDateForQuery(periodRange.from), [periodRange.from]);
-  const rangeTo = useMemo(() => formatDateForQuery(periodRange.to), [periodRange.to]);
+  // MAIR-1380: the read covers the month grid of the date in every view (see getCalendarReadRange).
+  const readRange = useMemo(() => getCalendarReadRange(currentDate), [currentDate]);
+  const rangeFrom = useMemo(() => formatDateForQuery(readRange.from), [readRange.from]);
+  const rangeTo = useMemo(() => formatDateForQuery(readRange.to), [readRange.to]);
+  const readMonth = formatDateForQuery(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
   const filterCounts = useMemo(() => ({
     shown: countOccurrencesBetween(filteredEvents, periodRange.from, periodRange.to),
     total: countOccurrencesBetween(events, periodRange.from, periodRange.to),
@@ -240,7 +231,6 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
         setCurrentUser(calendarData.currentUser);
         setReadError(null);
         setConfirmedOnce(true);
-        setDataRevision((current) => current + 1);
         cancelPrefetch();
         if (dataCache.canPrefetch() && !mutationInFlight.current && typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
           const browser = window;
@@ -249,7 +239,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
             if (!isCurrent() || document.hidden || mutationInFlight.current) return;
             const prefetch = new AbortController();
             prefetchRef.current = prefetch;
-            const adjacent = getCalendarPeriodRange(view, getNextPeriod(parseDateInput(rangeFrom), view));
+            const adjacent = getCalendarReadRange(addMonths(parseDateInput(readMonth), 1));
             void dataCache.read({ from: formatDateForQuery(adjacent.from), to: formatDateForQuery(adjacent.to), signal: prefetch.signal }).catch(() => undefined);
           }, { timeout: 1_000 }) };
         }
@@ -266,7 +256,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
         if (isCurrent()) setLoading(false);
       }
     },
-    [dataCache, rangeFrom, rangeTo, view, cancelPrefetch],
+    [dataCache, rangeFrom, rangeTo, readMonth, cancelPrefetch],
   );
 
   useEffect(() => {
@@ -281,27 +271,6 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
 
     return () => controller.abort();
   }, [link.ready, loadData, rangeFrom, rangeTo]);
-
-  // MAIR-1421 F42: the week and day views read the displayed month once their period is confirmed (the period read
-  // set up the context, so this is a period read, often answered by the cache of the month view). A read in flight is
-  // kept while the page reloads its period; a failed period read reads nothing more (the statistics are unavailable).
-  const monthReadRef = useRef<{ key: string; controller: AbortController } | null>(null);
-  useEffect(() => () => monthReadRef.current?.controller.abort(), []);
-  useEffect(() => {
-    if (view === "month" || !link.ready || loading || !confirmedOnce || readError) return;
-    const range = `${statsFrom}:${statsTo}`;
-    const key = `${range}#${dataRevision}`;
-    if ((monthEvents?.range === range && monthEvents.revision === dataRevision) || monthReadRef.current?.key === key) return;
-    monthReadRef.current?.controller.abort();
-    const controller = new AbortController();
-    const read = { key, controller };
-    monthReadRef.current = read;
-    dataCache.read({ from: statsFrom, to: statsTo, signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setMonthEvents({ range, revision: dataRevision, events: data.events });
-    }, () => undefined).finally(() => {
-      if (monthReadRef.current === read) monthReadRef.current = null;
-    });
-  }, [view, link.ready, loading, confirmedOnce, readError, statsFrom, statsTo, dataRevision, monthEvents, dataCache]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -382,7 +351,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     const next = { ...filters, ...patch };
     if (next.from && next.to && next.from > next.to) [next.from, next.to] = [next.to, next.from];
     const urlPatch = calendarFiltersToUrl(next);
-    const outside = 'from' in patch || 'to' in patch ? filterRangeOutsidePeriod(next, rangeFrom, rangeTo) : null;
+    const outside = 'from' in patch || 'to' in patch ? filterRangeOutsidePeriod(next, formatDateForQuery(periodRange.from), formatDateForQuery(periodRange.to)) : null;
     if (outside) {
       const date = parseDateInput(outside);
       selectionFollowsToday.current = false;
@@ -428,7 +397,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       const createdEvent = await createCalendarEvent(values, people);
 
       preserveConfirmedMutation();
-      updateEvents((currentEvents) => [...currentEvents, createdEvent]);
+      setEvents((currentEvents) => [...currentEvents, createdEvent]);
       if (createdEvent.id !== undefined && String(createdEvent.id).trim()) setFeedback("Événement créé");
       setCreateModalOpen(false);
       selectionFollowsToday.current = false;
@@ -463,7 +432,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       const savedEvent = await updateCalendarEvent(updatedEvent, people);
 
       preserveConfirmedMutation();
-      updateEvents((currentEvents) =>
+      setEvents((currentEvents) =>
         currentEvents.map((event) =>
           String(event.id) === String(savedEvent.id)
             ? { ...event, ...savedEvent }
@@ -508,7 +477,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     try {
       await deleteCalendarEvent(eventToDelete.id);
       preserveConfirmedMutation();
-      updateEvents((currentEvents) =>
+      setEvents((currentEvents) =>
         currentEvents.filter((event) => String(event.id) !== String(eventToDelete.id)),
       );
       setFeedback("Événement supprimé");
@@ -548,7 +517,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       );
 
       preserveConfirmedMutation();
-      updateEvents((currentEvents) =>
+      setEvents((currentEvents) =>
         currentEvents.map((event) =>
           String(event.id) === String(savedEvent.id) ? savedEvent : event,
         ),
@@ -584,7 +553,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     try {
       const savedEvent = await updateCalendarEventParticipation(eventToAnswer.id, status, people);
       preserveConfirmedMutation();
-      updateEvents((currentEvents) =>
+      setEvents((currentEvents) =>
         currentEvents.map((event) => (String(event.id) === String(savedEvent.id) ? savedEvent : event)),
       );
       setFeedback("Réponse envoyée");

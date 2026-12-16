@@ -63,7 +63,7 @@ export const SessionsSection = ({ data, onSessions, onNotify, onFailure }: Sessi
   };
 
   return (
-    <div className="space-y-5">
+    <div className="settings-sessions-tab settings-stack">
       <SessionMetrics active={active} others={sessions === null ? null : others.length} history={historyCount} />
       {/* MAIR-1258: one « Sessions » panel as in the artifact, « Actives (n) » / « Historique (n) » switch the list; each
           count is the number of rows its list shows. */}

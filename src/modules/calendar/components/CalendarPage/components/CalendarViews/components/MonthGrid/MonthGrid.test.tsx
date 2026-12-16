@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MonthGrid } from './MonthGrid';
 it('selects the named calendar date without confusing an event activation for a date choice', async () => { const event = { id: 1, title: 'Conseil', date: '2026-10-15' }; const onSelectDate = vi.fn(); const onEventClick = vi.fn(); render(<MonthGrid onShowDay={vi.fn()} currentDate="2026-10-15" events={[event]} onSelectDate={onSelectDate} onEventClick={onEventClick} />); await userEvent.click(screen.getByRole('button', { name: 'Sélectionner le 16 Octobre 2026' })); expect(onSelectDate).toHaveBeenCalledWith(new Date(2026, 9, 16)); await userEvent.click(screen.getByRole('button', { name: /Conseil/ })); expect(onEventClick).toHaveBeenCalledWith(event); expect(onSelectDate).toHaveBeenCalledTimes(1); });
@@ -39,7 +39,7 @@ it('MAIR-905 / MAIR-1222: a lone event shows its title then its start time, seve
   expect(screen.getByRole('button', { name: /Second/ })).toHaveAttribute('data-tone', 'warning');
 });
 
-it('MAIR-1222 a lone event takes two rows (title, then start time); two or three events one row each', () => {
+it('MAIR-1222 MAIR-1307 a lone event takes two rows (title, then start time); two events one row each', () => {
   const events = [
     { id: 1, title: 'Réunion de service', date: '2026-11-10', startTime: '09:00', endTime: '10:00', category: 'meeting' },
     { id: 2, title: 'Commission', date: '2026-11-12', startTime: '14:00', endTime: '15:30', category: 'meeting' },
@@ -47,10 +47,28 @@ it('MAIR-1222 a lone event takes two rows (title, then start time); two or three
   ];
   render(<MonthGrid onShowDay={vi.fn()} currentDate="2026-11-12" events={events} onEventClick={vi.fn()} />);
   const lone = screen.getByRole('button', { name: /Réunion de service/ });
-  expect(lone).toHaveStyle({ gridRow: '1 / span 2' });
+  expect(lone).toHaveClass('row-[1/span_2]');
+  expect(lone).not.toHaveAttribute('style');
   expect(lone.children[1]).toHaveTextContent('09:00');
-  expect(screen.getByRole('button', { name: /Commission/ })).toHaveStyle({ gridRow: '1' });
-  expect(screen.getByRole('button', { name: /Conseil municipal/ })).toHaveStyle({ gridRow: '2' });
+  expect(screen.getByRole('button', { name: /Commission/ })).toHaveClass('row-[1]');
+  expect(screen.getByRole('button', { name: /Conseil municipal/ })).toHaveClass('row-[2]');
   expect(screen.getByRole('button', { name: /Commission/ })).toHaveTextContent(/^Commission$/);
   expect(screen.queryByRole('button', { name: /^Plus d’événements/ })).not.toBeInTheDocument();
+});
+
+it('MAIR-1380 a day shows two events at most, then a « +N autre(s) » link to the day view', async () => {
+  const user = userEvent.setup(); const onShowDay = vi.fn();
+  const events = ['Commission', 'Conseil municipal', 'Point presse', 'Réception'].map((title, index) => (
+    { id: index + 1, title, date: '2026-11-12', startTime: `${String(9 + index).padStart(2, '0')}:00`, endTime: `${String(10 + index).padStart(2, '0')}:00`, category: 'meeting' }));
+  render(<MonthGrid onShowDay={onShowDay} currentDate="2026-11-12" events={events.slice(0, 3)} onEventClick={vi.fn()} />);
+  expect(screen.getByRole('button', { name: /Commission/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Conseil municipal/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Point presse/ })).toBeNull();
+  const more = screen.getByRole('button', { name: /^Plus d’événements/ });
+  expect(more).toHaveTextContent(/^\+1 autre$/);
+  await user.click(more);
+  expect(onShowDay).toHaveBeenCalledWith(new Date(2026, 10, 12));
+  cleanup();
+  render(<MonthGrid onShowDay={vi.fn()} currentDate="2026-11-12" events={events} onEventClick={vi.fn()} />);
+  expect(screen.getByRole('button', { name: /^Plus d’événements/ })).toHaveTextContent(/^\+2 autres$/);
 });

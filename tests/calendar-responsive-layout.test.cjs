@@ -49,7 +49,8 @@ test('parsed calendar media policies retain reference tracks, insets and bounded
   assert.equal(value(declarations('.calendar-week-grid > .grid', mobile)('grid-template-columns')), '2.4remrepeat(7,minmax(0,1fr))');
   assert.equal(value(declarations('.calendar-board > section > div', mobile)('padding')), '16px10px');
   assert.equal(value(declarations('.calendar-sidebar', tablet)('grid-template-columns')), 'repeat(2,minmax(0,1fr))');
-  assert.equal(value(declarations('.calendar-board', desktop)('grid-template-columns')), 'minmax(0,1fr)380px');
+  // MAIR-1380: the artifact's 340 px side column.
+  assert.equal(value(declarations('.calendar-board', desktop)('grid-template-columns')), 'minmax(0,1fr)340px');
   const panel = '.calendar-sidebar > .calendar-upcoming-panel';
   assert.equal(value(declarations(panel)('max-height')), 'clamp(320px,100dvh-440px,560px)');
   assert.equal(value(declarations(panel, desktop)('max-height')), 'min(100%,clamp(320px,100dvh-440px,560px))');

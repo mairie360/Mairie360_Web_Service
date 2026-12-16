@@ -78,6 +78,8 @@ export interface ConnectionLog {
   occurredAt: string | null;
 }
 export interface TwoFactorPolicy { required: boolean; totp_allowed: boolean; passkey_allowed: boolean; backup_codes_allowed: boolean }
+/** MAIR-1383: the policy with the date of its last change (« Dernière modification : … »), `null` when unreadable. */
+export interface TwoFactorPolicyRecord { policy: TwoFactorPolicy; updatedAt: string | null }
 
 /** F21 (MAIR-683): a project of BFF_Project left without a group. */
 export interface ProjectWithoutGroup { id: string; title: string; createdAt: string | null }
@@ -230,6 +232,12 @@ export function parseTwoFactorPolicy(value: unknown): TwoFactorPolicy {
   const keys = ["required", "totp_allowed", "passkey_allowed", "backup_codes_allowed"] as const;
   if (!record || keys.some((key) => typeof record[key] !== "boolean")) throw new Error("La politique de double authentification reçue est incohérente.");
   return { required: record.required as boolean, totp_allowed: record.totp_allowed as boolean, passkey_allowed: record.passkey_allowed as boolean, backup_codes_allowed: record.backup_codes_allowed as boolean };
+}
+
+/** The policy and its last change date; the date alone may be missing (an older BFF), never the policy. */
+export function parseTwoFactorPolicyRecord(value: unknown): TwoFactorPolicyRecord {
+  const updatedAt = asRecord(value)?.updated_at;
+  return { policy: parseTwoFactorPolicy(value), updatedAt: typeof updatedAt === "string" && updatedAt ? updatedAt : null };
 }
 
 export function createAdministrationApi(client: typeof bffUser = bffUser) {
@@ -426,6 +434,19 @@ export function createAdministrationApi(client: typeof bffUser = bffUser) {
     async updateTwoFactorPolicy(policy: TwoFactorPolicy): Promise<TwoFactorPolicy> {
       const { data } = await client.putAdminTwoFactorPolicy(policy);
       return parseTwoFactorPolicy(data);
+    },
+
+    /** MAIR-1383 (« Sécurité » tab): the policy with the date of its last change. */
+    async readTwoFactorPolicy(): Promise<TwoFactorPolicyRecord> {
+      const { data } = await client.getAdminTwoFactorPolicy();
+      return parseTwoFactorPolicyRecord(data);
+    },
+
+    /** MAIR-1383: replaces the policy and answers it with its new change date. */
+    async saveTwoFactorPolicy(policy: TwoFactorPolicy): Promise<TwoFactorPolicyRecord> {
+      const { required, totp_allowed, passkey_allowed, backup_codes_allowed } = policy;
+      const { data } = await client.putAdminTwoFactorPolicy({ required, totp_allowed, passkey_allowed, backup_codes_allowed });
+      return parseTwoFactorPolicyRecord(data);
     },
 
     /** A3 (MAIR-773): the alerts of the last 30 days, newest first. */

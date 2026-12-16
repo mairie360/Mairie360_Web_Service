@@ -1,6 +1,7 @@
 import { parseAppearanceCookie, APPEARANCE_COOKIE } from '@mairie360/lib-components/theme';
 import { cookies } from 'next/headers';
-import { jwtDisplayRole, instanceTimeZone } from '@mairie360/lib-components/shared';
+import { instanceTimeZone } from '@mairie360/lib-components/shared';
+import { verifiedDisplayRole } from '@/lib/verified-role';
 import { InstanceProvider } from '@mairie360/lib-components/react';
 import type { Metadata } from "next";
 import { readFrontUrls } from "@/lib/front-urls";
@@ -11,6 +12,7 @@ import { FrontUrlsProvider } from "@/lib/front-urls-provider";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@mairie360/lib-components/styles.css";
 import "./globals.css";
+import { ownSessionCookieNames } from '@/lib/session-cookie-names';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,7 +45,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const role = jwtDisplayRole(cookieStore.get('accessToken')?.value);
+  const role = await verifiedDisplayRole(cookieStore.get(ownSessionCookieNames().access)?.value);
   const appearance = parseAppearanceCookie(cookieStore.get(APPEARANCE_COOKIE)?.value);
   const timeZone = instanceTimeZone(process.env.INSTANCE_TIMEZONE);
   const { user, modules } = await loadFrameSession();

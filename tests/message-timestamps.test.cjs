@@ -104,5 +104,18 @@ test('MAIR-1253 « Hier » counts calendar days of the instance, also across a d
       formatMessageDay('2026-03-28T12:00:00Z', now), formatMessageDay('2026-10-24T22:30:00Z', new Date('2026-10-25T23:30:00Z')),
     ]));`;
   const result = execFileSync(process.execPath, ['-e', script], { cwd: ROOT, env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(result), ['Hier', 'Aujourd’hui', '28 mars', 'Hier']);
+  // 2026-03-28 is two calendar days back: its weekday (MAIR-1381).
+  assert.deepEqual(JSON.parse(result), ['Hier', 'Aujourd’hui', 'Sam.', 'Hier']);
+});
+
+test('MAIR-1381 within the last week the list and the separators name the weekday, « Lun. », like the artifact', () => {
+  const now = new Date('2026-12-03T15:00:00Z'); // a Thursday
+  assert.equal(formatMessageDay('2026-12-01T09:05:00Z', now), 'Mar.');
+  assert.equal(formatMessageDay('2026-11-30T09:05:00Z', now), 'Lun.');
+  assert.equal(formatMessageDay('2026-11-27T09:05:00Z', now), 'Ven.');
+  assert.equal(formatConversationTimestamp('2026-11-30T09:05:00Z', now), 'Lun.');
+  // Seven days back the weekday would be today's: the date is written instead.
+  assert.equal(formatMessageDay('2026-11-26T09:05:00Z', now), new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date('2026-11-26T09:05:00Z')));
+  // A date ahead of the clock is never named after a weekday.
+  assert.match(formatMessageDay('2026-12-05T09:05:00Z', now), /déc/);
 });

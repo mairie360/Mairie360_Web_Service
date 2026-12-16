@@ -68,16 +68,17 @@ export default function SettingsPendingFeatures({ tab, port = pendingSettingsPor
     } : undefined, 'Préférences enregistrées.');
   }
 
-  return <div className="settings-feature-panels mt-5 space-y-5">
+  return <div className="settings-feature-panels settings-stack">
     {tab === 'profile' ? profileContent : null}
     {tab === 'security' ? <>
+      {/* MAIR-1384 (artifact): « Mot de passe » beside « Protection du compte », both as tall as the row, then the rest. */}
       <div className="settings-security-grid">
-      <PasswordForm busy={Boolean(busy)} epoch={passwordEpoch}
-        onInvalid={(message) => setFeedback(current => ({ ...current, password: { message, failed: true } }))}
-        onSubmit={(currentPassword, next, done) => void perform('password', port.changePassword ? async () => { const epoch = securityEpoch.current; await port.changePassword!(currentPassword, next); if (alive.current && epoch === securityEpoch.current) done(); } : undefined, 'Mot de passe modifié.')}>
-        {notice('password')}
-      </PasswordForm>
-      {securityAside}
+        <PasswordForm busy={Boolean(busy)} epoch={passwordEpoch}
+          onInvalid={(message) => setFeedback(current => ({ ...current, password: { message, failed: true } }))}
+          onSubmit={(currentPassword, next, done) => void perform('password', port.changePassword ? async () => { const epoch = securityEpoch.current; await port.changePassword!(currentPassword, next); if (alive.current && epoch === securityEpoch.current) done(); } : undefined, 'Mot de passe modifié.')}>
+          {notice('password')}
+        </PasswordForm>
+        {securityAside}
       </div>
       {securityContent}
     </> : null}

@@ -12,7 +12,6 @@ export interface ConversationSearchProps {
  */
 export const ConversationSearch = ({ placeholder, value, onChange }: ConversationSearchProps) => (
   <SearchField
-    className="mt-4"
     label={<span className="sr-only">{placeholder}</span>}
     placeholder={placeholder}
     value={value}

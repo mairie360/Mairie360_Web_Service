@@ -9,6 +9,7 @@ import type { InitialConsole } from '@/modules/administration/lib/administration
 import { UsersPanel } from './components/UsersPanel';
 import { RolesPanel } from './components/RolesPanel';
 import { GroupsPanel } from './components/GroupsPanel';
+import { SecurityPanel } from './components/SecurityPanel';
 import { ConsoleHeader } from './components/ConsoleHeader';
 import { ConsoleNotices } from './components/ConsoleNotices';
 import { ConsoleMetrics } from './components/ConsoleMetrics';
@@ -20,7 +21,7 @@ import type { RunAction } from './types';
 /** Users actions that change the number of active accounts (« N actifs »). */
 const ACTIVE_COUNT_ACTIONS = /^(create|update|delete|suspend|reactivate)-user/;
 
-/** The administration console V2: header, notices, three counters, three tabs (with their counts) and the active panel. */
+/** The administration console V2: header, notices, three counters, four tabs (with their counts) and the active panel. */
 export function AdministrationConsole({ initialState, initialSearch, currentUserId = null }: { initialState?: InitialConsole; initialSearch?: string; currentUserId?: number | null }) {
   const [initial] = useState(initialState);
   const pageUrl = usePageUrlState(administrationUrlSchema, initialSearch);
@@ -78,7 +79,7 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
         onCloseNotice={data.clearNotice} onCloseError={data.clearActionError}
         onRetryRefresh={() => { if (data.refreshFailure) void runAction("retry-refresh", "Données actualisées.", data.refreshFailure.retry); }}
         onReconnect={() => void data.reconnect()} reconnecting={data.reconnecting} />
-      <ConsoleMetrics metrics={consoleMetrics({ users: usersTotal, activeUsers, roles: data.roles?.length, groups: data.groups?.length })} activeTab={activeTab} locked={locked} onOpen={setActiveTab} />
+      <ConsoleMetrics metrics={consoleMetrics({ users: usersTotal, activeUsers, roles: data.roles?.length, groups: data.groups?.length })} locked={locked} onOpen={setActiveTab} />
       <ConsoleTabs value={activeTab} locked={locked} counts={{ users: usersTotal, roles: data.roles?.length, groups: data.groups?.length }} onChange={setActiveTab} />
       {activeTab === "users" && (
         <UsersPanel initialPage={usersSeed?.page} initialError={usersSeed?.error} initialSearch={usersSeed ? initialSearch : undefined} onInitialReadConsumed={consumeUsersSeed}
@@ -86,6 +87,7 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
       )}
       {activeTab === "roles" && <RolesPanel roles={data.roles} loading={loading || busyAction === "refresh-roles"} busyAction={busyAction} runAction={runAction} refreshRoles={data.refreshRoles} onRoleDeleted={data.confirmRoleDeletion} />}
       {activeTab === "groups" && <GroupsPanel groups={data.groups} loading={loading || busyAction === "refresh-groups"} busyAction={busyAction} runAction={runAction} refreshGroups={data.refreshGroups} onGroupDeleted={data.applyGroupDeletion} />}
+      {activeTab === "security" && <SecurityPanel busyAction={busyAction} runAction={runAction} currentUserId={currentUserId} />}
     </section>
   );
 }

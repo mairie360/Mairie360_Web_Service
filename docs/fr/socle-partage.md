@@ -14,7 +14,7 @@ Le proxy applique la liste des opérations publiées, filtre les en-têtes entra
 
 ## Configuration au runtime
 
-Renseigner LOGIN_FRONT_URL et l’URL de ce module ; les liens utilisent les URL publiques configurées, sans repli localhost. COOKIE_DOMAIN est requis en production pour partager la session et l’apparence confirmée entre les sous-domaines ; une configuration de session incomplète échoue avant rotation.
+Renseigner LOGIN_FRONT_URL et l’URL de ce module ; les liens utilisent les URL publiques configurées, sans repli localhost. COOKIE_DOMAIN partage l’apparence confirmée entre les sous-domaines ; les cookies de session sont limités à l’hôte, et Login passe la session avec un code à usage unique échangé par `/api/auth/handoff`.
 
 INSTANCE_TIMEZONE désigne le fuseau IANA unique de l’instance (par exemple Indian/Reunion). Le repli documenté est UTC. Le layout transmet ce fuseau aux composants ; les dates civiles restent des dates et les instants sont affichés dans ce fuseau. La conversion serveur et la récurrence Calendar restent sous la responsabilité du BFF/API ; aucun code serveur métier n’est modifié ici.
 

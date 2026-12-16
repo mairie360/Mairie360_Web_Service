@@ -17,14 +17,20 @@ describe('BubbleReferences', () => {
     rerender(<BubbleReferences references={[project]} outgoing onReferenceClick={onReferenceClick} />);
     await userEvent.click(screen.getByRole('button', { name: 'Projet · Rénovation école' })); expect(onReferenceClick).toHaveBeenCalledWith(project);
   });
-  // MAIR-1253 (design-match, Figma F2): « Tâche · Relire le dossier ↗ », the title underlined when it opens something.
-  it('MAIR-1253 reads the kind before the title and marks the openable ones', () => {
+  // MAIR-1253 (design-match, Figma F2), MAIR-1381 (artifact `.ref`): « Tâche · Relire le dossier ↗ » in one text,
+  // a white chip of 26 px; a button (opened in place) underlines its title.
+  it('MAIR-1381 reads the kind and the title as one text and marks the openable ones with the arrow', () => {
     const { container, rerender } = render(<BubbleReferences references={[linked]} outgoing={false} />);
-    expect(screen.getByText('Tâche ·')).toBeVisible();
-    expect(screen.getByText('Devis')).toHaveClass('underline');
+    const text = container.querySelector('[data-reference-text]') as HTMLElement;
+    expect(text).toHaveTextContent('Tâche · Devis');
+    expect(screen.getByRole('link')).toHaveClass('h-[26px]', 'bg-[var(--mairie-surface)]', 'text-[var(--mairie-text)]');
+    expect(screen.getByText('Devis')).not.toHaveClass('underline');
     expect(container.querySelectorAll('svg').length).toBe(2);
+    rerender(<BubbleReferences references={[project]} outgoing onReferenceClick={vi.fn()} />);
+    expect(screen.getByText('Rénovation école')).toHaveClass('underline');
     rerender(<BubbleReferences references={[{ id: 'e1', kind: 'event', title: 'Conseil municipal' }]} outgoing={false} />);
-    expect(screen.getByText('Événement ·')).toBeVisible();
+    expect(container.querySelector('[data-reference-text]')).toHaveTextContent('Événement · Conseil municipal');
     expect(screen.getByText('Conseil municipal')).not.toHaveClass('underline');
+    expect(container.querySelectorAll('svg').length).toBe(1);
   });
 });

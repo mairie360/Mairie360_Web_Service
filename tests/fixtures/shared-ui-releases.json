@@ -4625,6 +4625,1027 @@
         "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
         "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
       }
+    },
+    "2.15.2": {
+      "publishedAt": "2026-12-15T02:50:02Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "a38aaba3758a8c52614d0308e1668e590a9cfdb1",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/2.15.2/ba1acfe0c9ac2edc6f0af57e0867eb41e8257ca2",
+      "integrity": "sha512-+FuK89oa8SKjxZ7jr9ASd2Qvd0VP+Jcd403rLIbYYlqfbow1phpfx0lWi1aaHrVjqMgstlVe+nZ2Bngz7555ig==",
+      "packageGitHead": null,
+      "packageJsonSha256": "3df1db917f88f44f680d8a416959f3aa1f56fbc290f5b3130eee1d7982dcd60a",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-B7IuJwPJ.d.cts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/NotificationCenter-B7IuJwPJ.d.ts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/UserIdentity-CmtD3Gli.d.cts": "57a99375ab066b172ec7be1030f1465a351b0553ec2f3176ba174e8745061ab3",
+        "dist/UserIdentity-DsIzdRUv.d.ts": "c13a9dc6ff1a34652379754738c286d5c1cc4d76e514b8b2385648df16779c25",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.d.ts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-3GFYUT6H.js": "0167366d99ffcf25bbc52ce7cf2628bfe8f2a9d7603e453205090366cc81fbb7",
+        "dist/chunk-3GFYUT6H.js.map": "b85ef598e0cfd67569a4af2fd3bd0318dcefcf395d9a0b42f137d11853ba2153",
+        "dist/chunk-CPQRPQAL.cjs": "b5995161fe7555bacb8da78c294c42063309ed3275cf9aa19569ef456db2d420",
+        "dist/chunk-CPQRPQAL.cjs.map": "d6846b6bfb02c4d446a5422117721902317ed805533523b911d3d4d6029b104f",
+        "dist/chunk-LE4CSJ45.js": "8d635b5b8e9da76a912cd741564671b7852963176d3cbbb9239d940969022799",
+        "dist/chunk-LE4CSJ45.js.map": "ccec5b579e309c92b6ff8faefd7be98c091ef71e563c2ef95d76e91c6c65998b",
+        "dist/chunk-MHA7ECEQ.cjs": "93d8e56d7a089d3455880e936c10dd4a0eed519f41115db3d5a65bbee1fe7ded",
+        "dist/chunk-MHA7ECEQ.cjs.map": "a17252557fd7542524e466df509d646685dbcb54e422a50fcd32266b261eeac3",
+        "dist/chunk-OMRAQIJP.cjs": "8f5224e62ada4e4d1444232aaea98ec32e2f33952e74298c2f6714314288d323",
+        "dist/chunk-OMRAQIJP.cjs.map": "14d9c60310f476ada1bc286b6328672d2c8d3e546c9815cb3af623dbc02ab392",
+        "dist/chunk-VZQEDGAN.js": "131c83475ffd98b9b3d11fdbd4728a1354c0bfee00f231c463186e4a87283741",
+        "dist/chunk-VZQEDGAN.js.map": "cfa06d175ae89b6ebdb29881477c11baef5b3070a91d433c55a47acfca8b793e",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "b7f10bf196f98b5c8f9c39bfa56b67a639c184f6bc539af0300308caec94d135",
+        "dist/forms.d.cts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.d.ts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "6118958d018c349030c1841c7c41221d00144ae71bf4c65ec2acc4c2b4e8c2a3",
+        "dist/guard.cjs": "70637a6c2c5ad2559919c309bfdbd45973d7d9b853326debd8fd9b138507386a",
+        "dist/guard.cjs.map": "bc6d1124687ed5c7916ffe556ffadd2996bf5a03aa4f1588e535776316b33e32",
+        "dist/guard.d.cts": "82e0edf5f4311cdcb678545c04c0b42b19bc88f529e4a27ca3f126db6194aa00",
+        "dist/guard.d.ts": "82e0edf5f4311cdcb678545c04c0b42b19bc88f529e4a27ca3f126db6194aa00",
+        "dist/guard.js": "edbe856ba8d0ed475fdbb5637897ab9089b80660bfc751892dfc30772641e303",
+        "dist/guard.js.map": "ebfd9004f588d09ec81e6dd9616451ddac45b13ca1eb946652b6724d95a52863",
+        "dist/index.cjs": "4fc81a42bdb5302af3cabb9737e42b0efc7560e59b8b902028e3b93bd7b96d37",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "f676c0064fe2ca766c22c231c8cafb02b32e0bc776696cad7f4143ebb7ddb70f",
+        "dist/index.d.ts": "f0ccdc5af8dc72a8672d3aa8a30ff8a6601073930d275bee1976078c7664a7d4",
+        "dist/index.js": "ca7fdfb4f703d3b5004c9566c594b44f3677618e4b4d22a71bd432c427465e7c",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-CFmqZrQN.d.ts": "55788aa17407ab65a1a219af129083df1e2387a4eb5922f2b80144c1dc808485",
+        "dist/logo-D9fGgsGz.d.cts": "7ea6e8a3f18a31ad70bc29d3c03629a52d8d00824e42588cd990216a393b652b",
+        "dist/next.cjs": "95ee52c6f1afc018824cedad311cc7fa675f25a8a76c1a928caa1ba60ce02330",
+        "dist/next.cjs.map": "73caeca7d237849d8592b0343f9ad225c7534f8bb6ae69784aa497007f282852",
+        "dist/next.d.cts": "a364eeb463abe12139eae16721651b9832bff8fb2384cc15802d861f01209a94",
+        "dist/next.d.ts": "a364eeb463abe12139eae16721651b9832bff8fb2384cc15802d861f01209a94",
+        "dist/next.js": "e53689ed657027d6c36221a8b331f7128dd43a20b8dd61370d5ca725134c56c3",
+        "dist/next.js.map": "8808129903abc651c5840ea1c0e4bb5ac1cd0ddfb10d5882d46823c60fcd6f72",
+        "dist/primitives.cjs": "66a74de032d54476d83d3afb259a04e736745cad07d428417e069216727d7303",
+        "dist/primitives.cjs.map": "89fbf40ccfab6eacf216dfe84df0531d0e457ae5e42663da5da26cabccab8a95",
+        "dist/primitives.d.cts": "90fbbeea78de78d8a9cfa0620a95edad69760245e1f3cbe2a5d09b6fa8973da8",
+        "dist/primitives.d.ts": "0558506757170861a8f41ef0c1956b747e8ea078c47887f4b9cdbf059bb50695",
+        "dist/primitives.js": "94d2acd2f2550f4719c1b684e72d9bb6ed96c230a2a91a34667d4fbb918897a9",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "e9a0d65ddda97590489c6cac2ef713a7ecb6f9d2a5fa0d2a04c92ce057b8a116",
+        "dist/react.cjs.map": "a301ac345c3d362b0eecce6a42ff17332a4d8e87e2971b0e65ea39f7d5f3f1be",
+        "dist/react.d.cts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.d.ts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.js": "3c8f2d094f83e06990aabfd72f8029b6582d2c7d91fd006d9ccf34d684830a06",
+        "dist/react.js.map": "aaf9c8ac81a8cefa6be86551fa77158df977931fe453a976bad2d829a4acba05",
+        "dist/shared.cjs": "65898faa1c7dd09df0e06d290aefb0f8df896a3f4bf31fb750cf965ecd4bfe91",
+        "dist/shared.cjs.map": "bea9d5abe62735803e08b960d58fcfcd27c08f38ee944cb285de0b861a81f19d",
+        "dist/shared.d.cts": "b92bc9856774bc2a09166d9074ab11eaf5c3cb3fed4a418de9f8d89ab28ef04d",
+        "dist/shared.d.ts": "b92bc9856774bc2a09166d9074ab11eaf5c3cb3fed4a418de9f8d89ab28ef04d",
+        "dist/shared.js": "39d54fa9fc6e7f10017dd4e21633cc7c090741cbd60d99cebcbb42d098917d11",
+        "dist/shared.js.map": "1b4d887b136c13d26b9933ea92080fca677f7c3d2324a2c105831e753b6e3a04",
+        "dist/shell.cjs": "21af0323ff7fdb6d79552c83b39754c283ba89f8d420780ff3dbb38e3c6a2246",
+        "dist/shell.cjs.map": "6ea969653582d1e5036577a66d8705bf1b23307f6a7e437a036dd70acd780bce",
+        "dist/shell.d.cts": "940b54b8f981bbb608841e3fb837bbd8a2cf255c4f6fa550ed06cecfacbfcee1",
+        "dist/shell.d.ts": "925b102f307a907d6f6e3b4f95e812f7633b208c9375c5ac6bda3976f39cf46a",
+        "dist/shell.js": "71c92e16c1ca8b6de59aeba2e7d854f6a896c59b5f8e3a8f2ef1e7bd39ec9f56",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "8d352fd56b1bc6ed1df40538cd36309cbc10b18aa772fc0ff2ec7348599ea6ce",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.d.ts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
+    },
+    "2.15.3": {
+      "publishedAt": "2026-12-15T03:57:23Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "200261800418e3b28d568031d343896dff84967a",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/2.15.3/dd13edd4850743842bbeca79a08854d09a5d45e5",
+      "integrity": "sha512-HgvthZGyGc1kFMquDSFGmGEXa87M53d3I0ZyrzKeijYTQW1JP8cd+NPdLI3yM4mG0FBvaDA2vQtZmfBk1Of6jQ==",
+      "packageGitHead": null,
+      "packageJsonSha256": "03607b2e702b51b8fc7d7cb75cab6e623358ce5bfb32b38841af68a5afe89f11",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-B7IuJwPJ.d.cts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/NotificationCenter-B7IuJwPJ.d.ts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/UserIdentity-CmtD3Gli.d.cts": "57a99375ab066b172ec7be1030f1465a351b0553ec2f3176ba174e8745061ab3",
+        "dist/UserIdentity-DsIzdRUv.d.ts": "c13a9dc6ff1a34652379754738c286d5c1cc4d76e514b8b2385648df16779c25",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.d.ts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-3GFYUT6H.js": "0167366d99ffcf25bbc52ce7cf2628bfe8f2a9d7603e453205090366cc81fbb7",
+        "dist/chunk-3GFYUT6H.js.map": "b85ef598e0cfd67569a4af2fd3bd0318dcefcf395d9a0b42f137d11853ba2153",
+        "dist/chunk-6NSCZRUV.cjs": "5533b19cb6955d289512abb8b4edb83b2e9ce7358512c6ba834bf75ab7dfbec1",
+        "dist/chunk-6NSCZRUV.cjs.map": "e2f072a63c927049a3ccb45053fd8c53abf3f65b889c4e35983a374ec19dd2cc",
+        "dist/chunk-CPQRPQAL.cjs": "b5995161fe7555bacb8da78c294c42063309ed3275cf9aa19569ef456db2d420",
+        "dist/chunk-CPQRPQAL.cjs.map": "d6846b6bfb02c4d446a5422117721902317ed805533523b911d3d4d6029b104f",
+        "dist/chunk-OMRAQIJP.cjs": "8f5224e62ada4e4d1444232aaea98ec32e2f33952e74298c2f6714314288d323",
+        "dist/chunk-OMRAQIJP.cjs.map": "14d9c60310f476ada1bc286b6328672d2c8d3e546c9815cb3af623dbc02ab392",
+        "dist/chunk-OZ65W4XG.js": "bd2b17646abc4010d38661aefa68687ed9818d2f666fb02819b36a344ab7ef99",
+        "dist/chunk-OZ65W4XG.js.map": "3d8a8facf8d8c62d45b24f19708378ddf525b3b377061d53f85997495e620119",
+        "dist/chunk-VZQEDGAN.js": "131c83475ffd98b9b3d11fdbd4728a1354c0bfee00f231c463186e4a87283741",
+        "dist/chunk-VZQEDGAN.js.map": "cfa06d175ae89b6ebdb29881477c11baef5b3070a91d433c55a47acfca8b793e",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "b7f10bf196f98b5c8f9c39bfa56b67a639c184f6bc539af0300308caec94d135",
+        "dist/forms.d.cts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.d.ts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "6118958d018c349030c1841c7c41221d00144ae71bf4c65ec2acc4c2b4e8c2a3",
+        "dist/guard.cjs": "70637a6c2c5ad2559919c309bfdbd45973d7d9b853326debd8fd9b138507386a",
+        "dist/guard.cjs.map": "bc6d1124687ed5c7916ffe556ffadd2996bf5a03aa4f1588e535776316b33e32",
+        "dist/guard.d.cts": "82e0edf5f4311cdcb678545c04c0b42b19bc88f529e4a27ca3f126db6194aa00",
+        "dist/guard.d.ts": "82e0edf5f4311cdcb678545c04c0b42b19bc88f529e4a27ca3f126db6194aa00",
+        "dist/guard.js": "edbe856ba8d0ed475fdbb5637897ab9089b80660bfc751892dfc30772641e303",
+        "dist/guard.js.map": "ebfd9004f588d09ec81e6dd9616451ddac45b13ca1eb946652b6724d95a52863",
+        "dist/index.cjs": "2573dbc7d67abb46f4de20c9ba8eef6fc729146d760c3141af597a30999e191a",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "743af0bfa7a7a700392785cfd7bc54e654a676cb585e1faf8cbf31fe40c450ac",
+        "dist/index.d.ts": "8f0aad45003533a6c4eabc9a70c19d161f906092df92d61cce8f44c378c02843",
+        "dist/index.js": "cd3a1629fe28f7e1d36268fd9769b6e0f51e7f2c447c58d7a042f7398518957d",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-BbPakYg9.d.cts": "3813f6a06be148e064bd2a7bc244b3f43ba969402b1891617e7654c5f37ba219",
+        "dist/logo-C6KB4egE.d.ts": "a1d08a7ee3ae1e06e3ae3b84da8ea4772b780ecbb8337681f9e52686d1f6966b",
+        "dist/next.cjs": "95ee52c6f1afc018824cedad311cc7fa675f25a8a76c1a928caa1ba60ce02330",
+        "dist/next.cjs.map": "73caeca7d237849d8592b0343f9ad225c7534f8bb6ae69784aa497007f282852",
+        "dist/next.d.cts": "a364eeb463abe12139eae16721651b9832bff8fb2384cc15802d861f01209a94",
+        "dist/next.d.ts": "a364eeb463abe12139eae16721651b9832bff8fb2384cc15802d861f01209a94",
+        "dist/next.js": "e53689ed657027d6c36221a8b331f7128dd43a20b8dd61370d5ca725134c56c3",
+        "dist/next.js.map": "8808129903abc651c5840ea1c0e4bb5ac1cd0ddfb10d5882d46823c60fcd6f72",
+        "dist/primitives.cjs": "66a74de032d54476d83d3afb259a04e736745cad07d428417e069216727d7303",
+        "dist/primitives.cjs.map": "89fbf40ccfab6eacf216dfe84df0531d0e457ae5e42663da5da26cabccab8a95",
+        "dist/primitives.d.cts": "90fbbeea78de78d8a9cfa0620a95edad69760245e1f3cbe2a5d09b6fa8973da8",
+        "dist/primitives.d.ts": "0558506757170861a8f41ef0c1956b747e8ea078c47887f4b9cdbf059bb50695",
+        "dist/primitives.js": "94d2acd2f2550f4719c1b684e72d9bb6ed96c230a2a91a34667d4fbb918897a9",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "e9a0d65ddda97590489c6cac2ef713a7ecb6f9d2a5fa0d2a04c92ce057b8a116",
+        "dist/react.cjs.map": "a301ac345c3d362b0eecce6a42ff17332a4d8e87e2971b0e65ea39f7d5f3f1be",
+        "dist/react.d.cts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.d.ts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.js": "3c8f2d094f83e06990aabfd72f8029b6582d2c7d91fd006d9ccf34d684830a06",
+        "dist/react.js.map": "aaf9c8ac81a8cefa6be86551fa77158df977931fe453a976bad2d829a4acba05",
+        "dist/shared.cjs": "65898faa1c7dd09df0e06d290aefb0f8df896a3f4bf31fb750cf965ecd4bfe91",
+        "dist/shared.cjs.map": "bea9d5abe62735803e08b960d58fcfcd27c08f38ee944cb285de0b861a81f19d",
+        "dist/shared.d.cts": "b92bc9856774bc2a09166d9074ab11eaf5c3cb3fed4a418de9f8d89ab28ef04d",
+        "dist/shared.d.ts": "b92bc9856774bc2a09166d9074ab11eaf5c3cb3fed4a418de9f8d89ab28ef04d",
+        "dist/shared.js": "39d54fa9fc6e7f10017dd4e21633cc7c090741cbd60d99cebcbb42d098917d11",
+        "dist/shared.js.map": "1b4d887b136c13d26b9933ea92080fca677f7c3d2324a2c105831e753b6e3a04",
+        "dist/shell.cjs": "ead118f0110c5ecd3a7eed65fafc755b820c5c00096f0035cdc3a4354bc311a6",
+        "dist/shell.cjs.map": "6ea969653582d1e5036577a66d8705bf1b23307f6a7e437a036dd70acd780bce",
+        "dist/shell.d.cts": "9693bc1ecfdfb57ab00078e9185bad1a949f5139295757f88d7e30359ad73c36",
+        "dist/shell.d.ts": "ed5fda7f2d22082fe8b0f2967a4ba7791e76c744185fb2340634b33d11754a7f",
+        "dist/shell.js": "77c583a49086c555312238dbeb9843c224002c9e9dd44d90305423d440fb0771",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "d753d07086c2eabdcfed25634eac04c428b97ca00ac2b0a6b102a23383fdee84",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.d.ts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
+    },
+    "2.17.1": {
+      "publishedAt": "2026-12-15T14:24:09Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "efef25d375a310974f1c00ba1b8d8a7037980d08",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/2.17.1/e0446e6226571b1cf4015beb29850b815a2f5f86",
+      "integrity": "sha512-UOTMgIxjaVkEBqKYOWcXhYx5fzSvLTi9W40h5qvZF+yOXYcX5w24wVP3oD8rWLVd0xG8fQqG20Uca+uKi2zOGA==",
+      "packageGitHead": null,
+      "packageJsonSha256": "2575521a62f63cba8dbc2ca36b65b71db6eecec517436624a03345fb14a76a9a",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-B7IuJwPJ.d.cts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/NotificationCenter-B7IuJwPJ.d.ts": "4fde76b4dfdfec3128c144743a5a281cf5d9a785fb6705b26bf9d04ec85f3efa",
+        "dist/UserIdentity-CmtD3Gli.d.cts": "57a99375ab066b172ec7be1030f1465a351b0553ec2f3176ba174e8745061ab3",
+        "dist/UserIdentity-DsIzdRUv.d.ts": "c13a9dc6ff1a34652379754738c286d5c1cc4d76e514b8b2385648df16779c25",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.d.ts": "ea79342d66c5e868117ba3ac469f36263426be38d04688f6f012f6cd1ebb80ca",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-3GFYUT6H.js": "0167366d99ffcf25bbc52ce7cf2628bfe8f2a9d7603e453205090366cc81fbb7",
+        "dist/chunk-3GFYUT6H.js.map": "b85ef598e0cfd67569a4af2fd3bd0318dcefcf395d9a0b42f137d11853ba2153",
+        "dist/chunk-B5SSDXV2.cjs": "c4f100fc32f88475a53445429f6b41fe659eb77b698b64820d084094a42c92bc",
+        "dist/chunk-B5SSDXV2.cjs.map": "8e2b1d5c72fbe5458ddebd5a19af310a7c0634621f4e1dff2e26c80c80140dd0",
+        "dist/chunk-CPQRPQAL.cjs": "b5995161fe7555bacb8da78c294c42063309ed3275cf9aa19569ef456db2d420",
+        "dist/chunk-CPQRPQAL.cjs.map": "d6846b6bfb02c4d446a5422117721902317ed805533523b911d3d4d6029b104f",
+        "dist/chunk-CTYEFRCC.js": "64c98cf6eb57b9def92ceb4ff42fbe150bc519b478e0229a4dd640e6040dfd4c",
+        "dist/chunk-CTYEFRCC.js.map": "355f7fc69a5cc00f1aaf3869f75a7bc1a9ddc6f51d455573fee5ac8becc88256",
+        "dist/chunk-OMRAQIJP.cjs": "8f5224e62ada4e4d1444232aaea98ec32e2f33952e74298c2f6714314288d323",
+        "dist/chunk-OMRAQIJP.cjs.map": "14d9c60310f476ada1bc286b6328672d2c8d3e546c9815cb3af623dbc02ab392",
+        "dist/chunk-VZQEDGAN.js": "131c83475ffd98b9b3d11fdbd4728a1354c0bfee00f231c463186e4a87283741",
+        "dist/chunk-VZQEDGAN.js.map": "cfa06d175ae89b6ebdb29881477c11baef5b3070a91d433c55a47acfca8b793e",
+        "dist/csp-CEagkvjE.d.cts": "0dcc9f6fdeb0e39b45d3a05aa1f75032f198970f44f3c1c738662a3264663887",
+        "dist/csp-CEagkvjE.d.ts": "0dcc9f6fdeb0e39b45d3a05aa1f75032f198970f44f3c1c738662a3264663887",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "b7f10bf196f98b5c8f9c39bfa56b67a639c184f6bc539af0300308caec94d135",
+        "dist/forms.d.cts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.d.ts": "51ef2da84b5a9ed879f21172d2bc8333196014238080d92a9a00687edad44946",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "6118958d018c349030c1841c7c41221d00144ae71bf4c65ec2acc4c2b4e8c2a3",
+        "dist/guard.cjs": "1eeff1e4d9b41458830498b41b4bc6f860af9e4aac1ef2f4a97a8f7e3537b9a5",
+        "dist/guard.cjs.map": "66f25060497ce9a580a68fd47e2972085ce33768d00f7bc2049fb7f6433f8dc7",
+        "dist/guard.d.cts": "6db51f6051b69c9e1d7bb7d8f29b0329ba1c322b2cc3fc89deb2e6a3e7529efe",
+        "dist/guard.d.ts": "d471b4adc5c0ce6a0d2a100bf157b29e5a6db18c80ebb0b8d63323543f7c5efc",
+        "dist/guard.js": "251e27a6b44ccd2605dcd45723aab5e36a4b6085ff164ac9a3d4562d0dc89ed6",
+        "dist/guard.js.map": "b31bfa66d852bed00240cfbd3d66b4b82d69df82c5594c1af4c0c7ec50b684a8",
+        "dist/index.cjs": "8a2562f530a97e1c1300ad4010576fbfd3a72894352610b5233ff98b0817320d",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "991f99f940f48b2352351d0e83b74176161d31d1080fd0e997983a443cffc849",
+        "dist/index.d.ts": "492f317799d80d890bbc9f0e6503fb1bb7b37408e906dfca81daa60e061898d5",
+        "dist/index.js": "1e077e1ad2a3f43ae57a9f58a4e8660def1a18925c6957ba5f356530c8710836",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-BVkvv0-n.d.ts": "066331391e4c5f620872d1322a388f425b2da330b12e5f92386e1f00878e3cf6",
+        "dist/logo-Ctd8gtNV.d.cts": "e4b0bb9f839a97fd2ece470424982e1ecc6275178950ec009210ad3c1a534d4a",
+        "dist/next.cjs": "548616fa7a1ab2d5265bf12af68f38e96950080c0a9de1d0c20a0421f676c30b",
+        "dist/next.cjs.map": "a6f30a77bb16cc7740d9365329e3e58f7d099e70f9f185f117a946867bc52ac4",
+        "dist/next.d.cts": "b93ba318dab79c9bdca48338fd0181376645741294cdda31d30b81bf6a91c2d3",
+        "dist/next.d.ts": "b93ba318dab79c9bdca48338fd0181376645741294cdda31d30b81bf6a91c2d3",
+        "dist/next.js": "66b2fd15949ee78e8079c7d46e47c494bb3443dc3af7a9f1fa3c93da301c50f9",
+        "dist/next.js.map": "61e2422cd111641a63197bc12946534eb04584dcc1a456562eee478884bd2b9c",
+        "dist/primitives.cjs": "66a74de032d54476d83d3afb259a04e736745cad07d428417e069216727d7303",
+        "dist/primitives.cjs.map": "89fbf40ccfab6eacf216dfe84df0531d0e457ae5e42663da5da26cabccab8a95",
+        "dist/primitives.d.cts": "90fbbeea78de78d8a9cfa0620a95edad69760245e1f3cbe2a5d09b6fa8973da8",
+        "dist/primitives.d.ts": "0558506757170861a8f41ef0c1956b747e8ea078c47887f4b9cdbf059bb50695",
+        "dist/primitives.js": "94d2acd2f2550f4719c1b684e72d9bb6ed96c230a2a91a34667d4fbb918897a9",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "e9a0d65ddda97590489c6cac2ef713a7ecb6f9d2a5fa0d2a04c92ce057b8a116",
+        "dist/react.cjs.map": "a301ac345c3d362b0eecce6a42ff17332a4d8e87e2971b0e65ea39f7d5f3f1be",
+        "dist/react.d.cts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.d.ts": "0f6ccef9c6ab55c1635471d14f728e768ff252123ae32b76d9b31e8dfb0eb464",
+        "dist/react.js": "3c8f2d094f83e06990aabfd72f8029b6582d2c7d91fd006d9ccf34d684830a06",
+        "dist/react.js.map": "aaf9c8ac81a8cefa6be86551fa77158df977931fe453a976bad2d829a4acba05",
+        "dist/shared.cjs": "eb3567ce6687b96142380217cdcd4203e2a91ce4f5fb85403e53fb229c10064f",
+        "dist/shared.cjs.map": "18f5c52de0c1d926049131f2447bd014baa301f2d3b4fcdf11192136cae93afc",
+        "dist/shared.d.cts": "2a3de8f4c0873819168b5e83765d76c7d49e2d6d42d3896744ae4fcbba6e2f97",
+        "dist/shared.d.ts": "485ac15058d4ab4defb305c24880a6516028f97daa22d10c5bb585f9a39d923d",
+        "dist/shared.js": "5b129e4e3e5ec62af9a21e9b557e8b270d9fec6aae6a4400c506880b5c16c958",
+        "dist/shared.js.map": "da12c4141b6fab4e9968a66b971c7414e01f970d43aff16e81b6ecbb96779fc5",
+        "dist/shell.cjs": "b32b10f772d084d53c6901537429e062846b429e5fc89c03bb402cbd0aef3227",
+        "dist/shell.cjs.map": "29da55e91c926434524e6b1f900b1bf69bf2004c7a86d8a44861e659b9324ce0",
+        "dist/shell.d.cts": "7733cf5940550eae0858330f9da5dbd82630ac392400c6e9e7391ae0689d928a",
+        "dist/shell.d.ts": "edf8af4cc31c252ffd9c0076622e092d0e34cd730ca1b7344007ec5b99366c6a",
+        "dist/shell.js": "0288636acebaaf33a52df533d8836278aa74ec3769ba12af8a87ae25ab73dda8",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "d753d07086c2eabdcfed25634eac04c428b97ca00ac2b0a6b102a23383fdee84",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.d.ts": "3ea1f75d484d272b1b10033868e7d4772130a232140558f0a75ffe6d2e7f4a32",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
+    },
+    "2.17.5": {
+      "publishedAt": "2026-12-15T21:09:36Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "dd38c4795f267d1567d978ed555ccd8f3fddb3b4",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/2.17.5/6b2eebdacc5907125a48a9d3d80b656c382bd07b",
+      "integrity": "sha512-NX4E9tRPnooemKhvQEXpj+WQH7j/IyHM+bD2tx8iCdHanmwNEhStoBLoDS4JG4Ns3J3yKidgICehfG3I9cuTbw==",
+      "packageGitHead": null,
+      "packageJsonSha256": "c802a073f612d3f1cf6ad6e8fbbd590c6bf86ddcafdf7a7f35850d3a6867cfbd",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-BIE0q7CP.d.cts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/NotificationCenter-BIE0q7CP.d.ts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/UserIdentity-DD0QRWjY.d.ts": "c2c4e21571d1f4a16bc7d76f143397845d4f1d5ee6153caa207179df60fdc181",
+        "dist/UserIdentity-DNtFTRJk.d.cts": "77c85b49f5ae4ff7815f707b0f2ca97e7c70cd749278deebaab565bd7c3de2af",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.d.ts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-3L5P7RTL.cjs": "c17e322e0dc26a9b45098d6fba4be2a8b4930520c4141b210ab0eb01bc3ab5f8",
+        "dist/chunk-3L5P7RTL.cjs.map": "0712b39d5c4d867ab7f4357e0d38f54dd15ee7d5b2d39f8ee5549e02ce3a461d",
+        "dist/chunk-7KPQ6IEX.js": "812858add5bf653f2daaa9d4235304b3ae8b76c6f012822f88e6796b1d6dd1f9",
+        "dist/chunk-7KPQ6IEX.js.map": "cb5e9b809a8012e3c18bcae0df827844c6f981ce63a2b0e4c29064630ad384f2",
+        "dist/chunk-EKPVZTBD.js": "36b38858cde0aeb7c8971a9c11a79847526be34defb9ec344c449b3c804112c6",
+        "dist/chunk-EKPVZTBD.js.map": "1cf20ed0ed160e994814cd778b5d8af2eea3999b7a4c7f6a967418397928e7f0",
+        "dist/chunk-TOZGZP3Z.cjs": "d356b360060b0587e70665220994d88efe54489add073a03cac477dff2d9c4f8",
+        "dist/chunk-TOZGZP3Z.cjs.map": "ad3812c9d9a5afc091967264311a49524d054c7a9312ee0f23837dea73b28d70",
+        "dist/chunk-WI4WJS53.cjs": "3f765558c051990d8718b00674392de870d8c0fd5a9396294c9579fe9c3413ca",
+        "dist/chunk-WI4WJS53.cjs.map": "f4c4ef898084203a95500de18c593128eb415982d789d51bbeec0bce3c9e8850",
+        "dist/chunk-YSIXSDHX.js": "2baa2e729f8124de1fd260106d0cc16745368a66640414973e6b609482621cdb",
+        "dist/chunk-YSIXSDHX.js.map": "f1364f2522a35f8da140b73819cdb398d3879ec963612b69662be59463d81431",
+        "dist/csp-BXCJA5E_.d.cts": "120e2a4880171edecbebcc5575bf3dae1f0af79dda00d2894d5c8b7b79bfe45d",
+        "dist/csp-BXCJA5E_.d.ts": "120e2a4880171edecbebcc5575bf3dae1f0af79dda00d2894d5c8b7b79bfe45d",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "0e95766bbadb60e3d8ef70a07fbd954b2e20fabb376868264e5628a54aab3565",
+        "dist/forms.d.cts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.d.ts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "9aed09be4156d5c4c82bfa2beab8bd8cb780a96d500035443c8508f4c6cfdb59",
+        "dist/guard.cjs": "ffdfcd7084f744f00658816bf482f5b21a2beac79f8fb476f5d01948b9c24f9a",
+        "dist/guard.cjs.map": "551ae5dcc9284c0701698d030daa7272541b7bdc323d4c030cbbeae58eed98d7",
+        "dist/guard.d.cts": "bf08f90ceb4240074e19a6464adab6e6c1b105d5f24c9c2bbd6decb6034446f9",
+        "dist/guard.d.ts": "47f00dd1f1500c83f88f0d7863a76566b0d27efdd7d5b22a64341dc1a3fd08e6",
+        "dist/guard.js": "36f57b243dea1f359aaf62d21b304a2a222474e8a80314512904632e5c3039aa",
+        "dist/guard.js.map": "92b190f464b526bebfe47f4144efea1183aa0a9581226d805dedebc2d887248f",
+        "dist/index.cjs": "757b2943a1f981e9bf0b7b4117a103094ca428491835a339fb2cd1589e590671",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "707036095de73ddd44ff81da0ae0af0d1a863cbe4734f3caf2739a529fa22884",
+        "dist/index.d.ts": "01d18e485cedb1af5d932b74778239be5f707429b2935ee0ccf8576994ac7cfd",
+        "dist/index.js": "c7270860d2797913cbbc7410ba19336f5857cf2e138b67b8c49231958c9172d3",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-CxA_fRKw.d.cts": "e90a27d158a6f0a506ea8d2e53d5e8178b42934de33b9ac9a0be43e2190a7718",
+        "dist/logo-Il8dj7y0.d.ts": "c9d7edef961f7c28fb46d9523432e18ad746b91c936f5357b054b9cdd1a5aa5c",
+        "dist/next.cjs": "548616fa7a1ab2d5265bf12af68f38e96950080c0a9de1d0c20a0421f676c30b",
+        "dist/next.cjs.map": "a6f30a77bb16cc7740d9365329e3e58f7d099e70f9f185f117a946867bc52ac4",
+        "dist/next.d.cts": "bd160259be3d171911a520d1b65470aff748c4256f7c4107327ccfd1a9ac08e1",
+        "dist/next.d.ts": "bd160259be3d171911a520d1b65470aff748c4256f7c4107327ccfd1a9ac08e1",
+        "dist/next.js": "66b2fd15949ee78e8079c7d46e47c494bb3443dc3af7a9f1fa3c93da301c50f9",
+        "dist/next.js.map": "61e2422cd111641a63197bc12946534eb04584dcc1a456562eee478884bd2b9c",
+        "dist/primitives.cjs": "5b743e9337885c04c708a3e222245a1565b6723496ddc5de7e1f8486e0093776",
+        "dist/primitives.cjs.map": "efe2ea2a5df2d56598140ea39ca72f496fdada1d1d91312ce5f752de239b957e",
+        "dist/primitives.d.cts": "9d6366858e7a1064bfc744b8d54d315b036d0efcf3d3697d29148df72fb99e78",
+        "dist/primitives.d.ts": "2728034ee7c5c5d9174bd5440dc1b7d15e1aa9f94e01e52a900c0f439033cf3e",
+        "dist/primitives.js": "d2daede8c78e672ee0385bbbb7fa4e5bef557e2ab84d9689ef6d3f2c7b787af2",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "788131846eee68e0d75f50ae6b61ef0f212fc71ff41f44b782cbe3b42c599c23",
+        "dist/react.cjs.map": "0abb533898c33ae87204474088da784a6108d981b865ea06e3b8133401ba3b3c",
+        "dist/react.d.cts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.d.ts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.js": "89533c127e45c5dfc554f283d0a3b5ef777859ade444e5c5ff2452abe39617da",
+        "dist/react.js.map": "8b14b9fb00605d9d60e54c227892aa8a4b58d5f9e66d5c6ba049fbc7e29f05e8",
+        "dist/shared.cjs": "d15c5da83c26e7ec90cd202f8f66e982f5d05ae6b07539fd2174122b91807c51",
+        "dist/shared.cjs.map": "27f65773cdd2b87a26146a6502e338ef9a7620a4b7fcc09b2d6237cbfbbcc423",
+        "dist/shared.d.cts": "d4661e40b03b60bda5366830892cf6b8e8c2ea72c614066e051ef62e5678ce72",
+        "dist/shared.d.ts": "d7a6bc428d4de00990b853a6f92e63df7bc708e264b8d5e72e18eb015a5db449",
+        "dist/shared.js": "cf9c1875d163f86a2db047bfdd92f1fd1270fa14a5eb4ed588f5ca910ba27f48",
+        "dist/shared.js.map": "dda0cbb40d03437fab8dfb580d424c8f5465a2ecd82c779a4c6c550a44cf7970",
+        "dist/shell.cjs": "a6fcd16e90e27cc0eb3676e5a7f79a634094d3879160674e98cdf9a969c7eb8c",
+        "dist/shell.cjs.map": "29da55e91c926434524e6b1f900b1bf69bf2004c7a86d8a44861e659b9324ce0",
+        "dist/shell.d.cts": "085d04f5b251d53d561ce81737eb02070d55b58cea32b57403df04be6a2b4ac3",
+        "dist/shell.d.ts": "937be546e534fd2f0a620ee0388178ef77891f026f4782b2defc9aa4121f2d54",
+        "dist/shell.js": "0058120ede2baad699e9082004df71db56fae48a504805e4fd77ece9d169f6eb",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "9a37425ffed76259ccd59618b8bf123f014bd46cad921068873365d371281e11",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.d.ts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
+    },
+    "3.0.2": {
+      "publishedAt": "2026-12-16T17:01:52Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "42e405fee4ef48a85ecdc8b16e4921afbf138037",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/3.0.2/37c4eb1bc3bb891f47c3be79a1f78ba5adb27a18",
+      "integrity": "sha512-LbhLGh14gO73KuZF7MFFm9yaYhhaMjoCzRt9DZeNlHZxZjoCD8WS9HIf7Od53qozRJsiy3dQMAirkYHl9tdVgA==",
+      "packageGitHead": null,
+      "packageJsonSha256": "418f2d4f23f71ac3bfd44ac84388f4f91d37261808b557f676f554ed7fa5f300",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./next-config": {
+          "import": {
+            "types": "./dist/next-config.d.ts",
+            "default": "./dist/next-config.js"
+          },
+          "require": {
+            "types": "./dist/next-config.d.cts",
+            "default": "./dist/next-config.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-BIE0q7CP.d.cts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/NotificationCenter-BIE0q7CP.d.ts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/UserIdentity-BxbE5XdH.d.cts": "2fdb083c73a3814b7fcf233f98c038bd683680c444a2872401a29a6801979242",
+        "dist/UserIdentity-CaMGqf1G.d.ts": "a962e47c05cdfd3bb6e56cf50d15ec1c69976b74de050042c5b842233b20875c",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.d.ts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-2WR4VHXQ.js": "bdc8683b5f7122cc05b401d45efffc57d68ad1a6f1c19d59dbf903bcb16d9bfd",
+        "dist/chunk-2WR4VHXQ.js.map": "613998ceb671ef916cee857886c9df070f84df4385478edb3736447fe24ce954",
+        "dist/chunk-622GNYTR.cjs": "08f62b50db3c820b7a53689e19d90fc87bd2cc1a00f40c96ad906e91be3ab321",
+        "dist/chunk-622GNYTR.cjs.map": "dac2fdb266e57bbf1c21193e8a7d2e1c81b87301e21484e4c758b304f3c67922",
+        "dist/chunk-LB2ORNUY.cjs": "ed4f62050153f7659467fd30132b27d2d549622b09d45adb50ac879678f3c19a",
+        "dist/chunk-LB2ORNUY.cjs.map": "8db103c7cd1ef6af996516e0ce27650e942769008ee9557253b10ae0ee465741",
+        "dist/chunk-NIAQRX37.js": "5ffc87a816a816eef72acbcd21d1ffb78fc5541707caefed45f4833613607ec3",
+        "dist/chunk-NIAQRX37.js.map": "6b23d41f8b2b4969a0e957a97acf560994f34502933e68898270b72d7ebaacc5",
+        "dist/chunk-SEJJKDV2.js": "8166251161e95c67517a0325c4e4175366af66dcf4c05bd7e45d9c1068b530ed",
+        "dist/chunk-SEJJKDV2.js.map": "9b30090bfe79e1f67990b2609b08352a5f14d7f6934a36c186133c2173e4f4e0",
+        "dist/chunk-YXLHC2CN.cjs": "f08ad12808dd8c013def01184c677f858c74c382e862eb35cd1baa58d06c8049",
+        "dist/chunk-YXLHC2CN.cjs.map": "3ef7a864b9efd15aba0da4c3a133ca79ff455d329411ff2705ec53127664a569",
+        "dist/csp-CgI0x0Yb.d.cts": "f6a465959b36cd1af3f33b6a31d4cb6450c9b82d9e5c33544d195399a9b6d73e",
+        "dist/csp-CgI0x0Yb.d.ts": "f6a465959b36cd1af3f33b6a31d4cb6450c9b82d9e5c33544d195399a9b6d73e",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "0e95766bbadb60e3d8ef70a07fbd954b2e20fabb376868264e5628a54aab3565",
+        "dist/forms.d.cts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.d.ts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "9aed09be4156d5c4c82bfa2beab8bd8cb780a96d500035443c8508f4c6cfdb59",
+        "dist/guard.cjs": "3b3aa8759ee5706855b0622eaf6580d0d1de65303856a4327ad8fab349060e01",
+        "dist/guard.cjs.map": "1413871d11e0f6f6dd93360e43392cb857dd6cc3a302439bb60dfbca001935bb",
+        "dist/guard.d.cts": "f8c14540acb158824e152cc73c7cd23da26f97273e0c01e72e8fb6eb9e4ab9eb",
+        "dist/guard.d.ts": "6dc4ba28f4b05e7c68a8eac83df53631344915d8b855f65d11234da6cfb5024d",
+        "dist/guard.js": "d0ae255f1332f2918a75f06b21d7550d8b0844ce470c21a93e2c1ee4c33a225a",
+        "dist/guard.js.map": "329238b6aec833b8351219aa6f710424cf30af00be343b84064327f55556f0fb",
+        "dist/index.cjs": "bf05272ae6a91d2be4422fb6d892a89bc024d582d7ab0febe5b3938279c05a42",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "1e9ef34b98d78690bc0b195f2c71786e90b75eb3f836a82aaadf5c169a7fbc5b",
+        "dist/index.d.ts": "2be7dc03c5bf82287c86b06a47664860f5cda8f85e44a58378453951bc024a8f",
+        "dist/index.js": "3695f8fedacb4e133a00596f6116736ddd8d7c7ecc0d34a34a4c5ff601a9b896",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-B18dItRW.d.cts": "355d7e9b9aeb963ea04de40bbebe0ecfce50e52ed04104680370f03957d0f872",
+        "dist/logo-DNSBZQGz.d.ts": "880c94c1f1eb96832366244c0cc525da9facf490477812746c8dd91fdecd5754",
+        "dist/next-config.cjs": "80d465d919e2e2ea6be0b4ac894adc7f1b3bc64d813776a642f8081e82e82852",
+        "dist/next-config.cjs.map": "f07ac305bd5a531f3f4ec838074e06e262fec874671145ec1e93fe4859977094",
+        "dist/next-config.d.cts": "a6573f9a328d51d9e3e78b714fc1267bd8f2cef8eead3e4d598a4a7322c85ed7",
+        "dist/next-config.d.ts": "a6573f9a328d51d9e3e78b714fc1267bd8f2cef8eead3e4d598a4a7322c85ed7",
+        "dist/next-config.js": "1465c0e1b30c4a50d1247f08feb5dea974d27440a755001e1c9cf7099e8fd254",
+        "dist/next-config.js.map": "bd7ac17e9ad0b3410abd119022f38848b7292237546c832e3666221e513c3da7",
+        "dist/next.cjs": "65857417acaf14a4b38fccd55bc12b6a74a04d309032f473b029880f2aab31d7",
+        "dist/next.cjs.map": "05d79303a89c6c47192f111880b1a3f01540226844ea6723e52b10882a835fae",
+        "dist/next.d.cts": "15aeb8170cade8cc3d7590606f4ff2c41434297f8ba9ba8c06571477ffaaec5d",
+        "dist/next.d.ts": "269c4deb3882749868dcee6435bea7f6eb05091b148c0552402f0cb0195223a2",
+        "dist/next.js": "b5a39e32d3dfeed09060a6bed5a65544c2b7cdb11d755adb2c734f85a0a9e6c6",
+        "dist/next.js.map": "8bd3be610abacc187081707c87aa277d0dd09e55f1c551b36908e96ea4bce16c",
+        "dist/primitives.cjs": "c128071fa8bab7a736951270b22a436add3b263362d4f55e26306a01d7f39244",
+        "dist/primitives.cjs.map": "efe2ea2a5df2d56598140ea39ca72f496fdada1d1d91312ce5f752de239b957e",
+        "dist/primitives.d.cts": "aa67644d483bce5c5148378167f4f906ef3fe210899ec9e0854e8fd9393c6c4d",
+        "dist/primitives.d.ts": "289718866aeacbe468e2bf1ae3b605bdf30650c53ce84ed68c78fa050a3688e6",
+        "dist/primitives.js": "37c534a0f05dbc53eb62aa97905b86e88264c58e024fc1d752ddfc57834f9f4e",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "788131846eee68e0d75f50ae6b61ef0f212fc71ff41f44b782cbe3b42c599c23",
+        "dist/react.cjs.map": "0abb533898c33ae87204474088da784a6108d981b865ea06e3b8133401ba3b3c",
+        "dist/react.d.cts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.d.ts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.js": "89533c127e45c5dfc554f283d0a3b5ef777859ade444e5c5ff2452abe39617da",
+        "dist/react.js.map": "8b14b9fb00605d9d60e54c227892aa8a4b58d5f9e66d5c6ba049fbc7e29f05e8",
+        "dist/session-cookies-Ccg3lkK8.d.cts": "ab8120ad23108f5a09269a47f41af857cf5a59b66ade3bb7298d56fcfcbd0ba7",
+        "dist/session-cookies-Ccg3lkK8.d.ts": "ab8120ad23108f5a09269a47f41af857cf5a59b66ade3bb7298d56fcfcbd0ba7",
+        "dist/session-jwt-CVt4pYHM.d.cts": "c38b55f99861dc0239d4344b01ac5da8d5bc4abae9d0546a494cf1777b578e9a",
+        "dist/session-jwt-CVt4pYHM.d.ts": "c38b55f99861dc0239d4344b01ac5da8d5bc4abae9d0546a494cf1777b578e9a",
+        "dist/shared.cjs": "617545b50a67a16ab4f7953d06847298c53dcaf72d38047457df95f0a27db9e7",
+        "dist/shared.cjs.map": "2c94c5d1d30bc069fbffdeab8af5b0d4263c6f48e557b0ed87f155c6966e4251",
+        "dist/shared.d.cts": "df5a79a7d1370519ce1c95f46e47c9738dd24fe1cd91f29eac1c4f8fd0619f46",
+        "dist/shared.d.ts": "5ffb589d971e02178a008c4bff3816f0874d08936de65bdf80c36441f4cae1ab",
+        "dist/shared.js": "7ff8b1e8a8e2173ee0cbfa7526dfb1006fba7482ef3c2e91d5743c1d35ffd375",
+        "dist/shared.js.map": "a825676557fc4127a6cfb7fb3e38e6450fe3a8c6416f0dc98c455af13899a745",
+        "dist/shell.cjs": "e7c2ba55cc3e3a93dbb7f6e42126c06687d04ace264c62b46ea4e558ea32d569",
+        "dist/shell.cjs.map": "29da55e91c926434524e6b1f900b1bf69bf2004c7a86d8a44861e659b9324ce0",
+        "dist/shell.d.cts": "3c961acb48081d035dda3065f30d43f7c2fc5e5290207bb17b6d138d577e5c79",
+        "dist/shell.d.ts": "ba1bc3c287327cfd05a6bd6d7a76e68f6878f4bebc872f292a44368ca1677463",
+        "dist/shell.js": "c444a301d45aa8eb0387c7f6c1eeb654ff736e08b995233a2c4e9e57b62ceb38",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "f51f3eb8cfbd9797a9e9b1cea8dca1c1d54e1bf165abee435258a842a87410f0",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.d.ts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
     }
   }
 }

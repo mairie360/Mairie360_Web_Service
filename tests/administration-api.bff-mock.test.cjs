@@ -104,6 +104,18 @@ describe('administration API client against a contract-driven BFF User mock', ()
       assert.deepEqual(sequence(), ['GET /admin/two-factor-policy', 'PUT /admin/two-factor-policy', 'DELETE /admin/users/7/2fa']);
     });
 
+    test('MAIR-1383 the policy with the date of its last change, saved with the four rules only', async () => {
+      const policy = { required: false, totp_allowed: true, passkey_allowed: false, backup_codes_allowed: true };
+      bff.on('get', '/admin/two-factor-policy', { body: { ...policy, updated_by: 1, updated_at: '2026-11-17T09:30:00Z' } })
+        .on('put', '/admin/two-factor-policy', { body: { ...policy, passkey_allowed: true, updated_by: 1, updated_at: '' } });
+
+      assert.deepEqual(await administrationApi.readTwoFactorPolicy(), { policy, updatedAt: '2026-11-17T09:30:00Z' });
+      // An extra key of the draft never reaches the BFF; an empty date is no date.
+      assert.deepEqual(await administrationApi.saveTwoFactorPolicy({ ...policy, passkey_allowed: true, updated_at: 'x' }), { policy: { ...policy, passkey_allowed: true }, updatedAt: null });
+      assert.deepEqual(bff.calls('/admin/two-factor-policy', 'PUT')[0].body, { ...policy, passkey_allowed: true });
+      assert.deepEqual(sequence(), ['GET /admin/two-factor-policy', 'PUT /admin/two-factor-policy']);
+    });
+
     test('MAIR-773 security tab: the recent alerts and the sign-in journal of an agent', async () => {
       const alert = { id: 12, level: 'certain', ip_address: '92.184.10.1', device_info: 'Firefox', created_at: '2026-11-23T08:12:00+00:00', acknowledged_at: null, user: { id: 7, first_name: 'Bob', last_name: 'Martin' } };
       const line = { action: 'STOLEN_SESSION_ATTEMPT', session_id: '4f7c2a9e-8d31-4c55-9a0b-3e1f6d2c8b70', ip_address: '92.184.10.1', device_info: 'Firefox', occurred_at: '2026-11-23T08:12:00+00:00' };

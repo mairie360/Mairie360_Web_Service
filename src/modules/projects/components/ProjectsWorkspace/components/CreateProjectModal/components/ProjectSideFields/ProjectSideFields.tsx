@@ -26,7 +26,8 @@ export interface ProjectSideFieldsProps {
   onChange: (patch: Partial<ProjectFormState>) => void;
 }
 
-const GROUP_HINT = 'Tous les membres du groupe verront le projet. Seuls vos groupes sont proposés.';
+/** MAIR-1379 (artifact): one sentence; the list only holds the caller's groups, which needs no saying. */
+const GROUP_HINT = 'Tous les membres du groupe verront le projet.';
 
 /** Adds a label that is not proposed yet (MAIR-836 « création à la volée »): Entrée or « Ajouter ». */
 function NewLabel({ labels, onAdd }: { labels: string[]; onAdd: (label: string) => void }) {

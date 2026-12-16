@@ -322,8 +322,11 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
     };
   }, []);
 
+  // The realtime effect follows the signed-in account, not the user object: re-reading the session when the tab
+  // comes back gives a new object for the same account, which must not close and reopen the socket.
+  const realtimeAccount = currentUser ? String(currentUser.id) : null;
   useEffect(() => {
-    if (!currentUser || loading) return;
+    if (realtimeAccount === null || loading) return;
     let disposed = false;
     let inFlight = false;
     let streamConnected = false;
@@ -497,7 +500,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
       window.removeEventListener("online", receiveOnline);
       document.removeEventListener("visibilitychange", receiveVisibility);
     };
-  }, [currentUser, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry, receiveMention]);
+  }, [realtimeAccount, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry, receiveMention]);
 
   const beginMutation = () => {
     setFeedback(null);

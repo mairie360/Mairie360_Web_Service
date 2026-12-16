@@ -132,11 +132,12 @@ export const MessagingMessageBubble = ({
       {author && (
         <Avatar alt={author} aria-hidden size="s" className="mt-0.5" data-message-avatar="" />
       )}
-      <div className={joinClasses('flex min-w-0 flex-1 flex-col', outgoing ? 'items-end' : 'items-start')}>
+      {/* MAIR-1381 (artifact `.msg .col`): 4 px between the time, the bubble, the reactions, the links and the files. */}
+      <div className={joinClasses('flex min-w-0 flex-1 flex-col gap-[4px]', outgoing ? 'items-end' : 'items-start')}>
         {(message.sentAt || author) && (
           <span
             data-bubble-time=""
-            className={joinClasses('mb-1 text-xs leading-5 text-[var(--mairie-muted)]', outgoing ? 'mr-1 self-end text-right' : 'ml-1')}
+            className={joinClasses('text-xs leading-5 text-[var(--mairie-muted)]', outgoing && 'self-end text-right')}
           >
             {author && (
               <span className="mr-1.5 font-semibold text-[var(--mairie-text)]" data-message-author={message.authorId === undefined ? '' : String(message.authorId)}>
@@ -177,7 +178,10 @@ export const MessagingMessageBubble = ({
           data-direction={outgoing ? 'outgoing' : 'incoming'}
           data-send-status={message.sendStatus}
           className={joinClasses(
-            /* MAIR-1253 (29/11 pass): 558 px of text + 2 × 16 px padding. */ 'max-w-[min(590px,82%)] rounded-md px-4 py-3 text-sm leading-5 shadow-[var(--mairie-shadow)] motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]',
+            // MAIR-1381 (artifact `.bubble`): 12 px radius, 10 × 14 px padding, no shadow, the text alone; a row is at
+            // most min(620 px, 86 %) of the thread, avatar included.
+            'rounded-[12px] px-[14px] py-[10px] text-sm leading-normal [overflow-wrap:anywhere] motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]',
+            outgoing ? 'max-w-[min(620px,86%)]' : 'max-w-[min(586px,86%)]',
             // MAIR-1162: dimmed while sending, dashed error border when the send failed.
             message.sendStatus === 'sending' && 'opacity-60',
             message.sendStatus === 'failed' && '!border-dashed !border-[var(--mairie-error-text)]',
@@ -192,16 +196,10 @@ export const MessagingMessageBubble = ({
             mentions={[...mentionOptions, ...(message.mentions ?? [])]}
             businessReferences={[...businessReferenceOptions, ...businessReferences]}
           />
-          {downloadError && <p role="alert" className="mt-2">{downloadError}</p>}
-          <BubbleReferences references={businessReferences} outgoing={outgoing} onReferenceClick={onBusinessReferenceClick} />
-          <BubbleAttachments
-            attachments={message.attachments ?? []}
-            outgoing={outgoing}
-            downloadPending={downloadPending}
-            onDownload={onAttachmentDownload ? attachment => void download(attachment) : undefined}
-          />
         </div>
         )}
+        {/* MAIR-1381 (artifact `msgHTML`): the reactions, then the linked items and the files under the bubble, which
+            holds the text alone. */}
         {!message.deleted && (message.reactions?.length ?? 0) > 0 && (
           <MessageReactions
             reactions={message.reactions ?? []}
@@ -210,6 +208,18 @@ export const MessagingMessageBubble = ({
             onToggle={onToggleReaction ? reaction => void react(reaction.emoji, !reaction.reactedByMe) : undefined}
             onAdd={onToggleReaction ? () => setPickerOpen(true) : undefined}
           />
+        )}
+        {!message.deleted && !(editing && onSaveEdit) && (
+          <>
+            <BubbleReferences references={businessReferences} outgoing={outgoing} onReferenceClick={onBusinessReferenceClick} />
+            <BubbleAttachments
+              attachments={message.attachments ?? []}
+              outgoing={outgoing}
+              downloadPending={downloadPending}
+              onDownload={onAttachmentDownload ? attachment => void download(attachment) : undefined}
+            />
+            {downloadError && <p role="alert" className="mt-1 text-xs text-[var(--mairie-error-text)]">{downloadError}</p>}
+          </>
         )}
         {pickerOpen && onToggleReaction && !message.deleted && (
           <ReactionPicker

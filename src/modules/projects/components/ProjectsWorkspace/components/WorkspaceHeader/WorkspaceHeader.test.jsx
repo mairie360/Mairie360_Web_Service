@@ -21,4 +21,11 @@ describe('WorkspaceHeader', () => {
     expect(names.indexOf('Paramètres')).toBeLessThan(names.indexOf('Nouveau projet'));
     expect(screen.queryByText(/Tous les projets municipaux|Projets de mon équipe|Mes projets assignés/)).toBeNull();
   });
+
+  it('MAIR-1379 draws no rule under the header and disables « Paramètres » and shows no creation before the page is read', () => {
+    const { container } = render(<WorkspaceHeader title="Projets" subtitle="Suivi" />);
+    expect(container.firstElementChild.className).not.toContain('border-b');
+    expect(screen.getByRole('button', { name: 'Paramètres' }).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Nouveau projet' })).toBeNull();
+  });
 });

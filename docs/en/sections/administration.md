@@ -41,9 +41,35 @@ from the console (the service of an agent is still chosen in the user modal).
 - **Groups**: creation in a modal with a colour of the charter palette, each card shows its colour and
   its number of projects (MAIR-923), the group opens in a side panel (members, owner, deletion);
   « Projets sans groupe » lists the projects of BFF_Project left without a group.
-- The former `?tab=services` / `?tab=security&journal=<id>` links (alert e-mail) now open the Users tab.
+- The former `?tab=services` link opens the Users tab; `?tab=security` opens the Security tab again (MAIR-1383, the `journal` parameter of the alert e-mail is ignored).
 - The header « Actualiser » reads the roles, the groups and the visible users page again; a
   refused read keeps the last confirmed rows and says so.
+
+## Alignment with the artifact — MAIR-1383
+
+The console follows the validated artifact « Front unique Mairie360 » (epic MAIR-1376):
+
+- **Four tabs**: Users, Roles, Groups and **Security** (`?tab=security`). The counters are plain cards
+  (size l, no selected state); a click still opens their tab.
+- **Security** (only what the BFF serves): « Double authentification » (`GET` / `PUT
+  /admin/two-factor-policy`: mandatory switch, confirmed before it is turned on; Passkey and authenticator
+  application, at least one kept; backup codes; « Dernière modification » from `updated_at`), « Double
+  authentification des agents » (the active accounts with their method and last check, from the users list;
+  « Réinitialiser » calls `DELETE /admin/users/{id}/2fa` after a confirmation, never for one's own account nor
+  for a passkey alone) and « Alertes de sécurité récentes » (`GET /admin/security-alerts`, « Voir le journal »
+  opens `GET /admin/users/{id}/connection-logs` in a drawer). Left out of the artifact: SMS / e-mail methods,
+  the history of the policy, the e-mail of the agent in an alert (none is served).
+- **Users**: a failed read without rows shows « Impossible de charger les utilisateurs » with « Réessayer »
+  and hides the search and the filters; a search without match shows « Aucun utilisateur ne correspond » and
+  « Réinitialiser les filtres »; the cross of the search field empties the search.
+- **Nouvel utilisateur** (560 px): Prénom / Nom side by side, e-mail with its hint, Service and Rôle side by
+  side (the role is required when roles exist and is given with `POST /admin/users/{id}/roles` after the
+  creation), temporary password; no phone at creation (edited in the record).
+- **Roles**: columns Nom (tag, the administrator in purple), Description, Membres (a one-row read per role),
+  Actions; « Nouveau rôle » as an outline button.
+- **Groups**: cards in a grid of 280 px columns: colour mark, name, member count and avatars (one members
+  read per group), description, « N projets rattachés », « Gérer les membres » and « Modifier » (both open
+  the drawer); « Projets sans groupe » carries its count as a badge.
 
 The shared navigation only shows the modules the role of the session opens (`modules` of `/me`; every
 module while the BFF does not send them). The commune name of the header comes from `COMMUNE_NAME` (hidden when unset).

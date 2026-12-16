@@ -199,8 +199,8 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   participants ; une ligne ouvre la fiche. Puis « Statistiques » : « N événements en <mois> » pour le mois
   affiché et une carte par catégorie de l'API (Réunions, Animations, Cérémonies, Autres), chacune avec
   l'icône de son type sur une pastille couleur du module Calendrier, recalculées au changement de mois ; elles
-  comptent tout le mois affiché quelle que soit la vue (MAIR-1421 F42 : les vues semaine et jour lisent ce mois à
-  part, par le même cache). Les
+  comptent tout le mois affiché quelle que soit la vue (MAIR-1421 F42 : chaque vue lit la grille du mois de sa date,
+  MAIR-1380). Les
   participants de « À venir » sont des avatars (trois au plus, puis « +n »).
 - **Fiche de l'événement (MAIR-929).** La fenêtre a pour titre l'événement ; dessous, la pastille de
   catégorie (et « En attente » / « Refusé » le cas échéant, « Privé » pour un événement privé) et la
@@ -262,3 +262,19 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   place à « Aucun événement ne correspond aux filtres ». « À venir » suit les filtres, pas les statistiques. Les
   filtres sont dans l'URL (`from`, `to`, `type`, `service`) : un rechargement ou un lien partagé les conserve.
   Sur petit écran, ils passent dans un tiroir « Filtres ». Le filtrage est fait par le front seul.
+- **Alignement sur l'artefact validé (MAIR-1380).** La page lit toute la grille du mois de la date affichée
+  (`GET /calendar/bootstrap` du lundi précédant le 1er au dimanche suivant le dernier jour), quelle que soit la vue :
+  passer en Semaine ou en Jour dans ce mois ne relit rien, et « À venir » et « Statistiques » restent identiques
+  dans les trois vues. Mois : cases de 104 px, rayon 8 px, deux événements par jour au plus puis « +N autre(s) »
+  (ouvre la vue Jour), noms des jours alignés à gauche en 12 px ; une réunion en attente a une bordure marine
+  pointillée sur fond info, une réunion déclinée une fine bordure grise et un texte atténué. Semaine et Jour : une
+  grille défilante (07:00 – 21:00, 48 px par heure, 640 px de haut, en-tête fixe) ouverte à 08:00, le numéro du
+  jour sur un bouton rond (couleur d'accent pour aujourd'hui), le trait de l'heure actuelle avec son point rouge.
+  La carte a un rayon de 12 px, sans ombre, la barre d'outils en tête ; la colonne de droite fait 340 px.
+  Indisponible : « Le calendrier est temporairement indisponible. » / « Le service ne répond pas. Vos événements
+  restent enregistrés. » sans les filtres, « Service temporairement indisponible » dans « À venir »,
+  « Statistiques indisponibles » dans les statistiques (sous-titre « Chiffres du mois »). Chargement : la route
+  garde le titre et « Actualiser », la grille est un squelette de mois. Fiche : chaque information a un libellé
+  visible et une pastille d'icône, les participants leurs avatars, « Ma participation » affiche la réponse en
+  pastille et seulement les boutons qui la changent. La date de fin d'un nouvel événement est obligatoire et
+  commence au jour de début.

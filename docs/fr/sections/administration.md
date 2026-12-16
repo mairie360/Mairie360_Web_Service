@@ -47,10 +47,37 @@ l’utilisateur).
 - **Groupes** : création dans une modale avec une couleur de la palette de la charte, chaque carte affiche
   sa couleur et son nombre de projets (MAIR-923), le groupe s’ouvre dans un panneau latéral (membres,
   propriétaire, suppression) ; « Projets sans groupe » liste les projets de BFF_Project sans groupe.
-- Les anciens liens `?tab=services` / `?tab=security&journal=<id>` (e-mail d’alerte) ouvrent désormais
-  l’onglet Utilisateurs.
+- L’ancien lien `?tab=services` ouvre l’onglet Utilisateurs ; `?tab=security` ouvre de nouveau l’onglet
+  Sécurité (MAIR-1383, le paramètre `journal` de l’e-mail d’alerte est ignoré).
 - « Actualiser » relit les rôles, les groupes et la page d’utilisateurs affichée ; une lecture
   refusée garde les dernières lignes confirmées et le signale.
+
+## Alignement sur l’artefact — MAIR-1383
+
+La console suit l’artefact validé « Front unique Mairie360 » (epic MAIR-1376) :
+
+- **Quatre onglets** : Utilisateurs, Rôles, Groupes et **Sécurité** (`?tab=security`). Les compteurs sont
+  des cartes simples (taille l, sans état sélectionné) ; un clic ouvre toujours leur onglet.
+- **Sécurité** (seulement ce que sert le BFF) : « Double authentification » (`GET` / `PUT
+  /admin/two-factor-policy` : obligation, confirmée avant activation ; Passkey et application
+  d’authentification, au moins une conservée ; codes de secours ; « Dernière modification » d’après
+  `updated_at`), « Double authentification des agents » (les comptes actifs avec leur méthode et leur
+  dernière vérification, lus avec la liste des utilisateurs ; « Réinitialiser » appelle `DELETE
+  /admin/users/{id}/2fa` après confirmation, jamais pour son propre compte ni pour une passkey seule) et
+  « Alertes de sécurité récentes » (`GET /admin/security-alerts`, « Voir le journal » ouvre `GET
+  /admin/users/{id}/connection-logs` dans un tiroir). Écartés de l’artefact : les méthodes SMS / e-mail,
+  l’historique de la politique, l’e-mail de l’agent d’une alerte (aucune route ne les sert).
+- **Utilisateurs** : une lecture refusée sans lignes affiche « Impossible de charger les utilisateurs » avec
+  « Réessayer » et masque la recherche et les filtres ; une recherche sans résultat affiche « Aucun
+  utilisateur ne correspond » et « Réinitialiser les filtres » ; la croix du champ vide la recherche.
+- **Nouvel utilisateur** (560 px) : Prénom / Nom côte à côte, e-mail avec son aide, Service et Rôle côte à
+  côte (le rôle est obligatoire quand des rôles existent et attribué par `POST /admin/users/{id}/roles` après
+  la création), mot de passe temporaire ; pas de téléphone à la création (modifiable dans la fiche).
+- **Rôles** : colonnes Nom (étiquette, l’administrateur en violet), Description, Membres (une lecture d’une
+  ligne par rôle), Actions ; « Nouveau rôle » en bouton contour.
+- **Groupes** : cartes en grille de colonnes de 280 px : repère de couleur, nom, nombre de membres et
+  avatars (une lecture des membres par groupe), description, « N projets rattachés », « Gérer les membres »
+  et « Modifier » (qui ouvrent tous deux le tiroir) ; « Projets sans groupe » porte son compteur en pastille.
 
 La navigation partagée n’affiche que les modules ouverts par le rôle de la session (`modules` de `/me` ;
 tous les modules tant que le BFF ne les envoie pas). Le nom de la commune de l’en-tête vient de

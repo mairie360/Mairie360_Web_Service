@@ -47,4 +47,27 @@ closed card can be dragged out of « Terminé » by them only. A write refused b
   inclusive `dueBefore` / `dueAfter` bounds of `GET /projects-page`; bounds of a link that match no range show as
   « Du … au … » / « Jusqu’au … » / « À partir du … »), « Effacer » while one is set.
 - Views Kanban / Tableau / Grille; Kanban columns À faire, En cours, En revue, Terminé, Suspendu (`on-hold`), whatever
-  the order the BFF lists them in. Projects show their key as `PRJ-<n>` (display only). Cards (Kanban, grid) show the due date as « 30 mars 2027 » (MAIR-1254); the table and the sheet keep « 30/03/2027 ». The list spans the full width.
+  the order the BFF lists them in. Projects show their key as `PRJ-<n>` (display only). Cards (Kanban, grid) and the table show the due date as « 30 mars 2027 » (MAIR-1254, MAIR-1379). The list spans the full width.
+
+## Alignment with the « Front unique Mairie360 » artifact (MAIR-1379)
+
+- The section has no font rule: it is drawn in the shared font and its controls keep the library's size and weight.
+  Muted text uses `--mairie-muted`.
+- List: no separator lines under the header and the filters (24 px between blocks); the status and priority filters
+  carry no icon; view icons Kanban / Table2 / LayoutGrid. Column tones are the library's status tones. A card shows
+  key, status (grid), menu on one row, a priority pill with its dot and « 2/6 tâches ». The grid fills
+  `minmax(280px, 1fr)` columns. The table sits in a card, sorted by due date (soonest first) by default, without the
+  description, with « En retard » next to the date. No result: « Aucun projet ne correspond aux filtres sélectionnés. »
+  in a card. Pagination is hidden when everything fits on one page. Loading shows the header, the filters (disabled)
+  and five columns of skeleton cards.
+- Creation: a line above the steps gives the step name (« · facultatif » for Tâches) and « Étape n sur 4 », each step
+  opens with a lead sentence, « Annuler » sits on the left of a white footer and « Suivant » carries its arrow at the
+  end. Group hint: « Tous les membres du groupe verront le projet. »
+- Project page: metric labels in sentence case with icons (TrendingUp, CalendarClock, Wallet, TriangleAlert), a bar
+  under « Avancement », budget as « 312 k€ » / « sur 480 k€ votés · 65 % ». The header pill reads « Priorité haute »
+  and the due date « 15 déc. 2026 ». « Prochaines tâches » lists the 5 nearest open tasks. « Informations »: one
+  « Période » line (creation day → due date), the budget as a bar « X engagés sur Y », no priority nor progress
+  repeated.
+- Left out, no route or field of the BFF contract serves them: the start date of the creation form, the « Documents »
+  counter, a project start date other than its creation day.
+

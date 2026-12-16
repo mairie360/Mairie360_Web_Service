@@ -38,7 +38,7 @@ const tab = (dom, label) => [...dom.document.querySelectorAll('[role="tab"]')].f
 const row = (dom, name) => [...dom.document.querySelectorAll('tbody tr')].find(element => element.textContent.includes(name));
 
 /** MAIR-1215: a console counter, named by its visible text (label, value, caption) like the lib clickable MetricCard. */
-const counter = (dom, label) => [...dom.document.querySelectorAll('[data-m360-component~="MetricCard"][aria-pressed]')]
+const counter = (dom, label) => [...dom.document.querySelectorAll('button[data-m360-component~="MetricCard"]')]
   .find((element) => element.textContent.trim().startsWith(label));
 
 test('MAIR-885 the console reads users, roles and groups once, with V2 states and no sessions tab', async t => {
@@ -46,7 +46,7 @@ test('MAIR-885 the console reads users, roles and groups once, with V2 states an
   // The « N actifs » caption is the total of a one-row read of the active accounts.
   await dom.waitFor(() => requests(dom.bff).includes(ACTIVE_READ));
   assert.deepEqual(requests(dom.bff).filter(r => r.startsWith('GET /admin')).sort(), ['GET /admin/groups', 'GET /admin/roles', ACTIVE_READ, 'GET /admin/users?page=1&page_size=6']);
-  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0']);
+  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0', 'Sécurité']);
   assert.match(text(dom), /En ligne · 2 sessions/);
   assert.equal(row(dom, 'Carla Petit').querySelector('[data-status]').getAttribute('data-status'), 'suspended');
   // C7: an administrator cannot suspend or delete their own account from the list.
@@ -141,7 +141,8 @@ test('MAIR-923 F21 the groups tab lists the projects left without a group', asyn
   const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/projects-without-group', { body: { total: 1, projects: [{ id: 'project-9', title: 'Éclairage LED', createdAt: null }] } })), expected: 'Bob Martin' });
   await dom.click(tab(dom, 'Groupes'));
   await dom.waitFor(() => text(dom).includes('Éclairage LED'));
-  assert.match(text(dom), /Projets sans groupe \(1\)/);
+  // MAIR-1383: the count is a badge after the title.
+  assert.match(text(dom), /Projets sans groupe\s*1/);
 });
 
 
@@ -158,8 +159,9 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
     .on('delete', '/admin/groups/{groupId}/users/{userId}', { status: 204 })
     .on('delete', '/admin/groups/{groupId}', { status: 204 })), expected: 'Bob Martin' });
   await dom.click(tab(dom, 'Groupes'));
-  await dom.waitFor(() => Boolean([...dom.document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.includes('Voirie'))));
-  await dom.click([...dom.document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.includes('Voirie')));
+  // MAIR-1383: the card counts its members (one read per group) and opens on « Gérer les membres ».
+  await dom.waitFor(() => Boolean(dom.button('Gérer les membres de Voirie')) && /2 membres/.test(text(dom)));
+  await dom.click(dom.button('Gérer les membres de Voirie'));
   await dom.waitFor(() => /Membres \(2\)/.test(text(dom)) && /Carla Petit/.test(text(dom)));
   assert.doesNotMatch(dom.document.querySelector('#group-user-search').closest('div.border-t').textContent, /Bob Martin/, 'A member is not offered again.');
 
@@ -208,11 +210,45 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
 });
 
 // The console matches its artifact.
-test('MAIR-1259 the « Services » and « Sécurité » tabs are gone, even from an old link', async t => {
-  const dom = await administrationDom(t, { serverPage: true, configure: seed(), searchParams: { tab: 'security', journal: '7' }, expected: 'Bob Martin' });
-  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.replace(/\d+$/, '').trim()), ['Utilisateurs', 'Rôles', 'Groupes']);
+test('MAIR-1259 the « Services » tab is gone, even from an old link', async t => {
+  const dom = await administrationDom(t, { serverPage: true, configure: seed(), searchParams: { tab: 'services', journal: '7' }, expected: 'Bob Martin' });
+  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.replace(/\d+$/, '').trim()), ['Utilisateurs', 'Rôles', 'Groupes', 'Sécurité']);
   assert.equal(dom.document.querySelector('[role="tab"][aria-selected="true"]').textContent.replace(/\d+$/, ''), 'Utilisateurs');
   assert.equal(dom.bff.calls('/admin/security-alerts').length + dom.bff.calls('/admin/two-factor-policy').length + dom.bff.calls('/admin/services').length, 0);
+});
+
+test('MAIR-1383 the « Sécurité » tab reads the policy, the agents and the alerts, and saves the policy', async t => {
+  const policy = { required: false, totp_allowed: true, passkey_allowed: false, backup_codes_allowed: true, updated_at: '2026-11-10T13:05:00Z', updated_by: 1 };
+  const bruno = user(9, 'Bruno', 'Petit', { two_factor: { methods: ['totp', 'backup_codes'], last_verified_at: '2026-11-19T08:00:00Z' } });
+  const alert = { id: 5, level: 'certain', ip_address: '92.184.12.4', device_info: null, created_at: '2026-11-16T21:14:00Z', acknowledged_at: null, user: { id: 7, first_name: 'Bob', last_name: 'Martin' } };
+  const dom = await administrationDom(t, { serverPage: true, searchParams: { tab: 'security' }, expected: 'Bruno Petit', configure: seed(bff => bff
+    .on('get', '/admin/users', request => ({ body: new URLSearchParams(request.url.search).get('account_status') === 'active' ? page([admin, bruno]) : page([admin, bob, carla]) }))
+    .on('get', '/admin/two-factor-policy', { body: policy })
+    .on('put', '/admin/two-factor-policy', request => ({ body: { ...policy, ...request.body, updated_at: '2026-12-01T09:00:00Z' } }))
+    .on('get', '/admin/security-alerts', { body: [alert] })
+    .on('get', '/admin/users/{userId}/connection-logs', { body: [] })
+    .on('delete', '/admin/users/{userId}/2fa', { status: 204 })) });
+  assert.equal(dom.document.querySelector('[role="tab"][aria-selected="true"]').textContent.trim(), 'Sécurité');
+  await dom.waitFor(() => /Tentative certaine/.test(text(dom)) && /Dernière modification/.test(text(dom)));
+  // The agents table reads the active accounts, a page at a time (the « N actifs » caption reads one row only).
+  assert.equal(requests(dom.bff).includes('GET /admin/users?page=1&page_size=6&account_status=active'), true);
+  // The reset of an agent's application is confirmed first; one's own account offers none.
+  assert.equal(dom.button('Réinitialiser la double authentification de Alice Dupont'), undefined);
+  await dom.click(dom.button('Réinitialiser la double authentification de Bruno Petit'));
+  assert.equal(dom.bff.calls('/admin/users/{userId}/2fa', 'DELETE').length, 0);
+  await dom.click(within(dom, '[role="alertdialog"]', 'Réinitialiser'));
+  await dom.waitFor(() => dom.bff.calls('/admin/users/{userId}/2fa', 'DELETE').length === 1 && !dom.document.querySelector('[role="alertdialog"]'));
+  assert.equal(dom.bff.calls('/admin/users/{userId}/2fa', 'DELETE')[0].url.pathname, '/admin/users/9/2fa');
+  // The policy: allowing passkeys, then « Enregistrer » sends the four rules only.
+  const passkey = [...dom.document.querySelectorAll('input[type="checkbox"]')].find(input => input.closest('label')?.textContent.includes('Passkey'));
+  await dom.click(passkey);
+  await dom.click(dom.button('Enregistrer'));
+  await dom.waitFor(() => dom.bff.calls('/admin/two-factor-policy', 'PUT').length === 1);
+  assert.deepEqual(dom.bff.calls('/admin/two-factor-policy', 'PUT')[0].body, { required: false, totp_allowed: true, passkey_allowed: true, backup_codes_allowed: true });
+  // « Voir le journal » reads the sign-in journal of the agent.
+  await dom.click(dom.button('Voir le journal de Bob Martin'));
+  await dom.waitFor(() => dom.bff.calls('/admin/users/{userId}/connection-logs', 'GET').length === 1);
+  assert.equal(dom.bff.calls('/admin/users/{userId}/connection-logs', 'GET')[0].url.pathname, '/admin/users/7/connection-logs');
 });
 
 test('MAIR-1259 the counters read « ↗ N actifs » and the tabs carry their counts', async t => {
@@ -223,7 +259,7 @@ test('MAIR-1259 the counters read « ↗ N actifs » and the tabs carry their co
   assert.equal(counter(dom, 'Utilisateurs').textContent.replace(/\s+/g, ''), 'Utilisateurs32actifs');
   assert.equal(counter(dom, 'Utilisateurs').hasAttribute('aria-label'), false, 'named by its visible text (RGAA 11.9)');
   assert.equal(counter(dom, 'Rôles').textContent.replace(/\s+/g, ''), 'Rôles3Modèlesd’accès');
-  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0']);
+  assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0', 'Sécurité']);
   // The list stands in its frame, without the « Utilisateurs » panel title; the columns follow the mockup.
   assert.deepEqual([...dom.document.querySelectorAll('thead th')].map(cell => cell.textContent.trim()), ['Utilisateur', 'Rôle', 'Statut', 'Service', 'Dernière connexion', 'Actions']);
   assert.equal([...dom.document.querySelectorAll('h2, h3')].some(heading => heading.textContent.trim() === 'Utilisateurs'), false);

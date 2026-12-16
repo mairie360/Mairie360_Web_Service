@@ -1,6 +1,6 @@
 import { BffRequestError } from './bff-client';
 import * as api from './settings-api';
-import type { SettingsFeaturePort } from './settings-features';
+import { MIN_PASSWORD_LENGTH, type SettingsFeaturePort } from './settings-features';
 
 /** MAIR-1421: a new password equal to the current one or to one of the last five (BFF 409, code `CONFLICT`). */
 export const PASSWORD_REUSED_MESSAGE = 'Ce mot de passe a déjà été utilisé, choisissez-en un nouveau.';
@@ -11,7 +11,7 @@ export function passwordFailure(error: unknown) {
     if (error.status === 409) return PASSWORD_REUSED_MESSAGE;
     if (error.status === 403) return 'Le mot de passe actuel est incorrect, ou ce compte n’a pas de mot de passe.';
     if (error.status === 429) return 'Trop de tentatives. Réessayez dans quelques minutes.';
-    if (error.status === 400) return 'Le nouveau mot de passe doit contenir entre 8 et 255 caractères et être différent de l’actuel.';
+    if (error.status === 400) return `Le nouveau mot de passe doit contenir entre ${MIN_PASSWORD_LENGTH} et 255 caractères, éviter les mots de passe courants et être différent de l’actuel.`;
   }
   return 'Le mot de passe n’a pas été modifié. Réessayez.';
 }

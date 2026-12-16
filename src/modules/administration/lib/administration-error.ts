@@ -76,6 +76,9 @@ export class PasswordPolicyError extends Error {
   }
 }
 
+/** The message of a BFF that does not answer (5xx), which some areas word in their own terms (MAIR-1383). */
+export const SERVICE_UNAVAILABLE = "Le service d’administration est momentanément indisponible. Réessayez plus tard.";
+
 /** Keep service diagnostics out of the administrator-facing interface. */
 export function administrationErrorMessage(error: unknown): string {
   if (error instanceof InvalidAdministrationResponseError || error instanceof PasswordPolicyError || error instanceof AdministrationFieldError) return error.message;
@@ -103,7 +106,7 @@ export function administrationErrorMessage(error: unknown): string {
       case 429:
         return "Trop de demandes ont été envoyées. Patientez un instant puis réessayez.";
       default:
-        return "Le service d’administration est momentanément indisponible. Réessayez plus tard.";
+        return SERVICE_UNAVAILABLE;
     }
   }
 

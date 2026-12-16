@@ -24,4 +24,16 @@ describe('ProjectPagination', () => {
     expect(screen.getByRole('button', { name: 'Suivant' }).disabled).toBe(true);
     expect(screen.getByText('Dernière page confirmée — actualisation nécessaire.')).toBeTruthy();
   });
+
+  it('MAIR-1379 shows no footer while every project fits on the first page, unless a read is pending or stale', () => {
+    const single = { page: 1, limit: 50, total: 6, hasNextPage: false };
+    const { container, rerender } = render(<ProjectPagination pagination={single} pending={false} stale={false} onChange={vi.fn()} />);
+    expect(container.textContent).toBe('');
+    rerender(<ProjectPagination pagination={{ ...single, total: 0 }} pending={false} stale={false} onChange={vi.fn()} />);
+    expect(screen.queryByRole('navigation', { name: 'Pagination des projets' })).toBeNull();
+    rerender(<ProjectPagination pagination={single} pending stale={false} onChange={vi.fn()} />);
+    expect(screen.getByText('Chargement de la page demandée…')).toBeTruthy();
+    rerender(<ProjectPagination pagination={single} pending={false} stale onChange={vi.fn()} />);
+    expect(screen.getByText('Dernière page confirmée — actualisation nécessaire.')).toBeTruthy();
+  });
 });

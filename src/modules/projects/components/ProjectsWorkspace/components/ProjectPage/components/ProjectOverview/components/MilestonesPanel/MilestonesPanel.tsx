@@ -83,7 +83,7 @@ export const MilestonesPanel = ({ milestones, total, canManage, disabled = false
                   <span className="min-w-0 flex-1 text-sm font-medium text-[var(--mairie-text)]">{milestone.title}</span>
                 )}
                 <StatusPill label={state.label} tone={state.tone} size="s" dot />
-                <span className="inline-flex items-center gap-1 text-sm text-[var(--mairie-text-muted)]"><CalendarDays aria-hidden className="h-4 w-4" />{formatLongDate(milestone.dueDate)}</span>
+                <span className="inline-flex items-center gap-1 text-sm text-[var(--mairie-muted)]"><CalendarDays aria-hidden className="h-4 w-4" />{formatLongDate(milestone.dueDate)}</span>
                 {canManage && (
                   <span className="flex gap-1">
                     <EditIconButton label={`Modifier le jalon ${milestone.title}`} size="s" disabled={busy} onClick={() => { setAdding(false); setEditingId(milestone.id); }} />
@@ -94,7 +94,7 @@ export const MilestonesPanel = ({ milestones, total, canManage, disabled = false
             );
           })}
         </ul>
-        {hidden > 0 && <p className="text-sm text-[var(--mairie-text-muted)]">{hidden === 1 ? '1 autre jalon, plus lointain.' : `${hidden} autres jalons, plus lointains.`}</p>}
+        {hidden > 0 && <p className="text-sm text-[var(--mairie-muted)]">{hidden === 1 ? '1 autre jalon, plus lointain.' : `${hidden} autres jalons, plus lointains.`}</p>}
       </div>
       <ConfirmModal
         open={pendingDeletion !== null}

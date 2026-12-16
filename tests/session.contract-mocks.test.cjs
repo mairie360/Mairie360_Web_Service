@@ -130,13 +130,13 @@ describe('explicit shared logout', () => {
     assert.deepEqual(network.serverCalls, []);
   });
 
-  test('logout transport failure remains visible and never reloads', async () => {
+  test('MAIR-1285 a logout transport failure still ends on Login and never reloads', async () => {
     const saved = global.fetch;
     global.fetch = async () => { throw new TypeError('fetch failed'); };
-    try { await assert.rejects(logoutAndReload(), /La déconnexion n’a pas abouti/); }
+    try { await logoutAndReload(); }
     finally { global.fetch = saved; }
     assert.equal(browser.window.location.reloads, 0);
-    assert.deepEqual(browser.window.location.assigned, []);
+    assert.equal(browser.window.location.assigned.length, 1);
   });
 });
 

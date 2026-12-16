@@ -20,9 +20,12 @@ const role = { id:9,name:'Council agent',description:'Initial description',can_b
 const field = id => view.hostElements(props => props.id === id)[0].props;
 const change = (id,value) => view.act(() => field(id).onChange({ target:{ value } }));
 const runAction = async (_id,_message,operation,refresh) => { await operation(); await refresh?.(); return true; };
+// MAIR-1383: the roles table counts the members of each role (a one-row read of its accounts).
+const roleMembers = () => bff.on('get','/admin/users',{body:{users:[],page:1,page_size:1,total:2,total_pages:2}});
+const writes = () => bff.requests.filter(({method}) => method !== 'GET');
 
 test('MAIR-916 the role modal creates a trimmed role and closes after the write', async () => {
-  bff.on('post','/admin/roles',{status:201,body:{role:{...role,id:10,name:'Created role'}}});
+  bff.on('post','/admin/roles',{status:201,body:{role:{...role,id:10,name:'Created role'}}}); roleMembers();
   let refreshes=0;
   view=mount(React.createElement(RolesPanel,{roles:[role],loading:false,busyAction:null,runAction,refreshRoles:async()=>{refreshes++;},onRoleDeleted:()=>assert.fail('no deletion')}));
   await view.click('Nouveau rôle');
@@ -33,10 +36,12 @@ test('MAIR-916 the role modal creates a trimmed role and closes after the write'
   assert.equal(refreshes,1);assert.equal(view.hostElements(props=>props.id==='role-name').length,0);
 });
 test('MAIR-916 the role modal refuses a name already taken without sending it',async()=>{
+  roleMembers();
   view=mount(React.createElement(RolesPanel,{roles:[role],loading:false,busyAction:null,runAction,refreshRoles:async()=>{},onRoleDeleted:()=>{}}));
   await view.click('Nouveau rôle');await change('role-name','council agent');
   await view.fire((_props,_text,tag)=>tag==='form','onSubmit',{preventDefault(){}});
-  assert.equal(bff.requests.length,0);assert.ok(view.hostElements(props=>props.id==='role-name').length>0);
+  assert.equal(writes().length,0);
+  assert.deepEqual(bff.calls('/admin/users','GET').map(({url})=>url.search),['?page=1&page_size=1&role_id=9']);assert.ok(view.hostElements(props=>props.id==='role-name').length>0);
   await view.click('Annuler');assert.equal(view.hostElements(props=>props.id==='role-name').length,0);
 });
 test('the groups panel submits its create modal and clears only a confirmed draft',async()=>{

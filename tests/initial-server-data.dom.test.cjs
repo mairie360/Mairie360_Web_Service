@@ -107,7 +107,11 @@ test('the first Users visit after a confirmed role mutation reads the current ro
   await openTab(dom, 'Utilisateurs');
   await dom.waitFor(() => dom.document.querySelector('tbody')?.textContent.includes('Bob Martin'));
   assert.ok(!dom.document.querySelector('tbody').textContent.includes('Rôle temporaire'));
-  assert.equal(pageReads(dom).length, 3);
+  // MAIR-1383: the roles table also counts the members of each role with the same one-row read as the deletion
+  // check; those counts are not reads of the users page.
+  const roleCounts = pageReads(dom).filter(request => request.url.searchParams.get('page_size') === '1' && request.url.searchParams.has('role_id'));
+  assert.equal(roleCounts.length >= 1, true, 'the deletion counted the holders of the role');
+  assert.equal(pageReads(dom).length - roleCounts.length, 2);
 });
 
 for (const foreground of [false, true]) test(`an initial Roles tab never reuses its hidden users snapshot on the first Users visit${foreground ? ' after foreground recovery' : ''}`, async t => {

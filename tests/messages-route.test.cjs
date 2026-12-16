@@ -108,5 +108,9 @@ test('MAIR-1235 the loading boundary of the route announces the messaging', () =
   const html = renderToStaticMarkup(React.createElement(Loading));
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /aria-label="Chargement de la messagerie"/);
-  assert.match(html, /role="status"[^>]*>Chargement de la messagerie…/);
+  // MAIR-1381 (artifact « loading »): the card of the messaging, the title and its sentence, no bare text.
+  assert.match(html, /data-m360-component="Card"/);
+  assert.match(html, /<h1[^>]*>Chargement de la messagerie<\/h1>/);
+  assert.match(html, /role="status"[^>]*>\s*Les conversations sont en cours de chargement\./);
+  assert.doesNotMatch(html, /Chargement de la messagerie…/);
 });

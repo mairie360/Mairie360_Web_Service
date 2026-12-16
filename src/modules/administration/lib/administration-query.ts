@@ -1,8 +1,8 @@
 import type { AccountStatus, UsersQuery, UsersSort } from './administration-api';
 import { urlChoice, urlPage, urlText } from '@/lib/page-url-state';
-// Three tabs: the sessions live in the user record, the services and security sections are not in the console.
+// Four tabs (MAIR-1383): the sessions live in the user record, the services are not in the console.
 export const administrationUrlSchema = {
-  tab: urlChoice(['users', 'roles', 'groups'], 'users'),
+  tab: urlChoice(['users', 'roles', 'groups', 'security'], 'users'),
 };
 // MAIR-904: search, state and role filters, order and page of the users list. The keys added by V2 carry no
 // « user » (status, role, sort): ZAP rule 10024 reads such a parameter name as sensitive data in the URL.

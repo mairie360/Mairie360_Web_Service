@@ -22,17 +22,17 @@ test('confirmed logout uses one same-origin POST before canonical Login navigati
   assert.deepEqual(JSON.parse(requests[0][1].body), {});
   assert.equal(new URL(destinations[0]).searchParams.get('redirect'), 'https://admin.test.example/?tab=security');
 });
+// MAIR-1285: whatever the answer, the sign-out ends on Login (the route cleared the cookies), never on a retry.
 for (const [label, response] of [
   ['false receipt', () => Response.json({ message: 'Unconfirmed', session_revoked: false })],
   ['message-only receipt', () => Response.json({ message: 'Unconfirmed' })],
   ['service refusal', () => Response.json({ message: 'Unavailable' }, { status: 503 })],
   ['network failure', () => { throw new Error('Unavailable'); }],
-]) test(`${label} retains an explicit return choice and prevents a late automatic handoff`, async () => {
+]) test(`MAIR-1285 a ${label} still ends on Login`, async () => {
   global.fetch = response;
-  await assert.rejects(logoutAndReload(), /déconnexion n’a pas été confirmée/);
-  assert.deepEqual(destinations, []); assert.equal(isSessionRecoveryPending(), true);
-  assert.equal(navigateToLogin(), false); assert.deepEqual(destinations, []);
-  assert.equal(navigateToLogin({ explicit: true }), true);
+  await logoutAndReload();
+  assert.equal(destinations.length, 1);
+  assert.equal(new URL(destinations[0]).origin, 'https://login.test.example');
   assert.equal(new URL(destinations[0]).searchParams.get('redirect'), 'https://admin.test.example/?tab=security');
 });
 test('invalid Login URL prevents navigation even after a confirmed receipt', async () => {
@@ -42,19 +42,20 @@ test('invalid Login URL prevents navigation even after a confirmed receipt', asy
   assert.deepEqual(destinations, []); assert.equal(isSessionRecoveryPending(), true);
 });
 
-test('a late data refusal cannot navigate while an explicit logout receipt is pending', async () => {
+test('a late data refusal cannot navigate while an explicit logout is pending', async () => {
  let reply;global.fetch=()=>new Promise(resolve=>{reply=resolve;});
  const pending=logoutAndReload();const held=isSessionRecoveryPending();const automatic=navigateToLogin();const navigationsBeforeReceipt=[...destinations];
  reply(Response.json({message:'Unconfirmed',session_revoked:false}));
- await assert.rejects(pending,/déconnexion n’a pas été confirmée/);
+ await pending;
  assert.equal(held,true);assert.equal(automatic,false);assert.deepEqual(navigationsBeforeReceipt,[]);
+ assert.equal(destinations.length,1);
 });
 test('a confirmed owner receipt finishes the optional HTTPS realm sign-out', async () => {
  const target='https://sso.mairie.test/realms/mairie/protocol/openid-connect/logout';
  global.fetch=async()=>Response.json({message:'Session revoked',session_revoked:true,logout_url:target});
  await logoutAndReload();assert.deepEqual(destinations,[target]);
 });
-for(const url of ['javascript:alert(1)','http://sso.mairie.test/realms/mairie/protocol/openid-connect/logout','https://sso.mairie.test/unrelated','https://user:password@sso.mairie.test/realms/mairie/protocol/openid-connect/logout','https://sso.mairie.test/realms/mairie/protocol/openid-connect/logout#unexpected'])test('unsafe owner sign-out destination stays in recovery '+url.split(':')[0],async()=>{
+for(const url of ['javascript:alert(1)','http://sso.mairie.test/realms/mairie/protocol/openid-connect/logout','https://sso.mairie.test/unrelated','https://user:password@sso.mairie.test/realms/mairie/protocol/openid-connect/logout','https://sso.mairie.test/realms/mairie/protocol/openid-connect/logout#unexpected'])test('MAIR-1285 an unsafe owner sign-out destination is ignored for Login '+url.split(':')[0],async()=>{
  global.fetch=async()=>Response.json({message:'Session revoked',session_revoked:true,logout_url:url});
- await assert.rejects(logoutAndReload(),/déconnexion n’a pas été confirmée/);assert.deepEqual(destinations,[]);assert.equal(isSessionRecoveryPending(),true);
+ await logoutAndReload();assert.equal(destinations.length,1);assert.equal(new URL(destinations[0]).origin,'https://login.test.example');
 });

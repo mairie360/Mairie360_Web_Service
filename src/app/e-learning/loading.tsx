@@ -1,11 +1,12 @@
-import { Skeleton } from "@mairie360/lib-components/primitives";
+import { CatalogLoading } from '@/modules/elearning/components/ElearningModule/components/CatalogLoading';
 
+/**
+ * MAIR-1382: the route's first paint is the section's own loading state (artifact « Catalogue · chargement »): the page
+ * header, « Catalogue » and six skeleton tiles, in the same centred column as the catalogue, so that nothing moves when
+ * the catalogue arrives.
+ */
 export default function LoadingElearning() {
-  return <section aria-busy="true" aria-label="E-learning" className="space-y-5 p-6">
-    <h1 className="text-2xl font-semibold">E-learning</h1>
-    <p role="status">Chargement des formations…</p>
-    <div aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {[0, 1, 2].map(item => <Skeleton key={item} shape="block" size="l" className="!h-64" />)}
-    </div>
-  </section>;
+  return <div aria-busy="true" className="mx-auto flex min-w-0 w-full max-w-[1240px] flex-col gap-6 p-6">
+    <CatalogLoading subtitle="Développez vos compétences à votre rythme." />
+  </div>;
 }
