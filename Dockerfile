@@ -55,9 +55,12 @@ USER nextjs
 ENV NODE_ENV=production
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=5000
-# glibc gives each thread its own malloc arena, and under load the fragmented arenas grow the RSS past the
-# 256 MiB the pod and the k6 memory gate allow (260 MiB after 100 s of the dashboard reads, while the V8 heap
-# stays near 80 MiB). Two arenas keep it flat near 220 MiB at the same throughput.
+# The front runs under 256 MiB (pod limit, k6 memory gate). Node does not size the V8 heap from that limit:
+# on the CI runner the young generation alone grows to 128 MiB under the dashboard reads and the container is
+# OOM-killed within 30 s. Explicit heap sizes keep the heap near 80 MiB in use, and two glibc malloc arenas
+# stop the fragmented per-thread arenas from growing the rest; together the RSS stays flat near 230 MiB.
+# NODE_OPTIONS can be overridden by the deployment.
+ENV NODE_OPTIONS="--max-old-space-size=128 --max-semi-space-size=4"
 ENV MALLOC_ARENA_MAX=2
 
 CMD ["node", "server.cjs"]
