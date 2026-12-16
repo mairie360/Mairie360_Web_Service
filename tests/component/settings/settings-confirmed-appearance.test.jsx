@@ -23,7 +23,7 @@ it('applies and caches only the confirmed bootstrap and write receipt, never a p
   expect(document.cookie).toContain('mairie360_appearance=');
   const cookie = document.cookie;
   fireEvent.click(screen.getByRole('tab', { name: 'Apparence', exact: true }));
-  fireEvent.click(screen.getByRole('radio', { name: 'Confortable' }));
+  fireEvent.change(screen.getByLabelText('Densité'), { target: { value: 'comfortable' } });
   expect(document.documentElement.dataset.density).toBe('normal'); expect(document.cookie).toBe(cookie);
   await act(async () => response.resolve(fixtures.appearance({ theme: 'dark', density: 'comfortable', font_family: 'Georgia, serif', font_size: 32767 })));
   await screen.findByRole('group', { name: /Densité enregistrée/ });
@@ -43,7 +43,7 @@ it('does not cache malformed receipts or an unavailable preference source', asyn
   const before = document.cookie;
   fireEvent.click(screen.getByRole('tab', { name: 'Apparence', exact: true }));
   api.saveAppearance.mockResolvedValueOnce({ theme: 'dark', font_family: 'Arial', font_size: 'invalid', density: 'compact' });
-  fireEvent.click(screen.getByRole('radio', { name: 'Compacte' }));
+  fireEvent.change(screen.getByLabelText('Densité'), { target: { value: 'compact' } });
   await waitFor(() => expect(api.saveAppearance).toHaveBeenCalled());
   await waitFor(() => expect(document.querySelector('[data-m360-component~="ToastProvider"][role="alert"]')?.textContent).toContain('Enregistrement impossible.'));
   expect(document.documentElement.dataset.density).toBe('normal'); expect(document.cookie).toBe(before);
@@ -53,9 +53,9 @@ it('keeps appearance controls keyboard accessible and bounds the text size to th
   api.loadSettings.mockResolvedValue(fixtures.bootstrap({ appearance: fixtures.appearance({ font_size: 32767 }) }));
   render(<Home />); await screen.findByRole('tab', { name: 'Apparence' });
   fireEvent.click(screen.getByRole('tab', { name: 'Apparence', exact: true }));
-  const font = screen.getByLabelText('Police de caractères'); font.focus(); await user.keyboard('{ArrowDown}');
+  const font = screen.getByLabelText('Police'); font.focus(); await user.keyboard('{ArrowDown}');
   expect(document.activeElement).toBe(font);
-  expect(screen.getByRole('slider', { name: /Taille du texte/ }).value).toBe('24');
+  expect(screen.getByRole('slider', { name: /Taille de police/ }).value).toBe('24');
   expect(document.documentElement.style.fontSize).toBe('');
 });
 

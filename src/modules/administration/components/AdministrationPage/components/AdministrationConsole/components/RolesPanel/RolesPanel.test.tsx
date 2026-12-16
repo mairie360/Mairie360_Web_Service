@@ -29,7 +29,12 @@ describe('RolesPanel', () => {
   it('F17: a system role cannot be deleted, a held one warns with its accounts, a free one is confirmed', async () => {
     const runAction = run();
     const onRoleDeleted = vi.fn();
-    vi.mocked(administrationApi.listUsers).mockResolvedValueOnce({ users: [], page: 1, page_size: 1, total: 3, total_pages: 3 }).mockResolvedValueOnce({ users: [], page: 1, page_size: 1, total: 0, total_pages: 0 });
+    // The same read counts the members of each role (MAIR-1383) and checks a role before its deletion.
+    const holders: Record<number, number> = { 1: 2, 6: 3 };
+    vi.mocked(administrationApi.listUsers).mockImplementation(async (query) => {
+      const total = holders[Number(query?.roleId)] ?? 0;
+      return { users: [], page: 1, page_size: 1, total, total_pages: total };
+    });
     render(<RolesPanel roles={roles} loading={false} busyAction={null} runAction={runAction} refreshRoles={vi.fn()} onRoleDeleted={onRoleDeleted} />);
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer Admin' }));
     expect(screen.getByRole('alertdialog', { name: 'Suppression impossible' })).toBeTruthy();
@@ -38,10 +43,24 @@ describe('RolesPanel', () => {
     expect(await screen.findByText(/attribué à 3 comptes/)).toBeTruthy();
     expect(administrationApi.listUsers).toHaveBeenCalledWith({ roleId: 6, pageSize: 1 });
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    holders[6] = 0;
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer Urbanisme' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Supprimer le rôle ?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Supprimer' }));
     expect(administrationApi.deleteRole).toHaveBeenCalledWith(6);
     expect(onRoleDeleted).toHaveBeenCalledWith(6);
+  });
+
+  it('MAIR-1383 counts the members of each role, « — » when the count is unknown', async () => {
+    vi.mocked(administrationApi.listUsers).mockImplementation(async (query) => {
+      if (Number(query?.roleId) === 6) throw new Error('down');
+      return { users: [], page: 1, page_size: 1, total: 4, total_pages: 4 };
+    });
+    render(<RolesPanel roles={roles} loading={false} busyAction={null} runAction={run()} refreshRoles={vi.fn()} onRoleDeleted={vi.fn()} />);
+    expect(await screen.findByText('4')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Membres' })).toBeTruthy();
+    expect(screen.getByText(/Chaque rôle définit les modules et actions accessibles\./)).toBeTruthy();
+    const urbanisme = screen.getByText('Urbanisme').closest('tr') as HTMLElement;
+    expect(within(urbanisme).getByText('—')).toBeTruthy();
   });
 });

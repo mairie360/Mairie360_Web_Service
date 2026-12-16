@@ -1,13 +1,17 @@
 import React from 'react';
-import { Button, PriorityPill, StatusPill, SuccessAlert, UserIdentity } from '@mairie360/lib-components/primitives';
+import { Button, PriorityPill, priorities, StatusPill, SuccessAlert, UserIdentity } from '@mairie360/lib-components/primitives';
 import { CalendarDays, ChevronLeft, Pencil, Plus } from 'lucide-react';
 
-import { formatProjectDate, getProjectNumber, isProjectOverdue, isProjectReadOnly } from '../../../../project-card-meta';
+import { formatProjectDueDate, getProjectNumber, isProjectOverdue, isProjectReadOnly } from '../../../../project-card-meta';
+import { useInstanceToday } from '../../../../use-instance-today';
 import { projectMessageHref } from '@/modules/projects/lib/project-message-url';
 import type { Project } from '@/modules/projects/types/project';
 import { ProjectMoreMenu } from './components/ProjectMoreMenu';
 import { ProjectReopenMenu } from './components/ProjectReopenMenu';
 import { ProjectStatusMenu } from './components/ProjectStatusMenu';
+
+/** MAIR-1379 (artifact): the header names the priority, « Priorité haute ». */
+export const priorityLabel = (level: Project['priority']) => `Priorité ${priorities[level].label.toLowerCase()}`;
 
 export interface ProjectPageHeaderProps {
   project: Project;
@@ -40,9 +44,12 @@ export interface ProjectPageHeaderProps {
 export const ProjectPageHeader = ({
   project, titleId, titleRef, backDisabled = false, onBack, onChangeStatus, statusDisabled, onEdit, editDisabled = false, onNewTask,
   onDuplicate, duplicateDisabled, duplicateLabel, onDelete, onReopen, reopenDisabled = false,
-}: ProjectPageHeaderProps) => (
+}: ProjectPageHeaderProps) => {
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the page).
+  const today = useInstanceToday();
+  return (
   <header className="space-y-4">
-    <nav aria-label="Fil d’Ariane" className="flex items-center gap-1 text-sm text-[var(--mairie-text-muted)]">
+    <nav aria-label="Fil d’Ariane" className="flex items-center gap-1 text-sm text-[var(--mairie-muted)]">
       <Button variant="ghost" tone="neutral" size="s" icon={ChevronLeft} label="Projets" disabled={backDisabled} onClick={onBack} />
       <span aria-hidden>/</span>
       <span aria-current="page">{getProjectNumber(project)}</span>
@@ -52,19 +59,21 @@ export const ProjectPageHeader = ({
         <h1 id={titleId} ref={titleRef} tabIndex={-1} className="text-2xl font-semibold leading-tight text-[var(--mairie-text)] outline-none [overflow-wrap:anywhere]">{project.title}</h1>
         <div className="flex flex-wrap items-center gap-2" aria-label="Résumé du projet" role="group">
           <ProjectStatusMenu status={project.status} onChange={onChangeStatus} disabled={statusDisabled} />
-          <PriorityPill level={project.priority} />
-          {isProjectOverdue(project) && <StatusPill label="En retard" tone="danger" dot />}
+          {/* MAIR-1379 (artifact): « Priorité haute », with its dot. */}
+          <PriorityPill level={project.priority} dot label={priorityLabel(project.priority)} />
+          {isProjectOverdue(project, today) && <StatusPill label="En retard" tone="danger" dot />}
           <span aria-hidden className="mx-1 h-5 w-px bg-[var(--mairie-border)]" />
           {project.responsible.name && <UserIdentity name={project.responsible.name} variant="nameOnly" size="s" />}
           {project.dueDate && (
-            <span className="inline-flex items-center gap-1.5 text-sm text-[var(--mairie-text-muted)]">
+            <span className="inline-flex items-center gap-1.5 text-sm text-[var(--mairie-muted)]">
               <CalendarDays aria-hidden className="h-4 w-4" />
               <span className="sr-only">Échéance :</span>
-              {formatProjectDate(project.dueDate)}
+              {formatProjectDueDate(project.dueDate)}
             </span>
           )}
         </div>
-        {project.description && <p className="max-w-3xl text-sm text-[var(--mairie-text-muted)]">{project.description}</p>}
+        {/* MAIR-1379 (artifact): the description in body size, muted. */}
+        {project.description && <p className="max-w-3xl text-base text-[var(--mairie-muted)]">{project.description}</p>}
         {isProjectReadOnly(project) && (
           <SuccessAlert
             className="max-w-3xl"
@@ -81,4 +90,5 @@ export const ProjectPageHeader = ({
       </div>
     </div>
   </header>
-);
+  );
+};

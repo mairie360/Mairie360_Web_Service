@@ -1,5 +1,5 @@
 import React from 'react';
-import { SectionTitle } from '@mairie360/lib-components/primitives';
+import { Text } from '@mairie360/lib-components/primitives';
 
 import { ElearningAdminStats, type ElearningAdminStatsData, type ElearningLateAgent } from './components/ElearningAdminStats';
 import { ElearningCourseFormModal, type ElearningCourseFormValues } from './components/ElearningCourseFormModal';
@@ -193,6 +193,10 @@ export const ElearningCatalog = ({
   const openCourse = (course: ElearningCourse) => { setStartError(null); setSelectedCourseId(course.id); };
 
   const filtered = Boolean(search.trim()) || category !== 'all' || status !== 'all' || requirement !== 'all' || appliedSource !== 'all';
+  // MAIR-1382 (artifact « Catalogue vide »): with no course at all, the follow-up and the filters have nothing to show.
+  const emptyCatalog = courses.length === 0;
+  // A search that matches nothing in a catalogue that has courses (the filters stay hidden on an empty one).
+  const nothingMatches = filtered && !emptyCatalog;
   const resetFilters = () => { setSearch(''); setCategory('all'); setStatus('all'); setRequirement('all'); if (appliedSource !== 'all') setSource('all'); };
 
   return (
@@ -212,7 +216,7 @@ export const ElearningCatalog = ({
           />
         ) : null}
 
-        {canManageCourses ? (
+        {emptyCatalog ? null : canManageCourses ? (
           <ElearningAdminStats stats={adminStats} state={adminStatsState} onRefresh={onRefreshStats}
             source={source} onSourceChange={setSource} onRemind={onRemindLateAgents} />
         ) : (
@@ -227,11 +231,12 @@ export const ElearningCatalog = ({
           />
         )}
 
-        {/* MAIR-1257 (29/11 pass): title, filter bar and tiles 16 px apart, like the artifact. */}
+        {/* MAIR-1257 (29/11 pass): title, filter bar and tiles 16 px apart, like the artifact. MAIR-1382: « Catalogue »
+            for an agent, « Catalogue de la commune » for an administrator, a 20 px section title. */}
         <div className="flex flex-col gap-4" data-catalogue-block>
-        <SectionTitle as="h2">Catalogue de la commune</SectionTitle>
+        <Text as="h2" size="xl" weight="semibold">{canManageCourses ? 'Catalogue de la commune' : 'Catalogue'}</Text>
 
-        <CatalogFilters
+        {emptyCatalog ? null : <CatalogFilters
           search={search}
           category={category}
           status={status}
@@ -247,9 +252,10 @@ export const ElearningCatalog = ({
           onCategoryChange={setCategory}
           onStatusChange={setStatus}
           onRequirementChange={setRequirement}
-        />
+        />}
 
-        <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {/* MAIR-1382 (artifact `.tiles`): 20 px between the tiles. */}
+        {filteredCourses.length > 0 ? <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredCourses.map((course) => (
             <ManagedCourseCard
               key={course.id}
@@ -261,11 +267,15 @@ export const ElearningCatalog = ({
               onLearners={canManageCourses && enrolment ? (managed) => setLearnersCourseId(managed.id) : undefined}
             />
           ))}
-        </div>
-
-        {filteredCourses.length === 0 ? (
-          <CatalogEmptyState label={filtered ? 'Aucune formation ne correspond à votre recherche.' : emptyLabel} onResetFilters={filtered ? resetFilters : undefined} />
-        ) : null}
+        </div> : (
+          <CatalogEmptyState
+            label={nothingMatches ? 'Aucune formation ne correspond à votre recherche.' : emptyLabel}
+            description={nothingMatches ? 'Essayez un autre mot-clé ou retirez un filtre.'
+              : canManageCourses ? 'Créez la première formation de la commune.' : 'Les formations publiées par votre mairie apparaîtront ici.'}
+            onResetFilters={nothingMatches ? resetFilters : undefined}
+            onCreate={!nothingMatches && canManageCourses && onCreateCourse ? () => openCourseForm() : undefined}
+          />
+        )}
         </div>
 
       {selectedCourse && selectedCourseDetails ? (

@@ -30,10 +30,11 @@ describe('AdministrationPage', () => {
     await waitFor(() => expect(navigation.replaces).toEqual(['/']));
   });
 
-  it('MAIR-1221 uses the shared header with the commune of the deployment and the mockup padding', () => {
+  it('MAIR-1221 uses the shared header and names the commune of the deployment in the navigation, with the mockup padding', () => {
     session.current = { ...session.current, loading: true, error: null };
     const { container, rerender } = render(<AdministrationPage commune="Saint-Martin" />);
-    expect(screen.getByRole('banner').textContent).toContain('Saint-Martin');
+    // lib-components 3 (MAIR-1377): the commune is named in the navigation only, not in the header.
+    expect(screen.getByRole('banner').textContent).not.toContain('Saint-Martin');
     expect(container.querySelector('aside')?.textContent).toContain('Saint-Martin');
     expect(container.querySelector('main div.administration-page.p-6')).toBeTruthy();
     expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);

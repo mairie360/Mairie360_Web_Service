@@ -146,7 +146,7 @@ test('MAIR-1253 business journey: open a conversation, read the thread, send a m
   assert.equal(listed.lastMessageAt, formatMessageTime(sentAt));
 });
 
-test('MAIR-1253 (29/11 pass) the thread sits at the bottom and a bubble holds 558 px of text', async () => {
+test('MAIR-1253 (29/11 pass) the thread sits at the bottom; MAIR-1381 the bubble holds its text alone', async () => {
   await openPage();
   await view.act(() => view.props('Messaging').onConversationSelect(view.props('Messaging').conversations.find(item => item.id === 'conversation-5')));
   await view.waitFor(() => view.props('Messaging').activeConversationId === 'conversation-5' && /Bonjour, voici le permis/.test(view.text()));
@@ -155,6 +155,8 @@ test('MAIR-1253 (29/11 pass) the thread sits at the bottom and a bubble holds 55
   assert.ok(spacer > 0, 'a spacer pushes a short thread to the bottom');
   assert.match(html.slice(html.lastIndexOf('<div', spacer), html.indexOf('>', spacer)), /mt-auto/);
   assert.ok(spacer < html.indexOf('data-day-separator'), 'the spacer comes before the first message');
-  assert.match(html, /class="flex min-h-\[340px\] flex-1 flex-col space-y-5 overflow-y-auto/);
-  assert.match(html, /data-direction="incoming"[^>]*class="max-w-\[min\(590px,82%\)\]/);
+  // MAIR-1381 (artifact `.th-body`, `.bubble`): the thread on the page background, 14 px between messages; a received
+  // bubble is the text alone, at most min(620 px, 86 %) of the thread with the avatar.
+  assert.match(html, /class="flex min-h-\[340px\] flex-1 flex-col gap-\[14px\] overflow-y-auto bg-\[var\(--mairie-background\)\]/);
+  assert.match(html, /data-direction="incoming"[^>]*class="rounded-\[12px\] px-\[14px\] py-\[10px\][^"]*max-w-\[min\(586px,86%\)\]/);
 });

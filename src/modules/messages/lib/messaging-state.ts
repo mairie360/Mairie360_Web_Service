@@ -55,6 +55,23 @@ export function upsertConversation(
   );
 }
 
+/**
+ * The conversation list as a refresh returns it. An entry that carries no preview (a BFF that does not send it
+ * for the list) keeps the one already known for that conversation, instead of losing the preview a thread read
+ * had given it.
+ */
+export function refreshConversationList(
+  current: MessagingConversation[],
+  incoming: MessagingConversation[],
+) {
+  return incoming.map((conversation) => {
+    if (conversation.lastMessage !== undefined && conversation.lastMessage !== null) return conversation;
+    const known = current.find((item) => idsMatch(item.id, conversation.id));
+    if (known?.lastMessage === undefined || known.lastMessage === null) return conversation;
+    return { ...conversation, lastMessage: known.lastMessage, lastMessageAt: conversation.lastMessageAt ?? known.lastMessageAt };
+  });
+}
+
 export function replaceConversationMessages(
   currentMessages: MessagingMessage[],
   conversationId: MessageId,

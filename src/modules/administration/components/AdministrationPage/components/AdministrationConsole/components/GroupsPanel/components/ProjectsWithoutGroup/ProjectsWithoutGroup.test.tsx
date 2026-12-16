@@ -27,8 +27,18 @@ describe('ProjectsWithoutGroup', () => {
     render(<ProjectsWithoutGroup />);
     await userEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
     expect(await screen.findByText('Éclairage public LED')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Projets sans groupe (1)' })).toBeTruthy();
+    // MAIR-1383: the count is a badge after the title, and the description says what to do.
+    expect(screen.getByRole('heading', { name: /^Projets sans groupe\s*1$/ })).toBeTruthy();
+    expect(screen.getByText(/Choisissez-leur un groupe depuis le module Projets/)).toBeTruthy();
     // The projects section is mounted: « Choisir un groupe » is offered and opens its route.
-    expect(screen.getByRole('button', { name: 'Choisir un groupe' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choisir un groupe pour Éclairage public LED' })).toBeTruthy();
+  });
+
+  it('MAIR-1383: without any project waiting, no badge and the rule as description', async () => {
+    vi.mocked(administrationApi.listProjectsWithoutGroup).mockResolvedValueOnce({ total: 0, projects: [] });
+    render(<ProjectsWithoutGroup />);
+    expect(await screen.findByText('Tous les projets ont un groupe')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Projets sans groupe' })).toBeTruthy();
+    expect(screen.getByText('Chaque projet doit être rattaché à un groupe.')).toBeTruthy();
   });
 });

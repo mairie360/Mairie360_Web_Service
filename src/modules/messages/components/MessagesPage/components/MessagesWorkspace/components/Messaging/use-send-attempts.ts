@@ -24,6 +24,9 @@ export const sendSignature = (payload: MessagingSendMessagePayload) => JSON.stri
   (payload.businessLinks ?? []).map((item) => String(item.id)),
 ]);
 
+/** MAIR-1381 (artifact `x.justSent`): how long « Envoyé » stays under a message once its send is confirmed. */
+export const SENT_STATUS_MS = 2600;
+
 /** Spoken state of a send, for the polite live region of the thread. */
 export const sendAnnouncement = (status: MessagingSendStatus) =>
   status === 'sending' ? 'Envoi du message…' : status === 'sent' ? 'Message envoyé.' : 'Message non envoyé. Réessayez l’envoi.';
@@ -49,6 +52,15 @@ export const attemptMessage = (attempt: SendAttempt): MessagingMessage => ({
  */
 export function useSendAttempts(onSendMessage?: (payload: MessagingSendMessagePayload) => MessagingSendResult) {
   const [attempts, setAttempts] = React.useState<SendAttempt[]>([]);
+  /** MAIR-1381: the conversation of the last confirmed send, for `SENT_STATUS_MS` (« ✓ Envoyé » of the artifact). */
+  const [justSent, setJustSent] = React.useState<MessagingContactId | null>(null);
+  const sentTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  React.useEffect(() => () => clearTimeout(sentTimer.current), []);
+  const markSent = (conversationId: MessagingContactId) => {
+    clearTimeout(sentTimer.current);
+    setJustSent(conversationId);
+    sentTimer.current = setTimeout(() => setJustSent(null), SENT_STATUS_MS);
+  };
   const [announcement, setAnnouncement] = React.useState('');
   /** Drafts delivered by « Réessayer l'envoi », per conversation: the composer releases an unchanged draft. */
   const [released, setReleased] = React.useState<Record<string, { content: string; token: number }>>({});
@@ -80,6 +92,7 @@ export function useSendAttempts(onSendMessage?: (payload: MessagingSendMessagePa
         ? items.filter((item) => item !== attempt)
         : items.map((item) => (item === attempt ? { ...item, status: 'failed' } : item)));
       setAnnouncement(sendAnnouncement(confirmed ? 'sent' : 'failed'));
+      if (confirmed) markSent(conversationId);
       return confirmed;
     };
     let result: MessagingSendResult;
@@ -114,5 +127,5 @@ export function useSendAttempts(onSendMessage?: (payload: MessagingSendMessagePa
     else remember(outcome);
   };
 
-  return { attempts, announcement, released, send, retry };
+  return { attempts, announcement, released, send, retry, justSent };
 }

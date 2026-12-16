@@ -14,7 +14,9 @@ describe('EventFacts', () => {
     expect(screen.getByText('18:00 – 20:00')).toBeVisible();
     expect(screen.getByText('Salle du conseil')).toBeVisible();
     expect(screen.getByText('Alice Martin, Paul Roux')).toBeVisible();
-    expect(container.querySelectorAll('svg')).toHaveLength(5);
+    expect(container.querySelectorAll('.calendar-fact-icon svg')).toHaveLength(5);
+    // MAIR-1380: the participants' avatars precede their names.
+    expect(screen.getByRole('list', { name: 'Participants' })).toHaveTextContent('AM');
     expect(screen.getByText('Public · visible par tous les agents')).toBeVisible();
   });
   it('MAIR-1179: a private event reads « Privé · visible seulement par vous et les invités » with a lock', () => {
@@ -36,7 +38,9 @@ it('MAIR-1222 each fact is a dl group holding only its term and its description 
   const groups = Array.from(container.querySelectorAll('dl > div'));
   expect(groups).toHaveLength(5);
   for (const group of groups) expect(Array.from(group.children).map((child) => child.tagName)).toEqual(['DT', 'DD']);
-  expect(screen.getByText('Horaire')).toHaveClass('sr-only');
+  // MAIR-1380 (artifact `.fact`): the label is visible, the icon chip is decorative.
+  expect(screen.getByText('Horaire')).toBeVisible();
+  expect(container.querySelector('.calendar-fact-icon')).toHaveAttribute('aria-hidden', 'true');
   const ids = (await axe(container)).violations.map((violation) => violation.id);
   expect(ids).not.toContain('definition-list');
   expect(ids).not.toContain('dlitem');

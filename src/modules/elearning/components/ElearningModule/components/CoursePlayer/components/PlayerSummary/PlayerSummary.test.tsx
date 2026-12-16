@@ -18,4 +18,15 @@ describe('PlayerSummary', () => {
     await userEvent.click(screen.getByRole('button', { name: /Cas pratiques/ }));
     expect(onSelect).toHaveBeenCalledWith('b');
   });
+
+  it('MAIR-1382 titles the list « Sommaire » and marks the current chapter with the play icon on the active background', () => {
+    render(<PlayerSummary busy={false} currentId="b" onSelect={vi.fn()} chapters={[
+      { id: 'a', title: 'Introduction', duration: '5 min', completed: true },
+      { id: 'b', title: 'Cas pratiques', duration: '10 min' },
+    ]} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Sommaire' })).toBeVisible();
+    const current = screen.getByRole('button', { name: /Cas pratiques/ });
+    expect(current).toHaveClass('bg-[var(--mairie-navigation-active-background)]');
+    expect(current.querySelector('svg')).toHaveClass('text-[var(--mairie-navigation-active-indicator)]');
+  });
 });

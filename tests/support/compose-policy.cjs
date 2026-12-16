@@ -1,8 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { createRequire } = require('node:module');
-// Use the YAML parser declared by the already installed ESLint configuration package.
-const yaml = createRequire(require.resolve('@eslint/eslintrc'))('js-yaml');
+// js-yaml is a declared devDependency (ESLint 10 no longer brings it).
+const yaml = require('js-yaml');
 const root = path.join(__dirname, '../..');
 const compose = file => {
   const value = yaml.load(fs.readFileSync(path.join(root, file), 'utf8'), { schema: yaml.JSON_SCHEMA });

@@ -55,7 +55,7 @@ test.describe('agent editing their profile', () => {
 test('a forged session cannot change a profile', async ({ request }) => {
   const [header, payload] = mintAccessToken(users.member).split('.');
   const forged = await request.patch('/settings/profile', {
-    headers: { Cookie: `accessToken=${header}.${payload}.c2lnbmF0dXJlLWZvcmdlZQ`, Accept: 'application/json' },
+    headers: { Cookie: `__Host-accessToken=${header}.${payload}.c2lnbmF0dXJlLWZvcmdlZQ`, Accept: 'application/json' },
     data: { first_name: 'Pirate' },
     maxRedirects: 0,
   });

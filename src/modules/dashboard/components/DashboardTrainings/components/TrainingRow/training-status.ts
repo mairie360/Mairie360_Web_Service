@@ -6,10 +6,16 @@ import type { DashboardTraining, DashboardTrainingStatus } from '@/modules/dashb
 export const trainingStatusBadge: Record<DashboardTrainingStatus, Status> = { todo: "todo", "in-progress": "inprogress", done: "done" };
 
 /**
- * « Module x sur y »: the module the agent is on (the last one once everything is done), followed by
+ * The modules the agent completed, as in the artifact (MAIR-1378): « Module 3 sur 5 » while the training goes on,
+ * « 6 modules sur 6 » once every module is done, « 0 module sur 6 » before the first one; followed by
  * « · avant le <date> » when the training has a due date (MAIR-1110).
  */
 export function trainingModuleLabel({ completedModules, totalModules, dueLabel }: Pick<DashboardTraining, "completedModules" | "totalModules" | "dueLabel">): string {
-  const modules = totalModules <= 0 ? "Aucun module" : `Module ${Math.min(totalModules, completedModules + 1)} sur ${totalModules}`;
+  const total = Number.isFinite(totalModules) ? Math.max(0, Math.floor(totalModules)) : 0;
+  const done = Number.isFinite(completedModules) ? Math.min(total, Math.max(0, Math.floor(completedModules))) : 0;
+  const modules = total === 0 ? "Aucun module"
+    : done === total ? `${total} ${total > 1 ? "modules" : "module"} sur ${total}`
+    : done === 0 ? `0 module sur ${total}`
+    : `Module ${done} sur ${total}`;
   return dueLabel ? `${modules} · avant le ${dueLabel}` : modules;
 }

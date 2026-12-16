@@ -60,3 +60,6 @@ export interface CatalogFeedback {
 export const PAGE_TITLE = 'E-learning';
 export const pageSubtitle = (isAdmin: boolean | undefined) =>
   isAdmin ? 'Pilotez les formations proposées aux agents de la commune.' : 'Développez vos compétences à votre rythme.';
+
+/** MAIR-1382: the title of the catalogue section, « Catalogue de la commune » for the administrator who manages it. */
+export const catalogTitle = (isAdmin: boolean | undefined) => (isAdmin ? 'Catalogue de la commune' : 'Catalogue');
