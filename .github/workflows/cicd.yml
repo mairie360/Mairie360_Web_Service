@@ -58,6 +58,9 @@ jobs:
       cicd_version: "26a530ec00c1c746f7781a23689e9a6c5588a310" # v6.2.0
       # Integration, ZAP and k6 gates on every push to main.
       main_gates: true
+      # MAIR-1388: the front against the frames of the artifact copy (design-match/), informative until MAIR-1376.
+      design_match_plan: design-match/design-match.json
+      design_match_mode: informative
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

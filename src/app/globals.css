@@ -2,8 +2,11 @@
 
 @source "../../node_modules/@mairie360/lib-components/dist/";
 
-/* MAIR-1255: the artifacts keep the browser root size (16 px); 17 px made every rem-based block 6 % larger. */
-html {
+/* MAIR-1255: the artifacts keep the browser root size (16 px); 17 px made every rem-based block 6 % larger.
+   MAIR-1388: lib-components up to 2.15 sets 17 px on `html:has(body.mairie-ui)`, which outweighed the plain `html`
+   rule; the same selector later in the cascade wins until the lib without that rule (MAIR-1387) is adopted. */
+html,
+html:has(body.mairie-ui) {
   font-size: 16px;
 }
 
@@ -47,9 +50,11 @@ body {
   box-shadow: 8px 0 24px rgb(12 28 48 / 28%);
 }
 
-.dashboard-app-shell [aria-label="Navigation principale"] nav button {
+/* Sidebar rows of 2.75rem (44 px): lib-components 3 dropped its 42 px tag rule (MAIR-1387). Anchored on the entries'
+   type attribute, not on the bare element (MAIR-1388). */
+.dashboard-app-shell [aria-label="Navigation principale"] nav button[type="button"] {
   flex-shrink: 0;
-  min-height: 44px;
+  min-height: 2.75rem;
 }
 
 /* The drawer's published Close button is z-10 and must remain clickable. */
@@ -59,7 +64,7 @@ body {
 
 /* MAIR-608: the panels are lib Panels and the rows lib primitives; the page only owns layout and wrapping. */
 .dashboard-content-grid > section { min-width: 0; }
-.dashboard-rows > button { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-rows > .dashboard-row { min-width: 0; overflow-wrap: anywhere; }
 .dashboard-rows > button .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* MAIR-907 compact rows (Figma Dashboard/ProjectRow, TaskRow, EventRow): no background, a rule between rows,
@@ -153,8 +158,8 @@ button.dashboard-row:disabled { cursor: default; }
 .dashboard-welcome { margin-top: 28px; margin-bottom: 28px; }
 /* MAIR-1378 (artifact `.db-head`): the dashboard title does not follow the global `main h1` rule of the theme. The lib
    welcome title sets its size and line height inline, hence the !important on the line height. */
-.dashboard-page .dashboard-welcome h1 { font-size: 34px; font-weight: 700; line-height: 1.2 !important; letter-spacing: -0.02em; }
-.dashboard-page .dashboard-welcome h1 + p { font-size: 14px; line-height: 1.5; color: var(--mairie-muted); }
+/* The welcome title (34 px, bold) and its subtitle are drawn by the lib PageHeader (variant welcome, lib >= 3.0):
+   no rule on the bare heading here (MAIR-1388). */
 .page-current-date { min-height: 24px; max-width: 100%; }
 
 /* Companion of the selected Settings direction (MAIR-544/546). */
