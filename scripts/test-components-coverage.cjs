@@ -45,7 +45,7 @@ async function runComponentCoverage({ root = process.cwd(), capture = runCompone
       await fs.rename(previous, path.join(archive, 'history', `${Date.now()}-${require('node:crypto').randomUUID()}`));
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
     const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const args = ['run', 'test:components', '--', '--maxWorkers=1'];
+    const args = ['run', 'test:components']; // workers: vitest.config.mjs
     const startedAt = new Date().toISOString();
     component = await capture(command, args, root, archive);
     await fs.writeFile(path.join(archive, 'run.json'), JSON.stringify({ node: process.version, command, args, cwd: root, startedAt, finishedAt: new Date().toISOString(), sources, ...component }, null, 2) + '\n');
