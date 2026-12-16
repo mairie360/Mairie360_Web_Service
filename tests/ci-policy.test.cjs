@@ -64,7 +64,8 @@ const digest = 'be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c
 test('production and development install the lock with a required ephemeral secret and readonly npm policy', () => {
   for (const file of ['Dockerfile', 'development.Dockerfile']) {
     const dockerfile = read(file);
-    assert.match(dockerfile, /^# syntax=docker\/dockerfile:1$/m);
+    // The BuildKit frontend is dockerfile:1, optionally pinned by digest (Renovate pinDigests).
+    assert.match(dockerfile, /^# syntax=docker\/dockerfile:1(?:@sha256:[0-9a-f]{64})?$/m);
     assert.doesNotMatch(dockerfile, /^(ARG|ENV)\s+NODE_AUTH_TOKEN\b/m);
     assert.doesNotMatch(dockerfile, /echo.*(_authToken|NODE_AUTH_TOKEN)|npm config set|\bnpm install\b|\/run\/secrets/);
     const target = file === 'Dockerfile' ? '/app/.npmrc' : '/usr/src/projects/.npmrc';
