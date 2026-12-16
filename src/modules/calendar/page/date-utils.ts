@@ -104,6 +104,15 @@ export function getCalendarPeriodRange(view: CalendarViewMode, date: CalendarDat
   };
 }
 
+/**
+ * MAIR-1380: the days the page reads for a date, whatever the view — the month grid holding it. The week and the day
+ * of a date lie in it, so the statistics of the month and « À venir » do not change with the view, and changing view
+ * within a month reads nothing.
+ */
+export function getCalendarReadRange(date: CalendarDateInput) {
+  return getCalendarPeriodRange("month", date);
+}
+
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1);
 const dayMonth = (date: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(date);
 

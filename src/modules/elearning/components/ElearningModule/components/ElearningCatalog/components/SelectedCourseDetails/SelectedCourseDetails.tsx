@@ -1,5 +1,5 @@
-import { Users } from 'lucide-react';
-import { Alert, Body, Button, DescriptionList, Modal, Rating, StatusPill, Tag, Text } from '@mairie360/lib-components/primitives';
+import { Play, RotateCcw, Users } from 'lucide-react';
+import { Alert, Body, Button, DescriptionList, Modal, Overline, Rating, StatusPill, Tag, Text } from '@mairie360/lib-components/primitives';
 
 import { CourseChapterOutline } from './components/CourseChapterOutline';
 import { CourseProgressCard } from './components/CourseProgressCard';
@@ -25,14 +25,18 @@ export interface SelectedCourseDetailsProps {
 }
 
 const primaryAction = (statusValue: string) => (
-  statusValue === 'completed' ? { label: 'Revoir', variant: 'outline' as const }
-    : statusValue === 'in-progress' ? { label: 'Continuer', variant: 'solid' as const }
-      : { label: 'Commencer', variant: 'solid' as const }
+  statusValue === 'completed' ? { label: 'Revoir', variant: 'outline' as const, tone: 'neutral' as const, icon: RotateCcw }
+    : statusValue === 'in-progress' ? { label: 'Continuer', variant: 'solid' as const, tone: 'primary' as const, icon: Play }
+      : { label: 'Commencer', variant: 'solid' as const, tone: 'primary' as const, icon: Play }
 );
+
+/** MAIR-1382 (artifact `.modal.l`): the sheet is 760 px wide at most. */
+const SHEET_WIDTH_CLASS = '!max-w-[760px]';
 
 /**
  * MAIR-1147: the course sheet presents the course and the agent's progress; reading happens on the course screen.
- * Base facts on the left (trainer, duration, average rating, deadline, chapters), « Votre avancement » on the right.
+ * Base facts on the left (trainer, duration, level, average rating, deadline, contents), « Votre avancement » on the right.
+ * MAIR-1382: the category is the overline of the title, the main action carries its icon, the sheet is 760 px wide.
  */
 export const SelectedCourseDetails = ({ course, details, starting, startError, onClose, onStart, onPlay, onLearners }: SelectedCourseDetailsProps) => {
   const chapters = normalizeChaptersForProgress(details.chapters);
@@ -51,7 +55,14 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
     <Modal
       open
       size="l"
-      title={details.title || course.title}
+      className={SHEET_WIDTH_CLASS}
+      title={course.category ? (
+        <>
+          {/* MAIR-1382: the category as the sheet's overline; the body names it for assistive technology. */}
+          <Overline aria-hidden="true" className="mb-0.5 block">{course.category}</Overline>
+          {details.title || course.title}
+        </>
+      ) : details.title || course.title}
       onClose={close}
       closeLabel="Fermer le détail du cours"
       closeOnBackdrop={!starting}
@@ -59,11 +70,12 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
       footer={(
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" tone="neutral" label="Fermer" onClick={close} disabled={starting} />
-          {run ? <Button variant={action.variant} label={action.label} loading={starting} onClick={() => run(course)} /> : null}
+          {run ? <Button variant={action.variant} tone={action.tone} icon={action.icon} label={action.label} loading={starting} onClick={() => run(course)} /> : null}
         </div>
       )}
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-[18px]">
+        {course.category ? <p className="sr-only">Catégorie : {course.category}</p> : null}
         {onLearners ? (
           <div>
             <Button variant="outline" tone="neutral" icon={Users} label="Agents inscrits" disabled={starting} onClick={() => onLearners(course)} />
@@ -72,7 +84,6 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
         <div className="flex flex-wrap gap-2">
           <StatusPill size="s" label={mandatory ? 'Obligatoire' : 'Facultative'} tone={mandatory ? 'danger' : 'neutral'} />
           {course.levelBadge ? <Tag size="s" label={course.levelBadge.label} /> : null}
-          {course.category ? <Tag size="s" label={course.category} /> : null}
           {course.source === 'platform' ? <Tag size="s" label="Fournie par Mairie360" /> : null}
         </div>
         {reminded ? (
@@ -80,13 +91,15 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
         ) : null}
         {startError ? <Alert tone="danger" role="alert" title="Impossible de commencer" description={startError} /> : null}
         <Body>{details.description || course.description}</Body>
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-          <div className="flex min-w-0 flex-col gap-5">
+        {/* MAIR-1382 (artifact `.fiche-grid`): the facts and the contents, then a 300 px « Votre avancement ». */}
+        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+          <div className="flex min-w-0 flex-col gap-4">
             <DescriptionList
-              labelWidth={140}
+              labelWidth={130}
               items={[
                 { id: 'trainer', label: 'Formateur', value: details.instructor ?? course.instructor ?? 'Non renseigné' },
                 { id: 'duration', label: 'Durée', value: details.duration ?? course.duration ?? 'Non renseignée' },
+                ...(course.levelBadge?.label ? [{ id: 'level', label: 'Niveau', value: course.levelBadge.label }] : []),
                 {
                   id: 'rating', label: 'Note moyenne',
                   value: Number.isFinite(average) && average > 0 ? (
@@ -96,11 +109,10 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
                     </span>
                   ) : 'Pas encore de note',
                 },
-                { id: 'deadline', label: 'Échéance', value: frenchDate(course.deadline) ?? 'Sans échéance' },
-                ...(statusValue === 'completed' && course.completedAt ? [{ id: 'completed', label: 'Terminée le', value: frenchDate(course.completedAt) }] : []),
+                { id: 'deadline', label: 'Échéance', value: frenchDate(course.deadline) ?? 'Aucune' },
               ]}
             />
-            <CourseChapterOutline chapters={chapters} nextId={next?.id} />
+            <CourseChapterOutline chapters={chapters} nextId={statusValue === 'in-progress' ? next?.id : undefined} />
           </div>
           <CourseProgressCard
             statusValue={statusValue}
@@ -108,6 +120,8 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
             chapters={chapters}
             next={next}
             deadline={course.deadline}
+            startedAt={course.startedAt}
+            completedAt={course.completedAt}
             unrated={statusValue === 'completed' && details.completionRating?.submitted === false}
           />
         </div>

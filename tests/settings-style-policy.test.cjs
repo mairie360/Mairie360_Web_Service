@@ -81,3 +81,21 @@ test('MAIR-1258 (29/11 pass) panels keep 24 px inner margins and the passkeys ta
   assert.equal(declaration('.settings-passkeys tbody td', 'height'), '62px');
   assert.equal(declaration('.settings-protection-score [data-m360-component~="ProgressMeter"] > :first-child', 'clip-path'), 'inset(50%)');
 });
+
+test('MAIR-1384 the section sets no text size, weight or colour on the lib components and follows the artifact rhythm', () => {
+  const { parsed, declaration } = policy();
+  const offenders = [];
+  parsed.walkDecls(decl => {
+    const selector = decl.parent.selector ?? '';
+    if (/^(\.app-skip-link|\.settings-assistance-dialog)/.test(selector)) return;
+    if (['font-size', 'font-weight', 'font-family', 'line-height'].includes(decl.prop)) offenders.push(`${selector} { ${decl.prop} }`);
+  });
+  assert.deepEqual(offenders, [], 'the lib owns the typography (no 17 px, 25 px or 650 overrides)');
+  assert.equal(declaration('.settings-app-shell main', 'padding'), '20px 32px 40px');
+  assert.equal(declaration('.settings-tabs', 'margin-block'), '20px');
+  assert.equal(declaration('.settings-stack', 'gap'), 'var(--mairie-space-l)');
+  assert.equal(declaration('.settings-profile-fields', 'gap'), '12px 16px');
+  assert.equal(declaration('.settings-security-grid', 'align-items'), 'stretch');
+  assert.equal(compact(declaration('.settings-security-grid', 'grid-template-columns', '(min-width: 1180px)')), 'minmax(0,7fr)minmax(0,5fr)');
+  assert.equal(compact(declaration('.settings-field-grid', 'grid-template-columns')), 'repeat(auto-fit,minmax(min(100%,320px),1fr))');
+});

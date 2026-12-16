@@ -3,13 +3,14 @@ import type { CalendarAssignee, CalendarAssigneeId, CalendarEvent, CalendarEvent
 
 export const noRecurrence: CreateCalendarEventValues['recurrence'] = { frequency: 'none', interval: 1, daysOfWeek: [], endsOn: '' };
 
-/** The form draft of a new event (normalised dates, empty recurrence). */
+/** The form draft of a new event (normalised dates, the end on the start day, empty recurrence). */
 export function defaultEventValues(initialValues: Partial<CreateCalendarEventValues> | undefined, defaultCategory: string): CreateCalendarEventValues {
   return {
     title: '', description: '', service: '', category: defaultCategory, startTime: '', endTime: '', location: '', visibility: 'public',
     ...initialValues,
     date: normalizeDateForServer(initialValues?.date),
-    endDate: normalizeDateForServer(initialValues?.endDate),
+    // MAIR-1380 (artifact `blank()`): the end date is shown filled with the start date.
+    endDate: normalizeDateForServer(initialValues?.endDate || initialValues?.date),
     assigneeIds: initialValues?.assigneeIds || [],
     recurrence: { ...noRecurrence, ...initialValues?.recurrence, endsOn: normalizeDateForServer(initialValues?.recurrence?.endsOn) },
   };

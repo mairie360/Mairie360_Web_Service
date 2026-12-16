@@ -41,7 +41,8 @@ describe('Project Table detail entry', () => {
   it('retains pointer row opening and an independent action menu', async () => {
     const user = userEvent.setup(), project = fixtures.projectListItem(), props = handlers();
     render(<TableView projects={[project]} {...props} />);
-    await user.click(screen.getByText(project.description, { exact: true }));
+    // MAIR-1379: the table no longer shows the description; a plain cell (the responsible) stands for the row.
+    await user.click(screen.getByText(project.responsible.name, { exact: true }));
     expect(props.onProjectOpen).toHaveBeenCalledOnce();
     props.onProjectOpen.mockClear();
     await user.click(screen.getByRole('button', { name: `Actions pour ${project.title}`, exact: true }));
@@ -58,7 +59,8 @@ describe('Project Table detail entry', () => {
     const opener = screen.getByRole('button', { name: openerName(project), exact: true });
     expect(opener.disabled).toBe(true);
     await user.click(opener);
-    await user.click(screen.getByText(project.description, { exact: true }));
+    // MAIR-1379: the table no longer shows the description; a plain cell (the responsible) stands for the row.
+    await user.click(screen.getByText(project.responsible.name, { exact: true }));
     expect(props.onProjectOpen).not.toHaveBeenCalled();
   });
 

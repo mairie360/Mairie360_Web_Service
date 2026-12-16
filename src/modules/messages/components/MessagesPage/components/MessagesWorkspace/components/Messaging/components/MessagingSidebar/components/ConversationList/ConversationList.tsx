@@ -12,7 +12,8 @@ export interface ConversationListProps {
 }
 
 export const ConversationList = ({ conversations, activeConversationId, emptyLabel, onSelect }: ConversationListProps) => (
-  <div className="mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden pr-0.5">
+  // MAIR-1381 (artifact `.msg-items`): 8 px around the lines, 2 px between them.
+  <div className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto overflow-x-hidden p-[8px]">
     {conversations.length > 0 ? (
       conversations.map((conversation) => (
         <MessagingConversationItem
@@ -24,7 +25,8 @@ export const ConversationList = ({ conversations, activeConversationId, emptyLab
       ))
     ) : (
       // MAIR-870 (Figma F9): a muted lib Text, the search stays a local filter.
-      <Text as="p" size="s" tone="muted" className="p-4 text-center" data-empty-state="conversations">{emptyLabel}</Text>
+      // MAIR-1381: aligned on the left like the artifact's `.t-help` (12 px padding).
+      <Text as="p" size="s" tone="muted" className="p-[12px]" data-empty-state="conversations">{emptyLabel}</Text>
     )}
   </div>
 );

@@ -1,20 +1,29 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { useChildrenCssProperties, useCssProperties } from '@mairie360/lib-components/react';
 
 import { defaultDayLabels, defaultHours } from '@/modules/calendar/components/CalendarPage/calendar-constants';
 import {
   dateKey,
   formatFullDate,
-  formatMonthYear,
+  isSameDay,
   parseDateInput,
   timeToMinutes,
 } from '@/modules/calendar/components/CalendarPage/calendar-date';
 import { EventPill } from '../EventPill';
-import { calendarHourHeight, getPositionedEventsForDate } from '../../layout';
+import { calendarHourHeight, getPositionedEventsForDate, initialScrollTop } from '../../layout';
 import { joinClasses } from '@/modules/calendar/components/CalendarPage/calendar-style';
+import { useCurrentTime } from '../../use-current-time';
 import type { DayScheduleProps } from '@/modules/calendar/components/CalendarPage/calendar-types';
 
 export type { CalendarDateInput, CalendarEvent, DayScheduleProps } from '@/modules/calendar/components/CalendarPage/calendar-types';
 
+/** Hour column and the day's column (artifact `.tgrid` with one day). */
+const columns = 'grid grid-cols-[56px_minmax(0,1fr)]';
+
+/**
+ * Day view (artifact `timeView([day])`, MAIR-1380): the week grid with one continuous column — « Lun » over its
+ * number, hour lines, today's column tinted with the current-time line — overlapping events side by side.
+ */
 export const DaySchedule = ({
   currentDate,
   events = [],
@@ -30,44 +39,68 @@ export const DaySchedule = ({
   const visibleEndMinutes = timeToMinutes(hours[hours.length - 1] || '23:00') + 60;
   const timelineHeight = hours.length * calendarHourHeight;
   const positionedEvents = getPositionedEventsForDate(events, parsedDate, visibleStartMinutes, visibleEndMinutes);
+  const now = useCurrentTime();
+  const today = now !== null && isSameDay(parsedDate, now);
+  const nowTop = now ? ((now.getHours() * 60 + now.getMinutes() - visibleStartMinutes) / 60) * calendarHourHeight : -1;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const firstHour = hours[0];
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = initialScrollTop(firstHour ? [firstHour] : []);
+  }, [firstHour]);
+  // Timeline geometry is computed: set through the CSSOM (the CSP refuses style attributes, MAIR-1307).
+  const labels = useChildrenCssProperties<HTMLDivElement>(hours.map(() => ({ height: calendarHourHeight })));
+  const slots = useChildrenCssProperties<HTMLDivElement>(hours.map((_hour, index) => ({ top: index * calendarHourHeight, height: calendarHourHeight })));
+  const dayColumn = useCssProperties<HTMLDivElement>({ height: timelineHeight }, slots);
+  const currentTime = useCssProperties<HTMLDivElement>({ top: nowTop });
 
   return (
-    <div className={joinClasses('space-y-4', className)} {...props}>
-      <div className="rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] py-5 text-center text-[var(--mairie-text)]">
-        <div className="text-sm leading-5 text-[var(--mairie-muted)]">{weekDayLabel}</div>
-        <div className="text-2xl font-bold leading-8">{parsedDate.getDate()}</div>
-        <div className="text-sm leading-5 text-[var(--mairie-muted)]">{formatMonthYear(parsedDate)}</div>
+    <div ref={scrollRef}
+      className={joinClasses('calendar-day-schedule calendar-time-grid max-h-[640px] overflow-auto rounded-[10px] border border-[var(--mairie-border)] bg-[var(--mairie-surface)]', className)}
+      {...props}>
+      <div className={joinClasses(columns, 'calendar-time-grid-head sticky top-0 z-40 border-b border-[var(--mairie-border)] bg-[var(--mairie-surface)]')}>
+        <div aria-hidden="true" />
+        {/* The period title of the toolbar already names the day: this heading is visual only. */}
+        <div aria-hidden="true" className="calendar-day-heading flex flex-col items-center gap-0.5 py-2 text-xs font-semibold leading-4 text-[var(--mairie-muted)]" data-today={today || undefined}>
+          <span>{weekDayLabel}</span>
+          <span
+            className={joinClasses('calendar-day-number inline-grid h-8 w-8 place-items-center rounded-full text-base font-semibold tabular-nums',
+              today ? 'bg-[var(--mairie-accent)] text-[var(--mairie-on-module)]' : 'text-[var(--mairie-text)]')}>
+            {parsedDate.getDate()}
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-2">
-        <div className="relative" style={{ height: timelineHeight }}>
+      <div className={columns}>
+        <div ref={labels} aria-hidden="true" className="calendar-time-labels">
           {hours.map((hour, index) => (
-            <div
-              key={hour}
-              className="absolute right-0 text-right text-sm leading-5 text-[var(--mairie-muted)]"
-              style={{ top: index * calendarHourHeight + 6 }}
-            >
+            <div key={hour} className={joinClasses('-translate-y-2 px-2 text-right text-xs leading-4 tabular-nums text-[var(--mairie-muted)]', index === 0 && 'invisible')}>
               {hour}
             </div>
           ))}
         </div>
 
-        <div className="relative" style={{ height: timelineHeight }}>
-          {hours.map((hour, index) => (
+        <div ref={dayColumn} data-today={today || undefined}
+          className={joinClasses('calendar-day-column relative border-l border-[var(--mairie-border)]', today && 'bg-[var(--mairie-accent-surface)]')}>
+          {hours.map((hour) => (
             <button
               key={`${dateKey(parsedDate)}-${hour}`}
               type="button"
               aria-label={`${formatFullDate(parsedDate)} à ${hour}`}
-              className="absolute left-0 right-0 rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] transition-colors hover:border-[var(--mairie-border)] hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]/30"
-              style={{ top: index * calendarHourHeight, height: calendarHourHeight - 4 }}
+              className="calendar-hour-slot absolute left-0 right-0 border-t border-[var(--mairie-border)] bg-transparent transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mairie-accent)]/30"
               onClick={() => onSelectSlot?.(parsedDate, hour)}
             />
           ))}
+          {today && nowTop >= 0 && nowTop <= timelineHeight && (
+            <div ref={currentTime} aria-hidden="true" data-testid="calendar-current-time"
+              className="calendar-current-time pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-[var(--mairie-danger)]">
+              <span className="absolute -left-[5px] -top-1 h-2.5 w-2.5 rounded-full bg-[var(--mairie-danger)]" />
+            </div>
+          )}
 
           {positionedEvents.map(({ event, range, lane, laneCount }) => {
             const width = 100 / laneCount;
-            const top = (range.offsetMinutes / 60) * calendarHourHeight;
-            const height = Math.max(36, (range.durationMinutes / 60) * calendarHourHeight - 4);
+            const top = (range.offsetMinutes / 60) * calendarHourHeight + 2;
+            const height = Math.max(22, (range.durationMinutes / 60) * calendarHourHeight - 4);
 
             return (
               <EventPill
@@ -75,15 +108,16 @@ export const DaySchedule = ({
                 event={event}
                 onClick={onEventClick}
                 className={joinClasses(
-                  'absolute z-10 shadow-sm',
+                  // Artifact: the day view gives its events more room (6 × 10 px, 14 px text).
+                  'absolute z-10 !px-2.5 !py-1.5 !text-sm',
                   !range.isStart && 'rounded-l-sm border-l-4 border-l-[var(--mairie-accent)]',
                   !range.isEnd && 'rounded-r-sm border-r-4 border-r-[var(--mairie-accent)]'
                 )}
-                style={{
+                cssProperties={{
                   top,
                   height,
-                  left: `calc(${lane * width}% + 2px)`,
-                  width: `calc(${width}% - 4px)`,
+                  left: `calc(${lane * width}% + 3px)`,
+                  width: `calc(${width}% - 6px)`,
                 }}
               />
             );

@@ -14,7 +14,7 @@ import type { ProjectTemplate, ProjectWorkflowPort } from '@/modules/projects/li
 import { PROJECT_VERIFICATION_MESSAGE } from '@/modules/projects/lib/projectReceiptVerification';
 import { IconButton, StepProgress } from '@mairie360/lib-components/primitives';
 import { changedProjectFields, PROJECT_FIELD_IDS, PROJECT_FORM_SECTIONS, validateProjectForm, type ProjectFieldErrors } from '../../project-form-validation';
-import { CREATION_STEPS, firstStepInError, RECAP_STEP, stepErrors, useCreationSteps } from './use-creation-steps';
+import { CREATION_STEP_LEADS, CREATION_STEPS, firstStepInError, OPTIONAL_STEP, RECAP_STEP, stepErrors, useCreationSteps } from './use-creation-steps';
 
 export function CreateProjectModal({
   mode,
@@ -238,8 +238,13 @@ export function CreateProjectModal({
 
         {!isEditMode && (
           <div className="grid gap-2 border-b border-[var(--mairie-border)] px-5 py-3">
-            <StepProgress steps={CREATION_STEPS.map((label, index) => ({ label, optional: index === 2 }))} current={creation.step} onStepChange={pending ? undefined : goToStep} tone="projects" size="s" label="Étapes de la création" />
-            <p aria-hidden="true" className="text-xs font-medium text-[var(--mairie-text-muted)]">{stepText}</p>
+            {/* MAIR-1379 (artifact): the step name on the left, « Étape n sur 4 » on the right, above the step bar. Hidden
+                from assistive technology: the step buttons already say it. */}
+            <p aria-hidden="true" data-step-meta="" className="flex items-baseline justify-between gap-3 text-sm text-[var(--mairie-muted)]">
+              <span><strong className="font-semibold text-[var(--mairie-text)]">{CREATION_STEPS[creation.step]}</strong>{creation.step === OPTIONAL_STEP && ' · facultatif'}</span>
+              <span>{`Étape ${creation.step + 1} sur ${CREATION_STEPS.length}`}</span>
+            </p>
+            <StepProgress steps={CREATION_STEPS.map((label, index) => ({ label, optional: index === OPTIONAL_STEP }))} current={creation.step} onStepChange={pending ? undefined : goToStep} tone="projects" size="s" label="Étapes de la création" />
             {/* Mounted empty with the dialog, then given each step change: a region inserted with its text is not announced (RGAA 7.5). */}
             <p aria-live="polite" className="sr-only">{announcedStep}</p>
           </div>
@@ -279,16 +284,19 @@ export function CreateProjectModal({
             ) : (
               <>
                 <div hidden={creation.step !== 0} className="grid gap-4">
+                  <p className="text-sm text-[var(--mairie-muted)]">{CREATION_STEP_LEADS[0]}</p>
                   <ProjectMainFields form={form} errors={fieldErrors} onChange={changeForm} />
                   <ProjectSideFields form={form} part="essential" {...sideFieldProps} />
                 </div>
                 <div hidden={creation.step !== 1} className="grid gap-4">
+                  <p className="text-sm text-[var(--mairie-muted)]">{CREATION_STEP_LEADS[1]}</p>
                   <ProjectSideFields form={form} part="organisation" {...sideFieldProps} />
                 </div>
               </>
             )}
             {/* The template and the initial tasks are the optional « Tâches » step (MAIR-1136, C9). */}
             <div hidden={!isEditMode && creation.step !== 2} className="grid gap-4">
+              {!isEditMode && <p className="text-sm text-[var(--mairie-muted)]">{CREATION_STEP_LEADS[2]}</p>}
               {!isEditMode && <ProjectTemplatePicker port={workflowPort?.createProjectFromTemplate ? workflowPort : undefined} disabled={submitBlocked} onChange={setTemplate} />}
               <ProjectTasksEditor
                 form={form}

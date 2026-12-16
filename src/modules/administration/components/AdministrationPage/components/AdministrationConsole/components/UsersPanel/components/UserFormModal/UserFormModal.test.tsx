@@ -12,6 +12,9 @@ describe('UserFormModal', () => {
     expect(container.textContent).toBe('');
     rerender(<UserFormModal mode="create" {...props()} />);
     expect(screen.getByRole('dialog', { name: 'Nouvel utilisateur' })).toBeTruthy();
+    // MAIR-1383: the artifact's wording and width (560 px).
+    expect(screen.getByText(/Créez le compte, puis attribuez un rôle et un service\./)).toBeTruthy();
+    expect((screen.getByRole('dialog', { name: 'Nouvel utilisateur' }) as HTMLElement).className).toContain('!max-w-[560px]');
     rerender(<UserFormModal mode="edit" name="A B" {...props()} warning={['Ajout du rôle non confirmé.']} />);
     expect(screen.getByRole('dialog', { name: 'Modifier l’utilisateur' })).toBeTruthy();
     expect(screen.getByText('Ajout du rôle non confirmé.')).toBeTruthy();

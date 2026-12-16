@@ -42,12 +42,14 @@
   overflow-x: hidden;
 }
 
-.calendar-grid-viewport button[aria-current="date"][aria-label^="Sélectionner le "] {
+.calendar-grid-viewport button[aria-current="date"][aria-label^="Sélectionner le "]:not(.calendar-day-number) {
   border: 2px solid var(--mairie-accent);
 }
 
-/* MAIR-905: Today cell — the day number sits on an accent pill. */
-.calendar-grid-viewport button[aria-current="date"] .calendar-day-number {
+/* MAIR-905: Today cell — the day number sits on an accent pill. MAIR-1380: in the week header the number is the
+   round button itself (artifact `.tgrid .h.today button`). */
+.calendar-grid-viewport button[aria-current="date"] .calendar-day-number,
+.calendar-grid-viewport button.calendar-day-number[aria-current="date"] {
   background-color: var(--mairie-accent);
   color: var(--mairie-on-module);
 }
@@ -84,17 +86,12 @@
 .calendar-sidebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 20px;
 }
 
 .calendar-sidebar > section {
   min-width: 0;
   min-height: 0;
-}
-
-.calendar-board > section,
-.calendar-sidebar > section {
-  box-shadow: var(--mairie-shadow);
 }
 
 .calendar-sidebar > .calendar-upcoming-panel {
@@ -129,10 +126,11 @@
   }
 }
 
-/* Mockup `Écran/Mois`: from a laptop width, « À venir » and « Statistiques » form a 380 px column on the right. */
+/* Artifact `.cal-layout` (MAIR-1380): from a laptop width, « À venir » and « Statistiques » form a 340 px column on
+   the right, 20 px from the calendar. The panels carry their border, no shadow. */
 @media (min-width: 1280px) {
   .calendar-board {
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 340px;
     align-items: stretch;
   }
 
@@ -183,11 +181,6 @@
   .calendar-month-grid [role="button"] > div + div {
     display: none;
   }
-}
-
-/* Week view header: no box around a day, even today's (its number carries the accent pill). */
-.calendar-grid-viewport .calendar-week-day[aria-current="date"] {
-  border-color: transparent;
 }
 
 /* Mockup `Écran/Mois`: the statistics cards read « Réunions », not the upper-case overline of the shared card. */

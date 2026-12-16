@@ -44,21 +44,16 @@ test('invalid Login configuration does not clean local keys or navigate', () => 
   assert.equal(values.get('mairie360.auth.jwt'), 'obsolete');
   assert.equal(values.get('unrelated.draft'), 'unsent');
 });
-test('pending or refused logout keeps local keys until the explicit return choice', async () => {
+test('MAIR-1285 a pending logout holds automatic handoffs, and a refused one still ends on Login', async () => {
   let reply; global.fetch = () => new Promise(resolve => { reply = resolve; });
   const pending = auth.logoutAndReload();
   auth.navigateToLogin();
   const beforeReceipt = [...navigations];
-  const beforeKeys = [...values];
   reply(Response.json({ message: 'Unavailable' }, { status: 503 }));
-  await assert.rejects(pending, /déconnexion/);
+  await pending;
   assert.deepEqual(beforeReceipt, []);
-  assert.equal(new Map(beforeKeys).get('mairie360.auth.jwt'), 'obsolete');
-  assert.equal(values.get('unrelated.draft'), 'unsent');
-  auth.navigateToLogin();
-  assert.deepEqual(navigations, []);
-  auth.returnToLogin();
   assert.equal(navigations.length, 1);
+  assert.equal(new URL(navigations[0]).origin, 'https://login.test.example');
   assert.deepEqual([...values], [['unrelated.preference', 'keep'], ['unrelated.draft', 'unsent']]);
   assert.equal(document.cookie, 'owner-session=preserved');
 });

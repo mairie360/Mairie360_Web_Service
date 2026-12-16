@@ -24,4 +24,16 @@ describe('TaskRow', () => {
     expect(pill.querySelector(':scope > span[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getByText('Échéance : Demain')).toBeInTheDocument();
   });
+
+  it('MAIR-1378 centres the priority pill on the row, right of the title and its one-text deadline', () => {
+    render(<TaskRow task={{ id: 'p:t', title: 'Valider le budget 2027', dueLabel: 'Aujourd’hui', priority: 'high' }} />);
+    const row = screen.getByRole('button');
+    const [text, pill] = Array.from(row.children) as HTMLElement[];
+    expect(text).toHaveClass('dashboard-row-text');
+    expect(pill).toHaveTextContent('Haute');
+    const deadline = text.querySelector('.dashboard-row-meta') as HTMLElement;
+    // One text node after the icon: « Échéance : Aujourd’hui ».
+    const texts = Array.from(deadline.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent);
+    expect(texts).toEqual(['Échéance : Aujourd’hui']);
+  });
 });

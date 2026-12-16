@@ -14,19 +14,26 @@ describe('TrainingRow (MAIR-1110)', () => {
     render(<TrainingRow training={training} onSelect={onSelect} />);
     expect(screen.getByText('Accueil du public')).toBeInTheDocument();
     expect(screen.getByText('En cours')).toBeInTheDocument();
-    expect(screen.getByText('Module 3 sur 5')).toBeInTheDocument();
+    // MAIR-1378 (artifact): the modules completed, not the next one.
+    expect(screen.getByText('Module 2 sur 5')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
     expect(document.querySelector('.dashboard-training-progress')).not.toBeNull();
+    // The track takes the e-learning module colour through the lib tone, no stylesheet override.
+    expect(screen.getByRole('progressbar').parentElement).toHaveAttribute('data-tone', 'module-training');
     await userEvent.setup().click(screen.getByRole('button', { name: /Accueil du public/ }));
     expect(onSelect).toHaveBeenCalledWith(training);
   });
 
   it('labels the module and status of every case', () => {
-    expect(trainingModuleLabel({ completedModules: 0, totalModules: 3 })).toBe('Module 1 sur 3');
-    expect(trainingModuleLabel({ completedModules: 3, totalModules: 3 })).toBe('Module 3 sur 3');
+    // MAIR-1378 (artifact): « Module 3 sur 5 », « 6 modules sur 6 », « 0 module sur 6 ».
+    expect(trainingModuleLabel({ completedModules: 3, totalModules: 5 })).toBe('Module 3 sur 5');
+    expect(trainingModuleLabel({ completedModules: 0, totalModules: 6 })).toBe('0 module sur 6');
+    expect(trainingModuleLabel({ completedModules: 6, totalModules: 6 })).toBe('6 modules sur 6');
+    expect(trainingModuleLabel({ completedModules: 1, totalModules: 1 })).toBe('1 module sur 1');
+    expect(trainingModuleLabel({ completedModules: 9, totalModules: 4 })).toBe('4 modules sur 4');
     expect(trainingModuleLabel({ completedModules: 0, totalModules: 0 })).toBe('Aucun module');
     // MAIR-1110: the due date follows the module when the training has one.
-    expect(trainingModuleLabel({ completedModules: 1, totalModules: 4, dueLabel: '15 déc. 2026' })).toBe('Module 2 sur 4 · avant le 15 déc. 2026');
+    expect(trainingModuleLabel({ completedModules: 3, totalModules: 5, dueLabel: '30 nov.' })).toBe('Module 3 sur 5 · avant le 30 nov.');
     expect(trainingModuleLabel({ completedModules: 0, totalModules: 0, dueLabel: '15 déc. 2026' })).toBe('Aucun module · avant le 15 déc. 2026');
     expect(trainingStatusBadge).toEqual({ todo: 'todo', 'in-progress': 'inprogress', done: 'done' });
     render(<TrainingRow training={{ ...training, status: 'done', progress: 140 }} />);
