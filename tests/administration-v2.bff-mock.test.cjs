@@ -35,6 +35,10 @@ const within = (dom, selector, label) => [...dom.document.querySelectorAll(`${se
 const tab = (dom, label) => [...dom.document.querySelectorAll('[role="tab"]')].find(element => element.textContent.includes(label));
 const row = (dom, name) => [...dom.document.querySelectorAll('tbody tr')].find(element => element.textContent.includes(name));
 
+/** MAIR-1215: a console counter, named by its visible text (label, value, caption) like the lib clickable MetricCard. */
+const counter = (dom, label) => [...dom.document.querySelectorAll('[data-m360-component~="MetricCard"][aria-pressed]')]
+  .find((element) => element.textContent.trim().startsWith(label));
+
 test('MAIR-885 the console reads users, roles and groups once, with V2 states and no sessions tab', async t => {
   const dom = await administrationDom(t, { configure: seed(), expected: 'Bob Martin' });
   // The « N actifs » caption is the total of a one-row read of the active accounts.
@@ -167,6 +171,10 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(dom.button('Enregistrer le groupe'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}', 'PATCH').length === 1);
   assert.deepEqual(dom.bff.calls('/admin/groups/{groupId}', 'PATCH')[0].body, { name: 'Voirie et réseaux', description: 'Routes', color: null });
+  // MAIR-1215: the panel is a fieldset disabled while an action runs, so a click before the rename has finished is
+  // lost (a disabled fieldset ignores it, whatever the button's own `disabled`). Wait for it to be free, like an agent.
+  const idle = () => !dom.document.querySelector('fieldset[aria-busy="true"]');
+  await dom.waitFor(idle);
 
   const carlaRow = [...dom.document.querySelectorAll('div')].filter(d => d.textContent.includes('Carla Petit') && d.querySelectorAll('button').length === 1 && d.querySelector('button').textContent.trim() === 'Ajouter')
     .sort((a, b) => a.textContent.length - b.textContent.length)[0];
@@ -174,6 +182,7 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(carlaRow.querySelector('button'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}/users', 'POST').length === 1 && /Membres \(3\)/.test(text(dom)));
   assert.deepEqual(dom.bff.calls('/admin/groups/{groupId}/users', 'POST')[0].body, { group_id: 3, user_id: 8 });
+  await dom.waitFor(idle);
 
   const bobRow = [...dom.document.querySelectorAll('div')].filter(d => d.textContent.includes('Bob Martin') && d.querySelectorAll('button').length === 1 && d.querySelector('button').textContent.trim() === 'Retirer')
     .sort((a, b) => a.textContent.length - b.textContent.length)[0];
@@ -183,6 +192,9 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await dom.click(within(dom, '[role="alertdialog"]', 'Retirer du groupe'));
   await dom.waitFor(() => dom.bff.calls('/admin/groups/{groupId}/users/{userId}', 'DELETE').length === 1 && /Membres \(2\)/.test(text(dom)));
   assert.equal(dom.bff.calls('/admin/groups/{groupId}/users/{userId}', 'DELETE')[0].url.pathname, '/admin/groups/3/users/7');
+  // MAIR-1215: an agent cannot reach the button behind the open confirmation; once it closes (after the members
+  // reload) it clears its target, so a click before that is lost. Wait for it to close, like the agent.
+  await dom.waitFor(() => !dom.document.querySelector('[role="alertdialog"]'));
 
   await dom.click(dom.button('Supprimer ce groupe'));
   // The confirmation renders on a later pass: wait for it rather than racing the click (flaky on CI).
@@ -205,9 +217,10 @@ test('MAIR-1259 the counters read « ↗ N actifs » and the tabs carry their co
   const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/users', request => ({
     body: new URLSearchParams(request.url.search).get('account_status') === 'active' ? { users: [bob], page: 1, page_size: 1, total: 2, total_pages: 2 } : page([admin, bob, carla]),
   }))), expected: 'Bob Martin' });
-  await dom.waitFor(() => /2 actifs/.test(dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]')?.textContent ?? ''));
-  assert.equal(dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]').getAttribute('aria-label'), 'Utilisateurs 3 2 actifs');
-  assert.ok(dom.button('Rôles 3 Modèles d’accès'));
+  await dom.waitFor(() => /2 actifs/.test(counter(dom, 'Utilisateurs')?.textContent ?? ''));
+  assert.equal(counter(dom, 'Utilisateurs').textContent.replace(/\s+/g, ''), 'Utilisateurs32actifs');
+  assert.equal(counter(dom, 'Utilisateurs').hasAttribute('aria-label'), false, 'named by its visible text (RGAA 11.9)');
+  assert.equal(counter(dom, 'Rôles').textContent.replace(/\s+/g, ''), 'Rôles3Modèlesd’accès');
   assert.deepEqual([...dom.document.querySelectorAll('[role="tab"]')].map(element => element.textContent.trim()), ['Utilisateurs3', 'Rôles3', 'Groupes0']);
   // The list stands in its frame, without the « Utilisateurs » panel title; the columns follow the mockup.
   assert.deepEqual([...dom.document.querySelectorAll('thead th')].map(cell => cell.textContent.trim()), ['Utilisateur', 'Rôle', 'Statut', 'Service', 'Dernière connexion', 'Actions']);
@@ -265,13 +278,13 @@ test('MAIR-1259 a suspension or a reactivation reads « N actifs » again', asyn
       : { body: page([admin, bob, carla]) })
     .on('post', '/admin/users/{userId}/suspend', () => { active = 1; return { status: 204 }; })
     .on('post', '/admin/users/{userId}/reactivate', () => { active = 2; return { status: 204 }; })), expected: 'Bob Martin' });
-  const counter = () => dom.document.querySelector('[aria-pressed][aria-label^="Utilisateurs"]')?.getAttribute('aria-label') ?? '';
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 2 actifs');
+  const users = () => (counter(dom, 'Utilisateurs')?.textContent ?? '').replace(/\s+/g, '');
+  await dom.waitFor(() => users() === 'Utilisateurs32actifs');
   await dom.click(dom.button('Suspendre Bob Martin'));
   await dom.click(within(dom, '[role="alertdialog"]', 'Suspendre'));
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 1 actifs');
+  await dom.waitFor(() => users() === 'Utilisateurs31actifs');
   await dom.click(dom.button('Réactiver Bob Martin'));
-  await dom.waitFor(() => counter() === 'Utilisateurs 3 2 actifs');
+  await dom.waitFor(() => users() === 'Utilisateurs32actifs');
   assert.equal(requests(dom.bff).filter(line => line === ACTIVE_READ).length >= 3, true, 'one active read per change of the active accounts');
 });
 

@@ -8,6 +8,16 @@ const pageReads = dom => dom.bff.calls('/admin/users', 'GET').filter(request => 
 const bob = { id: 7, first_name: 'Bob', last_name: 'Martin', email: 'bob@mairie.test', phone_number: null, status: 'active', is_archived: false, roles: [], account_status: 'active', active_sessions: 0, last_login_at: null, two_factor: { methods: [], last_verified_at: null } };
 const page = users => ({ users, page: 1, page_size: 6, total: users.length, total_pages: users.length ? 1 : 0 });
 function configure(bff) { bff.on('get', '/admin/users', { body: page([bob]) }).on('get', '/admin/services', { body: { services: [] } }); }
+// The console locks its tabs while a write and the reads that follow it run: a click on a locked tab does nothing.
+// Like a user, wait for the tab to be enabled, click it, then check it is the selected one (MAIR-1391: the
+// « Rôle supprimé » notice is shown before the reload after a deletion ends, so a click right after it was lost).
+async function openTab(dom, name) {
+  const tab = () => [...dom.document.querySelectorAll('[role="tab"]')].find(element => element.textContent.trim().startsWith(name));
+  await dom.waitFor(() => tab() && !tab().disabled);
+  await dom.click(tab());
+  await dom.waitFor(() => tab().getAttribute('aria-selected') === 'true');
+}
+
 test('a local deletion alertdialog inerts the sole shared skip link and cancellation restores its main without a write', async t => {
   const dom = await administrationDom(t, { serverPage: true, configure, expected: 'Bob Martin' });
   const main = dom.document.querySelector('main');
@@ -54,8 +64,8 @@ test('returning to Users after a confirmed deletion never resurrects the origina
     && pageReads(dom).length >= 2 && tabs().every(tab => !tab.disabled && tab.getAttribute('aria-disabled') !== 'true'));
   assert.equal(dom.bff.calls('/admin/users/{userId}', 'DELETE').length, 1);
   const before = pageReads(dom).length;
-  await dom.click([...dom.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.trim().startsWith('Rôles')));
-  await dom.click([...dom.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.trim().startsWith('Utilisateurs')));
+  await openTab(dom, 'Rôles');
+  await openTab(dom, 'Utilisateurs');
   await dom.waitFor(() => pageReads(dom).length > before);
   assert.equal(pageReads(dom).length, before + 1);
   assert.ok(!dom.document.querySelector('tbody')?.textContent.includes('Bob Martin'));
@@ -94,7 +104,7 @@ test('the first Users visit after a confirmed role mutation reads the current ro
   dom.bff.on('get', '/admin/users', { body: page([bob]) });
   await dom.click([...dom.document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent.trim() === 'Supprimer'));
   await dom.waitFor(() => dom.document.body.textContent.includes('Rôle supprimé'));
-  await dom.click([...dom.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.trim().startsWith('Utilisateurs')));
+  await openTab(dom, 'Utilisateurs');
   await dom.waitFor(() => dom.document.querySelector('tbody')?.textContent.includes('Bob Martin'));
   assert.ok(!dom.document.querySelector('tbody').textContent.includes('Rôle temporaire'));
   assert.equal(pageReads(dom).length, 3);
@@ -108,7 +118,7 @@ for (const foreground of [false, true]) test(`an initial Roles tab never reuses 
     await dom.waitFor(() => dom.bff.calls('/admin/roles', 'GET').length === 2 && !dom.button('Actualiser').disabled);
   }
   assert.equal(pageReads(dom).length, 1);
-  await dom.click([...dom.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.trim().startsWith('Utilisateurs')));
+  await openTab(dom, 'Utilisateurs');
   assert.ok(!dom.document.querySelector('tbody')?.textContent.includes('Bob Martin'), 'An offscreen initial snapshot must never be displayed as the newly requested users page.');
   await dom.waitFor(() => dom.document.querySelector('tbody')?.textContent.includes('Alice Distante'));
   assert.equal(pageReads(dom).length, 2);
@@ -128,7 +138,7 @@ test('native administration forms use POST, including user creation, profile edi
   await dom.click(dom.button('Modifier Bob Martin')); postForms();
   assert.equal(dom.document.getElementById('edit-email').form.method, 'post');
   await dom.click(dom.button('Annuler'));
-  await dom.click([...dom.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.trim().startsWith('Groupes')));
+  await openTab(dom, 'Groupes');
   await dom.click(dom.button('Nouveau groupe')); postForms();
   assert.equal(dom.document.getElementById('group-name').form.method, 'post');
 });

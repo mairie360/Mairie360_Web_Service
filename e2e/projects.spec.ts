@@ -46,7 +46,9 @@ test.describe('project manager', () => {
     await dialog.locator('#project-due-date').fill(dueDateInputValue(30));
     // MAIR-1136: the creation goes step by step; « Suivant » moves to « Organisation ».
     await dialog.getByRole('button', { name: 'Suivant', exact: true }).click();
-    await expect(dialog.getByText('Étape 2 sur 4 · Organisation')).toBeVisible();
+    // MAIR-1423: the step is shown (hidden from screen readers) and announced once by a polite live region: check both.
+    await expect(dialog.locator('p[aria-hidden="true"]', { hasText: 'Étape 2 sur 4 · Organisation' })).toBeVisible();
+    await expect(dialog.locator('p[aria-live="polite"]')).toHaveText('Étape 2 sur 4 · Organisation');
     // A project needs a responsible or at least one team member: the manager picks themselves (« Responsable », MAIR-836).
     await dialog.getByLabel('Responsable').selectOption({ label: 'Perf Tester' });
     await dialog.getByRole('button', { name: 'Passer au récapitulatif' }).click();
@@ -58,6 +60,22 @@ test.describe('project manager', () => {
     // `exact`: the toast's live region also holds the text, after its « Projet créé » title.
     await expect(page.getByText(`Projet « ${projectTitle} » créé.`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: `Ouvrir la fiche du projet ${projectTitle}` })).toBeVisible();
+  });
+
+  // MAIR-1423: a browser whose day is not the server's (here 45 days later: the project created above, due in 30 days,
+  // is late for the browser only) must hydrate the board as the server rendered it. « En retard » read from the server's
+  // day made React discard the board (error #418) and the first click on a card's « … » menu was lost (RGAA gate).
+  test('MAIR-1423 a browser on another day than the server hydrates the board and opens a card menu at once', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.clock.setFixedTime(new Date(Date.now() + 45 * 24 * 3600 * 1000));
+    await page.goto('/projets');
+    const card = page.getByRole('group', { name: projectTitle });
+    await expect(card.getByText('En retard')).toBeVisible();
+    await card.getByRole('button', { name: `Actions pour ${projectTitle}` }).click();
+    await expect(page.getByRole('menu', { name: `Actions pour ${projectTitle}` })).toBeVisible({ timeout: 2000 });
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
   });
 
   // MAIR-859, MAIR-1137: tasks are cards of the « Tâches » board; « Nouvelle tâche » opens the creation in three steps,
@@ -142,7 +160,8 @@ test.describe('project manager', () => {
     const refusal = outsiderPage.waitForResponse((response) => new URL(response.url()).pathname === `/projects/${projectId}`);
     await outsiderPage.goto(`/projets?project=${bare(projectId)}&task=${bare(taskId)}`);
     expect([403, 404]).toContain((await refusal).status());
-    await expect(outsiderPage.getByRole('button', { name: 'Paramètres' })).toBeVisible();
+    // MAIR-1423: the list is shown instead (its own « Paramètres », not the shell's section entry of the same name).
+    await expect(outsiderPage.getByRole('main').getByRole('button', { name: 'Paramètres' })).toBeVisible();
     await expect(outsiderPage.getByRole('heading', { level: 1, name: projectTitle })).toHaveCount(0);
     await outsider.close();
   });
@@ -251,7 +270,8 @@ test.describe('member with the User role only', () => {
     await page.goto('/projets');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Paramètres' })).toBeVisible();
+    // MAIR-1423: the shell's « Paramètres » section entry has the same name; the page's own button is in the main landmark.
+    await expect(page.getByRole('main').getByRole('button', { name: 'Paramètres' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Nouveau projet' })).toHaveCount(0);
   });
 

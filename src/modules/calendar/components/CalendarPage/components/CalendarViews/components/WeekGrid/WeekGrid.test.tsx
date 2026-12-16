@@ -10,7 +10,7 @@ it('selects an actual day, time slot and event through distinct callbacks', asyn
   const user = userEvent.setup(); const onSelectDate = vi.fn(); const onSelectSlot = vi.fn(); const onEventClick = vi.fn();
   const event = { id: 'e1', title: 'Conseil', date: '2026-10-15', startTime: '09:00', endTime: '10:00' };
   const { container } = render(<WeekGrid currentDate="2026-10-15" selectedDate="2026-10-16" hours={['08:00', '09:00', '10:00']} events={[event]} onSelectDate={onSelectDate} onSelectSlot={onSelectSlot} onEventClick={onEventClick} />);
-  await user.click(screen.getByRole('button', { name: 'Sélectionner le 16 Octobre 2026' })); expect(onSelectDate).toHaveBeenCalledWith(new Date(2026, 9, 16));
+  await user.click(screen.getByRole('button', { name: 'Sélectionner le Ven 16 Octobre 2026' })); expect(onSelectDate).toHaveBeenCalledWith(new Date(2026, 9, 16));
   const slot = screen.getByRole('button', { name: '15 Octobre 2026 à 09:00' }); slot.focus(); await user.keyboard('{Enter}'); expect(onSelectSlot).toHaveBeenCalledWith(new Date(2026, 9, 15), '09:00');
   await user.click(screen.getByRole('button', { name: /Conseil/ })); expect(onEventClick).toHaveBeenCalledWith(event); expect(onSelectDate).toHaveBeenCalledTimes(1);
   expect((await axe(container)).violations).toEqual([]);
@@ -79,7 +79,7 @@ it('MAIR-1222 continuous hour lines, today’s column tinted and a red line at t
     // 14:30 is 6.5 hours after 08:00, 64 px per hour.
     expect(line).toHaveStyle({ top: `${6.5 * 64}px` });
     // The header shows the day name over its number, without a box.
-    expect(screen.getByRole('button', { name: /^Sélectionner le 12 novembre 2026$/i })).toHaveClass('calendar-week-day', 'border-transparent');
+    expect(screen.getByRole('button', { name: /^Sélectionner le Jeu 12 novembre 2026$/i })).toHaveClass('calendar-week-day', 'border-transparent');
   } finally {
     vi.useRealTimers();
   }
@@ -95,4 +95,12 @@ it('MAIR-1222 no current-time line outside the displayed week', () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('MAIR-1215 names each day header by the day name and number it shows (RGAA 11.9)', () => {
+  render(<WeekGrid currentDate="2026-10-15" events={[]} onSelectDate={vi.fn()} />);
+  const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const headers = screen.getAllByRole('button', { name: /^Sélectionner le / });
+  expect(headers).toHaveLength(7);
+  for (const header of headers) expect(normalize(header.getAttribute('aria-label') ?? '')).toContain(normalize(header.textContent ?? ''));
 });
