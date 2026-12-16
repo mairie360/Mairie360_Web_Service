@@ -11,7 +11,7 @@
 # committed key or token would be valid anywhere it was reused.
 #
 # Exports JWT_PRIVATE_KEY (for the auth service only), JWT_PUBLIC_KEY, TOTP_ENCRYPTION_KEY,
-# INTERNAL_API_TOKEN and ACCESS_TOKEN (`sub=2`, the user init-test.sql gives the Admin role, valid
+# INTERNAL_API_TOKEN, COMPLIANCE_API_TOKEN and ACCESS_TOKEN (`sub=2`, the user init-test.sql gives the Admin role, valid
 # 4 hours), and defines sign_jwt. Needs openssl 3.
 
 if [ -z "${JWT_PRIVATE_KEY:-}" ] || [ -z "${JWT_PUBLIC_KEY:-}" ]; then
@@ -48,6 +48,13 @@ if [ -z "${INTERNAL_API_TOKEN:-}" ]; then
     INTERNAL_API_TOKEN="$(openssl rand -hex 32)" || return 1
 fi
 export INTERNAL_API_TOKEN
+
+# Service secret of the compliance service, which the business API presents to have an account erased
+# (MAIR-1314): both get it. At least 32 characters, fresh on every run.
+if [ -z "${COMPLIANCE_API_TOKEN:-}" ]; then
+    COMPLIANCE_API_TOKEN="$(openssl rand -hex 32)" || return 1
+fi
+export COMPLIANCE_API_TOKEN
 
 b64url() {
     openssl base64 -A | tr '+/' '-_' | tr -d '='
