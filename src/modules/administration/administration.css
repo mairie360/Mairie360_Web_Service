@@ -9,7 +9,5 @@
   overflow-wrap: anywhere;
 }
 
-.administration-console .administration-panel {
-  box-shadow: 0 5px 15px rgb(23 32 51 / 14%), 0 1px 3px rgb(23 32 51 / 12%);
-}
+/* MAIR-1383: the panels (`.administration-panel`, kept as the RGAA scope's hook) carry no shadow, like the artifact. */
 

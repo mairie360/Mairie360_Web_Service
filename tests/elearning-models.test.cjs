@@ -90,7 +90,7 @@ test('MAIR-608 catalogue rules infer status, badges and stats from courses', () 
   assert.equal(catalog.getLevelBadge('none'), undefined);
   assert.deepEqual(catalog.getStatusBadge('unknown', { label: 'Perso', variant: 'default' }), { label: 'Perso', variant: 'default' });
   assert.deepEqual(catalog.buildCategories(courses).map(option => option.value), ['all', 'Juridique']);
-  assert.deepEqual(catalog.buildLearnerMetrics(courses, 2026), { inProgress: 1, mandatoryToFinish: 0, nextDeadline: undefined, completed: 1, completedInYear: 0, year: 2026, available: 2 });
+  assert.deepEqual(catalog.buildLearnerMetrics(courses, 2026), { inProgress: 1, mandatoryToFinish: 0, nextDeadline: undefined, nextDeadlineSoon: false, completed: 1, completedInYear: 0, completedInMonth: 0, year: 2026, available: 2 });
   // MAIR-1144: « Terminées en 2026 » counts the completion dates of the year only.
   assert.equal(catalog.buildLearnerMetrics([{ ...courses[0], completedAt: '2026-03-01T10:00:00Z' }, { ...courses[0], id: 'old', completedAt: '2025-12-01' }], 2026).completedInYear, 1);
   assert.deepEqual(catalog.filterCourses(courses, 'drh', 'all', 'all').map(course => course.id), ['b']);
@@ -127,6 +127,19 @@ test('MAIR-1144 / MAIR-1146 deadlines are read, sorted and flagged when close', 
   ];
   assert.deepEqual(catalog.filterCourses(courses, '', 'all', 'to-finish', 'mandatory').map(course => course.id), ['soon', 'late', 'none']);
   assert.equal(catalog.buildLearnerMetrics(courses).nextDeadline, '30 juin 2026');
+  // MAIR-1382: the short date of an ISO deadline, put forward when close; « dont 1 ce mois-ci ».
+  const november = new Date(2026, 10, 19, 12);
+  const iso = [{ ...mandatory, id: 'iso', title: 'D', deadline: '2026-11-30' }, { id: 'done', title: 'E', description: '', statusValue: 'completed', completedAt: '2026-11-08' }, { id: 'old', title: 'F', description: '', statusValue: 'completed', completedAt: '2026-03-08' }];
+  const metrics = catalog.buildLearnerMetrics(iso, 2026, november);
+  assert.deepEqual([metrics.nextDeadline, metrics.nextDeadlineSoon, metrics.completedInYear, metrics.completedInMonth], ['30 nov.', true, 2, 1]);
+  assert.equal(catalog.buildLearnerMetrics([{ ...mandatory, id: 'far', title: 'G', deadline: '2027-01-31' }], 2026, november).nextDeadlineSoon, false);
+  assert.equal(catalog.buildLearnerMetrics(iso, 2025, november).completedInMonth, 0);
+  assert.equal(catalog.daysUntilDeadline('2026-11-30', november), 11);
+  assert.equal(catalog.deadlineCountdown('2026-11-30', november), 'dans 11 jours');
+  assert.equal(catalog.deadlineCountdown('2026-11-20', november), 'demain');
+  assert.equal(catalog.deadlineCountdown('2026-11-19', november), 'aujourd’hui');
+  assert.equal(catalog.deadlineCountdown('2026-11-17', november), 'dépassée depuis 2 jours');
+  assert.equal(catalog.deadlineCountdown(undefined, november), undefined);
   assert.deepEqual(catalog.statusDisplay('completed'), { label: 'Terminée', tone: 'success' });
   assert.deepEqual(catalog.statusDisplay('in-progress'), { label: 'En cours', tone: 'warning' });
   assert.deepEqual(catalog.statusDisplay('not-started'), { label: 'Non commencée', tone: 'info' });

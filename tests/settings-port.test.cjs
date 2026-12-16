@@ -9,7 +9,7 @@ const { BffRequestError } = requireSrc('lib/bff-client.ts');
 for (const [status, message] of [
   [403, 'Le mot de passe actuel est incorrect, ou ce compte n’a pas de mot de passe.'],
   [429, 'Trop de tentatives. Réessayez dans quelques minutes.'],
-  [400, 'Le nouveau mot de passe doit contenir entre 8 et 255 caractères et être différent de l’actuel.'],
+  [400, 'Le nouveau mot de passe doit contenir entre 12 et 255 caractères, éviter les mots de passe courants et être différent de l’actuel.'],
   [502, 'Le mot de passe n’a pas été modifié. Réessayez.'],
 ]) test(`a ${status} on the password change reads « ${message} »`, () => {
   assert.equal(passwordFailure(new BffRequestError('upstream text', status, null)), message);

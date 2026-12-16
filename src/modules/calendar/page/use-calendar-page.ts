@@ -17,8 +17,10 @@ import {
 } from "./api";
 import {
   buildCreateInitialValues,
+  addMonths,
   formatDateForQuery,
   getCalendarPeriodRange,
+  getCalendarReadRange,
   getNextPeriod,
   getPeriodTitle,
   getPreviousPeriod,
@@ -58,7 +60,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     if (initial?.status !== 'confirmed') return null;
     try { return { query: initial.query, data: calendarDataFromReceipt(initial.data) }; } catch { return null; }
   });
-  const seedRange = initialReceipt ? getCalendarPeriodRange(initialReceipt.query.view, initialReceipt.query.date) : null;
+  const seedRange = initialReceipt ? getCalendarReadRange(initialReceipt.query.date) : null;
   const initialRangeRef = useRef(seedRange ? `${formatDateForQuery(seedRange.from)}:${formatDateForQuery(seedRange.to)}` : null);
   const [view, setViewState] = useState<CalendarViewMode>(initialReceipt?.query.view ?? "month");
   const pageUrl = usePageUrlState(calendarUrlSchema);
@@ -161,8 +163,11 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     () => getCalendarPeriodRange(view, currentDate),
     [currentDate, view],
   );
-  const rangeFrom = useMemo(() => formatDateForQuery(periodRange.from), [periodRange.from]);
-  const rangeTo = useMemo(() => formatDateForQuery(periodRange.to), [periodRange.to]);
+  // MAIR-1380: the read covers the month grid of the date in every view (see getCalendarReadRange).
+  const readRange = useMemo(() => getCalendarReadRange(currentDate), [currentDate]);
+  const rangeFrom = useMemo(() => formatDateForQuery(readRange.from), [readRange.from]);
+  const rangeTo = useMemo(() => formatDateForQuery(readRange.to), [readRange.to]);
+  const readMonth = formatDateForQuery(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
   const filterCounts = useMemo(() => ({
     shown: countOccurrencesBetween(filteredEvents, periodRange.from, periodRange.to),
     total: countOccurrencesBetween(events, periodRange.from, periodRange.to),
@@ -234,7 +239,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
             if (!isCurrent() || document.hidden || mutationInFlight.current) return;
             const prefetch = new AbortController();
             prefetchRef.current = prefetch;
-            const adjacent = getCalendarPeriodRange(view, getNextPeriod(parseDateInput(rangeFrom), view));
+            const adjacent = getCalendarReadRange(addMonths(parseDateInput(readMonth), 1));
             void dataCache.read({ from: formatDateForQuery(adjacent.from), to: formatDateForQuery(adjacent.to), signal: prefetch.signal }).catch(() => undefined);
           }, { timeout: 1_000 }) };
         }
@@ -251,7 +256,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
         if (isCurrent()) setLoading(false);
       }
     },
-    [dataCache, rangeFrom, rangeTo, view, cancelPrefetch],
+    [dataCache, rangeFrom, rangeTo, readMonth, cancelPrefetch],
   );
 
   useEffect(() => {
@@ -346,7 +351,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     const next = { ...filters, ...patch };
     if (next.from && next.to && next.from > next.to) [next.from, next.to] = [next.to, next.from];
     const urlPatch = calendarFiltersToUrl(next);
-    const outside = 'from' in patch || 'to' in patch ? filterRangeOutsidePeriod(next, rangeFrom, rangeTo) : null;
+    const outside = 'from' in patch || 'to' in patch ? filterRangeOutsidePeriod(next, formatDateForQuery(periodRange.from), formatDateForQuery(periodRange.to)) : null;
     if (outside) {
       const date = parseDateInput(outside);
       selectionFollowsToday.current = false;

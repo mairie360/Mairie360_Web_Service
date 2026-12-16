@@ -36,6 +36,16 @@ The module follows the V2 mock-up and only uses components of `@mairie360/lib-co
 
 Limits: written reviews and un-ticking a completed content are not served by the training service.
 
+## Alignment with the « Front unique » artifact (MAIR-1382)
+
+- **Resume card**: a media block (content type and duration of the next chapter) on wide screens, the kicker, the course title, « Catégorie · Dernière activité … · à terminer avant le 30 nov. » (the deadline in the warning colour when it is 15 days away or less), the next chapter, a « Progression » bar with « n / N chapitres · P % » on its right, « Reprendre » and « Voir la fiche ».
+- **Mon suivi**: icons on the cards, « Prochaine échéance : 30 nov. » only when that deadline is near, « dont N ce mois-ci » under the completed courses.
+- **Catalogue**: « Catalogue de la commune » for administrators, « Catalogue » for agents. An empty catalogue hides « Mon suivi », the indicators and the filters, and says why (administrators get « Nouvelle formation »); a filter matching nothing offers « Réinitialiser les filtres ». Tiles: category kicker, two-line title, duration / level / chapters with icons, deadline in the warning colour only when near.
+- **Sheet**: the category above the title, « Niveau » in the details, the outline framed with the next chapter highlighted, « Votre avancement » with « Commencée le », the next chapter and the countdown to the deadline (« dans 12 jours »).
+- **Loading and errors**: the loading screen shows the header, the catalogue title and six card placeholders; when the catalogue cannot be read the page keeps its header and shows « Le service de formation est momentanément indisponible. » with « Réessayer ».
+- **Course screen**: « Quitter la formation » with its arrow, the bar progress « n / N · P % », the « Sommaire » with the current chapter highlighted, the chapter on a dark media block with its type and duration, resources as framed rows; the footer holds « Précédent », « Marquer comme terminé » and « Suivant » / « Terminer » (outlined until the chapter is done). A per-content « Marquer comme terminé » only remains when the chapter holds several required contents.
+- Not shown, no data in the contract: the time spent on one course, the size of a file.
+
 ## Learner receipt identity (MAIR-350)
 
 A course-start receipt confirms only its requested nonblank course identifier.

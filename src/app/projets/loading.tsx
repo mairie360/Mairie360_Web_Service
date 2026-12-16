@@ -1,8 +1,9 @@
-import { Skeleton } from "@mairie360/lib-components/primitives";
+import { WorkspaceLoading } from '@/modules/projects/components/ProjectsWorkspace/components/WorkspaceLoading';
 
+/**
+ * MAIR-1379 (artifact `projets/liste/chargement`): while the route streams, the page header, the filter bar (disabled)
+ * and five Kanban columns of Skeleton cards, the same first paint as the section before its page is read.
+ */
 export default function LoadingProjects() {
-  return <section aria-busy="true" aria-label="Chargement des projets" style={{ padding: '2rem' }}>
-    <p role="status" aria-live="polite">Chargement des projets…</p>
-    <div className="grid gap-4">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24" />)}</div>
-  </section>;
+  return <WorkspaceLoading />;
 }

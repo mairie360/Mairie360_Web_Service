@@ -15,6 +15,7 @@ import {
   toTagPayload,
   toMessagingContacts,
   toMessagingUserId,
+  refreshConversationList,
   upsertConversation,
   type MessagingBusinessReference,
   type MessagingContactId,
@@ -223,7 +224,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
 
       setCurrentUser(bootstrap.currentUser);
       setContacts(toMessagingContacts(bootstrap.contacts));
-      setConversations(initialConversations);
+      setConversations((current) => refreshConversationList(current, initialConversations));
       setMessages(initialMessages);
       setConfirmedConversationIds(new Set([
         ...(selectedId === "" ? [] : [String(selectedId)]),
@@ -321,8 +322,11 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
     };
   }, []);
 
+  // The realtime effect follows the signed-in account, not the user object: re-reading the session when the tab
+  // comes back gives a new object for the same account, which must not close and reopen the socket.
+  const realtimeAccount = currentUser ? String(currentUser.id) : null;
   useEffect(() => {
-    if (!currentUser || loading) return;
+    if (realtimeAccount === null || loading) return;
     let disposed = false;
     let inFlight = false;
     let streamConnected = false;
@@ -373,7 +377,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
             mutationCountRef.current > 0 || selectionLoadingRef.current !== null ||
             !idsMatch(activeConversationRef.current, selectedId)) return;
 
-        setConversations(list.conversations);
+        setConversations((current) => refreshConversationList(current, list.conversations));
         if (thread) {
           confirmThread(nextId);
           setMessages((current) =>
@@ -496,7 +500,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       window.removeEventListener("online", receiveOnline);
       document.removeEventListener("visibilitychange", receiveVisibility);
     };
-  }, [currentUser, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry, receiveMention]);
+  }, [realtimeAccount, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry, receiveMention]);
 
   const beginMutation = () => {
     setFeedback(null);

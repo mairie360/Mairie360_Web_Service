@@ -65,7 +65,10 @@ test('MAIR-484: one main landmark and one status region, mounted before the load
   await page.goto('/calendrier');
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  const status = page.locator('p[role="status"]');
+  // MAIR-1423: the global search of the shared header (MAIR-1230) keeps its own status region, in the banner; the
+  // page's one is the only status paragraph of the main landmark.
+  await expect(page.getByRole('banner').getByRole('search').locator('p[role="status"]')).toHaveCount(1);
+  const status = page.getByRole('main').locator('p[role="status"]');
   await expect(status).toHaveCount(1);
   await expect(status).toHaveText('');
   await status.evaluate((node) => { (window as unknown as { calendarStatus?: Element }).calendarStatus = node; });
@@ -144,6 +147,41 @@ test('the invited agent sees the event, without the actions to change it', async
   await expect(details.getByRole('button', { name: 'Modifier', exact: true })).toHaveCount(0);
 });
 
+test('MAIR-1380: changing the view keeps « À venir » and the statistics of the month, without a new read', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/calendrier');
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  const sidebar = page.locator('.calendar-sidebar');
+  await expect(sidebar).toContainText(/\d+ événements? en /);
+  const before = await sidebar.innerText();
+  const reads: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/calendar/')) reads.push(request.url()); });
+  const views = page.getByRole('radiogroup', { name: 'Changer de vue' });
+  await views.getByRole('radio', { name: 'Semaine' }).click();
+  await expect(page.locator('.calendar-time-grid')).toBeVisible();
+  expect(await sidebar.innerText()).toBe(before);
+  await views.getByRole('radio', { name: 'Jour' }).click();
+  await expect(page.locator('.calendar-day-column')).toBeVisible();
+  expect(await sidebar.innerText()).toBe(before);
+  expect(reads).toEqual([]);
+});
+
+test('MAIR-1380: the invited agent declines the meeting from its details, then accepts it again', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.member);
+  const details = await openEvent(page);
+  const participation = details.getByRole('region', { name: 'Ma participation' });
+  await expect(participation).toBeVisible();
+  const declined = page.waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith('/participation'));
+  await participation.getByRole('button', { name: 'Je décline' }).click();
+  expect((await declined).ok()).toBe(true);
+  await expect(participation.getByRole('status')).toHaveText('Déclinée');
+  await expect(participation.getByRole('button', { name: 'Je décline' })).toHaveCount(0);
+  const accepted = page.waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith('/participation'));
+  await participation.getByRole('button', { name: 'Je participe' }).click();
+  expect((await accepted).ok()).toBe(true);
+  await expect(participation.getByRole('status')).toHaveText('Je participe');
+});
+
 test('the invited agent is refused when deleting the event directly', async ({ request }) => {
   expect(eventId).not.toBe('');
   const response = await request.delete(`/calendar/events/${eventId}`, {
@@ -173,9 +211,14 @@ test('the administrator deletes the event', async ({ page, context, baseURL }) =
 const privateTitle = `Planification interne E2E ${stamp}`;
 let privateEventId = '';
 
-async function openPrivateEvent(page: Page) {
+async function openPrivateEvent(page: Page, visibility: 'private' | 'public' = 'private') {
   await page.goto('/calendrier');
-  await page.getByText(privateTitle, { exact: true }).first().click();
+  // MAIR-1423: the pill of a private event is a button read « <title> (privé) … » (lock icon + sr-only marker): its
+  // title is no element's whole text, so open it by that name, which also checks the privacy is (or no longer is)
+  // announced.
+  const escaped = privateTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = visibility === 'private' ? new RegExp(`^${escaped} \\(privé\\)`) : new RegExp(`^${escaped}(?! \\(privé\\))`);
+  await page.getByRole('button', { name }).first().click();
   const details = page.getByRole('dialog', { name: privateTitle });
   await expect(details).toBeVisible();
   return details;
@@ -234,7 +277,7 @@ test('MAIR-1179: the administrator switches the event to public, it stays public
 
   await page.reload();
   await expect(page.locator('[data-visibility="private"]', { hasText: privateTitle })).toHaveCount(0);
-  const reopened = await openPrivateEvent(page);
+  const reopened = await openPrivateEvent(page, 'public');
   await expect(reopened).toContainText('Public · visible par tous les agents');
   expect((await readAsMember(request)).status()).toBe(200);
 

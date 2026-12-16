@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render as baseRender, screen, waitFor, within } from '@testing-library/react';
+import { ToastProvider } from '@mairie360/lib-components/primitives';
 import userEvent from '@testing-library/user-event';
 
 import { DashboardGrid } from './DashboardGrid';
@@ -11,6 +12,10 @@ import { navigation } from '@tests/component/next-navigation';
 vi.mock('@/lib/front-urls', () => ({
   frontUrl: vi.fn((key: string) => ({ PROJECT_FRONT_URL: `${window.location.origin}/projets`, ELEARNING_FRONT_URL: 'https://training.example/' } as Record<string, string>)[key]),
 }));
+
+// The grid lives under the page's ToastProvider: the retry of a tile announces its result (MAIR-1378).
+const Toasts = ({ children }: { children: React.ReactNode }) => <ToastProvider regionLabel="Notifications">{children}</ToastProvider>;
+const render = (node: React.ReactElement) => baseRender(node, { wrapper: Toasts });
 
 describe('DashboardGrid', () => {
   const data = {
@@ -28,7 +33,8 @@ describe('DashboardGrid', () => {
     await user.click(screen.getByRole('button', { name: /Tâche/ }));
     await user.click(screen.getByRole('button', { name: /^Projet/ }));
     expect(navigation.pushes).toEqual(['/projets?project=p1&task=t1', '/projets?project=p1']);
-    expect(screen.getByRole('status')).toHaveTextContent('Les événements sont temporairement indisponibles.');
+    // The toast regions of the page are statuses too: the tile notice is found by its text.
+    expect(screen.getByText('Les événements sont temporairement indisponibles.').closest('[role="status"]')).toHaveAttribute('data-tone', 'warning');
   });
 
   it('leaves a destination outside this front to a full page navigation', async () => {
@@ -56,5 +62,17 @@ describe('DashboardGrid', () => {
     expect(headings()).toEqual(['Projets récents', 'Tâches en attente', 'Événements à venir', 'Mes formations']);
     rerender(<DashboardGrid data={null} view={null} />);
     expect(headings()).toEqual(['Projets récents', 'Tâches en attente', 'Événements à venir', 'Mes formations']);
+  });
+
+  it('MAIR-1378 retries an unavailable tile from the tile itself and announces the result in a toast', async () => {
+    const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
+    const down = { ...(data as object), events: [] } as never;
+    const onRetry = vi.fn(async () => ({ ok: true as const, data: down }));
+    render(<DashboardGrid data={down} view={toDashboardModuleData(down)} onRetry={onRetry} />);
+    const events = screen.getByRole('region', { name: 'Événements à venir' });
+    expect(within(events).getByRole('region', { name: 'Événements indisponibles.' })).toBeInTheDocument();
+    await userEvent.click(within(events).getByRole('button', { name: /Réessayer/ }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getAllByText('Le calendrier est toujours indisponible').length).toBeGreaterThan(0));
   });
 });

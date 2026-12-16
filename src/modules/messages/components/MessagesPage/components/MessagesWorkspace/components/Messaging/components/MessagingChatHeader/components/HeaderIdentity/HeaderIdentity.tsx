@@ -26,7 +26,8 @@ export const HeaderIdentity = ({ conversation }: { conversation: MessagingConver
         initials={conversation.initials}
         presence={conversation.presence}
         group={conversation.kind === 'group'}
-        size="lg"
+        // MAIR-1381: the same avatar as the line of the list (artifact `convAvatar`).
+        size="sm"
       />
       <div className="min-w-0">
         <h2 className="truncate text-base font-semibold leading-6">{conversation.name}</h2>

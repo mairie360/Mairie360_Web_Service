@@ -22,7 +22,9 @@ describe('ProjectRow (MAIR-608)', () => {
     expect((await axe(container)).violations).toEqual([]);
     rerender(<ProjectRow project={defaultDashboardProjects[2]} />);
     expect(screen.getByRole('button')).toBeDisabled(); expect(screen.getByText('Terminé')).toHaveAttribute('data-status', 'done');
-    expect(screen.getByRole('progressbar').parentElement).toHaveAttribute('data-tone', 'success');
+    // MAIR-1378 (artifact): the same 8 px dark green track whatever the status, a completed project included.
+    expect(screen.getByRole('progressbar')).toHaveClass('h-[8px]');
+    expect(container.querySelector('.dashboard-row-progress')).toHaveClass('dashboard-row-progress-accent');
   });
   it('MAIR-1255 lays the row out like the reference: name and status pill, then the dated deadline, the full-width track and the percentage on its right', () => {
     const { container } = render(<ProjectRow project={{ ...defaultDashboardProjects[0], dueDate: '15 déc. 2026', progress: 65 }} onSelect={() => undefined} />);
@@ -40,6 +42,9 @@ describe('ProjectRow (MAIR-608)', () => {
     expect(meta.nextElementSibling).toBe(meter);
     expect(meter.querySelector('[role="progressbar"]')).toHaveAttribute('aria-valuenow', '65');
     expect(meter.textContent).toContain('65 %');
+    // MAIR-1378: the percentage is the row's own 14 px medium muted text, right of the track.
+    expect(meter.lastElementChild).toHaveTextContent('65 %');
+    expect(meter.lastElementChild).toHaveAttribute('data-size', 's');
   });
   it('maps every dashboard status to a shared status and clamps progress', () => {
     expect(projectStatusBadge).toEqual({ 'in-progress': 'inprogress', completed: 'done', paused: 'draft' });

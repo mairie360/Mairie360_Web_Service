@@ -55,7 +55,8 @@ describe('MessagingShell', () => {
     render(<AppShell commune="Villeneuve"><p>Contenu</p></AppShell>);
     const band = navigation();
     expect(band.querySelector('img.app-navigation-logo')).toHaveAttribute('src', mairie360LogoSrc);
-    expect(within(band).getByText('Commune de')).toBeInTheDocument();
+    // lib-components 3 (MAIR-1377): « Commune » above the name, as on the artifact.
+    expect(within(band).getByText('Commune')).toBeInTheDocument();
     expect(within(band).getByText('Villeneuve')).toBeInTheDocument();
     // MAIR-1156: the lib page base renders no footer.
     expect(document.querySelector('footer, [role="contentinfo"]')).toBeNull();

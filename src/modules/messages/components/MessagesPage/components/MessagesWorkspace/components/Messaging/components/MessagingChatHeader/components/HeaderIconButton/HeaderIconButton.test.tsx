@@ -14,8 +14,13 @@ describe('HeaderIconButton', () => {
     const button = screen.getByRole('button', { name: 'Rechercher dans la conversation' });
     expect(button).toHaveAttribute('data-m360-component', expect.stringContaining('IconButton'));
     expect(button.querySelector('svg')).not.toBeNull();
-    await userEvent.click(button); expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.hover(button);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Rechercher dans la conversation');
+    expect(button).toHaveAccessibleDescription('Rechercher dans la conversation');
+    // lib-components 2.15.1 (MAIR-1215): activating the button dismisses the bubble, which would otherwise cover what
+    // it opens; the description stays.
+    await userEvent.click(button); expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('tooltip')).toBeNull();
     expect(button).toHaveAccessibleDescription('Rechercher dans la conversation');
   });
 

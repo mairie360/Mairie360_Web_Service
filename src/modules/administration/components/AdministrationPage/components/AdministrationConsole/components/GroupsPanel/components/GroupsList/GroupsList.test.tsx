@@ -13,6 +13,6 @@ describe('GroupsList', () => {
     rerender(<GroupsList groups={null} loading={false} selectedId={null} onOpen={onOpen} />); expect(screen.getByRole('status').textContent).toContain('n’ont pas pu être chargés');
     rerender(<GroupsList groups={[]} loading={false} selectedId={null} onOpen={onOpen} />); expect(screen.getByText('Aucun groupe pour le moment.')).toBeTruthy();
     rerender(<GroupsList groups={[group]} loading={false} selectedId={null} onOpen={onOpen} />);
-    await userEvent.click(screen.getByText('Voirie')); expect(onOpen).toHaveBeenCalledWith(3);
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' })); expect(onOpen).toHaveBeenCalledWith(3);
   });
 });

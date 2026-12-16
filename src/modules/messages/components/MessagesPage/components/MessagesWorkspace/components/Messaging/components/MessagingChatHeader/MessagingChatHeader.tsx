@@ -55,7 +55,7 @@ export const MessagingChatHeader = ({
   if (!conversation) {
     return (
       <div
-        className={joinClasses('flex min-h-[78px] items-center border-b border-[var(--mairie-border)] bg-[var(--mairie-surface)] px-4', className)}
+        className={joinClasses('flex min-h-[64px] items-center border-b border-[var(--mairie-border)] px-[16px] py-[12px]', className)}
         {...props}
       >
         {/* RGAA 9.1: the thread title is the h2 under the page h1, so the empty states (h3) follow it in order. */}
@@ -67,7 +67,8 @@ export const MessagingChatHeader = ({
   return (
     <div
       className={joinClasses(
-        'flex min-h-[78px] items-center justify-between gap-4 border-b border-[var(--mairie-border)] bg-[var(--mairie-surface)] px-4 text-[var(--mairie-text)] shadow-[var(--mairie-shadow)] sm:px-5',
+        // MAIR-1381 (artifact `.th-head`): ruled off by its border only, no background or shadow of its own.
+        'flex min-h-[64px] items-center justify-between gap-[12px] border-b border-[var(--mairie-border)] px-[16px] py-[12px] text-[var(--mairie-text)]',
         className
       )}
       {...props}

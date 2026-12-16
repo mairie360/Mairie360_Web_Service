@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import Home from './framed-settings';
@@ -204,9 +204,9 @@ it("ignores StrictMode stale completion without unlocking its current pending re
 it("retains logout errors when editing or recovering reads", async () => {
   const user = await open();
   await user.click(screen.getByRole("button", { name: /compte|Test User/i }));
-  await user.click(screen.getByText("Déconnexion", { exact: true }));
+  await user.click(screen.getByText("Se déconnecter", { exact: true }));
   // MAIR-834 (lib 2.0): the header confirms the logout first.
-  await user.click(screen.getByRole("button", { name: "Se déconnecter" }));
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Se déconnecter" }));
   await screen.findByText("La déconnexion n’a pas été confirmée. Votre session reste à vérifier.");
   change("Prénom", "Draft");
   await user.click(screen.getByRole("button", { name: "Actualiser les paramètres" }));

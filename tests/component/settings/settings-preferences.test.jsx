@@ -33,16 +33,16 @@ it('hydrates persisted values, sends one field per change and shows the server c
   expect(api.saveNotifications).toHaveBeenCalledExactlyOnceWith({ messages: false });
   expect(api.saveAppearance).not.toHaveBeenCalled();
   tab('Apparence');
-  fireEvent.click(screen.getByRole('radio', { name: 'Compacte' }));
+  select('Densité', 'compact');
   await waitFor(() => expect(api.saveAppearance).toHaveBeenCalledExactlyOnceWith({ density: 'compact' }));
-  await waitFor(() => expect(screen.getByRole('radio', { name: 'Compacte' }).getAttribute('aria-checked')).toBe('true'));
+  await waitFor(() => expect(screen.getByLabelText('Densité').value).toBe('compact'));
 });
 
 it('reads `null` as the account default and never sends a value the agent did not choose', async () => {
   api.loadSettings.mockResolvedValueOnce(fixtures.bootstrap({ appearance: null, general: null, notifications: null }));
   render(<Home />); await screen.findByRole('tab', { name: 'Apparence' }); tab('Apparence');
-  expect(screen.getByLabelText('Police de caractères').value).toBe('system');
-  expect(screen.getByRole('slider', { name: /Taille du texte/ }).value).toBe('16');
+  expect(screen.getByLabelText('Police').value).toBe('system');
+  expect(screen.getByRole('slider', { name: /Taille de police/ }).value).toBe('16');
   tab('Général');
   expect(screen.getByLabelText('Langue').value).toBe('fr');
   expect(checked('Ouvrir automatiquement les notifications')).toBe('false');
@@ -88,7 +88,8 @@ it('keeps the other account safe when an earlier save settles after a foreground
 it('does not commit a save after the page has been unmounted', async () => {
   const pending = deferred(); api.saveGeneral.mockReturnValueOnce(pending.promise);
   const view = render(<Home />); await screen.findByRole('tab', { name: 'Général' }); tab('Général');
-  select('Page d’accueil', '/projects'); fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+  // MAIR-1384: the home page is saved at once, outside the « Langue et région » form.
+  select('Page d’accueil', '/projects');
   expect(api.saveGeneral).toHaveBeenCalledExactlyOnceWith({ home_page: '/projects' });
   view.unmount(); render(<Home />); await screen.findByRole('tab', { name: 'Général' }); tab('Général');
   await act(async () => pending.resolve(fixtures.general({ home_page: '/projects' })));
@@ -98,13 +99,13 @@ it('does not commit a save after the page has been unmounted', async () => {
 it('retains a confirmed preference when an unrelated profile save updates bootstrap', async () => {
   api.saveProfile.mockResolvedValueOnce(fixtures.profile({ first_name: 'Anne' }));
   render(<Home />); await screen.findByRole('tab', { name: 'Apparence' }); tab('Apparence');
-  fireEvent.click(screen.getByRole('radio', { name: 'Compacte' }));
+  select('Densité', 'compact');
   await waitFor(() => expect(api.saveAppearance).toHaveBeenCalled());
   tab('Profil');
   fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Anne' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer', exact: true }));
   await screen.findByRole('group', { name: /Profil enregistré/ }); tab('Apparence');
-  expect(screen.getByRole('radio', { name: 'Compacte' }).getAttribute('aria-checked')).toBe('true');
+  expect(screen.getByLabelText('Densité').value).toBe('compact');
 });
 
 it('locks the controls during a foreground read and saves nothing until it ends', async () => {
@@ -125,9 +126,9 @@ it('locks the controls during a foreground read and saves nothing until it ends'
 it('offers a safe retry when an available source returns unusable preference values', async () => {
   api.loadSettings.mockResolvedValueOnce(fixtures.bootstrap({ appearance: { theme: 'unsupported', font_family: null, font_size: null, density: null } }));
   render(<Home />); await screen.findByRole('tab', { name: 'Apparence' }); tab('Apparence');
-  expect(screen.getByLabelText('Police de caractères').disabled).toBe(true);
+  expect(screen.getByLabelText('Police').disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-  await waitFor(() => expect(screen.getByLabelText('Police de caractères').disabled).toBe(false));
+  await waitFor(() => expect(screen.getByLabelText('Police').disabled).toBe(false));
   expect(api.saveAppearance).not.toHaveBeenCalled();
 });
 

@@ -365,3 +365,26 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   échanger » (size m, illustrated); with conversations but none selected, « Sélectionnez une conversation » (size m);
   a conversation without message (a group just created) shows « Aucun message pour l'instant » (size s, icon), centred.
   A search without result keeps « Aucune conversation trouvée. ».
+
+## Alignment on the « Front unique Mairie360 » artifact (MAIR-1381)
+
+The artifact is the visual reference of the section; these points supersede the older descriptions above.
+
+- **Backgrounds.** The column of the conversations has no background of its own (the white of the card), its title
+  and search sit in a head ruled off from the list (14 px padding, 8 px around the lines, 2 px between them); the
+  thread lies on the page background (`--mairie-background`, 18 × 20 px padding, 14 px between messages) so that the
+  received bubbles stand out in white. The thread header has neither background nor shadow, 64 px high, the avatar of
+  the list size. The card keeps the shared `--mairie-shadow`.
+- **Messages.** A bubble holds the text alone: 12 px radius, 10 × 14 px padding, no shadow, a row at most
+  min(620 px, 86 %) of the thread. Under it, in its column (4 px apart): the reactions, the linked items, the files.
+  A linked item is a white 26 px chip « Tâche · <titre> » with the « open » arrow; a file is a white card of 340 px at
+  most (file icon by extension in a tinted chip, name cut with an ellipsis, size muted) with its own « Télécharger
+  <fichier> » button. Reactions are white rounded pills; « Ajouter une réaction » only shows on the hover or focus of
+  the message. « ✓ Envoyé » only follows a send of the page, for 2.6 s (`SENT_STATUS_MS`), never an old message.
+- **Unread.** The jump pill reads « N messages non lus » (white, rounded, green text, pop shadow).
+- **Days.** The list and the day separators name the weekday within the last week (« Lun. »), then the date.
+- **States.** Loading (the route boundary and the client state) and « Messagerie indisponible » are one card filling
+  the section, content centred; the refusal reason of the BFF stays a discreet alert line under the sentence. Without
+  any conversation, the thread is « Commencez à échanger » alone (h2), with « Nouveau message » and « Créer un groupe »,
+  without header nor composer. A lost real-time connection shows the warning pill « Réception automatique retardée »
+  and « Réessayer la réception » above the card. The composer field is 44 px with 16 px text and the control border.

@@ -99,7 +99,8 @@ export const EventDetailsModal = ({
               <StatusPill size="s" tone={approvalTones[event.approvalStatus]} label={approvalStatusLabels[event.approvalStatus]} />
             )}
           </div>
-          {event.description && <p className="whitespace-normal break-words text-sm leading-6 text-[var(--mairie-muted)]">{event.description}</p>}
+          {/* MAIR-1380 (artifact `t-body`): the description is body text, not a muted note. */}
+          {event.description && <p className="whitespace-normal break-words text-sm leading-6 text-[var(--mairie-text)]">{event.description}</p>}
         </div>
         <EventFacts event={event} assignees={selectedAssignees(people, values.assigneeIds)} />
         {extraContent}

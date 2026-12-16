@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { defaultSidebarItems } from '@mairie360/lib-components/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './framed';
+import { baseStyles } from './base-styles';
 
 const getDashboardBootstrap = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/bff-client', () => ({ bffMairie360: { getDashboardBootstrap: async (options) => ({ data: await getDashboardBootstrap(options) }) } }));
@@ -18,7 +19,7 @@ let style;
 
 beforeEach(() => {
   style = document.createElement('style');
-  style.textContent = stylesheet;
+  style.textContent = baseStyles(stylesheet);
   document.head.append(style);
   vi.mocked(getDashboardBootstrap).mockResolvedValue({
     userFirstName: 'Test',
@@ -93,7 +94,10 @@ describe('Dashboard styles on the actual page and published components', () => {
     expect(computed.borderBottomStyle).toBe('solid');
     expect(stylesheet).toMatch(/\.dashboard-row \{[^}]*border-color: var\(--mairie-border\)/);
     expect(stylesheet).toMatch(/\.dashboard-rows > \.dashboard-row:last-child \{ border-bottom-width: 0; \}/);
-    expect(computed.padding).toBe('10px');
+    // MAIR-1378 (artifact `.db-row`): 9 x 10 px inset, 8 px radius.
+    expect(computed.padding).toBe('9px 10px');
+    // jsdom resolves the token since lib 2.17 declares it as a plain rule: read the rule itself.
+    expect(stylesheet).toMatch(/\.dashboard-row \{[^}]*border-radius: var\(--mairie-radius-m\)/);
     expect(getComputedStyle(project.querySelector('.dashboard-row-line')).flexWrap).toBe('wrap');
     // MAIR-1255: the deadline + progress line wraps at every width; the track keeps a 60 px basis instead of
     // overflowing a narrow two-column tile.
@@ -134,11 +138,13 @@ describe('Dashboard styles on the actual page and published components', () => {
     expect(computed.zIndex).toBe('20');
     // lib-components 2.x: the white navigation has no lateral shadow (--mairie-navigation-shadow: none).
     expect(getComputedStyle(document.documentElement).getPropertyValue('--mairie-navigation-shadow').trim() || computed.boxShadow).toMatch(/none|var\(--mairie-navigation-shadow\)/);
-    const buttons = within(sidebar).getAllByRole('button', { hidden: true });
+    // lib-components 3 (MAIR-1377): the band also holds its « Déplier » / « Replier » toggle, which is no destination.
+    const buttons = within(sidebar).getAllByRole('button', { hidden: true }).filter((button) => !/^(Déplier|Replier)$/.test(button.textContent?.trim() ?? ''));
     expect(buttons.map((button) => button.textContent)).toEqual(defaultSidebarItems
       .filter(({ label }) => label !== 'Administration').map(({ label }) => label === 'Formation' ? 'E-learning' : label)); // MAIR-1106
     for (const button of buttons) {
-      expect(getComputedStyle(button).minHeight).toBe('42px');
+      // lib-components 3 (MAIR-1387) dropped its 42 px tag rule: rows are 2.75rem (44 px), as the front's own rule says.
+      expect(getComputedStyle(button).minHeight).toBe('44px');
       expect(getComputedStyle(button).flexShrink).toBe('0');
     }
   });
