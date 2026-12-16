@@ -19,10 +19,10 @@ FROM node:${NODE_VERSION}-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff6
 WORKDIR /app
 
 # Sécurité & Healthcheck
-# Refresh the vulnerable base packages through signed Debian repositories (apt: CVE-2026-109518, libpam: CVE-2025-6020, libzstd1: CVE-2026-124851, zlib1g: CVE-2026-85091, util-linux: CVE-2026-53613, glibc: CVE-2026-136270).
+# Refresh the vulnerable base packages through signed Debian repositories (apt: CVE-2026-109518, libpam: CVE-2025-6020, libzstd1: CVE-2026-124851, zlib1g: CVE-2026-85091, util-linux: CVE-2026-53613, glibc: CVE-2026-136270, login/passwd: CVE-2026-150246).
 RUN apt-get -o Acquire::Retries=0 update && apt-get -o Acquire::Retries=0 install -y --no-install-recommends curl libpcre2-8-0 perl-base apt \
        libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 zlib1g \
-       bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra libc6 libc-bin \
+       bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra libc6 libc-bin login passwd \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpcre2-8-0)" ge '10.42-1+deb12u2' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' perl-base)" ge '5.36.0-7+deb12u4' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.6.2' \
@@ -31,6 +31,8 @@ RUN apt-get -o Acquire::Retries=0 update && apt-get -o Acquire::Retries=0 instal
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.2.13.dfsg-1+deb12u1' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libmount1)" ge '2.38.1-5+deb12u4' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge '2.36-9+deb12u15' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login)" ge '1:4.13.1+dfsg1-0+deb12u1' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge '1:4.13.1+dfsg1-0+deb12u1' \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v1.22.22 \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
