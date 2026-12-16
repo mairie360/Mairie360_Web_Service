@@ -995,14 +995,14 @@ test('an empty enrolment catalogue renders the BFF empty label without inventing
   assert.deepEqual(operations(), ['GET /elearning/catalog']);
 });
 
-test('the module guards duplicate logout clicks, displays refusal and permits an explicit retry', async t => {
+// MAIR-1285: a refused revocation still clears the session and ends on Login.
+test('MAIR-1285 the module guards duplicate logout clicks and ends on Login even when the revocation is refused', async t => {
   const previousLogin=process.env.LOGIN_FRONT_URL;
   process.env.LOGIN_FRONT_URL='https://login.mairie.test/';
   t.after(()=>{previousLogin===undefined?delete process.env.LOGIN_FRONT_URL:process.env.LOGIN_FRONT_URL=previousLogin;});
   await renderLoadedCatalog();
   let release;
   const pending = new Promise(resolve => { release = resolve; });
-  // MAIR-1267: the front ends its own session through the single BFF (204 once the authentication API closed it).
   runtime.refreshToken='module-refresh';
   const logouts=()=>bffElearning.calls('/auth/logout','post').length;
   bffElearning.on('post','/auth/logout',async()=>{await pending;return {status:503,body:{error:{code:'SERVICE_UNAVAILABLE',message:'Unavailable',details:[]}},outOfContract:true};});
@@ -1010,13 +1010,10 @@ test('the module guards duplicate logout clicks, displays refusal and permits an
   await view.waitFor(()=>logouts()===1);
   assert.deepEqual(front.window().location.assigned,[]);
   release();
-  await view.waitFor(html=>html.includes('déconnexion n’a pas été confirmée'));
-  assert.equal(logouts(),1);assert.deepEqual(front.window().location.assigned,[]);
-  bffElearning.on('post','/auth/logout',{status:204});
-  await view.act(()=>view.props('AccessibleShell').onLogout());
   await view.waitFor(()=>front.window().location.assigned.length===1);
-  assert.equal(logouts(),2);
+  assert.equal(logouts(),1);
   assert.equal(new URL(front.window().location.assigned[0]).origin,'https://login.mairie.test');
+  assert.doesNotMatch(view.html,/déconnexion n’a pas été confirmée/);
 });
 
 test('the module wires course completion policy and opens a stored file through its signed URL (MAIR-817)', async () => {

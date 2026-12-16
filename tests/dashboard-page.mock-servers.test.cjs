@@ -269,17 +269,19 @@ test('MAIR-1267 the account-menu logout ends the session through the single BFF,
   assert.equal(front.cookies.refreshToken, undefined);
 });
 
-test('MAIR-1267 a refused account-menu logout keeps the dashboard and its session', async () => {
+// MAIR-1285: a refused revocation still clears the session and ends on Login.
+test('MAIR-1285 a refused account-menu logout clears the session and ends on Login', async () => {
   const destinations = [];
   global.window.location.replace = (href) => destinations.push(href);
   front.cookies.refreshToken = 'dashboard-refresh';
   dashboardBff.on('post', '/auth/logout', { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Indisponible', details: [] } }, outOfContract: true });
   await renderLoadedPage();
-  await view.act(() => Promise.resolve(view.props('AppShell').onLogout()).catch(() => undefined));
+  await view.act(() => view.props('AppShell').onLogout());
   assert.equal(dashboardBff.calls('/auth/logout', 'post').length, 1);
-  assert.deepEqual(destinations, []);
-  assert.equal(front.cookies.accessToken, TOKEN);
-  assert.equal(front.cookies.refreshToken, 'dashboard-refresh');
+  assert.equal(destinations.length, 1);
+  assert.equal(new URL(destinations[0]).hostname.startsWith('login'), true);
+  assert.equal(front.cookies.accessToken, undefined);
+  assert.equal(front.cookies.refreshToken, undefined);
 });
 
 test('unrecognized project/task deadlines stay verbatim rather than becoming invented calendar days', async () => {

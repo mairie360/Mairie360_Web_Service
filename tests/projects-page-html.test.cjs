@@ -1456,30 +1456,24 @@ test('the project page edits the project in its modal, adds a task from its shee
   assert.equal(view.find('ProjectPage').length, 0);
 });
 
-test('an unavailable logout stays visible in the existing alert and an explicit retry can close the session', async () => {
+// MAIR-1285: whatever the single BFF answers, the sign-out clears the session and ends on Login.
+test('MAIR-1285 an unavailable logout still clears the session and ends on Login', async () => {
   await renderLoadedPage();
-  // MAIR-1267: the session ends through the single BFF, which answers 204 once the authentication API closed it.
   harness.cookies.set('refreshToken', 'page-refresh');
   harness.replyFromOwner(() => Response.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable', details: [] } }, { status: 503 }));
   await view.act(() => view.props('ProjectsWorkspace').logout());
-  assert.match(view.text(), /La déconnexion n’a pas abouti\. Veuillez réessayer\./);
-  assert.deepEqual(harness.location.assigned, []);
-  assert.equal(harness.cookies.has('accessToken'), true);
-  harness.replyFromOwner(undefined);
-  harness.bffProject.on('post', '/auth/logout', { status: 204 });
-  await view.act(() => view.props('ProjectsWorkspace').logout());
+  assert.doesNotMatch(view.text(), /La déconnexion n’a pas abouti/);
   assert.equal(harness.cookies.has('accessToken'), false);
+  assert.equal(harness.cookies.has('refreshToken'), false);
   assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
-  assert.equal(harness.ownerCalls.length, 2);
+  assert.equal(harness.ownerCalls.length, 1);
 });
 
 
-test('the logout control explains an offline transport in the existing alert without claiming closure', async t => {
+test('MAIR-1285 an unreachable front server still ends on Login', async t => {
   await renderLoadedPage();
   t.mock.method(global, 'fetch', async () => { throw new TypeError('Failed to fetch'); });
   await view.act(() => view.props('ProjectsWorkspace').logout());
-  assert.match(view.text(), /La déconnexion n’a pas abouti\. Vérifiez votre connexion et réessayez\./);
   assert.doesNotMatch(view.text(), /Failed to fetch/);
-  assert.equal(harness.cookies.has('accessToken'), true);
-  assert.deepEqual(harness.location.assigned, []);
+  assert.deepEqual(harness.location.assigned, ['https://login.mairie.test/']);
 });
