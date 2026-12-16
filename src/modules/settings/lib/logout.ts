@@ -41,6 +41,9 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
 export async function logoutAndRedirect() {
   const location = typeof window === 'undefined' ? undefined : window.location;
   if (location) recoveryLocations.add(location);
+  // The shared client's 401 guard is held for the whole sign-out: a shared read refused while the request is pending
+  // must not open Login (with a `redirect`) over the destination the sign-out chooses.
+  const heldShared = location ? claimLoginNavigation(location) : false;
   let singleSignOut: URL | undefined;
   // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
   // when the revocation failed; a request that never reached the front opens Login without clearing them.
@@ -60,14 +63,13 @@ export async function logoutAndRedirect() {
   }
   if (singleSignOut && location) {
     navigatingLocations.add(location);
-    // The shared client's 401 guard must not send the agent elsewhere either.
-    claimLoginNavigation(location);
     location.assign(singleSignOut.href);
     recoveryLocations.delete(location);
     return;
   }
   if (!navigateToLogin({ explicit: true })) {
     if (location) recoveryLocations.add(location);
+    if (location && heldShared) releaseLoginNavigation(location);
     throw new Error('Le retour à la connexion est indisponible.');
   }
 }

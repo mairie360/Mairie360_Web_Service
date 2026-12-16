@@ -106,6 +106,9 @@ export async function logoutAndReload() {
   const running = logoutFlights.get(location);
   if (running) return running;
   recoveryLocations.add(location);
+  // The shared client's 401 guard is held for the whole sign-out: a shared read refused while the request is pending
+  // must not open Login (with a `redirect`) over the destination the sign-out chooses.
+  const heldShared = claimLoginNavigation(location);
   const pending = (async () => {
     // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
     // when the revocation failed; a request that never reached the front opens Login without clearing them.
@@ -124,10 +127,11 @@ export async function logoutAndReload() {
       ? parseFrontUrl(receipt.logout_url) : undefined;
     if (singleSignOut && singleSignOut.protocol === 'https:' && !singleSignOut.hash &&
       /^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(singleSignOut.pathname)) destination = singleSignOut;
-    if (!destination) throw new Error('La connexion partagée n’est pas configurée.');
+    if (!destination) {
+      if (heldShared) releaseLoginNavigation(location);
+      throw new Error('La connexion partagée n’est pas configurée.');
+    }
     clearStoredAuthJwtToken();
-    // A late 401 of a shared-client read must not send the agent to Login a second time.
-    claimLoginNavigation(location);
     location.assign(destination.href);
   })();
   logoutFlights.set(location, pending);
