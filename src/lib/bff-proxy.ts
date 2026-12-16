@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
 import { proxyPublishedBffRequest } from '@mairie360/lib-components/next';
-import contract from '../../contracts/openapi.json';
+import contractPathsFile from '../../contracts/contract-paths.json';
 import { browserPaths, bySpecificity } from './contract-paths';
 import { sessionOwner } from './session-owner';
 
 // A literal path wins over a parameterised one, whatever the order of the contract (see contract-paths.ts). The
 // session renewal and end stay out: the browser renews through `/api/auth/refresh` of this front only.
-const contractPaths = bySpecificity(browserPaths(contract.paths));
+const contractPaths = bySpecificity(browserPaths(contractPathsFile));
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
