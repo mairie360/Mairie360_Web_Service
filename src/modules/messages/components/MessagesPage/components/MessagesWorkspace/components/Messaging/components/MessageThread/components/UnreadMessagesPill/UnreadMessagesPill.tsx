@@ -24,7 +24,7 @@ export const UnreadMessagesPill = ({ count, visible, onClick }: UnreadMessagesPi
         size="s"
         icon={ArrowDown}
         label={newMessagesLabel(count)}
-        className="pointer-events-auto rounded-full bg-[var(--mairie-surface)] shadow-[var(--mairie-shadow)]"
+        className="pointer-events-auto bg-[var(--mairie-surface)] shadow-[var(--mairie-shadow)]"
         onClick={onClick}
       />
     )}

@@ -970,14 +970,16 @@ test('MAIR-1258 (29/11 pass) Sessions: the « Autres appareils connectés » chi
     const dom = new (require('jsdom').JSDOM)(html);
     try {
       const card = [...dom.window.document.querySelectorAll('[data-m360-component~="MetricCard"]')].find(element => element.textContent.includes('Autres appareils connectés'));
-      return card.querySelector('[data-m360-component~="IconChip"]').getAttribute('style');
+      // Lib 2.17.5 (MAIR-1307) writes no style attribute: the warning colour reaches the chip through the
+      // CSSOM in the browser, so the server render is read through the card's warning marker and the tone.
+      return { warning: card.hasAttribute('data-warning'), tone: card.querySelector('[data-m360-component~="IconChip"]').getAttribute('data-tone') };
     } finally { dom.window.close(); }
   };
-  assert.match(chipOf(view.html), /--mairie-warning-text/, 'one other device: warning chip');
+  assert.deepEqual(chipOf(view.html), { warning: true, tone: 'module' }, 'one other device: warning chip');
   view.unmount();
   await renderLoadedPage(fixtures.bootstrap({ sessions: [fixtures.session('s-1', live)] }));
   await view.click('Sessions');
-  assert.doesNotMatch(chipOf(view.html), /--mairie-warning-text/, 'this device alone: neutral chip');
+  assert.deepEqual(chipOf(view.html), { warning: false, tone: 'neutral' }, 'this device alone: neutral chip');
 });
 
 test('MAIR-1258 (29/11 pass) Notifications: each notification type chip takes the colour of its module', async () => {
@@ -986,6 +988,6 @@ test('MAIR-1258 (29/11 pass) Notifications: each notification type chip takes th
   const dom = new (require('jsdom').JSDOM)(view.html);
   try {
     const chips = [...dom.window.document.querySelectorAll('.settings-notifications-types [data-m360-component~="IconChip"][data-tone="module"]')];
-    assert.deepEqual(chips.map(chip => chip.getAttribute('style').match(/--mairie-module-([a-z]+)/)?.[1]), ['messaging', 'projects', 'calendar', 'dashboard']);
+    assert.deepEqual(chips.map(chip => chip.getAttribute('class').match(/bg-\[var\(--mairie-module-([a-z]+)\)\]/)?.[1]), ['messaging', 'projects', 'calendar', 'dashboard']);
   } finally { dom.window.close(); }
 });

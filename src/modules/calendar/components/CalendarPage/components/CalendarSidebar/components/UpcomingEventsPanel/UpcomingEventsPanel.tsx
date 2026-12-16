@@ -39,7 +39,7 @@ export const UpcomingEventsPanel = ({
     <div>
       {/* Decorative skeleton, the page's permanent status region announces the load. */}
       {state === 'loading' ? (
-        <CalendarLoadingSkeleton padding="0" />
+        <CalendarLoadingSkeleton padding="none" />
       ) : state === 'unavailable' ? (
         <UnavailableAlert size="s" onAction={onRetry} />
       ) : items.length > 0 ? (

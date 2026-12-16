@@ -69,7 +69,7 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
       <CalendarLoadingStatus state={state} />
       <div className="calendar-board mt-6 grid items-start gap-6" ref={prepareUpcomingScrollRegion}>
         {/* The card is named by the period heading of its one-line toolbar (« Calendrier » before the browser initialisation). */}
-        <Card className="calendar-panel min-h-[620px] overflow-hidden px-5 pb-5 pt-4" style={{ borderRadius: 'var(--mairie-radius-xl)' }}
+        <Card className="calendar-panel min-h-[620px] overflow-hidden px-5 pb-5 pt-4 !rounded-[var(--mairie-radius-xl)]"
           aria-labelledby={calendar.ready ? PERIOD_TITLE_ID : undefined} aria-label={calendar.ready ? undefined : 'Calendrier'}
           aria-busy={state === 'loading' || undefined}>
           <CalendarViews calendar={calendar} gridRef={gridRef} state={state} titleId={PERIOD_TITLE_ID} />

@@ -9,7 +9,7 @@ export const WorkspaceLoading = () => (
     <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
       {PROJECT_COLUMN_ORDER.map((column) => (
         <div key={column} className="flex flex-col gap-3">
-          <Skeleton className="h-6 w-32" />
+          <Skeleton className="w-32" />
           <Skeleton.Card />
           <Skeleton.Card />
         </div>

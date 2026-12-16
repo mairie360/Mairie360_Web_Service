@@ -149,8 +149,8 @@ describe('Calendar components', () => {
 
     const festivalEvents = screen.getAllByText('Festival');
     expect(festivalEvents).toHaveLength(2);
-    expect(festivalEvents[0].parentElement).toHaveStyle({ gridColumn: '1' });
-    expect(festivalEvents[1].parentElement).toHaveStyle({ gridColumn: '2' });
+    expect(festivalEvents[0].parentElement).toHaveClass('col-[1]');
+    expect(festivalEvents[1].parentElement).toHaveClass('col-[2]');
     expect(screen.getAllByText('Permanence')).toHaveLength(5);
   });
 
@@ -318,14 +318,14 @@ describe('Calendar components', () => {
     const weeks = Array.from(container.querySelectorAll<HTMLElement>('.month-spacing-test > div:nth-child(2) > div'));
     expect(weeks).toHaveLength(5);
     // The mockup's cell height, whatever the number of events.
-    expect(weeks.every((week) => week.style.height === '104px')).toBe(true);
-    expect(screen.getByText('Matin').parentElement).toHaveStyle({ gridRow: '1' });
-    expect(screen.getByText('Midi').parentElement).toHaveStyle({ gridRow: '2' });
+    expect(weeks.every((week) => week.classList.contains('h-[104px]'))).toBe(true);
+    expect(screen.getByText('Matin').parentElement).toHaveClass('row-[1]');
+    expect(screen.getByText('Midi').parentElement).toHaveClass('row-[2]');
     expect(screen.queryByText('Après-midi')).not.toBeInTheDocument();
     expect(screen.queryByText('Soir')).not.toBeInTheDocument();
     const more = screen.getByRole('button', { name: /^Plus d’événements le .* : 2 autres, ouvrir la vue Jour$/ });
     expect(more).toHaveTextContent('+ 2');
-    expect(more).toHaveStyle({ gridRow: '3' });
+    expect(more).toHaveClass('row-[3]');
 
     fireEvent.click(more);
     expect(onShowDay).toHaveBeenCalledWith(new Date(2026, 5, 15));

@@ -34,7 +34,7 @@ export const CalendarViews = ({ calendar, gridRef, state = "default", titleId }:
         onChange={calendar.setFilters} onClear={calendar.clearFilters} />
     )}
     {/* Decorative skeleton, the load is announced by the page's permanent status region. */}
-    {state === "loading" && <CalendarLoadingSkeleton className="mt-9" padding="var(--mairie-space-l)" />}
+    {state === "loading" && <CalendarLoadingSkeleton className="mt-9" padding="l" />}
     {state === "unavailable" && (
       <DataState className="mt-9" state="unavailable" title="Calendrier indisponible."
         description={<span role="alert">Calendrier : {calendar.readError}</span>} onRetry={() => void calendar.refreshData()} />

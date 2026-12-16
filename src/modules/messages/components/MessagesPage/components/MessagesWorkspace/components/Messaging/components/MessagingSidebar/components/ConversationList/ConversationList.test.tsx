@@ -21,7 +21,9 @@ describe('ConversationList', () => {
     const node = screen.getByText('Aucune conversation trouvée.');
     expect(node.tagName).toBe('P');
     expect(node.getAttribute('data-m360-component')).toContain('Text');
-    expect(node.className).not.toMatch(/text-\[var\(--mairie-muted\)\]|border-dashed/);
+    // Lib 2.17.5 draws the muted tone as a class (no style attribute, MAIR-1307): it must come once, from the tone.
+    expect(node.className).not.toMatch(/border-dashed/);
+    expect(node.className.match(/text-\[var\(--mairie-muted\)\]/g)).toHaveLength(1);
     expect(node).toHaveAttribute('data-empty-state', 'conversations');
   });
 });

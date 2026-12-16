@@ -155,11 +155,12 @@ test('MAIR-1254 a restored link with custom due bounds shows them in « Échéan
   assert.match(view.text(), /Effacer/, 'the active filter can be cleared');
 });
 
-test('MAIR-1254 (29/11 pass) a card has the artifact radius, description line, 24 px priority pill and « x / y tâches »', async () => {
+test('MAIR-1254 MAIR-1307 (29/11 pass) a card has the artifact radius, description line, 24 px priority pill and « x / y tâches »', async () => {
   await renderPage(f.projectsPage([f.projectListItem({ id: 'project-14', status: 'todo', tasks: { total: 6, completed: 0, active: 6, archived: 0 } })]));
   const html = columnHtml('todo');
   assert.match(html, /data-project-card="true" class="[^"]*rounded-xl/);
   assert.match(html, /<p class="[^"]*leading-5[^"]*">/);
-  assert.match(html, /data-priority="high"[^>]*style="height:24px;[^"]*border-radius:6px"/);
+  assert.match(html, /data-priority="high"[^>]*class="[^"]*!h-\[24px\] !rounded-\[6px\]/);
+  assert.doesNotMatch(html, /style="/, 'no inline style attribute under the CSP');
   assert.match(view.text(), /0 \/ 6 tâches/);
 });

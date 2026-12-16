@@ -23,7 +23,7 @@ export const StatsPanel = ({ stats, state = 'default', className = '', ...props 
     className={className} state={state === 'unavailable' ? 'unavailable' : 'default'}
     stateProps={{ title: 'Statistiques indisponibles.', description: null }} {...props}>
     {/* The Panel loading state would insert its own status, the page announces the load once. */}
-    {state === 'loading' ? <CalendarLoadingSkeleton padding="0" /> : (
+    {state === 'loading' ? <CalendarLoadingSkeleton padding="none" /> : (
       // Mockup `Écran/Mois`: each card has the icon of its type on the calendar chip and its label in sentence case
       // (see .calendar-stats in app-overrides.css).
       <div className="calendar-stats grid grid-cols-2 gap-3">

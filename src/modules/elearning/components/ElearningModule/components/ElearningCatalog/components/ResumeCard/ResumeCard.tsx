@@ -27,7 +27,7 @@ export const ResumeCard = ({ suggestion, busy, onResume, onShowDetails }: Resume
         <Icon icon={CirclePlay} size="xl" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Overline className="text-[var(--mairie-accent)]">{resume ? 'Reprendre où vous en étiez' : 'À commencer en priorité'}</Overline>
+        <Overline>{resume ? 'Reprendre où vous en étiez' : 'À commencer en priorité'}</Overline>
         <h2 id="elearning-resume-title" className="text-lg font-semibold leading-7">{course.title}</h2>
         <Text size="s" tone="muted">
           {[course.category, course.deadline ? `Avant le ${frenchDate(course.deadline)}` : 'Sans échéance', lastActivity ? `Dernière activité ${lastActivity}` : undefined].filter(Boolean).join(' · ')}
