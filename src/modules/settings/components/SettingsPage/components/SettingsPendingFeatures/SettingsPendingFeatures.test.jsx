@@ -36,7 +36,7 @@ describe('SettingsPendingFeatures', () => {
     await user.type(screen.getByLabelText('Mot de passe actuel'), 'ancien-2026');
     await user.type(screen.getByLabelText('Nouveau mot de passe'), 'deja-utilise-2026');
     await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'deja-utilise-2026');
-    fireEvent.submit(screen.getByRole('button', { name: 'Changer le mot de passe' }).closest('form'));
+    fireEvent.submit(screen.getByRole('button', { name: 'Enregistrer' }).closest('form'));
     const alerts = await screen.findAllByRole('alert');
     expect(alerts.some((alert) => alert.textContent.includes('Ce mot de passe a déjà été utilisé, choisissez-en un nouveau.'))).toBe(true);
     // The agent stays on the form with what they typed, and no success message hides the refusal.
