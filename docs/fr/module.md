@@ -134,6 +134,23 @@ Figma : [index des features](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh
   <date> » n'est pas affiché. Des formations indisponibles (ELearning API en panne ou non configurée sur
   BFF_Dashboard) affichent l'état propre à la tuile, sans le bandeau de page. Un bootstrap d'un BFF plus ancien (sans
   ces champs) reste utilisable : pas de rôle, pas de commune, formations indisponibles.
+- Alignement sur l'artefact (MAIR-1378) : le chargement de la route (`src/app/loading.tsx`) est le tableau de bord
+  lui-même (accueil, les quatre tuiles avec leur titre, leur lien et 3 lignes squelettes chacune), plus une page
+  générique. La page occupe toute la hauteur de la zone principale et la grille 2 × 2 prend ce que laissent l'accueil
+  et les bandeaux (lignes d'environ 93 px sur un écran de 900 px) ; en-têtes de tuile en 10 × 16 px, lignes à 8 px des
+  bords de la tuile (marge 9 × 10 px, rayon 8 px). Les bandeaux sont sous l'accueil, petits et sur une ligne (titre puis
+  explication) ; une source indisponible n'a pas de bouton de page, sa tuile relance avec un petit « Réessayer » plein
+  (qui tourne pendant la lecture, résultat annoncé par le toast). Un premier chargement en échec affiche une seule
+  carte « Le tableau de bord est temporairement indisponible. » / « Le service n’a pas répondu. Vos projets, tâches,
+  événements et formations s’afficheront dès qu’il répondra. » avec un « Réessayer » plein, à la place des tuiles ;
+  la salutation garde le prénom de la session (lu par la page serveur seulement quand sa lecture du bootstrap a
+  échoué). « Réessayer le chargement » ne reste que pour une lecture en échec sous des cartes confirmées,
+  « Actualiser les dates illisibles » pour des dates d'événement illisibles. Lignes : la pastille de priorité d'une
+  tâche est centrée à droite de la ligne et « Échéance : <date> » est un seul texte ; les pistes des projets et des
+  formations font 8 px avec un filet (projets en `--mairie-accent`, formations en `--mairie-module-training`), le
+  pourcentage 14 px, graisse moyenne, atténué ; le badge d'événement fait 48 px de large avec un jour en 16 px. Les
+  formations affichent « Module 3 sur 5 » (modules terminés), « 6 modules sur 6 » une fois finies, « 0 module sur 6 »
+  avant le premier, et leur échéance omet l'année en cours (« avant le 30 nov. »).
 - États des tuiles (MAIR-1255, artefact) : une tuile vide affiche le `DataState` illustré de la lib (taille m) avec
   une aide (« Les projets que vous suivez apparaîtront ici. »…) ; une tuile dont la source est en panne affiche
   « <Module> indisponibles. », le module qui n'a pas répondu (« Le calendrier ne répond pas. ») et « Réessayer », qui

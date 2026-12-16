@@ -72,6 +72,23 @@ export function formatTaskDue(value: string, now: Date | null = new Date()): str
   return absolute;
 }
 
+/**
+ * Training deadline as in the artifact (MAIR-1378): « 30 nov. » when it falls in the current year (instance time
+ * zone), « 31 janv. 2027 » otherwise. Without a clock (server render, hydration) the year stays, like `formatTaskDue`;
+ * an unrecognised value is shown as is.
+ */
+export function formatTrainingDue(value: string, now: Date | null = new Date()): string {
+  const absolute = formatDueDate(value);
+  if (!now || absolute === value) return absolute;
+  const normalized = isoDate(value.trim());
+  const dateOnly = DATE_ONLY.test(normalized);
+  const timeZone = getInstanceTimeZone();
+  const timestamp = Date.parse(normalized);
+  const dueYear = (dateOnly ? normalized : civilDay(timestamp, timeZone)).slice(0, 4);
+  if (dueYear !== civilDay(now.getTime(), timeZone).slice(0, 4)) return absolute;
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: dateOnly ? 'UTC' : timeZone }).format(timestamp);
+}
+
 /** Rows shown per tile so the dashboard fits the screen without scrolling (MAIR-907). */
 export const DASHBOARD_TILE_ROWS = 3;
 
@@ -113,7 +130,8 @@ export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null
       id: training.id, title: training.title, status: training.status,
       completedModules: training.completedModules, totalModules: training.totalModules, progress: training.progress,
       // MAIR-1110: « avant le <date> » only when ELearning API gives a deadline.
-      ...(training.dueDate?.trim() ? { dueLabel: formatDueDate(training.dueDate) } : {}),
+      // MAIR-1378: « avant le 30 nov. », the year only when it is not the current one.
+      ...(training.dueDate?.trim() ? { dueLabel: formatTrainingDue(training.dueDate, now) } : {}),
     })),
   } satisfies Pick<ModuleProps, 'projects' | 'tasks' | 'events'> & Record<string, unknown>;
 }

@@ -95,9 +95,10 @@ const withoutToastRegions = (html) => html
  * an empty status region mounted, so only a region with text means a pending load.
  */
 const pageStatusRegions = (document) => [...document.querySelectorAll('[role="status"]')]
-  .filter(node => !node.closest('[data-m360-component="ToastProvider"]') && node.textContent.trim());
-/** Same check on rendered HTML: a page status element whose first text is not empty. */
-const hasPageStatus = (html) => /role="status"[^>]*>(?:<(?!\/)[^>]*>)*[^<\s]/.test(withoutToastRegions(html));
+  .filter(node => !node.closest('[data-m360-component="ToastProvider"]') && !node.classList.contains('calendar-period-status') && node.textContent.trim());
+/** Same check on rendered HTML: a page status element whose first text is not empty (not the period announcement). */
+const hasPageStatus = (html) => /role="status"[^>]*>(?:<(?!\/)[^>]*>)*[^<\s]/.test(withoutToastRegions(html)
+  .replace(/<span role="status" class="calendar-period-status sr-only">[^<]*<\/span>/g, ''));
 
 /**
  * MAIR-1230: an answer of the global search (`GET /search`, `GlobalSearchResponse`): one event of this module,

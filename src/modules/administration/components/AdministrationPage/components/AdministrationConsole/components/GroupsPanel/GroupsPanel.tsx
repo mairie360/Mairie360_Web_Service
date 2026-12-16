@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ConfirmModal, CreateButton, DataState, DeleteButton, Drawer, ErrorAlert, Modal, Panel, RefreshButton } from "@mairie360/lib-components/primitives";
+import { Plus } from "lucide-react";
+import { Button, ConfirmModal, DataState, DeleteButton, Drawer, ErrorAlert, Modal, Panel } from "@mairie360/lib-components/primitives";
 import { administrationApi, type AdministrationGroup, type AdministrationGroupMember, type AdministrationUser } from '@/modules/administration/lib/administration-api';
 import { administrationErrorMessage } from '@/modules/administration/lib/administration-error';
 import { type RunAction } from '../../types';
@@ -11,6 +12,7 @@ import { GroupEditForm } from './components/GroupEditForm';
 import { GroupMembers } from './components/GroupMembers';
 import { GroupMemberSearch } from './components/GroupMemberSearch';
 import { useMemberCandidates } from './use-member-candidates';
+import { useGroupMembers } from './use-group-members';
 import { ProjectsWithoutGroup } from './components/ProjectsWithoutGroup';
 
 type GroupDeletionTarget =
@@ -20,8 +22,9 @@ type GroupDeletionTarget =
 const emptyDraft: GroupDraft = { name: "", description: "", color: null };
 
 /**
- * Groups tab, V2 (MAIR-923): the projects left without a group (F21), the group cards, « Nouveau groupe » in
- * a modal (F18) and the open group in a right drawer (F19 / F20): details, members, candidates, deletion.
+ * Groups tab, V2 (MAIR-923): the projects left without a group (F21), the group cards with their members
+ * (MAIR-1383), « Nouveau groupe » in a modal (F18) and the open group in a right drawer (F19 / F20): details,
+ * members, candidates, deletion. The groups are read again with the header « Actualiser ».
  */
 export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGroups, onGroupDeleted }: {
   groups: AdministrationGroup[] | null;
@@ -46,6 +49,10 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
   const selectedGroupRef = useRef<AdministrationGroup | null>(null);
   const groupDetailSelection = useRef<{ requestedId: number | null; selectedId: number | null }>({ requestedId: null, selectedId: null });
   const candidates = useMemberCandidates(selectedGroup, memberSearch);
+  const groupMembers = useGroupMembers(groups);
+  const { setMembers } = groupMembers;
+  // The card of the open group follows the members its drawer read or confirmed.
+  useEffect(() => { if (selectedGroup && !groupDetailLoading) setMembers(selectedGroup.id, groupUsers); }, [selectedGroup, groupUsers, groupDetailLoading, setMembers]);
 
   useEffect(() => () => {
     groupDetailRevision.current += 1;
@@ -172,12 +179,9 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
   return (
     <div className="min-w-0 space-y-5">
       <ProjectsWithoutGroup />
-      <Panel className="administration-panel" title="Groupes" description="Services et équipes de la mairie. Ouvrez un groupe pour le modifier et gérer ses membres."
-        action={<span className="inline-flex gap-2">
-          <RefreshButton label="Actualiser" variant="outline" tone="neutral" loading={busyAction === "refresh-groups"} disabled={busyAction !== null} onClick={() => void runAction("refresh-groups", "Groupes actualisés.", refreshGroups)} />
-          <CreateButton label="Nouveau groupe" disabled={busyAction !== null} onClick={() => setCreating(true)} />
-        </span>}>
-        <GroupsList groups={groups} loading={loading} selectedId={drawerOpen ? selectedGroup?.id ?? null : null} onOpen={openGroup} />
+      <Panel className="administration-panel" title="Groupes" description="Équipes de la mairie, utilisées pour les droits et les invitations."
+        action={<Button variant="outline" tone="neutral" size="s" icon={Plus} disabled={busyAction !== null} onClick={() => setCreating(true)}>Nouveau groupe</Button>}>
+        <GroupsList groups={groups} members={groupMembers.members} loading={loading} selectedId={drawerOpen ? selectedGroup?.id ?? null : null} onOpen={openGroup} />
       </Panel>
 
       <Modal open={creating} title="Nouveau groupe" size="m" onClose={() => setCreating(false)} description="Ajoutez un groupe pour organiser les utilisateurs.">

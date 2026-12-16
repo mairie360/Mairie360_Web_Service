@@ -44,4 +44,24 @@ describe('CreateProjectFooter', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
+
+  it('MAIR-1379: a white footer, « Annuler » on the left while creating, the « Suivant » arrow after its label', () => {
+    const props = { editing: false, pending: false, creationConfirmed: false, submitBlocked: false, onClose: vi.fn(), stepCount: 4 };
+    const { container } = render(<CreateProjectFooter step={1} canSkipToRecap {...props} />);
+    const footer = container.querySelector('[data-project-form-footer]');
+    expect(footer.className).toContain('bg-[var(--mairie-surface)]');
+    expect(footer.className).not.toContain('surface-raised');
+    const [left, right] = footer.children;
+    expect(left.textContent).toBe('Annuler');
+    expect([...right.querySelectorAll('button')].map((button) => button.textContent.trim())).toEqual(['Précédent', 'Passer au récapitulatif', 'Suivant']);
+    const next = screen.getByRole('button', { name: 'Suivant' });
+    expect(next.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('MAIR-1379: keeps « Supprimer » on the left and « Annuler » beside « Enregistrer » while editing', () => {
+    const { container } = render(<CreateProjectFooter editing pending={false} creationConfirmed={false} submitBlocked={false} onClose={vi.fn()} changeCount={1} onDelete={vi.fn()} />);
+    const [left, right] = container.querySelector('[data-project-form-footer]').children;
+    expect(left.textContent).toContain('Supprimer');
+    expect([...right.querySelectorAll('button')].map((button) => button.textContent.trim())).toEqual(['Annuler', 'Enregistrer (1)']);
+  });
 });

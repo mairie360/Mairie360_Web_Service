@@ -33,6 +33,7 @@ import { MissingCourseNotice } from './components/MissingCourseNotice';
 import {
   categoryOptionsFor,
   catalogHref,
+  catalogTitle,
   courseHref,
   offeredFilter,
   pageSubtitle,
@@ -249,21 +250,25 @@ export function ElearningModule({
     ) : (
       // The course is being read, could not be read, or the page is going back to the catalog.
       <main className="mx-auto flex min-w-0 w-full max-w-[1240px] flex-col gap-6 p-6">
-        {(loading || misplaced) && <CatalogLoading subtitle={pageSubtitle(user?.isAdmin)} />}
-        <CatalogReadError hasCatalog={Boolean(catalog)} loading={loading} error={error} onRetry={() => void actions.loadCatalog()} />
+        {(loading || misplaced) && !error && <CatalogLoading subtitle={pageSubtitle(user?.isAdmin)} catalogTitle={catalogTitle(user?.isAdmin)} />}
+        <CatalogReadError hasCatalog={Boolean(catalog)} loading={loading} error={error} onRetry={() => void actions.loadCatalog()}
+          subtitle={pageSubtitle(user?.isAdmin)} catalogTitle={catalogTitle(user?.isAdmin)} />
       </main>
     )) : (
     <>
       {/* The module area of the collapsible shell has no padding: the page gives the mockup's 24 px, in a centred column. */}
       <div className="mx-auto flex min-w-0 w-full max-w-[1240px] flex-col gap-6 p-6">
       {logoutError && <LogoutErrorNotice message={logoutError} onBackToLogin={() => navigateToLogin({ explicit: true })} />}
-      {loading && !catalog && <CatalogLoading subtitle={pageSubtitle(user?.isAdmin)} />}
+      {/* MAIR-1382: a failed read keeps its error card while it is retried (the retry button shows the wait). */}
+      {loading && !catalog && !error && <CatalogLoading subtitle={pageSubtitle(user?.isAdmin)} catalogTitle={catalogTitle(user?.isAdmin)} />}
 
       <CatalogReadError
         hasCatalog={Boolean(catalog)}
         loading={loading}
         error={error}
         onRetry={() => void actions.loadCatalog()}
+        subtitle={pageSubtitle(user?.isAdmin)}
+        catalogTitle={catalogTitle(user?.isAdmin)}
       />
 
       {requestedCourseMissing && <MissingCourseNotice onShowCatalog={clearRequestedCourse} />}

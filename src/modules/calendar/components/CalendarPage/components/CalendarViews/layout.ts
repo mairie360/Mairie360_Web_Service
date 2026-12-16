@@ -1,7 +1,19 @@
 import { getEventTimeRangeForDate } from '../../calendar-date';
 import type { CalendarEvent, CalendarDateInput } from '../../calendar-types';
 
-export const calendarHourHeight = 64;
+/**
+ * Time grid of the week and day views (artifact `timeView`, MAIR-1380): 48 px per hour from 07:00 to 21:00, in a
+ * scrolling frame that opens on 08:00.
+ */
+export const calendarHourHeight = 48;
+export const calendarScrollStartMinutes = 8 * 60;
+
+/** Top offset, in the scrolling frame, of the first hour shown on opening. */
+export const initialScrollTop = (hours: readonly string[]) => {
+  const [first = '00:00'] = hours;
+  const [hour = '0', minute = '0'] = first.split(':');
+  return Math.max(0, ((calendarScrollStartMinutes - (Number(hour) * 60 + Number(minute))) / 60) * calendarHourHeight);
+};
 
 type CalendarEventTimeRange = NonNullable<ReturnType<typeof getEventTimeRangeForDate>>;
 

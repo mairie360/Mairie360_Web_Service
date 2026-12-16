@@ -275,7 +275,8 @@ export const MessagingComposer = ({
           value={currentValue}
           placeholder={placeholder}
           disabled={isBusy || !onSendMessage}
-          className="h-11 w-full rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] px-3 text-sm text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-background)]"
+          // MAIR-1381 (artifact `.composer .control`): 44 px, 16 px text, the control border of the charter.
+          className="h-[44px] w-full rounded-[8px] border border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] px-[12px] text-base text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-background)]"
           onChange={handleChange}
           onKeyDown={handleInputKeyDown}
         />

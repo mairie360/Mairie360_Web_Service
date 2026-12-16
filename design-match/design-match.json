@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "artifact": "artifact",
+  "artifactName": "Front unique Mairie360",
+  "server": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "start": "node design-match/start.mjs",
+    "ready": "http://127.0.0.1:4010/__design-match/ready"
+  },
+  "baseUrl": "http://127.0.0.1:5000",
+  "scenarioUrl": "http://127.0.0.1:4010/__design-match/scenario",
+  "cookiesUrl": "http://127.0.0.1:4010/__design-match/cookies",
+  "busy": "[aria-busy=\"true\"], .mairie-skeleton",
+  "frames": {
+    "tableau-de-bord/accueil/chargé/clair": {},
+    "tableau-de-bord/accueil/chargement/clair": { "scenario": "loading", "hold": true },
+    "tableau-de-bord/accueil/vide/clair": { "scenario": "empty" },
+    "tableau-de-bord/accueil/erreur/clair": { "scenario": "error" },
+    "tableau-de-bord/accueil/calendrier-indisponible/clair": { "scenario": "calendar-unavailable" },
+    "tableau-de-bord/cadre/navigation-dépliée/clair": { "skip": "La bande de navigation de la lib se déplie au survol : aucun contrôle à cliquer sur le front." },
+    "tableau-de-bord/cadre/notifications/clair": { "steps": [{ "click": "header button", "text": "Notifications" }] },
+    "tableau-de-bord/cadre/compte/clair": { "steps": [{ "click": "header button", "text": "Claire Martin" }] },
+
+    "projets/liste/chargé/clair": {},
+    "projets/liste/chargement/clair": { "scenario": "loading", "hold": true },
+    "projets/liste-tableau/chargé/clair": { "steps": [{ "click": "main [role=radio]", "text": "Tableau" }] },
+    "projets/liste-grille/chargé/clair": { "steps": [{ "click": "main [role=radio]", "text": "Grille" }] },
+    "projets/liste/aucun-résultat/clair": { "steps": [{ "fill": "main input[type=search]", "value": "zzz" }, { "wait": 500 }] },
+    "projets/création/modale/clair": { "steps": [{ "click": "main button", "text": "Nouveau projet" }] },
+    "projets/détail/chargé/clair": { "skip": "La fiche d’un projet n’est pas encore dans le jeu de données partagé." },
+    "projets/détail-tâches/chargé/clair": { "skip": "La fiche d’un projet n’est pas encore dans le jeu de données partagé." },
+
+    "calendrier/mois/chargé/clair": {},
+    "calendrier/mois/chargement/clair": { "scenario": "loading", "hold": true },
+    "calendrier/mois/erreur/clair": { "scenario": "error" },
+    "calendrier/semaine/chargé/clair": { "steps": [{ "click": "main button", "text": "Semaine" }] },
+    "calendrier/jour/chargé/clair": { "steps": [{ "click": "main button", "text": "Jour" }] },
+    "calendrier/création/modale/clair": { "steps": [{ "click": "main button", "text": "Créer" }] },
+    "calendrier/événement/détail/clair": { "steps": [{ "click": "main button", "text": "Conseil municipal" }] },
+
+    "messagerie/conversation/chargé/clair": {},
+    "messagerie/conversation/chargement/clair": { "scenario": "loading", "hold": true },
+    "messagerie/conversation/erreur/clair": { "scenario": "error" },
+    "messagerie/conversation/réception-retardée/clair": { "skip": "Le retard de réception vient du temps réel, que le BFF simulé ne sert pas." },
+    "messagerie/liste/vide/clair": { "scenario": "empty" },
+    "messagerie/liste/aucun-résultat/clair": { "steps": [{ "fill": "main input[type=search], main input", "value": "zzz" }, { "wait": 500 }] },
+    "messagerie/nouvelle-conversation/menu/clair": { "steps": [{ "click": "main button", "text": "Nouvelle conversation" }] },
+
+    "e-learning/catalogue/chargé/clair": {},
+    "e-learning/catalogue/chargement/clair": { "scenario": "loading", "hold": true },
+    "e-learning/catalogue/vide/clair": { "scenario": "empty" },
+    "e-learning/catalogue/erreur/clair": { "scenario": "error" },
+    "e-learning/fiche/modale/clair": { "steps": [{ "click": "main button", "text": "Voir la fiche" }] },
+    "e-learning/lecture/chargé/clair": { "skip": "Le contenu d’une formation n’est pas encore dans le jeu de données partagé." },
+
+    "administration/utilisateurs/chargé/clair": {},
+    "administration/utilisateurs/erreur/clair": { "scenario": "error" },
+    "administration/utilisateurs/aucun-résultat/clair": { "steps": [{ "fill": "main input[type=search], main input", "value": "zzz" }, { "wait": 500 }] },
+    "administration/utilisateurs/création-modale/clair": { "steps": [{ "click": "main button", "text": "Nouvel utilisateur" }] },
+    "administration/rôles/chargé/clair": { "route": "/administration?tab=roles" },
+    "administration/groupes/chargé/clair": { "route": "/administration?tab=groups" },
+    "administration/sécurité/chargé/clair": { "skip": "La console d’administration du front n’a pas encore d’onglet Sécurité (écart connu)." },
+
+    "parametres/profil/chargé/clair": {},
+    "parametres/sécurité/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Sécurité" }] },
+    "parametres/sessions/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Sessions" }] },
+    "parametres/notifications/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Notifications" }] },
+    "parametres/apparence/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Apparence" }] },
+    "parametres/général/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Général" }] }
+  }
+}

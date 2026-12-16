@@ -5,6 +5,14 @@ import { CREATION_STEP_FIELDS, validateProjectForm, type ProjectFieldErrors } fr
 /** MAIR-1136 (C9, Figma F3): the four steps of the project creation. */
 export const CREATION_STEPS = ['L’essentiel', 'Organisation', 'Tâches', 'Récapitulatif'] as const;
 export const RECAP_STEP = CREATION_STEPS.length - 1;
+/** « Tâches » may be skipped. */
+export const OPTIONAL_STEP = 2;
+/** MAIR-1379 (artifact): the sentence opening each step before the recap. */
+export const CREATION_STEP_LEADS = [
+  'Les informations indispensables. Tout le reste peut être complété plus tard.',
+  'Qui pilote le projet et comment il apparaît dans le module. Les valeurs proposées par défaut conviennent à la plupart des projets.',
+  'Facultatif : découpez le projet en premières tâches.',
+] as const;
 
 /** Errors of the given steps only (the steps before the one the agent goes to). */
 export function stepErrors(errors: ProjectFieldErrors, steps: number): ProjectFieldErrors {

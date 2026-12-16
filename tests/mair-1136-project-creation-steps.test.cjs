@@ -40,7 +40,8 @@ test('MAIR-1136: the creation goes step by step, skips to the recap and creates 
   await view.click('Nouveau projet');
   await view.waitFor(() => view.find('CreateProjectModal').length === 1);
   assert.equal(step(), 0);
-  assert.ok(view.text().includes('Étape 1 sur 4 · L’essentiel'));
+  // MAIR-1379: the step name, then « Étape 1 sur 4 », above the step bar.
+  assert.ok(view.text().includes('L’essentiel') && view.text().includes('Étape 1 sur 4'));
   assert.ok(!view.text().includes('Passer au récapitulatif'));
 
   // Nothing typed: the first step keeps the agent with its messages.
@@ -52,7 +53,7 @@ test('MAIR-1136: the creation goes step by step, skips to the recap and creates 
   assert.ok(view.text().includes('Passer au récapitulatif'));
   await submitDialog();
   assert.equal(step(), 1);
-  assert.ok(view.text().includes('Étape 2 sur 4 · Organisation'));
+  assert.ok(view.text().includes('Organisation') && view.text().includes('Étape 2 sur 4'));
 
   await view.click((props, text, tag) => tag === 'button' && text === 'Passer au récapitulatif');
   assert.equal(step(), 3);

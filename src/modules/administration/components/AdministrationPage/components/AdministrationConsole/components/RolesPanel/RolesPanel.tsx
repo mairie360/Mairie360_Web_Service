@@ -1,23 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { ConfirmModal, CreateButton, Panel } from "@mairie360/lib-components/primitives";
+import { Plus } from "lucide-react";
+import { Button, ConfirmModal, Panel } from "@mairie360/lib-components/primitives";
 import { administrationApi, type AdministrationRole } from '@/modules/administration/lib/administration-api';
 import { type RunAction } from '../../types';
 import { RolesTable } from './components/RolesTable';
 import { RoleModal, type RoleDraft } from './components/RoleModal';
+import { holdersOf, useRoleMembers } from './use-role-members';
 
 /** F17: what deleting a role means, decided before asking. */
 type Deletion =
   | { kind: "protected"; role: AdministrationRole }
   | { kind: "assigned"; role: AdministrationRole; accounts: number }
   | { kind: "free"; role: AdministrationRole };
-
-/** Number of accounts holding the role (the list filtered by role, one row read for its total). */
-async function holdersOf(role: AdministrationRole) {
-  const page = await administrationApi.listUsers({ roleId: role.id, pageSize: 1 });
-  return page.total;
-}
 
 /**
  * Roles tab, V2 (MAIR-916): the roles table, the role modal for the creation (« Nouveau rôle ») and the
@@ -35,6 +31,7 @@ export function RolesPanel({ roles, loading, busyAction, runAction, refreshRoles
   const locked = busyAction !== null;
   const [target, setTarget] = useState<AdministrationRole | "new" | null>(null);
   const [deletion, setDeletion] = useState<Deletion | null>(null);
+  const members = useRoleMembers(roles);
 
   const save = (draft: RoleDraft) => {
     if (target === null) return Promise.resolve(false);
@@ -66,9 +63,10 @@ export function RolesPanel({ roles, loading, busyAction, runAction, refreshRoles
 
   return (
     <>
-      <Panel className="administration-panel" title="Rôles" description="Modèles d’accès attribués aux comptes des agents." flush
-        action={<CreateButton label="Nouveau rôle" disabled={locked} onClick={() => setTarget("new")} />}>
-        <RolesTable roles={roles} loading={loading} locked={locked} selectedId={target && target !== "new" ? target.id : null}
+      <Panel className="administration-panel" title="Rôles" flush
+        description="Chaque rôle définit les modules et actions accessibles. Cliquez sur un rôle pour voir ses membres et le modifier."
+        action={<Button variant="outline" tone="neutral" size="s" icon={Plus} disabled={locked} onClick={() => setTarget("new")}>Nouveau rôle</Button>}>
+        <RolesTable roles={roles} members={members} loading={loading} locked={locked} selectedId={target && target !== "new" ? target.id : null}
           onOpen={setTarget} onDelete={askDeletion} onRetry={() => void runAction("refresh-roles", "Rôles actualisés.", refreshRoles)} />
       </Panel>
       <RoleModal target={target} roles={roles ?? []} saving={busyAction === "save-role"} onClose={() => setTarget(null)} onSave={save} />

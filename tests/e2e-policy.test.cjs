@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -38,7 +38,10 @@ test('docker-compose-e2e.yml runs the journeys with the browser image of the pin
   const compose = yaml.load(read('docker-compose-e2e.yml'));
   const pinned = readJson('e2e/package.json').devDependencies['@playwright/test'];
   const runner = compose.services.playwright;
-  assert.equal(runner.image, `mcr.microsoft.com/playwright:v${pinned}-noble`);
+  // The tag follows the pinned @playwright/test; a digest after it (Renovate pinDigests) is allowed.
+  const image = /^mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-noble(?:@sha256:[0-9a-f]{64})?$/.exec(runner.image);
+  assert.ok(image, `unexpected Playwright image ${runner.image}`);
+  assert.equal(image[1], pinned);
   // The browser reaches the front as localhost (a secure context) from the front's own network.
   assert.equal(runner.environment.E2E_BASE_URL, 'http://localhost:5000');
   assert.equal(runner.network_mode, 'service:mairie360-front');
@@ -50,6 +53,15 @@ test('docker-compose-e2e.yml runs the journeys with the browser image of the pin
   // The front's public URL is the origin its guards accept on writes: the one the browser uses.
   assert.equal(compose.services['mairie360-front'].environment.MAIRIE360_FRONT_URL, 'http://localhost:5000/');
   assert.ok(compose.services['mairie360-front'].ports.includes('127.0.0.1:${E2E_FRONT_PORT:-5000}:5000'));
+});
+
+test('MAIR-1423 the e2e front is configured like a deployment: a cookie domain for the session it owns', () => {
+  // The image runs with NODE_ENV=production: the lib refuses (503) to renew, resume or end a session without
+  // COOKIE_DOMAIN, so the « visit without a session is handed to Login » journey could never reach Login.
+  const front = yaml.load(read('docker-compose-e2e.yml')).services['mairie360-front'].environment;
+  assert.equal(front.COOKIE_DOMAIN, 'localhost', 'the domain of the origin the browser of the journeys uses');
+  assert.equal(new URL(front.MAIRIE360_FRONT_URL).hostname, front.COOKIE_DOMAIN);
+  assert.equal(front.LOGIN_FRONT_URL, 'http://login.invalid/');
 });
 
 test('the seeded users cover a manager and a member with the User role only', () => {

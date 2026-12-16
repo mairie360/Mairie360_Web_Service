@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 const root = join(__dirname, '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -59,12 +59,13 @@ test('CI and local toolchains support the npm release-age policy', () => {
 });
 
 const workflow = () => yaml.load(read('.github/workflows/cicd.yml'));
-const digest = '55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205';
+const digest = 'be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c';
 
 test('production and development install the lock with a required ephemeral secret and readonly npm policy', () => {
   for (const file of ['Dockerfile', 'development.Dockerfile']) {
     const dockerfile = read(file);
-    assert.match(dockerfile, /^# syntax=docker\/dockerfile:1$/m);
+    // The BuildKit frontend is dockerfile:1, optionally pinned by digest (Renovate pinDigests).
+    assert.match(dockerfile, /^# syntax=docker\/dockerfile:1(?:@sha256:[0-9a-f]{64})?$/m);
     assert.doesNotMatch(dockerfile, /^(ARG|ENV)\s+NODE_AUTH_TOKEN\b/m);
     assert.doesNotMatch(dockerfile, /echo.*(_authToken|NODE_AUTH_TOKEN)|npm config set|\bnpm install\b|\/run\/secrets/);
     const target = file === 'Dockerfile' ? '/app/.npmrc' : '/usr/src/projects/.npmrc';
@@ -153,7 +154,11 @@ test('the reusable frontend workflow retains blocking defaults and only declared
   assert.deepEqual(workflow().jobs.CICD, {
     permissions: { contents: 'write', packages: 'write', 'id-token': 'write' },
     uses: `mairie360/CICD/.github/workflows/frontend-cicd.yml@${cicdCommit}`,
-    with: { package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit },
+    with: {
+      package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true,
+      // MAIR-1388: the comparison with the artifact copy, informative until MAIR-1376.
+      design_match_plan: 'design-match/design-match.json', design_match_mode: 'informative',
+    },
     secrets: {
       CODECOV_TOKEN: '${{ secrets.CODECOV_TOKEN }}',
       N8N_WEBHOOK_SECRET: '${{ secrets.N8N_WEBHOOK_SECRET }}',

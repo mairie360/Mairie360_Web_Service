@@ -22,7 +22,8 @@
   min-height: 0;
   height: 100%;
   grid-template-rows: minmax(0, 1fr);
-  box-shadow: 0 5px 15px rgb(23 32 51 / 14%), 0 1px 3px rgb(23 32 51 / 12%);
+  /* MAIR-1381 (artifact `.msg-module`): the thin border of the card and the light shared shadow, no deeper one. */
+  box-shadow: var(--mairie-shadow);
 }
 
 .messages-module-frame {
@@ -106,7 +107,7 @@
     background: var(--mairie-surface);
     padding: 6px 12px;
     color: var(--mairie-text);
-    font-size: 14px;
+    font-size: var(--mairie-text-s);
     font-weight: 600;
   }
 
@@ -129,11 +130,7 @@
 }
 
 @media (max-width: 767px) {
-  .messages-module > [data-messaging-sidebar] {
+  .messages-module > [data-messaging-sidebar] > [data-messaging-sidebar-head] {
     padding: 12px;
-  }
-
-  .messages-module > [data-messaging-sidebar] > label {
-    margin-top: 8px;
   }
 }

@@ -1,4 +1,4 @@
-import { Bell, Globe, MonitorSmartphone, Palette, Shield, UserRound } from "lucide-react";
+import { Bell, Globe, MonitorSmartphone, Shield, Sun, UserRound } from "lucide-react";
 
 import { urlChoice } from '@/lib/page-url-state';
 
@@ -8,7 +8,7 @@ export const settingsTabs = [
   { id: "security", label: "Sécurité", icon: Shield },
   { id: "sessions", label: "Sessions", icon: MonitorSmartphone },
   { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "appearance", label: "Apparence", icon: Palette },
+  { id: "appearance", label: "Apparence", icon: Sun },
   { id: "general", label: "Général", icon: Globe },
 ] as const;
 

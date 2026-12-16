@@ -6,6 +6,9 @@ import { createProjectFormState } from '@/modules/projects/lib/projectPageState'
 import { CreateProjectModal } from './CreateProjectModal';
 import { completeCreation, creationGroups } from '@tests/component/units/creation-steps';
 
+/** MAIR-1379: the step name and « Étape n sur 4 » shown above the step bar, « name | Étape n sur 4 ». */
+const stepMeta = () => [...document.querySelector('[data-step-meta]').children].map((part) => part.textContent).join(' | ');
+
 describe('CreateProjectModal', () => {
   it('opens as a dialog and closes from its header', async () => {
     const onClose = vi.fn();
@@ -28,7 +31,7 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
   it('shows the messages under Titre, Groupe and Échéance, focuses Titre and sends nothing', async () => {
     const { onSubmit } = open();
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-    expect(screen.getByText('Étape 1 sur 4 · L’essentiel', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('L’essentiel | Étape 1 sur 4');
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Le titre est obligatoire.')).toBeTruthy();
     expect(screen.getByText('Le groupe est obligatoire.')).toBeTruthy();
@@ -55,9 +58,9 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
     expect([...new Set(order)]).toEqual(['project-title', 'project-description', 'project-group', 'project-due-date', 'project-responsible', 'project-priority', 'project-status', 'project-assignees', 'project-labels']);
     expect(screen.queryByRole('button', { name: 'Créer le projet' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-    expect(screen.getByText('Étape 2 sur 4 · Organisation', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('Organisation | Étape 2 sur 4');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-    expect(screen.getByText('Étape 3 sur 4 · Tâches', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('Tâches · facultatif | Étape 3 sur 4');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(screen.getByRole('region', { name: 'L’essentiel' })).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -70,12 +73,12 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
     const { onSubmit } = open(form);
     expect(screen.queryByRole('button', { name: 'Passer au récapitulatif' })).toBeTruthy();
     await userEvent.type(document.getElementById('project-title'), '{Enter}');
-    expect(screen.getByText('Étape 2 sur 4 · Organisation', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('Organisation | Étape 2 sur 4');
     await userEvent.click(screen.getByRole('button', { name: 'Précédent' }));
-    expect(screen.getByText('Étape 1 sur 4 · L’essentiel', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('L’essentiel | Étape 1 sur 4');
     // The recap holds the whole form: a missing Responsable sends the agent back to « Organisation ».
     await userEvent.click(screen.getByRole('button', { name: 'Passer au récapitulatif' }));
-    expect(screen.getByText('Étape 2 sur 4 · Organisation', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('Organisation | Étape 2 sur 4');
     expect(screen.getByText('Choisissez un responsable ou un membre de l’équipe.')).toBeTruthy();
     expect(document.activeElement.id).toBe('project-responsible');
     expect(onSubmit).not.toHaveBeenCalled();
@@ -84,7 +87,7 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
   it('MAIR-1136: the step dashes go back freely and forward only past valid steps', async () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: 'Étape 4 sur 4 : Récapitulatif' }));
-    expect(screen.getByText('Étape 1 sur 4 · L’essentiel', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('L’essentiel | Étape 1 sur 4');
     expect(screen.getByText('Le titre est obligatoire.')).toBeTruthy();
   });
 
@@ -92,9 +95,9 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
     const form = { ...createProjectFormState(), title: 'Rénovation du gymnase', groupId: 'group-1', dueDate: '2027-06-30', responsible: 'user-1' };
     open(form);
     await userEvent.click(screen.getByRole('button', { name: 'Passer au récapitulatif' }));
-    expect(screen.getByText('Étape 4 sur 4 · Récapitulatif', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('Récapitulatif | Étape 4 sur 4');
     await userEvent.click(screen.getByRole('button', { name: 'Modifier L’essentiel' }));
-    expect(screen.getByText('Étape 1 sur 4 · L’essentiel', { selector: 'p[aria-hidden]' })).toBeTruthy();
+    expect(stepMeta()).toBe('L’essentiel | Étape 1 sur 4');
   });
 
   it('closes on Échap or « Annuler » without submitting', async () => {
@@ -108,7 +111,7 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
   it('does not require a group to edit a project created before groups', async () => {
     const form = { ...createProjectFormState(), title: 'Ancien projet', dueDate: '2027-01-01', responsible: 'user-1' };
     const { onSubmit, update } = open(form, { mode: 'edit', groupOptions: [] });
-    expect(screen.queryByText('Étape 1 sur 4 · L’essentiel', { selector: 'p[aria-hidden]' })).toBeNull();
+    expect(document.querySelector('[data-step-meta]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Enregistrer (0)' }).disabled).toBe(true);
     // The parent writes the changes back into `form`.
     update({ ...form, title: 'Ancien projet rénové' });
@@ -132,5 +135,27 @@ describe('MAIR-1226 RGAA', () => {
     expect(region.textContent).toBe('');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(region.textContent).toBe('Étape 2 sur 4 · Organisation');
+  });
+});
+
+describe('MAIR-1379 artifact layout', () => {
+  const groups = [{ value: 'group-1', label: 'Voirie' }];
+  const render1379 = (form = createProjectFormState()) => render(<CreateProjectModal mode="create" form={form} error="" memberOptions={memberOptions} labelOptions={[]} groupOptions={groups} statusOptions={statusOptions} priorityOptions={priorityOptions} onChange={vi.fn()} onClose={vi.fn()} onSubmit={(event) => event.preventDefault()} />);
+
+  it('shows the step name and « Étape 1 sur 4 » above the step bar, then the step lead sentence', () => {
+    render1379();
+    const meta = document.querySelector('[data-step-meta]');
+    expect(meta.getAttribute('aria-hidden')).toBe('true');
+    expect(stepMeta()).toBe('L’essentiel | Étape 1 sur 4');
+    // The meta line comes before the step bar.
+    const bar = screen.getByRole('list', { name: 'Étapes de la création' });
+    expect(meta.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Les informations indispensables. Tout le reste peut être complété plus tard.')).toBeTruthy();
+  });
+
+  it('keeps only « Tous les membres du groupe verront le projet. » under « Groupe »', () => {
+    render1379();
+    expect(screen.getByText('Tous les membres du groupe verront le projet.')).toBeTruthy();
+    expect(screen.queryByText(/Seuls vos groupes sont proposés/)).toBeNull();
   });
 });

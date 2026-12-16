@@ -89,7 +89,7 @@ test('MAIR-487: the RGAA states drive the V2 screens, not the controls they repl
     assert.ok(!states.includes(gone), gone);
   }
   assert.equal((states.match(/^  - id: /gm) ?? []).length, 23, 'the 23 states of the ticket');
-  for (const text of ['Aucun projet ne correspond à la recherche ou aux filtres sélectionnés.', 'Le titre est obligatoire.', 'Lien de projet invalide.']) {
+  for (const text of ['Aucun projet ne correspond aux filtres sélectionnés.', 'Le titre est obligatoire.', 'Lien de projet invalide.']) {
     assert.ok(sectionSources().some((file) => read(file).includes(text)), `${text} is still rendered by the front`);
   }
 });

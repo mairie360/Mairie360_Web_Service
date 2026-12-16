@@ -25,7 +25,7 @@ export interface CalendarFiltersProps {
  */
 export const CalendarFilters = ({ filters, categories, services, activeCount, shownCount, totalCount, onChange, onClear, className }: CalendarFiltersProps) => (
   <div role="search" aria-label="Filtrer les événements"
-    className={joinClasses('calendar-filters flex flex-col gap-3 border-b border-[var(--mairie-border)] pb-4', className)}>
+    className={joinClasses('calendar-filters flex flex-col gap-2.5 border-b border-[var(--mairie-border)] pb-3.5', className)}>
     <FilterFields className="max-sm:hidden" idPrefix="calendar-filter" filters={filters} categories={categories} services={services} onChange={onChange} />
     <FiltersDrawer className="sm:hidden" activeCount={activeCount} shownCount={shownCount} onClear={onClear}>
       <FilterFields idPrefix="calendar-filter-drawer" layout="drawer" filters={filters} categories={categories} services={services} onChange={onChange} />

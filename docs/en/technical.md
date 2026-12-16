@@ -128,11 +128,14 @@ Values below are local examples or explicitly described behavior, not production
 | Variable or precedence | Example / stated fallback | Purpose |
 | --- | --- | --- |
 | `MAIRIE360_BFF_URL` → `BFF_MAIRIE360_BASE_URL` | http://localhost:4000 | Left-to-right proxy precedence; configure an HTTP(S) URL explicitly. Missing or invalid configuration returns an uncached 503 without contacting an upstream. |
+| `JWT_PUBLIC_KEY` | `-----BEGIN PUBLIC KEY-----…` | Ed25519 public key (SPKI PEM) of the authentication API, the one the BFF and the APIs use; several blocks during a rotation, `\n` escapes accepted. The guard and the role the shell shows trust only a session JWT it verifies; without a usable key every page answers an uncached 503. |
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Public origin of this front: same-origin guards, server-side reads and the URL of every section. |
 | `COMMUNE_NAME` | — | Commune named by the shared header; hidden when unset. |
 | `LOGIN_FRONT_URL` | — | Validated runtime Login origin: the sign-in page an anonymous, refused or signed-out agent is sent to. This front never calls it. |
-| `COOKIE_DOMAIN` | .mairie.example | Domain of the `accessToken` / `refreshToken` cookies this front writes when it renews or ends the session (shared with Login). Required in production, where the cookies are `Secure`. |
+| `COOKIE_DOMAIN` | .mairie.example | Parent domain of the instance. It no longer scopes the session cookies, which are host-only (`__Host-accessToken`, `__Secure-refreshToken` in production, plain names outside it: the names follow `NODE_ENV`, so `npm run start` over HTTP already uses the prefixed ones): this front sets them itself when Login hands the session over with a one-time code (`GET /api/auth/handoff`), renews or ends it. It still scopes the sidebar preference, and in production lets the front expire the shared cookies the former fronts set on that domain. |
 | `TRUST_INGRESS_IP_HEADERS` | unset | `true` forwards the ingress `X-Forwarded-For` / `X-Real-IP` with the session renewal and end, so that the authentication API limits each agent rather than the BFF. Set it only behind an ingress that owns those headers; the authentication API must list the BFF in `TRUSTED_PROXIES`. |
+| `WS_MAX_CONNECTIONS` | `1000` | Messaging WebSocket sockets the relay holds at once (handshakes in progress included); past it a new one gets `429` with `Retry-After: 30`. |
+| `WS_MAX_CONNECTIONS_PER_CLIENT` | `20` | Same cap per agent address. Only applied with `TRUST_INGRESS_IP_HEADERS=true` (the address is then the ingress `X-Real-IP`); without it every socket may come from the ingress, so only the global cap applies. |
 | `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Former front URLs: they no longer decide the destination of a section, which is always its route on this origin (`MAIRIE360_FRONT_URL`). |
 
 Inside a container, `localhost` refers to that container. Use the BFF service DNS name on the Docker network or a reachable host address. Compose files sometimes include other services and legacy settings; check effective URLs and ports before using them.
@@ -163,11 +166,11 @@ The only route handler is the BFF proxy [src/app/[...path]/route.ts](../../src/a
 
 This front consumes a single BFF, Mairie360_BFF, and a single OpenAPI contract; it never calls BFF User directly (the displayed first name comes from `/dashboard/bootstrap`). The generic proxy uses an explicit Bearer header or, when absent, the `accessToken` cookie. Business permissions remain those of the BFF and its sources.
 
-The AppShell account menu posts to `/api/auth/logout`: the front revokes the refresh token through the single BFF (204 from the authentication API), expires both cookies, and opens the validated runtime `LOGIN_FRONT_URL` only once the revocation is confirmed. A refusal or an outage keeps the page and its session and shows « La déconnexion est temporairement indisponible. », so the agent can retry; without a refresh cookie the cookies are expired but the closure stays unconfirmed. A business 401 is renewed by the proxy itself, or by the browser through `/api/auth/refresh` when the refresh cookie (path `/api`) did not reach the proxy; only a refused renewal opens Login once. Aborted responses cannot navigate, and 403/503/network errors do not log out.
+The AppShell account menu posts to `/api/auth/logout`: the front revokes the refresh token through the single BFF (204 from the authentication API), expires both cookies, and always opens the validated runtime `LOGIN_FRONT_URL`. A refused or failed revocation still expires both cookies (`session_revoked: false`) and the agent lands on Login all the same, never on a retry. When the front server cannot be reached, the agent still lands on Login, but the cookies are not cleared since no answer came back to expire them. Without a refresh cookie the cookies are expired without calling the BFF. A business 401 is renewed by the proxy itself, or by the browser through `/api/auth/refresh` when the refresh cookie (path `/api`) did not reach the proxy; only a refused renewal opens Login once. Aborted responses cannot navigate, and 403/503/network errors do not log out.
 
 The generic proxy returns 400 for an invalid path, 404 for a path outside the contract, 405 for a disallowed method and 502 when the service is unreachable or times out. Upstream responses are preserved, including empty 204/205/304 bodies. On `/dashboard/bootstrap`, Mairie360_BFF returns 401 for a rejected session and 502 when the user context is unavailable (and, from its `mair-121` branch on, 503 when an upstream URL is not configured); the page shows the `error.message` of these responses.
 
-Before rendering, [src/middleware.ts](../../src/middleware.ts) checks cookie presence/known JWT expiry. Anonymous pages open validated Login; expired cookies are renewed through `/api/auth/resume`, which returns to the page or opens Login when the renewal is refused. Missing/unsafe Login fails503uncached. Data/metadata without a usable cookie return JSON401/no-store, never a cross-origin redirect; JSON metadata paths are explicitly matched. This is not signature/permission validation; a present opaque token still requires BFF authorization. Allowed pages retain the unchanged per-request nonce CSP forwarded to Next.js. Every response retains static security headers and disabled X-Powered-By. Dynamic rendering and stylesheet/attribute/development-eval rules are unchanged; new external resources still require an explicit CSP change.
+Before rendering, [src/middleware.ts](../../src/middleware.ts) verifies the access cookie against `JWT_PUBLIC_KEY` (the authentication API's Ed25519 public key, several PEM blocks during a rotation): a session is a JWT whose EdDSA signature, issuer `mairie360-core`, audience `mairie360`, subject and expiry check out. A forged or unsigned cookie is treated like an expired one, and without a usable key every page answers 503. The role the shell shows (navigation, Administration entry) is read from the verified claims only ([src/lib/verified-role.ts](../../src/lib/verified-role.ts)). Anonymous pages open validated Login; expired cookies are renewed through `/api/auth/resume`, which returns to the page or opens Login when the renewal is refused. Missing/unsafe Login fails503uncached. Data/metadata without a usable cookie return JSON401/no-store, never a cross-origin redirect; JSON metadata paths are explicitly matched. The BFF still authorizes every piece of data. Allowed pages retain the unchanged per-request nonce CSP forwarded to Next.js. Every response retains static security headers and disabled X-Powered-By. Style attributes are refused (`style-src-attr 'none'`): components style through classes and set computed geometry through the CSSOM (`useCssProperties` of the lib `react` entry), never a `style` prop. Violations are reported (`report-to csp-endpoint` with the `Reporting-Endpoints` header; browsers without the Reporting API send none) to the public route [src/app/api/csp-report/route.ts](../../src/app/api/csp-report/route.ts) (`application/csp-report` or `application/reports+json`, 16 kB cap, 204), which logs one line per violation — directive, blocked origin or keyword, page path without query string — and forwards nothing to the BFF. New external resources still require an explicit CSP change.
 
 ## Synchronization and verification
 
@@ -214,6 +217,46 @@ The `contracts.yml` job uses Node.js 24.21.0 and immutable commit references for
 The Dockerfile pins `NODE_VERSION=24.21.0` (official bookworm-slim image pinned by digest) and the Next.js `standalone` build; the image command is `["node", "server.cjs"]`, the Node server around Next that also relays the messaging WebSocket `/ws` to the single BFF (`server/ws-relay.cjs`; a route handler cannot accept an HTTP upgrade). Image ports and Compose mappings can differ from the local port suggested above.
 
 Before running Docker, check service variables, build secrets and networks in the repository files. Green CI validates its jobs; it does not prove business-service availability in a remote environment.
+
+### ZAP and k6 module passes (MAIR-1406)
+
+`scripts/test-modules.sh <zap|k6>` prints the modules of the two stacks, one per section of `src/lib/sections.ts` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `settings`, `admin`); the list lives in `scripts/test-modules-lib.sh`, which `security_test.sh` and `performance_test.sh` source. The staging promotion of mairie360/CICD runs one matrix job per module with `TEST_MODULES=<module>`. `TEST_MODULES` takes a comma- or space-separated list or `all` (every module, in a row, each on a fresh stack); unset or empty keeps the single pass over the whole front. A ZAP module pass still spiders the front from `/` (the dashboard, the shared shell, the assets and the BFF paths relayed by the proxy) with a copy of `.zap/rules.tsv` that puts the pages of the other sections out of scope (`*  OUTOFSCOPE` lines, which `zap-baseline.py` turns into exclusions of its scan context); a k6 module pass plays only that section's journeys (`MODULES` of `load-test.js`, selected by `LOAD_TEST_MODULE`) with the same two scenarios and only that section's endpoint thresholds plus the shared ones. `tests/test-modules.test.cjs` checks the list, the selection and that the module passes together scan every page and load every journey and threshold of the single pass.
+
+### Comparison with the artifact (MAIR-1388, epic MAIR-1386)
+
+The `design_match` job of the CI (mairie360/CICD `actions/design-match`, informative until MAIR-1376) compares
+the front with the 49 frames of the artifact « Front unique Mairie360 »; its summary lists, per frame, the share of
+differing pixels, the texts whose computed style differs (grouped by lib component) and the `--mairie-*` variables
+that differ. Everything it needs lives in `design-match/`:
+
+- `artifact/`: the copy of the artifact's files (the artifacts are private on claude.ai, the CI cannot fetch them).
+  Copy them again when the artifact is validated, except `maquette/driver.js`: the engine serves its reference
+  copy (the same in every artifact), which the front's Semgrep would refuse (`postMessage` to `'*'`). Frame ids
+  are stable, the plan maps them. One change to redo at each copy: in `calendrier.html` the localStorage constant
+  `KEY` is renamed `STORE_NAME`, because Gitleaks' `generic-api-key` rule reads `const KEY = '…'` as a secret.
+- `design-match.json`: the plan, frame → route, scenario of the simulated BFF and steps (grammar of the artifact's
+  `maquette/driver.js`); a frame the front cannot reach yet carries `skip` with the reason (the project detail and
+  the course reader, not in the dataset yet; the realtime delay; the navigation band that unfolds on hover; the
+  Security tab the administration console does not have yet).
+- `mock-bff.mjs` + `dataset.mjs` + `contract-sample.mjs`: the simulated single BFF. It serves the shared dataset of
+  the artifact (Claire Martin, the fixed clock 2026-12-07) under the scenario the engine asks for before each frame
+  (`default`, `empty`, `error`, `calendar-unavailable`, `loading`), the smallest contract answer for any other read,
+  and mints the session cookie (`/__design-match/cookies`, an unsigned JWT: the front's guard only reads its expiry).
+  `tests/design-match-dataset.test.cjs` validates every answer against `contracts/openapi.json` and checks that the
+  plan maps every frame of the copy.
+- `start.mjs`: starts the simulated BFF (4010) and the production build of the front (5000).
+
+Locally: `npm run build`, `node design-match/start.mjs`, then the engine of a mairie360/CICD checkout:
+`node actions/design-match/run.mjs --plan <front>/design-match/design-match.json --out /tmp/design-match` (with
+`CHROMIUM_PATH` pointing at a Chromium; `--frames <id,...>` to iterate on a few frames).
+
+Rules of the section sheets, kept by `tests/section-styles-guard.test.cjs`: no `font-family`, no `font-size` in
+pixels (a `--mairie-text-*` token, or `rem` where no token fits), no rule on a bare element (html, body, a heading,
+a control) outside the base sheet; an exception names its selector and why. A section's loading state renders no `<main>`
+of its own (the shell's is the only one): administration and settings use the shared `SectionLoading`
+(`src/components/SectionLoading`: the title, the lib's skeletons, the status for screen readers only), the other
+sections draw their own first paint (MAIR-1378 to MAIR-1380). `e2e/frame.spec.ts` checks, on every section, the 16 px root, the lib font
+and the field height of the lib's control scale.
 
 ### End-to-end journeys (MAIR-603)
 

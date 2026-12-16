@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 // MAIR-1235: the single BFF (Mairie360_BFF MAIR-1234) reads every business route from the single API
 // (mairie360-api, MAIR-1233) and the sessions from the authentication API (auth-api, MAIR-1237). The
@@ -78,3 +78,11 @@ test('MAIR-1235 stack_secrets.sh exports the secrets the two APIs refuse to star
     assert.match(script, new RegExp(`^export (.* )?${name}( |$)`, 'm'), name);
   }
 });
+
+for (const file of FILES) {
+  test(`MAIR-1293: ${file} hands the front the public key that verifies session JWTs`, () => {
+    const front = load(file)['mairie360-front'];
+    assert.ok(front, 'mairie360-front service');
+    assert.match(String(front.environment.JWT_PUBLIC_KEY), /^\$\{JWT_PUBLIC_KEY:\?/, 'required, from stack_secrets.sh');
+  });
+}

@@ -17,6 +17,8 @@ beforeEach(() => { harness.reset(); harness.signIn(f.jwt(f.agents.marie.id)); ha
 afterEach(() => { view?.unmount(); view = undefined; assert.deepEqual(harness.violations(), []); });
 const writes = () => harness.bffProject.requests.filter(({ method }) => method !== 'GET');
 const keyFor = kind => kind === 'create' ? 'create' : `duplicate:${first.id}`;
+const detailReadsSent = id => ['statuses', 'archived-tasks'].every(read => harness.bffProject.requests
+  .some(({ method, path }) => method === 'GET' && path === `/projects/${id}/${read}`));
 const pathFor = kind => kind === 'create' ? '/projects' : '/projects/{projectId}/duplicate';
 
 async function loaded() {
@@ -53,6 +55,9 @@ for (const operation of ['create', 'duplicate']) {
     test(`${operation}: ${bad} new-project receipt preserves rows, detail and draft without replay`, async () => {
       await loaded();
       await view.act(() => view.props('ProjectsWorkspace').openProjectDetails(second));
+      // The detail reads its statuses and archived tasks after it opens: under load they can land after the
+      // read count below, which then took them for a replay. Count from once they were sent.
+      await view.waitFor(() => detailReadsSent(second.id));
       const selected = structuredClone(view.props('ProjectPage').project);
       const rows = structuredClone(view.props('ProjectsWorkspace').projects);
       await prepare(operation);

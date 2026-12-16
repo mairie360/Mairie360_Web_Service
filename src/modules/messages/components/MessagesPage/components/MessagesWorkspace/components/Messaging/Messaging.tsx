@@ -187,6 +187,7 @@ export const Messaging = ({
       : firstConversationId);
   const activeConversation =
     displayedConversations.find((conversation) => messagingIdsMatch(conversation.id, resolvedActiveId)) ?? null;
+  const noConversations = displayedConversations.length === 0 && activeConversation === null;
   const displayedMessages = mergeMessagesById(messages ?? emptyMessages, incomingMessages);
   const visibleMessages = displayedMessages
     .filter(
@@ -387,9 +388,11 @@ export const Messaging = ({
   const pendingMessages = sends.attempts
     .filter((attempt) => messagingIdsMatch(attempt.conversationId, resolvedActiveId))
     .map(attemptMessage);
-  const threadMessages = React.useMemo(() => withSentStatus(visibleMessages),
+  // MAIR-1381 (artifact): « ✓ Envoyé » only follows a send of this page for a moment, never an old message.
+  const justSent = sends.justSent !== null && messagingIdsMatch(sends.justSent, resolvedActiveId);
+  const threadMessages = React.useMemo(() => (justSent ? withSentStatus(visibleMessages) : visibleMessages),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recomputed with the displayed messages
-    [displayedMessages, resolvedActiveId, currentUserId]);
+    [displayedMessages, resolvedActiveId, currentUserId, justSent]);
   // MAIR-1253: before the member list is read, the avatar pile only shows authors who are still members of the group
   // (the conversation's `memberIds`); without them, no author is presented as a member.
   const groupMemberIds = activeConversation?.kind === 'group' ? activeConversation.memberIds : undefined;
@@ -424,7 +427,9 @@ export const Messaging = ({
       />
 
       <div className="flex min-h-0 flex-col bg-[var(--mairie-surface)]">
-        <MessagingChatHeader
+        {/* MAIR-1381 (artifact): without any conversation the thread is the « Commencez à échanger » state alone, with
+            neither header nor composer. */}
+        {!noConversations && <MessagingChatHeader
           key={activeConversation ? String(activeConversation.id) : 'no-conversation'}
           conversation={activeConversation}
           onSearchConversation={onSearch ? () => setSearchOpen(true) : onSearchConversation}
@@ -436,7 +441,7 @@ export const Messaging = ({
           membersComplete={Boolean(members?.members)}
           onCreateGroupWith={onCreateGroup ? conversation => handleCreateGroupClick(conversation) : undefined}
           readPending={readPending}
-        />
+        />}
 
         {readFailure && messagingIdsMatch(readFailure.conversationId, resolvedActiveId) && (
           <ReadFailureAlert message={readFailure.message} />
@@ -473,11 +478,13 @@ export const Messaging = ({
           onSaveEdit={saveEdit}
           onCancelEdit={() => setEditingId(null)}
           suggestionSources={suggestionSources}
+          onNewMessage={onNewMessageSend ? () => handleNewMessageClick() : undefined}
+          onCreateGroup={onCreateGroup ? () => handleCreateGroupClick() : undefined}
         />
 
         {contextReference && <ContextReferenceBar reference={contextReference} onOpen={onBusinessReferenceClick} onRemove={onContextRemove} />}
 
-        <ConversationComposers
+        {!noConversations && <ConversationComposers
           key={currentUserId === undefined ? 'anonymous' : `account:${String(currentUserId)}`}
           conversations={displayedConversations}
           activeConversation={activeConversation}
@@ -491,7 +498,7 @@ export const Messaging = ({
           onSuggestLinks={onSuggestLinks}
           onAttach={onAttach}
           onEmoji={onEmoji}
-        />
+        />}
       </div>
 
       {onSearch && (

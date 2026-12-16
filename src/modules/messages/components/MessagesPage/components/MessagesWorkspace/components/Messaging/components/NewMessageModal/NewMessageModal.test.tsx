@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NewMessageModal } from './NewMessageModal';
 import { axe } from 'jest-axe';
@@ -51,10 +51,13 @@ it('MAIR-878 ignores Escape and « Annuler » while the message is being sent', 
   await user.selectOptions(screen.getByLabelText('Destinataire'), '1');
   await user.type(screen.getByLabelText('Message'), 'Bonjour');
   await user.click(screen.getByRole('button', { name: 'Envoyer' }));
-  await user.keyboard('{Escape}');
+  // Disabling « Envoyer » drops the focus to the body (jsdom 31, at an unpredictable moment): the key is sent
+  // to the dialog itself, which is where the modal listens.
+  const escapeFromTheDialog = () => { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }); };
+  escapeFromTheDialog();
   expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
   expect(onCancel).not.toHaveBeenCalled();
   await act(async () => { resolve(true); });
-  await user.keyboard('{Escape}');
+  escapeFromTheDialog();
   expect(onCancel).toHaveBeenCalledTimes(1);
 });

@@ -125,6 +125,6 @@ test('MAIR-1160 the unread messages are the last ones written by others, as many
   assert.deepEqual(unreadMessageIds(thread, 0), []);
   assert.deepEqual(unreadMessageIds(thread, undefined), []);
   assert.deepEqual(unreadMessageIds(thread, -1), []);
-  assert.equal(newMessagesLabel(1), '1 nouveau message');
-  assert.equal(newMessagesLabel(4), '4 nouveaux messages');
+  assert.equal(newMessagesLabel(1), '1 message non lu');
+  assert.equal(newMessagesLabel(4), '4 messages non lus');
 });

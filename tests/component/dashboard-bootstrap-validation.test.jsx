@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,9 @@ const bootstrap = (overrides = {}) => ({
 });
 const readError = 'Les données reçues du tableau de bord sont incohérentes. Réessayez.';
 
+/** « Réessayer » of one tile (MAIR-1378): an unavailable source is retried from its own tile. */
+const tileRetry = (title) => within(screen.getByRole('region', { name: title })).getByRole('button', { name: 'Réessayer' });
+
 beforeEach(() => { vi.mocked(getDashboardBootstrap).mockReset().mockResolvedValue(bootstrap()); });
 
 describe('Dashboard unusable bootstrap recovery', () => {
@@ -27,12 +30,13 @@ describe('Dashboard unusable bootstrap recovery', () => {
     const user = userEvent.setup();
     vi.mocked(getDashboardBootstrap).mockResolvedValueOnce(body);
     render(<Home />);
-    // MAIR-915: fixed title, the front's own explanation below it.
-    expect((await findPageAlert()).textContent).toBe(`Le tableau de bord est temporairement indisponible.${readError}`);
-    expect(screen.getByText('Le tableau de bord est indisponible.')).toBeTruthy();
+    // MAIR-915, MAIR-1378: the page card, fixed title and the front's own explanation below it.
+    const alert = await findPageAlert();
+    expect(alert.textContent).toContain(`Le tableau de bord est temporairement indisponible.${readError}`);
+    expect(alert.closest('.dashboard-failure')).toBeTruthy();
     expect(screen.getAllByRole('heading', { name: /^Bon(?:jour|soir)/, level: 1 })).toHaveLength(1);
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Réessayer le chargement' }));
+    await user.click(within(alert).getByRole('button', { name: 'Réessayer' }));
     await screen.findByRole('button', { name: /Projet confirmé/ });
     expect((pageAlerts()[0] ?? null)).toBeNull();
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(2);
@@ -43,12 +47,13 @@ describe('Dashboard unusable bootstrap recovery', () => {
     render(<Home />);
     await screen.findByRole('button', { name: /Projet confirmé/ });
     await user.click(screen.getByRole('button', { name: /Confirmé/ }));
-    await user.click(await screen.findByText('Déconnexion', { exact: true }));
+    await user.click(await screen.findByText('Se déconnecter', { exact: true }));
     // MAIR-919: lib-components 2.x confirms the logout first (MAIR-834).
-    await user.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' }));
     await screen.findByText('La déconnexion est temporairement indisponible.');
     vi.mocked(getDashboardBootstrap).mockResolvedValueOnce({ userFirstName: 'Non confirmé' });
-    await user.click(screen.getByRole('button', { name: 'Actualiser les données indisponibles' }));
+    // MAIR-1378: the unavailable calendar is retried from its tile.
+    await user.click(tileRetry('Événements à venir'));
     await screen.findByText(readError);
     expect(screen.getByText(/^Bon(?:jour|soir) Confirmé$/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Projet confirmé/ })).toBeTruthy();
@@ -61,7 +66,7 @@ describe('Dashboard unusable bootstrap recovery', () => {
     expect(screen.getByText('Aucune tâche en attente.')).toBeTruthy();
     expect(screen.getByText('Aucun événement à venir.')).toBeTruthy();
     expect(screen.queryByText(readError)).toBeNull();
-    expect(pageAlert().textContent).toBe('La déconnexion est temporairement indisponible.');
+    expect(pageAlert().textContent).toBe('La déconnexion est temporairement indisponible.Réessayez dans quelques instants.');
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(3);
   });
 
@@ -70,7 +75,7 @@ describe('Dashboard unusable bootstrap recovery', () => {
     await screen.findByRole('button', { name: /Projet confirmé/ });
     let finish;
     vi.mocked(getDashboardBootstrap).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    const refresh = screen.getByRole('button', { name: 'Actualiser les données indisponibles' });
+    const refresh = tileRetry('Événements à venir');
     act(() => { fireEvent.click(refresh); fireEvent.click(refresh); });
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(2);
     expect(refresh.disabled).toBe(true);
