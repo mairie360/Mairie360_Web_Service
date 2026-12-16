@@ -69,13 +69,14 @@ describe('AppFrame', () => {
     expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
   });
 
+  // lib-components 3 (MAIR-1377): the commune is named in the navigation (« Commune » under the logo), not the header.
   it('uses the account and the commune of the section while the layout has none, and drops them when it leaves', async () => {
     const slot = { user: { first_name: 'Alice', last_name: 'Martin' }, commune: 'Saint-Pierre' };
     const { container, rerender } = render(<AppFrame><Section slot={slot} /></AppFrame>);
     expect(screen.getByRole('button', { name: /Alice Martin/ })).toBeInTheDocument();
-    expect(container.querySelector('header')).toHaveTextContent('Saint-Pierre');
+    expect(container.querySelector('.app-navigation-commune')).toHaveTextContent('Saint-Pierre');
     rerender(<AppFrame><p>autre section</p></AppFrame>);
-    await waitFor(() => expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre'));
+    await waitFor(() => expect(container.querySelector('.app-navigation-commune')).toBeNull());
     expect(screen.queryByRole('button', { name: /Alice Martin/ })).toBeNull();
   });
 
@@ -86,12 +87,13 @@ describe('AppFrame', () => {
       </AppFrame>,
     );
     expect(screen.getByRole('button', { name: /Claire Martin/ })).toBeInTheDocument();
-    expect(container.querySelector('header')).toHaveTextContent('Saint-Denis');
-    expect(container.querySelector('header')).not.toHaveTextContent('Saint-Pierre');
+    expect(container.querySelector('.app-navigation-commune')).toHaveTextContent('Saint-Denis');
+    expect(container.querySelector('.app-navigation-commune')).not.toHaveTextContent('Saint-Pierre');
   });
 
   it('shows no commune and no sample name when neither the instance nor the section names one', () => {
     const { container } = render(<AppFrame><Section /></AppFrame>);
+    expect(container.querySelector('.app-navigation-commune')).toBeNull();
     expect(container.querySelector('header')?.textContent).not.toMatch(/Mairie de|Saint-/);
   });
 
@@ -218,9 +220,9 @@ describe('AppFrame', () => {
     vi.mocked(frontUrl).mockImplementation((key) => (key === 'LOGIN_FRONT_URL' ? undefined : fronts[key]));
     render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section /></AppFrame>);
     fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
-    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
+    fireEvent.click(await screen.findByText('Se déconnecter', { exact: true }));
     // The lib header confirms the sign-out first.
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    await act(async () => { fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' })); });
     await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent(LOGOUT_FAILED));
   });
 
@@ -230,8 +232,8 @@ describe('AppFrame', () => {
     const { rerender } = render(<AppFrame user={user}><Section slot={{ onLogout: first }} /></AppFrame>);
     rerender(<AppFrame user={user}><Section slot={{ onLogout: latest }} /></AppFrame>);
     fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
-    fireEvent.click(await screen.findByText('Déconnexion', { exact: true }));
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' })); });
+    fireEvent.click(await screen.findByText('Se déconnecter', { exact: true }));
+    await act(async () => { fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' })); });
     expect(latest).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveBeenCalled();
     // The default hand-off to Login did not run: no failure is reported to the section.

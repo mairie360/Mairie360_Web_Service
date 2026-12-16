@@ -22,6 +22,7 @@ export const fromIsoDate = (iso: string | null): string => {
  * Start and end dates on the lib `DatePicker` (MAIR-1256, artifact « jeudi 12 novembre 2026 » with its clear
  * button): picking a start fills an empty or earlier end with the same day. The hidden `data-field` inputs keep
  * the server values the validated wrapper reads; the picker triggers carry the ids it focuses on an error.
+ * MAIR-1380 (artifact): both dates are required; the draft fills the end with the start day.
  */
 export const EventDateRange = ({ date, endDate, onDate, onEndDate }: { date: string; endDate: string; onDate: (value: string) => void; onEndDate: (value: string) => void }) => {
   const startError = useEventFieldError('event-date');
@@ -39,7 +40,7 @@ export const EventDateRange = ({ date, endDate, onDate, onEndDate }: { date: str
         <input type="hidden" data-field="event-date" value={date} />
       </div>
       <div>
-        <DatePicker id="event-end-date" label="Date de fin" size="s" value={toIsoDate(endDate)} min={toIsoDate(date) ?? undefined} error={endError} onChange={(iso) => onEndDate(fromIsoDate(iso))} />
+        <DatePicker id="event-end-date" label="Date de fin" required size="s" value={toIsoDate(endDate)} min={toIsoDate(date) ?? undefined} error={endError} onChange={(iso) => onEndDate(fromIsoDate(iso))} />
         <input type="hidden" data-field="event-end-date" value={endDate} />
       </div>
     </div>

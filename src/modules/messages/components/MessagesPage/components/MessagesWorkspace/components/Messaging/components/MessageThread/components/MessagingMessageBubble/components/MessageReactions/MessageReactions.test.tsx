@@ -32,3 +32,15 @@ it('MAIR-1170 words the label and the names', () => {
   expect(reactionNames({ emoji: '👀', count: 1, reactedByMe: false, userNames: [] })).toBe('1 agent');
   expect(reactionNames({ emoji: '👀', count: 4, reactedByMe: false, userNames: ['A'] })).toBe('A et 3 autres');
 });
+
+// MAIR-1381 (artifact `.react`): pills, not lib buttons; the « add » button waits for the hover of the message.
+it('MAIR-1381 draws white rounded pills, mine on the active background, and hides « Ajouter une réaction » until hovered', () => {
+  render(<MessageReactions reactions={reactions} outgoing={false} onToggle={vi.fn()} onAdd={vi.fn()} />);
+  const mine = screen.getByRole('button', { name: '👍 3, dont vous' });
+  const other = screen.getByRole('button', { name: '🎉 1' });
+  expect(mine).toHaveClass('rounded-full', 'h-[26px]', 'bg-[var(--mairie-navigation-active-background)]', 'border-[var(--mairie-accent)]');
+  expect(other).toHaveClass('rounded-full', 'bg-[var(--mairie-surface)]', 'border-[var(--mairie-border)]');
+  expect(other.querySelector('.text-xs')).toHaveTextContent('1');
+  expect(screen.getByRole('button', { name: 'Ajouter une réaction' }).closest('[data-reaction-add]')).toHaveClass('opacity-0', 'group-hover/bubble:opacity-100', 'focus-within:opacity-100');
+});
+

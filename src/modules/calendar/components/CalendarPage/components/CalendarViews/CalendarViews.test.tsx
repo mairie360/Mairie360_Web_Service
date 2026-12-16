@@ -21,17 +21,21 @@ describe('CalendarViews', () => {
   it('MAIR-911: keeps the toolbar and shows a skeleton while the calendar loads', () => {
     const { container } = render(<CalendarViews calendar={make()} gridRef={React.createRef()} state="loading" />);
     // MAIR-484: the skeleton is decorative, the page's permanent region announces the load (RGAA 7.5).
-    expect(screen.queryByRole('status')).toBeNull();
-    expect(container.querySelector('[data-calendar-skeleton][aria-busy="true"]')).not.toBeNull();
+    // MAIR-1215: the toolbar's period region stays mounted, empty, so that a change of period is announced.
+    const statuses = screen.queryAllByRole('status').filter((node) => !node.classList.contains('calendar-period-status'));
+    expect(statuses).toEqual([]);
+    expect(container.querySelector('[data-calendar-skeleton="month"][aria-busy="true"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: /précédent/i })).toBeInTheDocument();
     expect(container.querySelector('.calendar-month-grid')).toBeNull();
   });
 
   it('MAIR-911: a failed read shows the unavailable state whose retry reloads the calendar', async () => {
-    const calendar = make({ readError: 'Calendar API unavailable' });
+    const calendar = make({ readError: 'Calendar API unavailable', filters: { from: '', to: '', categories: [], service: '' }, categories: [], services: [], filterCounts: { shown: 0, total: 0 }, activeFilterCount: 0 });
     const { container } = render(<CalendarViews calendar={calendar} gridRef={React.createRef()} state="unavailable" />);
-    expect(screen.getByText('Calendrier indisponible.')).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent('Calendrier : Calendar API unavailable');
+    // MAIR-1380: the artifact's texts, and no filter bar over an unavailable calendar.
+    expect(screen.getByText('Le calendrier est temporairement indisponible.')).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('Le service ne répond pas. Vos événements restent enregistrés.');
+    expect(screen.queryByRole('search', { name: 'Filtrer les événements' })).toBeNull();
     expect(container.querySelector('.calendar-month-grid')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect((calendar as unknown as { refreshData: ReturnType<typeof vi.fn> }).refreshData).toHaveBeenCalledTimes(1);

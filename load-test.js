@@ -38,13 +38,53 @@ const STAGES = [
   { duration: '10s', target: 0 }, // ramp down
 ];
 
+// MAIR-1406: one pass per module (scripts/test-modules.sh k6, run by performance_test.sh with TEST_MODULES). A module
+// is a section of src/lib/sections.ts: its pass plays only that section's journeys, with the same two scenarios
+// (the load per pass stays the one of the whole run), and keeps only the thresholds of the endpoints those journeys
+// tag, plus the shared ones (`page`, `health` and the global rates). LOAD_TEST_MODULE empty: every section, as
+// before. tests/test-modules.test.cjs checks that the modules together play every journey and keep every threshold.
+const MODULES = {
+  dashboard: { reads: [dashboardReads], writes: [], endpoints: ['dashboard'] },
+  projects: { reads: [projectsReads], writes: [projectsWrites], endpoints: ['projects', 'project-create', 'project-delete'] },
+  calendar: { reads: [calendarReads], writes: [calendarWrites], endpoints: ['session', 'calendar', 'event-create', 'event-delete'] },
+  messages: { reads: [messagingReads], writes: [messagingWrites], endpoints: ['session', 'messaging', 'message-send'] },
+  training: { reads: [elearningReads], writes: [elearningWrites], endpoints: ['elearning', 'course-start', 'content-complete'] },
+  settings: { reads: [settingsReads], writes: [settingsWrites], endpoints: ['settings', 'settings-write'] },
+  admin: { reads: [administrationReads], writes: [administrationWrites], endpoints: ['session', 'user', 'group-create', 'group-delete'] },
+};
+const SHARED_ENDPOINTS = ['page', 'health'];
+const MODULE = (__ENV.LOAD_TEST_MODULE || '').trim();
+if (MODULE && !Object.prototype.hasOwnProperty.call(MODULES, MODULE)) {
+  throw new Error(`LOAD_TEST_MODULE '${MODULE}' is not a module of load-test.js (${Object.keys(MODULES).join(', ')})`);
+}
+
+/** The scenarios of the pass: a module without a write journey (the dashboard) has no `writes` scenario. */
+function moduleScenarios(scenarios) {
+  if (!MODULE || MODULES[MODULE].writes.length) return scenarios;
+  const kept = { ...scenarios };
+  delete kept.writes;
+  return kept;
+}
+
+/** The thresholds of the pass: the global ones, the shared endpoints and the endpoints of the module. */
+function moduleThresholds(thresholds) {
+  if (!MODULE) return thresholds;
+  const kept = new Set([...SHARED_ENDPOINTS, ...MODULES[MODULE].endpoints]);
+  const selected = {};
+  for (const name of Object.keys(thresholds)) {
+    const endpoint = /\{endpoint:([^}]+)\}$/.exec(name);
+    if (!endpoint || kept.has(endpoint[1])) selected[name] = thresholds[name];
+  }
+  return selected;
+}
+
 export const options = {
-  scenarios: {
+  scenarios: moduleScenarios({
     reads: { executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec: 'reads', gracefulRampDown: '5s' },
     // Few VUs on purpose: every iteration writes twice in the database of an API.
     writes: { executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'writes' },
-  },
-  thresholds: {
+  }),
+  thresholds: moduleThresholds({
     http_req_failed: ['rate<0.01'], // < 1% of HTTP errors
     checks: ['rate>0.99'], // a redirect (307) is not an HTTP error: the checks catch it
     'http_req_duration{endpoint:page}': ['p(95)<800'], // Next.js page render of a section
@@ -67,7 +107,7 @@ export const options = {
     'http_req_duration{endpoint:user}': ['p(95)<500'], // /me and /session/me -> BFF -> Core
     'http_req_duration{endpoint:group-create}': ['p(95)<1000'], // proxy -> BFF -> Core API insert
     'http_req_duration{endpoint:group-delete}': ['p(95)<1000'], // proxy -> BFF -> Core API delete
-  },
+  }),
 };
 
 function sessionToken() {
@@ -412,9 +452,9 @@ const SECTION_WRITES = [projectsWrites, calendarWrites, messagingWrites, elearni
 const turn = (journeys) => journeys[(__VU + __ITER) % journeys.length];
 
 export function reads(data) {
-  turn(SECTION_READS)(data);
+  turn(MODULE ? MODULES[MODULE].reads : SECTION_READS)(data);
 }
 
 export function writes(data) {
-  turn(SECTION_WRITES)(data);
+  turn(MODULE ? MODULES[MODULE].writes : SECTION_WRITES)(data);
 }

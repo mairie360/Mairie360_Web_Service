@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { forgetLegacyStoredJwt } from '@/lib/legacy-jwt-storage';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 
@@ -22,6 +23,8 @@ export function navigateToLogin(explicit = false) {
   const current = parseFrontUrl(window.location.href);
   if (own && current?.origin === own.origin) login.searchParams.set('redirect', current.href);
   navigatingLocations.add(window.location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(window.location);
   forgetLegacyStoredJwt();
   window.location.assign(login.href);
   return true;
@@ -34,9 +37,12 @@ export async function logoutAndReload() {
   const running = logoutFlights.get(location);
   if (running) return running;
   recoveryLocations.add(location);
+  // The shared client's 401 guard is held for the whole sign-out: a shared read refused while the request is pending
+  // must not open Login (with a `redirect`) over the destination the sign-out chooses.
+  const heldShared = claimLoginNavigation(location);
   const pending = (async () => {
-    // The sign-out always ends here: the route clears both cookies even when the revocation fails, and the agent goes
-    // back to Login whatever the answer, so a shared computer never keeps the session open.
+    // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
+    // when the revocation failed; a request that never reached the front opens Login without clearing them.
     let receipt: unknown = null;
     try {
       const response = await fetch('/api/auth/logout', {
@@ -52,7 +58,10 @@ export async function logoutAndReload() {
       ? parseFrontUrl(receipt.logout_url) : undefined;
     if (singleSignOut && singleSignOut.protocol === 'https:' && !singleSignOut.hash &&
       /^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(singleSignOut.pathname)) destination = singleSignOut;
-    if (!destination) throw new Error('La connexion partagée n’est pas configurée.');
+    if (!destination) {
+      if (heldShared) releaseLoginNavigation(location);
+      throw new Error('La connexion partagée n’est pas configurée.');
+    }
     forgetLegacyStoredJwt();
     recoveryLocations.delete(location);
     // A late 401 of a background read must not send the agent to Login a second time.

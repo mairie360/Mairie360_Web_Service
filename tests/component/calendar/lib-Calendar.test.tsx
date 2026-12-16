@@ -149,8 +149,8 @@ describe('Calendar components', () => {
 
     const festivalEvents = screen.getAllByText('Festival');
     expect(festivalEvents).toHaveLength(2);
-    expect(festivalEvents[0].parentElement).toHaveStyle({ gridColumn: '1' });
-    expect(festivalEvents[1].parentElement).toHaveStyle({ gridColumn: '2' });
+    expect(festivalEvents[0].parentElement).toHaveClass('col-[1]');
+    expect(festivalEvents[1].parentElement).toHaveClass('col-[2]');
     expect(screen.getAllByText('Permanence')).toHaveLength(5);
   });
 
@@ -169,8 +169,9 @@ describe('Calendar components', () => {
       />
     );
 
+    // MAIR-1380: the day heading reads « Lun » above the day number; the toolbar names the month.
     expect(screen.getByText('15')).toBeInTheDocument();
-    expect(screen.getByText('Juin 2026')).toBeInTheDocument();
+    expect(screen.getByText('Lun')).toBeInTheDocument();
     expect(screen.getByText('Conseil municipal')).toBeInTheDocument();
   });
 
@@ -190,7 +191,8 @@ describe('Calendar components', () => {
       />
     );
 
-    expect(screen.getByText('Atelier').parentElement).toHaveStyle({ height: '92px' });
+    // MAIR-1380: 48 px per hour, an hour and a half less the 4 px gap.
+    expect(screen.getByText('Atelier').parentElement).toHaveStyle({ height: '68px' });
   });
 
   it('renders the visible part of multi-day events in day schedule', () => {
@@ -218,7 +220,8 @@ describe('Calendar components', () => {
       />
     );
 
-    expect(screen.getByText('Formation').parentElement).toHaveStyle({ top: '0px', height: '284px' });
+    // MAIR-1380: the grid opens at 07:00, so the visible part runs from 07:00 to 10:30.
+    expect(screen.getByText('Formation').parentElement).toHaveStyle({ top: '2px', height: '164px' });
     expect(screen.queryByText('Nocturne')).not.toBeInTheDocument();
   });
 
@@ -254,15 +257,15 @@ describe('Calendar components', () => {
 
     expect(screen.getByText('Début').parentElement).toHaveAttribute(
       'style',
-      expect.stringContaining('width: calc(50% - 4px);')
+      expect.stringContaining('width: calc(50% - 6px);')
     );
     expect(screen.getByText('Libre').parentElement).toHaveAttribute(
       'style',
-      expect.stringContaining('width: calc(100% - 4px);')
+      expect.stringContaining('width: calc(100% - 6px);')
     );
   });
 
-  it('renders all events in a month cell', () => {
+  it('MAIR-1380: a month cell shows two events, then « +N autre(s) »', () => {
     render(
       <MonthGrid onShowDay={vi.fn()}
         currentDate="2026-06-15"
@@ -292,10 +295,11 @@ describe('Calendar components', () => {
 
     expect(screen.getByText('Matin')).toBeInTheDocument();
     expect(screen.getByText('Midi')).toBeInTheDocument();
-    expect(screen.getByText('Soir')).toBeInTheDocument();
+    expect(screen.queryByText('Soir')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /: 1 autre, ouvrir la vue Jour$/ })).toHaveTextContent('+1 autre');
   });
 
-  it('MAIR-1222 month cells keep a fixed height and show « + N » past three events', () => {
+  it('MAIR-1222 / MAIR-1380 month cells keep a fixed height and show « +N autres » past two events', () => {
     const onEventClick = vi.fn();
     const onShowDay = vi.fn();
     const events = ['Matin', 'Midi', 'Après-midi', 'Soir'].map((title, index) => ({
@@ -318,14 +322,14 @@ describe('Calendar components', () => {
     const weeks = Array.from(container.querySelectorAll<HTMLElement>('.month-spacing-test > div:nth-child(2) > div'));
     expect(weeks).toHaveLength(5);
     // The mockup's cell height, whatever the number of events.
-    expect(weeks.every((week) => week.style.height === '104px')).toBe(true);
-    expect(screen.getByText('Matin').parentElement).toHaveStyle({ gridRow: '1' });
-    expect(screen.getByText('Midi').parentElement).toHaveStyle({ gridRow: '2' });
+    expect(weeks.every((week) => week.classList.contains('h-[104px]'))).toBe(true);
+    expect(screen.getByText('Matin').parentElement).toHaveClass('row-[1]');
+    expect(screen.getByText('Midi').parentElement).toHaveClass('row-[2]');
     expect(screen.queryByText('Après-midi')).not.toBeInTheDocument();
     expect(screen.queryByText('Soir')).not.toBeInTheDocument();
     const more = screen.getByRole('button', { name: /^Plus d’événements le .* : 2 autres, ouvrir la vue Jour$/ });
-    expect(more).toHaveTextContent('+ 2');
-    expect(more).toHaveStyle({ gridRow: '3' });
+    expect(more).toHaveTextContent('+2 autres');
+    expect(more).toHaveClass('row-[3]');
 
     fireEvent.click(more);
     expect(onShowDay).toHaveBeenCalledWith(new Date(2026, 5, 15));

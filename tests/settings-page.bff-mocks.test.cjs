@@ -404,7 +404,8 @@ test('MAIR-851: the sessions tab lists the sessions of the bootstrap, or their u
   assert.match(view.text(), /Les sessions sont temporairement indisponibles\./);
 
   await view.click('Notifications');
-  assert.match(view.html, /<h2[^>]*>Préférences de notification<\/h2>/);
+  assert.match(view.html, /<h2[^>]*>Canaux<\/h2>/);
+  assert.match(view.html, /<h2[^>]*>Types de notifications<\/h2>/);
   // MAIR-902: one switch per notification, each saved at once (no form, no « Enregistrer »).
   assert.match(view.text(), /Les changements s’appliquent immédiatement\./);
   const preferencesDom = new (require('jsdom').JSDOM)(view.html);
@@ -747,14 +748,15 @@ test('MAIR-864 (P2): invalid fields are refused locally, under each field, with 
 
 test('MAIR-864: « Annuler » restores the confirmed values and the counter follows the draft', async () => {
   await renderLoadedPage();
-  assert.match(view.text(), /Aucune modification à enregistrer\./);
+  // The counter is the live status of the lib FormActions, which lib 2.15 fills on the next frame: wait for it.
+  await view.waitFor((html) => html.includes('Aucune modification à enregistrer.'));
   await view.fire((props) => props.type === 'text' && props.value === 'Anne Marie', 'onChange', { target: { value: 'Anne' } });
   await view.fire((props) => props.type === 'tel', 'onChange', { target: { value: '0611223344' } });
-  assert.match(view.text(), /2 champs modifiés\./);
+  await view.waitFor((html) => html.includes('2 champs modifiés.'));
   await view.click('Annuler');
   assert.match(view.html, /value="Anne Marie"/);
   assert.match(view.html, /value="\+33123456789"/);
-  assert.match(view.text(), /Aucune modification à enregistrer\./);
+  await view.waitFor((html) => html.includes('Aucune modification à enregistrer.'));
   assert.deepEqual(upstream(), ['GET /settings/bootstrap']);
 });
 
@@ -949,7 +951,7 @@ test('MAIR-1258 (29/11 pass) Security: score row, second factor row, password he
     const pair = document.querySelector('[data-password-pair]');
     const inputs = [...pair.querySelectorAll('input')].map(input => input.id);
     assert.deepEqual(inputs, ['settings-password-next', 'settings-password-confirmation']);
-    assert.match(pair.firstElementChild.textContent, /8 caractères minimum\. Évitez les mots de passe courants/);
+    assert.match(pair.firstElementChild.textContent, /12 caractères minimum\. Évitez les mots de passe courants/);
     assert.doesNotMatch(pair.lastElementChild.textContent, /caractères minimum/);
     // Passkeys: the create button in a bar above the table, not in the header; the name carries its key chip.
     const passkeys = document.querySelector('.settings-passkeys');
@@ -970,14 +972,16 @@ test('MAIR-1258 (29/11 pass) Sessions: the « Autres appareils connectés » chi
     const dom = new (require('jsdom').JSDOM)(html);
     try {
       const card = [...dom.window.document.querySelectorAll('[data-m360-component~="MetricCard"]')].find(element => element.textContent.includes('Autres appareils connectés'));
-      return card.querySelector('[data-m360-component~="IconChip"]').getAttribute('style');
+      // Lib 2.17.5 (MAIR-1307) writes no style attribute: the warning colour reaches the chip through the
+      // CSSOM in the browser, so the server render is read through the card's warning marker and the tone.
+      return { warning: card.hasAttribute('data-warning'), tone: card.querySelector('[data-m360-component~="IconChip"]').getAttribute('data-tone') };
     } finally { dom.window.close(); }
   };
-  assert.match(chipOf(view.html), /--mairie-warning-text/, 'one other device: warning chip');
+  assert.deepEqual(chipOf(view.html), { warning: true, tone: 'module' }, 'one other device: warning chip');
   view.unmount();
   await renderLoadedPage(fixtures.bootstrap({ sessions: [fixtures.session('s-1', live)] }));
   await view.click('Sessions');
-  assert.doesNotMatch(chipOf(view.html), /--mairie-warning-text/, 'this device alone: neutral chip');
+  assert.deepEqual(chipOf(view.html), { warning: false, tone: 'neutral' }, 'this device alone: neutral chip');
 });
 
 test('MAIR-1258 (29/11 pass) Notifications: each notification type chip takes the colour of its module', async () => {
@@ -986,6 +990,6 @@ test('MAIR-1258 (29/11 pass) Notifications: each notification type chip takes th
   const dom = new (require('jsdom').JSDOM)(view.html);
   try {
     const chips = [...dom.window.document.querySelectorAll('.settings-notifications-types [data-m360-component~="IconChip"][data-tone="module"]')];
-    assert.deepEqual(chips.map(chip => chip.getAttribute('style').match(/--mairie-module-([a-z]+)/)?.[1]), ['messaging', 'projects', 'calendar', 'dashboard']);
+    assert.deepEqual(chips.map(chip => chip.getAttribute('class').match(/bg-\[var\(--mairie-module-([a-z]+)\)\]/)?.[1]), ['messaging', 'projects', 'calendar', 'dashboard']);
   } finally { dom.window.close(); }
 });

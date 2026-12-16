@@ -113,6 +113,16 @@ test('an agent outside the conversation does not see it', async ({ page, context
   await expect(page.getByText('Aucune conversation pour l’instant.')).toBeVisible();
   await expect(page.getByText('Commencez à échanger')).toBeVisible();
   await expect(page.getByText(message)).toHaveCount(0);
+  // MAIR-1381 (artifact): the empty messaging has no composer and starts the first conversation from its own actions.
+  await expect(page.getByRole('combobox', { name: 'Écrire un message' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Nouveau message' });
+  await expect(async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Nouveau message' }).click({ timeout: 1_000 });
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  // Nothing is sent: the outsider must stay outside every conversation for the next journey.
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test('an agent outside the conversation is refused when reading it directly', async ({ request }) => {

@@ -373,3 +373,29 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   échanger » (taille m, illustré) ; avec des conversations sans sélection, « Sélectionnez une conversation » (taille
   m) ; une conversation sans message (groupe tout juste créé) affiche « Aucun message pour l'instant » (taille s,
   icône), centré. Une recherche sans résultat garde « Aucune conversation trouvée. ».
+
+## Alignement sur l'artefact « Front unique Mairie360 » (MAIR-1381)
+
+L'artefact est la référence visuelle de la section ; ces points remplacent les descriptions plus anciennes ci-dessus.
+
+- **Fonds.** La colonne des conversations n'a pas de fond propre (le blanc de la carte), son titre et sa recherche
+  sont dans un en-tête séparé de la liste par un trait (marge de 14 px, 8 px autour des lignes, 2 px entre elles) ; le
+  fil est sur le fond de page (`--mairie-background`, marge de 18 × 20 px, 14 px entre les messages) pour que les
+  bulles reçues ressortent en blanc. L'en-tête du fil n'a ni fond ni ombre, 64 px de haut, l'avatar à la taille de la
+  liste. La carte garde l'ombre commune `--mairie-shadow`.
+- **Messages.** Une bulle ne contient que le texte : rayon de 12 px, marge de 10 × 14 px, sans ombre, une ligne d'au
+  plus min(620 px, 86 %) du fil. Dessous, dans sa colonne (4 px d'écart) : les réactions, les éléments liés, les
+  fichiers. Un élément lié est une pastille blanche de 26 px « Tâche · <titre> » avec la flèche « ouvrir » ; un fichier
+  est une carte blanche de 340 px au plus (icône selon l'extension dans une pastille teintée, nom tronqué par une
+  ellipse, taille atténuée) avec son propre bouton « Télécharger <fichier> ». Les réactions sont des pilules blanches
+  arrondies ; « Ajouter une réaction » n'apparaît qu'au survol ou au focus du message. « ✓ Envoyé » ne suit qu'un envoi
+  fait dans la page, pendant 2,6 s (`SENT_STATUS_MS`), jamais un ancien message.
+- **Non lus.** La pilule de saut indique « N messages non lus » (blanche, arrondie, texte vert, ombre portée).
+- **Jours.** La liste et les séparateurs de jour nomment le jour de la semaine dans les sept derniers jours
+  (« Lun. »), puis la date.
+- **États.** Le chargement (limite de la route et état client) et « Messagerie indisponible » sont une carte qui
+  remplit la section, contenu centré ; le motif du refus du BFF reste une ligne d'alerte discrète sous la phrase. Sans
+  aucune conversation, le fil est « Commencez à échanger » seul (h2), avec « Nouveau message » et « Créer un groupe »,
+  sans en-tête ni zone de saisie. Une connexion temps réel perdue affiche la pastille d'avertissement « Réception
+  automatique retardée » et « Réessayer la réception » au-dessus de la carte. Le champ de saisie fait 44 px, texte de
+  16 px et bordure de contrôle.

@@ -194,7 +194,8 @@ states:
     steps:
       - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
       - click: { role: radio, name: Grille }
-      - wait_for: { text: 1/3 tâches }
+      # The grid view names its list (the cards are the same as on the board).
+      - wait_for: { role: heading, name: Projets en grille }
   - id: board-table
     as: manager
     route: /projets
@@ -386,7 +387,8 @@ states:
     steps:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
-      - click: { role: button, name: Ouvrir le calendrier pour Date de début }
+      # The lib DatePicker trigger is named « <label> (obligatoire), <text it shows> » for a required field (the popover is « <label> : choisir une date »).
+      - click: { role: button, name: "Date de début (obligatoire)," }
       - wait_for: { role: button, name: Mois précédent }
   - id: create-recurrence
     description: Weekly recurrence chosen (interval, days, end of the recurrence)
@@ -404,8 +406,8 @@ states:
     steps:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
-      - click: { role: button, name: Sélectionner des personnes }
-      - wait_for: { role: listbox }
+      - click: { role: button, name: Ajouter un participant… }
+      - wait_for: { role: listbox, name: Personnes }
   - id: create-time-error
     description: End time before the start time (client validation, nothing written)
     as: agent
@@ -414,8 +416,9 @@ states:
       - wait_for: { role: button, name: Réunion de quartier }
       - click: { role: button, name: Créer, exact: true }
       - fill: { label: Titre, value: Visite du chantier }
-      - select: { label: Heure de début, value: 10 h 00 }
-      - select: { label: Heure de fin, value: 09 h 00 }
+      # Time fields (lib TimeField, input type=time): filled as HH:MM.
+      - fill: { label: Heure de début, value: "10:00" }
+      - fill: { label: Heure de fin, value: "09:00" }
       - click: { role: button, name: Enregistrer, exact: true }
       - wait_for: { text: L’heure de fin doit suivre l’heure de début. }
   - id: event-details
@@ -501,7 +504,8 @@ states:
       # ?conversation=<id> cannot be used.
       - click: { role: button, name: Contact Sample }
       - wait_for: { role: heading, name: Contact Sample }
-      - wait_for: { text: "Bonjour, pouvez-vous me transmettre le planning de la semaine ?" }
+      # The message of Contact Sample (its text also shows in the conversation list).
+      - wait_for: { selector: '[data-direction="incoming"]' }
   - id: conversation-search-no-result
     description: Conversation search without a match
     as: agent
@@ -620,7 +624,8 @@ states:
     route: /e-learning
     steps:
       - wait_for: { role: button, name: Isolated stack onboarding }
-      - fill: { selector: 'input[type="search"]', value: zzz introuvable }
+      # By its label: the header of the shell has a search field too.
+      - fill: { label: Rechercher une formation, value: zzz introuvable }
       - wait_for: { text: Aucune formation ne correspond }
   - id: category-filter-open
     description: Category filter listbox opened
@@ -690,11 +695,14 @@ states:
     as: editor
     route: /parametres
     steps:
-      - fill: { label: Prénom, value: Camila }
+      # A first name other than the seeded « Camila »: an unchanged form has nothing to save.
+      - fill: { label: Prénom, value: Camille }
+      - wait_for: { text: 1 champ modifié. }
       - click: { role: button, name: Enregistrer }
-      # The confirmation is a toast that clears its status once shown: wait for the saved name in the
-      # header instead (the status change itself is recorded by the engine for 7.5).
-      - wait_for: { role: button, name: Camila Editor }
+      # The confirmation is a toast that clears its status once shown, and the header keeps the former name
+      # until the next page load: wait for the form to be clean again, which it is once the save answered
+      # (the status change itself is recorded by the engine for 7.5).
+      - wait_for: { text: Aucune modification à enregistrer. }
   - id: security
     description: Password, second factor and passkeys of the security tab (MAIR-807, MAIR-811)
     as: agent
@@ -733,12 +741,14 @@ states:
     as: agent
     route: /parametres?tab=notification-preferences
     steps:
-      - wait_for: { role: heading, name: Préférences de notification }
+      # MAIR-1384: the tab holds « Canaux » then « Types de notifications ».
+      - wait_for: { role: heading, name: Canaux, exact: true }
   - id: appearance
     as: agent
     route: /parametres?tab=appearance
     steps:
-      - wait_for: { role: heading, name: Apparence }
+      # MAIR-1384: one « Affichage » card, as in the artifact.
+      - wait_for: { role: heading, name: Affichage, exact: true }
   - id: general
     as: agent
     route: /parametres?tab=general
@@ -844,7 +854,7 @@ states:
     route: /administration
     steps:
       - click: { role: tab, name: Groupes }
-      - click: { text: Services techniques }
+      - click: { role: button, name: Gérer les membres de Services techniques }
       - wait_for: { text: remi.aubert@mairie360.fr }
   - id: group-delete-confirm
     description: Deletion confirmation dialog of a group (nothing deleted)
@@ -852,9 +862,17 @@ states:
     route: /administration
     steps:
       - click: { role: tab, name: Groupes }
-      - click: { text: Services techniques }
+      - click: { role: button, name: Gérer les membres de Services techniques }
       - click: { role: button, name: Supprimer ce groupe }
       - wait_for: { role: alertdialog }
+  # Security tab (MAIR-1383): the two-factor policy, the second factor of the agents and the security alerts.
+  - id: security
+    as: admin
+    route: /administration
+    steps:
+      - click: { role: tab, name: Sécurité }
+      - wait_for: { role: heading, name: Double authentification des agents }
+      - wait_for: { text: Rendre la double authentification obligatoire }
 # No state for a user without the Admin role: the page renders its error message, but the
 # navigation never reaches network idle (page.goto timeout, see the MAIR-316 report).
 # No "no session" state: the middleware redirects to LOGIN_FRONT_URL without a cookie.

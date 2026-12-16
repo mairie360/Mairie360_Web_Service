@@ -1,4 +1,5 @@
 import { frontUrl } from '@/lib/front-urls';
+import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 import { forgetLegacyStoredJwt } from '@/lib/legacy-jwt-storage';
 
@@ -23,6 +24,8 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     destination.searchParams.set('redirect', publicFront.href);
   }
   navigatingLocations.add(location);
+  // The shared client's 401 guard must not send the agent elsewhere either.
+  claimLoginNavigation(location);
   try {
     forgetLegacyStoredJwt();
     location.assign(destination.href);
@@ -30,6 +33,7 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
     return true;
   } catch {
     navigatingLocations.delete(location);
+    releaseLoginNavigation(location);
     return false;
   }
 }
@@ -38,9 +42,12 @@ export function navigateToLogin(options: { explicit?: boolean } = {}) {
 export async function logoutAndReload() {
   const location = typeof window === 'undefined' ? undefined : window.location;
   if (location) recoveryLocations.add(location);
+  // The shared client's 401 guard is held for the whole sign-out: a shared read refused while the request is pending
+  // must not open Login (with a `redirect`) over the destination the sign-out chooses.
+  const heldShared = location ? claimLoginNavigation(location) : false;
   let singleSignOut: URL | undefined;
-  // The sign-out always ends here: the route clears both cookies even when the revocation fails, and the agent goes
-  // back to Login whatever the answer, so a shared computer never keeps the session open.
+  // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
+  // when the revocation failed; a request that never reached the front opens Login without clearing them.
   try {
     const response = await fetch('/api/auth/logout', {
       method: 'POST', cache: 'no-store', credentials: 'same-origin', redirect: 'manual',
@@ -64,6 +71,7 @@ export async function logoutAndReload() {
   }
   if (!navigateToLogin({ explicit: true })) {
     if (location) recoveryLocations.add(location);
-    throw new Error('La déconnexion est confirmée, mais le retour à la connexion est indisponible.');
+    if (location && heldShared) releaseLoginNavigation(location);
+    throw new Error('Le retour à la connexion est indisponible.');
   }
 }

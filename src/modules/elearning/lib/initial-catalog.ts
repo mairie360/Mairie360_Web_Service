@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { createNonce, isExpiredJwt, publicOrigin } from '@mairie360/lib-components/shared';
 import { communeName } from '@/lib/commune';
 import { catalogSearch } from '../features/elearning/catalogQuery';
-import { courseHref } from '../components/ElearningModule/module-model';
+import { courseHref } from './course-routes';
 import { BffRequestError, createElearningClient, type requestBff } from './bff-client';
 import { configuredBffUrl, forwardToBff } from '@/lib/bff-proxy';
 import { InvalidCatalogResponseError, parseCatalogResponse, type InitialCatalog } from './catalog-response';

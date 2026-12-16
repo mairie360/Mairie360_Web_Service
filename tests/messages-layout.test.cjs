@@ -6,7 +6,8 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const stylesheet = readFileSync(join(__dirname, '../src/modules/messages/messages.css'), 'utf8');
 const selector = (value) => value.replace(/\s*>\s*/g, ' > ').replace(/\s+/g, ' ').trim();
-const compact = (value) => value.replace(/\s+/g, '');
+// jsdom 31 serialises a zero length in minmax() as 0px.
+const compact = (value) => value.replace(/\s+/g, '').replaceAll('(0px,', '(0,');
 
 function policyDocument(t) {
   const errors = [], console = new VirtualConsole();

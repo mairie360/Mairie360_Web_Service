@@ -102,15 +102,25 @@ test('an invalid linked date falls back to the current month without opening an 
 });
 
 test('period navigation uses the period contract and a cached return avoids another read', async () => {
-  await renderLoadedPage();
+  const loaded = await renderLoadedPage();
+  // MAIR-1380: every view reads the month grid of its date; the week and the day of the displayed month are read.
   page.result.current.setView('week');
   await page.waitFor(state => !state.loading && state.view === 'week');
-  const firstRange = rangeQuery('week', page.result.current.currentDate);
+  assert.equal(front.calendarBff.requests.length, 1, 'the week of the displayed month needs no read');
+  assert.deepEqual(page.result.current.stats, loaded.stats, 'the statistics do not change with the view');
+  assert.deepEqual(page.result.current.upcoming, loaded.upcoming, '« À venir » does not change with the view');
+  page.result.current.setView('day');
+  await page.waitFor(state => !state.loading && state.view === 'day');
+  assert.equal(front.calendarBff.requests.length, 1, 'nor the day');
+  assert.deepEqual(page.result.current.stats, loaded.stats);
+  page.result.current.setView('month');
+  await page.waitFor(state => !state.loading && state.view === 'month');
+  const firstRange = rangeQuery('month', page.result.current.currentDate);
   page.result.current.handleNext();
-  await page.waitFor(state => !state.loading && front.calendarBff.requests.length === 3);
+  await page.waitFor(state => !state.loading && front.calendarBff.requests.length === 2);
   const requests = front.calendarBff.requests.length;
   page.result.current.handlePrevious();
-  const state = await page.waitFor(state => !state.loading && rangeQuery('week', state.currentDate) === firstRange);
+  const state = await page.waitFor(state => !state.loading && rangeQuery('month', state.currentDate) === firstRange);
   assert.equal(front.calendarBff.requests.length, requests, 'the previous period was cached');
   assert.ok(front.calendarBff.sequence()[0].startsWith('GET /calendar/bootstrap?'));
   assert.ok(front.calendarBff.sequence().slice(1).every(call => call.startsWith('GET /calendar/period?')));
@@ -181,13 +191,15 @@ test('day navigation keeps the selected day, statistics, read range and creation
     await renderLoadedPage(bootstrap({ events: [calendarEvent(42, { date: '2027-01-01' })] }));
     const initialRequests = front.calendarBff.requests.length;
     page.result.current.setView('day');
-    await page.waitFor((state) => !state.loading && front.calendarBff.requests.length === initialRequests + 1);
+    await page.waitFor((state) => !state.loading && state.view === 'day');
+    assert.equal(front.calendarBff.requests.length, initialRequests, 'MAIR-1380: the day of the displayed month is already read');
     page.result.current.handleNext();
-    let state = await page.waitFor((current) => !current.loading && front.calendarBff.requests.length === initialRequests + 2);
+    let state = await page.waitFor((current) => !current.loading && front.calendarBff.requests.length === initialRequests + 1);
     assert.equal(formatDateForQuery(state.currentDate), '2027-01-01');
     assert.equal(formatDateForQuery(state.selectedDate), '2027-01-01');
     assert.deepEqual([state.stats.month, state.stats.total], ['janvier', 1], 'MAIR-918: statistics of the displayed month');
-    assert.equal(front.calendarBff.sequence().at(-1), 'GET /calendar/period?from=2027-01-01&to=2027-01-01');
+    // MAIR-1380: the new day is in another month: its month grid is read.
+    assert.equal(front.calendarBff.sequence().at(-1), 'GET /calendar/period?from=2026-12-28&to=2027-01-31');
     state.openCreateModal();
     state = await page.waitFor((current) => current.createModalOpen);
     assert.equal(state.createInitialValues.date, '01-01-2027');
@@ -380,7 +392,7 @@ test('handleSaveEvent patches the event and merges the saved version', async () 
 
   assert.deepEqual(front.calendarBff.calls('/calendar/events/{id}', 'PATCH').map((call) => [call.pathParams.id, call.body.title]), [['5', 'Conseil renommé']]);
   assert.equal(saved.events[0].title, 'Conseil renommé');
-  assert.equal(saved.events[0].colorClassName, 'bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)]');
+  assert.equal(saved.events[0].colorClassName, 'border border-transparent bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)]');
   assert.equal(saved.selectedEvent, null);
   assert.equal(saved.feedback, 'Événement modifié');
 });
@@ -758,7 +770,7 @@ test('MAIR-1122: an answer replaces the event at once with its new look and is a
 
   assert.deepEqual(front.calendarBff.calls('/calendar/events/{id}/participation').map((call) => call.body), [{ status: 'declined' }]);
   assert.equal(after.events[0].myParticipation, 'declined');
-  assert.match(after.events[0].colorClassName, /bg-\[var\(--mairie-surface\)\]/, 'the pill takes the declined look without a reload');
+  assert.match(after.events[0].colorClassName, /bg-transparent text-\[var\(--mairie-muted\)\]/, 'the pill takes the declined look without a reload');
   assert.equal(after.selectedEvent.myParticipation, 'declined');
   assert.equal(after.feedback, 'Réponse envoyée');
   assert.equal(after.mutationError, null);

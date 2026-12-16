@@ -48,7 +48,10 @@ test('MAIR-1085: amounts in euros, cents in the contract', () => {
   assert.equal(budgetInputValue(1250000), '12500');
   assert.equal(budgetInputValue(null), '');
   assert.deepEqual(budgetMetric({ budgetVoted: null, budgetCommitted: null }), { value: '—', detail: 'Budget non renseigné' });
-  assert.equal(budgetMetric({ budgetVoted: 1000000, budgetCommitted: 250000 }).detail, 'Sur 10 000 € votés (25 %)');
+  // MAIR-1379 (artifact): « sur 10 k€ votés · 25 % », thousands of euros as « k€ ».
+  assert.equal(budgetMetric({ budgetVoted: 1000000, budgetCommitted: 250000 }).detail, 'sur 10 k€ votés · 25 %');
+  assert.equal(budgetMetric({ budgetVoted: 48000000, budgetCommitted: 31200000 }).value, '312 k€');
+  assert.match(budgetMetric({ budgetVoted: 85000, budgetCommitted: 50000 }).detail, /^sur 850\s€ votés · 59 %$/);
   assert.equal(budgetMetric({ budgetVoted: 1000000, budgetCommitted: 1200000 }).over, true);
   assert.equal(budgetMetric({ budgetVoted: null, budgetCommitted: 1000 }).detail, 'Budget voté non renseigné');
   assert.equal(budgetMetric({ budgetVoted: 1000, budgetCommitted: null }).value, '—');
@@ -92,8 +95,8 @@ test('MAIR-1088: a member manager moves a project although the page grants no gl
 test('MAIR-1085 / MAIR-1088: the page shows the budget and the caller’s role, the edit sends the changed budget only', async () => {
   const project = f.projectListItem({ budgetVoted: 1000000, budgetCommitted: 250000, myRole: 'contributor' });
   await openProject(project);
-  assert.match(view.text(), /Budget engagé 2\s500\s€/);
-  assert.match(view.text(), /Sur 10\s000\s€ votés \(25 %\)/);
+  assert.match(view.text(), /Budget engagé 3 k€/);
+  assert.match(view.text(), /sur 10 k€ votés · 25 %/);
   assert.match(view.text(), /Votre rôle.*Contributeur/);
 
   await view.click(button('Modifier'));

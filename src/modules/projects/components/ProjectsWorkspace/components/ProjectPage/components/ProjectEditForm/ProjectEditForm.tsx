@@ -54,7 +54,7 @@ export const ProjectEditForm = ({
           {error}
         </div>
       )}
-      {saving && <p role="status" className="text-sm text-[var(--mairie-text-muted)]">Enregistrement du projet…</p>}
+      {saving && <p role="status" className="text-sm text-[var(--mairie-muted)]">Enregistrement du projet…</p>}
       <fieldset disabled={disabled} className="min-w-0 space-y-6 border-0 p-0">
         {/* Named for screen readers: a fieldset without a legend is an unnamed group (RGAA 11.6). */}
         <legend className="sr-only">Modification du projet</legend>
@@ -69,7 +69,7 @@ export const ProjectEditForm = ({
               value={form.groupId}
               options={groupOptions}
               placeholder={form.groupId ? null : 'Choisir un groupe'}
-              hint="Tous les membres du groupe verront le projet. Seuls vos groupes sont proposés."
+              hint="Tous les membres du groupe verront le projet."
               error={fieldErrors.groupId || groupsError || undefined}
               onChange={(groupId) => onChange({ groupId })}
             />

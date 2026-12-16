@@ -91,7 +91,7 @@ services:
       - backend
 
   seeder:
-    image: postgres:18-alpine
+    image: postgres:19-alpine@sha256:c11abae8b93955fd349fc6aa13cb13b950b8dd7a9317ed11d48f87446a2e641b
     container_name: mairie360-front-perf-seeder
     depends_on:
       liquibase:
@@ -106,7 +106,7 @@ services:
       - backend
 
   redis:
-    image: redis:8.4.0-bookworm
+    image: redis:8.4.0-bookworm@sha256:c22af04bb576503bf16b3e34a1fd2fd82de0f765afd866d2e380145e0af30d78
     container_name: mairie360-front-perf-redis
     expose:
       - "6379"
@@ -146,7 +146,7 @@ services:
       - backend
 
   auth-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: mairie360-front-perf-auth-ready
     depends_on:
       auth:
@@ -192,7 +192,7 @@ services:
       - backend
 
   mairie360-api-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: mairie360-front-perf-mairie360-api-ready
     depends_on:
       mairie360-api:
@@ -236,7 +236,7 @@ services:
       - backend
 
   bff-mairie360-ready:
-    image: curlimages/curl:latest
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: mairie360-front-perf-bff-mairie360-ready
     depends_on:
       bff-mairie360:
@@ -282,7 +282,7 @@ services:
       start_period: 30s
 
   k6-perf-test:
-    image: grafana/k6:latest
+    image: grafana/k6:latest@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
     container_name: mairie360-front-perf-k6
     depends_on:
       mairie360-front:
@@ -293,6 +293,8 @@ services:
       BASE_URL: http://mairie360-front:5000
       # k6 cannot sign Ed25519: the token is signed by stack_secrets.sh (sub=2, like Core signs it).
       ACCESS_TOKEN: ${ACCESS_TOKEN:?ACCESS_TOKEN is signed by stack_secrets.sh, run ./performance_test.sh}
+      # MAIR-1406: the module of a pass of performance_test.sh (TEST_MODULES); empty plays every section.
+      LOAD_TEST_MODULE: ${LOAD_TEST_MODULE:-}
     command: ["run", "/load-test.js"]
     networks:
       - backend

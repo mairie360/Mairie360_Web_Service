@@ -90,7 +90,7 @@ const start = async () => {
 };
 const threadReads = () => messageBff.calls('/conversations/{conversationId}/messages').length;
 const listReads = () => messageBff.calls('/conversations').length;
-const banner = () => view.text().includes('Réception des messages retardée');
+const banner = () => view.text().includes('Réception automatique retardée');
 
 const now = new Date('2026-11-24T10:00:00.000Z');
 const mentionOf = (conversationId, messageId) => ({ type: 'MENTIONED', conversationId, messageId });

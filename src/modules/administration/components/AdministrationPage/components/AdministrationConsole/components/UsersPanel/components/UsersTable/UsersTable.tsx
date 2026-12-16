@@ -71,6 +71,7 @@ export function UsersTable({ users, state, sort, currentUserId, locked, emptyTit
       onRowClick={locked ? undefined : onOpen} rowLabel={(user) => `Ouvrir la fiche de ${fullName(user)}`}
       rowProps={(user) => ({ "data-status": user.account_status } as React.HTMLAttributes<HTMLTableRowElement>)}
       skeletonRows={6}
-      stateProps={state === "error" ? { title: errorTitle ?? "Les utilisateurs n’ont pas pu être chargés.", onRetry } : { title: emptyTitle, description: emptyDescription, action: emptyAction }} />
+      // The users tab has no titled panel: the state title comes right under the page h1, so it is an h2 (RGAA 9.1).
+      stateProps={state === "error" ? { title: errorTitle ?? "Les utilisateurs n’ont pas pu être chargés.", onRetry, titleAs: "h2" } : { title: emptyTitle, description: emptyDescription, action: emptyAction, titleAs: "h2" }} />
   );
 }

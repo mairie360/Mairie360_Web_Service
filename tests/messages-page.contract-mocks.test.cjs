@@ -418,6 +418,24 @@ test('focus refresh formats new timestamps without changing BFF ordering or unre
   assert.equal(view.props('Messaging').conversations[0].unreadCount, 3);
 });
 
+test('MAIR-1375 the preview of a conversation survives a focus refresh whose list carries none', async () => {
+  const withPreview = conversation(4, 'Équipe communication', { lastMessage: 'Le dossier est prêt', lastMessageAt: '2026-09-27T08:15:00Z' });
+  await renderLoadedPage({ ...bootstrap(), conversations: [withPreview, conversation(6, 'Autre groupe')] });
+  assert.equal(view.props('Messaging').conversations[0].lastMessage, 'Le dossier est prêt');
+  // The refreshed list (an upstream that does not send the preview for the list) and the thread read still agree on the rest.
+  const bare = conversation(4, 'Équipe communication', { unreadCount: 3 });
+  messageBff.on('get', '/conversations', { body: { conversations: [bare, conversation(6, 'Autre groupe')] } });
+  messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
+    conversation: bare,
+    messages: [message(10, 4, 'Message actualisé', users.sophie, { sentAt: '2026-09-27T08:15:00Z' })],
+  } }));
+  browser.focus();
+  await view.waitFor(() => view.props('Messaging').messages.some(item => item.id === 'message-10'));
+  const [first] = view.props('Messaging').conversations;
+  assert.equal(first.unreadCount, 3, 'the refreshed entry is applied');
+  assert.equal(first.lastMessage, 'Le dossier est prêt', 'the known preview is kept');
+});
+
 test('send keeps user-authored date text and request payload intact, then formats only the BFF reply', async () => {
   await renderLoadedPage();
   const timestamp = '2026-09-26T14:00:00Z';
@@ -764,7 +782,9 @@ test('the first pass withholds messaging controls until bootstrap, contacts and 
   assert.equal(view.passes, 1);
   assert.equal(view.find('Messaging').length, 0);
   assert.match(view.text(), /Chargement de la messagerie/);
-  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.disabled, true);
+  // MAIR-1381 (artifact « loading »): no button while the messaging loads.
+  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && /Réessayer|Chargement en cours/.test(text)).length, 0);
+  assert.equal(view.props('MessagesBootstrapState').loading, true);
   assert.doesNotMatch(view.text(), /Aucune conversation/);
   assert.doesNotMatch(view.html, /messages-app-root/);
   assert.match(view.html, /<main\b[^>]*data-layout="fill"/);
@@ -882,10 +902,9 @@ test('a bootstrap failure is unavailable, not an empty result, and has explicit 
 
   const html = await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
 
-  // MAIR-847: the refused start is the lib ErrorAlert inside a lib Card.
-  const alert = withoutToastRegions(html).match(/<div[^>]*role="alert"[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*>[\s\S]*?<\/div>/)?.[0]
-    ?? withoutToastRegions(html).match(/<div[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0];
-  assert.ok(alert, 'the bootstrap error is a lib ErrorAlert');
+  // MAIR-847 / MAIR-1381: the refused start is a lib Card; its reason is a discreet alert line (no red banner).
+  const alert = withoutToastRegions(html).match(/<p[^>]*role="alert"[^>]*>[\s\S]*?<\/p>/)?.[0];
+  assert.ok(alert, 'the bootstrap error is announced as an alert');
   assert.match(alert, /La messagerie est en maintenance/);
   assert.match(html, /<section\b[^>]*data-m360-component="Card"[^>]*>|<section\b[^>]*aria-labelledby="messages-bootstrap-title"/);
   assert.doesNotMatch(html, /messages-error|bg-gray-900/);
@@ -931,9 +950,11 @@ test('a pending bootstrap retry rejects repeated callbacks before and after rend
     await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 2);
     assert.equal(view.find('Messaging').length, 0);
     assert.match(view.html, /aria-busy="true"/);
-    const pending = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0];
-    assert.equal(pending.props.disabled, true);
-    await view.act(() => pending.props.onClick());
+    // MAIR-1381: no button while loading; a retry callback kept from before is still refused.
+    assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Réessayer').length, 0);
+    const pending = view.props('MessagesBootstrapState');
+    assert.equal(pending.loading, true);
+    await view.act(() => pending.onRetry());
     assert.equal(messageBff.calls('/messaging/bootstrap').length, 2);
     assert.equal(messageBff.requests.some(call => call.method !== 'GET'), false);
   } finally {
@@ -989,7 +1010,7 @@ test('a disposed bootstrap completion and a saved retry callback do not update a
   t.mock.method(messageClient, 'getBootstrap', () => { pending = original(); return pending; });
   view = mount(React.createElement(Page));
   await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 1);
-  const retry = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.onClick;
+  const retry = view.props('MessagesBootstrapState').onRetry;
   view.unmount();
   const updates = t.mock.method(view, 'invalidate');
   release();

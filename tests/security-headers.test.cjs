@@ -20,7 +20,8 @@ test('every page gets a per-request nonce CSP forwarded to Next.js', async () =>
   assert.ok(nonce);
   assert.match(csp, new RegExp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`));
   assert.match(csp, new RegExp(`style-src 'self' 'nonce-${nonce}';`));
-  assert.match(csp, /style-src-attr 'unsafe-inline'/);
+  // MAIR-1307: no style attribute is left in the front, so the lib CSP refuses them all.
+  assert.match(csp, /style-src-attr 'none'/);
   assert.match(csp, /form-action 'self'/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.equal(first.headers.get('x-middleware-request-content-security-policy'), csp);

@@ -277,13 +277,13 @@ describe("Settings page", () => {
     expect(screen.queryByText("not-a-date")).toBeNull();
   });
 
-  it.each([["Notifications", "Préférences de notification"], ["Apparence", "Apparence"], ["Général", "Langue et région"]])("shows the persisted %s controls, saved at once or by their form", async (tabName, heading) => {
+  it.each([["Notifications", "Canaux"], ["Apparence", "Affichage"], ["Général", "Langue et région"]])("shows the persisted %s controls, saved at once or by their form", async (tabName, heading) => {
     const user = await openSettings();
     await user.click(screen.getByRole("tab", { name: tabName }));
 
     expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
     if (tabName === "Général") expect(screen.getByRole("button", { name: "Enregistrer" }).disabled).toBe(true);
-    else expect(screen.getByText(/s’appliquent immédiatement/)).toBeTruthy();
+    else expect(screen.getByText(/s’appliquent (immédiatement|à tous les modules)/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Enregistrer les préférences" })).toBeNull();
     expect(document.querySelector("main").textContent).not.toContain("BFF");
     expect(saveProfile).not.toHaveBeenCalled();

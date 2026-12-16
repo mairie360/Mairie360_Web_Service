@@ -37,3 +37,15 @@ test('the runtime image upgrades zlib1g past CVE-2026-85091', () => {
   assert.match(stage, /apt-get -o Acquire::Retries=0 install -y --no-install-recommends [^]*?\bzlib1g\b[^]*?\n\s*&&/);
   assert.match(stage, /dpkg-query -W -f='\$\{Version\}' zlib1g\)" ge '1:1\.2\.13\.dfsg-1\+deb12u1'/);
 });
+
+// MAIR-1391: the release-dev Trivy gate refused the image for util-linux 2.38.1-5+deb12u3 (CVE-2026-53613, HIGH,
+// fixed in 2.38.1-5+deb12u4) and glibc 2.36-9+deb12u14 (CVE-2026-136270, fixed in 2.36-9+deb12u15), still shipped by
+// the node bookworm-slim base.
+test('MAIR-1391 the runtime image upgrades util-linux past CVE-2026-53613 and glibc past CVE-2026-136270', () => {
+  const stage = runtimeBase();
+  for (const pkg of ['bsdutils', 'libmount1', 'util-linux', 'libc6', 'libc-bin']) {
+    assert.match(stage, new RegExp(`apt-get -o Acquire::Retries=0 install -y --no-install-recommends [^]*?\\b${pkg}\\b[^]*?\\n\\s*&&`), pkg);
+  }
+  assert.match(stage, /dpkg-query -W -f='\$\{Version\}' libmount1\)" ge '2\.38\.1-5\+deb12u4'/);
+  assert.match(stage, /dpkg-query -W -f='\$\{Version\}' libc6\)" ge '2\.36-9\+deb12u15'/);
+});

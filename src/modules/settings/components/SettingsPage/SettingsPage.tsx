@@ -85,14 +85,12 @@ export default function SettingsPage({ initialData, commune }: { initialData?: B
                     onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />}
                   profileContent={<ProfileForm form={form} reading={reading} />}
                   securityAside={<ProtectionSection twoFactorEnabled={twoFactorEnabled} loginAlerts={data.notifications?.login_alerts}
-                    activeSessions={activeSessions(data)} onManageSessions={() => setActiveTab("sessions")} />}
-                  securityContent={<>
-                    <TwoFactorSection onNotify={(message) => setNotice({ message, tone: "success" })} onStatus={setTwoFactorEnabled} />
-                    <LoginAlertsSection enabled={data.notifications?.login_alerts} disabled={reading || data.sources.notifications === "unavailable"}
+                    activeSessions={activeSessions(data)} onManageSessions={() => setActiveTab("sessions")}
+                    twoFactor={<TwoFactorSection onNotify={(message) => setNotice({ message, tone: "success" })} onStatus={setTwoFactorEnabled} />}
+                    alertsToggle={<LoginAlertsSection enabled={data.notifications?.login_alerts} disabled={reading || data.sources.notifications === "unavailable"}
                       onSaved={(notifications) => setData((current) => current ? { ...current, notifications } : current)}
-                      onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />
-                    <PasskeysSection twoFactorEnabled={twoFactorEnabled} onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />
-                  </>}
+                      onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />} />}
+                  securityContent={<PasskeysSection onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />}
                   sessionsContent={<SessionsSection data={data}
                     onSessions={(sessions, history) => setData((current) => current ? { ...current, sessions, session_history: history, sources: { ...current.sources, sessions: "available", session_history: "available" } } : current)}
                     onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />} />

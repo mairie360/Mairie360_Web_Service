@@ -12,8 +12,6 @@ import { AddPasskeyDialog } from './components/AddPasskeyDialog';
 export interface PasskeysSectionProps {
   onNotify: (message: string) => void;
   onFailure: (message: string) => void;
-  /** The account has a second factor: its code can prove the account is the agent's before a passkey is added. */
-  twoFactorEnabled?: boolean | null;
 }
 
 /**
@@ -21,7 +19,7 @@ export interface PasskeysSectionProps {
  * (name, then the browser ceremony) and deletion after confirmation. When the mairie does not accept passkeys (403), the section
  * says so; a browser without WebAuthn cannot add one.
  */
-export const PasskeysSection = ({ onNotify, onFailure, twoFactorEnabled }: PasskeysSectionProps) => {
+export const PasskeysSection = ({ onNotify, onFailure }: PasskeysSectionProps) => {
   const [passkeys, setPasskeys] = useState<SettingsPasskey[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [adding, setAdding] = useState(false);
@@ -81,7 +79,7 @@ export const PasskeysSection = ({ onNotify, onFailure, twoFactorEnabled }: Passk
           ]} />
       ) : <DataState size="s" state="empty" title="Aucune passkey" description="Ajoutez une passkey pour vous connecter sans mot de passe." />}
     </Panel>
-      <AddPasskeyDialog open={adding} onClose={() => setAdding(false)} twoFactorEnabled={twoFactorEnabled}
+      <AddPasskeyDialog open={adding} onClose={() => setAdding(false)}
         onAdded={(passkey) => { setAdding(false); onNotify(`Passkey « ${passkey.label} » ajoutée.`); void read(); }}
         onRefused={() => { setAdding(false); setRefused(true); }} />
       <ConfirmModal open={Boolean(removing)} destructive busy={busy} title="Supprimer cette passkey ?"
