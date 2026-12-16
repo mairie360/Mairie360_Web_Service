@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { get } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
-import { startMockBff } from './mock-bff.mjs';
+import { sessionPublicKey, startMockBff } from './mock-bff.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FRONT = 'http://127.0.0.1:5000';
@@ -40,6 +40,8 @@ const front = spawn(process.execPath, ['server.cjs'], {
     // Reserved destination: a page without session would open it, the comparison always has one.
     LOGIN_FRONT_URL: 'http://login.invalid/',
     COMMUNE_NAME: 'Saint-André',
+    // The guard verifies the session cookie against it (lib-components 3): the key of the simulated BFF's session.
+    JWT_PUBLIC_KEY: sessionPublicKey,
     TZ: process.env.TZ ?? 'Europe/Paris',
   },
 });

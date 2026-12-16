@@ -52,9 +52,17 @@ test('MAIR-1388 the simulated BFF serves the scenario asked, mints the session c
     assert.equal((await fetch(`${bff.url}/__design-match/ready`)).status, 503, 'not ready while the front does not answer');
 
     const [cookie] = await (await fetch(`${bff.url}/__design-match/cookies`)).json();
-    assert.equal(cookie.name, 'accessToken');
-    const payload = JSON.parse(Buffer.from(cookie.value.split('.')[1], 'base64url').toString());
+    // The production build reads the host-only Secure cookie, and its guard checks the signature (lib-components 3).
+    assert.equal(cookie.name, '__Host-accessToken');
+    assert.equal(cookie.secure, true);
+    const [header, body, signature] = cookie.value.split('.');
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
     assert.ok(payload.exp * 1000 > Date.now(), 'the session outlives the run');
+    assert.deepEqual([payload.iss, payload.aud], ['mairie360-core', 'mairie360']);
+    assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, 'EdDSA');
+    const { sessionPublicKey } = await import('../design-match/mock-bff.mjs');
+    assert.ok(require('node:crypto').verify(null, Buffer.from(`${header}.${body}`), sessionPublicKey, Buffer.from(signature, 'base64url')),
+      'signed with the key start.mjs hands the front as JWT_PUBLIC_KEY');
 
     const refused = await fetch(`${bff.url}/__design-match/scenario`, { method: 'POST', body: JSON.stringify({ scenario: 'nope' }) });
     assert.equal(refused.status, 400);

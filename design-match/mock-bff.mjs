@@ -6,9 +6,11 @@
 //   GET  /__design-match/cookies                           the session cookie of the browser (plan cookiesUrl)
 //   GET  /__design-match/ready                             200 once the front answers (plan server.ready)
 //
-// The session token is an unsigned JWT minted here: the front's guard only reads its expiry, the real BFF would
-// verify it. Nothing here is a credential.
+// The session token is a JWT signed here with a key pair drawn at start (EdDSA, issuer and audience of the
+// authentication service): since lib-components 3 the front's guard checks its signature against JWT_PUBLIC_KEY,
+// which start.mjs hands the front. The key lives only for the run: nothing here is a credential.
 
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +22,16 @@ const contract = JSON.parse(readFileSync(fileURLToPath(new URL('../contracts/ope
 const sampler = createSampler(contract);
 
 const base64url = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-/** Session of Claire Martin (user 1, Admin), valid long after the frozen clock and the run. */
-export const sessionToken = () => `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url({ sub: '1', role: 'Admin', exp: 4102444800 })}.design-match`;
+const sessionKey = generateKeyPairSync('ed25519');
+/** The public half of the run's session key (PEM), for the front's JWT_PUBLIC_KEY. */
+export const sessionPublicKey = sessionKey.publicKey.export({ type: 'spki', format: 'pem' });
+/** Session of Claire Martin (user 1, Admin), valid long after the frozen clock and the run, signed with the run's key. */
+export const sessionToken = () => {
+  const input = `${base64url({ alg: 'EdDSA', typ: 'JWT' })}.${base64url({ sub: '1', role: 'Admin', iss: 'mairie360-core', aud: 'mairie360', exp: 4102444800 })}`;
+  return `${input}.${sign(null, Buffer.from(input), sessionKey.privateKey).toString('base64url')}`;
+};
+/** The front runs its production build (start.mjs), whose session cookie is host-only and Secure (MAIR-1287). */
+export const SESSION_COOKIE = '__Host-accessToken';
 
 /** The answer of `method path` under `scenario`: { status, body, delay }. */
 export function answerFor(scenarioName, method, pathname) {
@@ -67,7 +77,7 @@ export function startMockBff({ port = 4010, host = '127.0.0.1', frontReady = asy
       });
       return;
     }
-    if (url.pathname === '/__design-match/cookies') { send(response, 200, [{ name: 'accessToken', value: sessionToken() }]); return; }
+    if (url.pathname === '/__design-match/cookies') { send(response, 200, [{ name: SESSION_COOKIE, value: sessionToken(), path: '/', secure: true }]); return; }
     if (url.pathname === '/__design-match/ready') {
       frontReady().then(ok => send(response, ok ? 200 : 503, { ready: ok }), () => send(response, 503, { ready: false }));
       return;
