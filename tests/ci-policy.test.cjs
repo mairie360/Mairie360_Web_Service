@@ -59,7 +59,7 @@ test('CI and local toolchains support the npm release-age policy', () => {
 });
 
 const workflow = () => yaml.load(read('.github/workflows/cicd.yml'));
-const digest = '55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205';
+const digest = 'be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c';
 
 test('production and development install the lock with a required ephemeral secret and readonly npm policy', () => {
   for (const file of ['Dockerfile', 'development.Dockerfile']) {
