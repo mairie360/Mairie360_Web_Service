@@ -47,9 +47,9 @@ describe('Dashboard unusable bootstrap recovery', () => {
     render(<Home />);
     await screen.findByRole('button', { name: /Projet confirmé/ });
     await user.click(screen.getByRole('button', { name: /Confirmé/ }));
-    await user.click(await screen.findByText('Déconnexion', { exact: true }));
+    await user.click(await screen.findByText('Se déconnecter', { exact: true }));
     // MAIR-919: lib-components 2.x confirms the logout first (MAIR-834).
-    await user.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' }));
     await screen.findByText('La déconnexion est temporairement indisponible.');
     vi.mocked(getDashboardBootstrap).mockResolvedValueOnce({ userFirstName: 'Non confirmé' });
     // MAIR-1378: the unavailable calendar is retried from its tile.

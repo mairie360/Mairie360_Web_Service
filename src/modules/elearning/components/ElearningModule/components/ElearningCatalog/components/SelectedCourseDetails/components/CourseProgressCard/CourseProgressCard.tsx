@@ -45,7 +45,7 @@ export const CourseProgressCard = ({ statusValue, progress, chapters, next, dead
         <StatusPill size="s" dot label={status.label} tone={status.tone} />
         <Text as="span" size="xs" tone="muted">{done} / {chapters.length} chapitres</Text>
       </div>
-      <ProgressMeter label="Progression" value={progress} />
+      <ProgressMeter size="s" label="Progression" value={progress} />
       {statusValue === 'not-started' ? (
         <Help>Vous n’avez pas encore commencé cette formation.{deadline ? ` Elle est à terminer avant le ${frenchDate(deadline)}.` : ''}</Help>
       ) : (

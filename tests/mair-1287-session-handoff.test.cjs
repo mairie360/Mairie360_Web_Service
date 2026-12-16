@@ -74,7 +74,9 @@ test('MAIR-1287 in production the session cookies are host-only, read back under
   assert.equal(accessCookieHeader('a.b.c'), '__Host-accessToken=a.b.c');
   const { accessCookieName, liveAccessToken } = require('../server/ws-relay.cjs');
   assert.equal(accessCookieName({ NODE_ENV: 'production' }), '__Host-accessToken');
-  assert.equal(liveAccessToken('accessToken=shared; __Host-accessToken=own', Date.now(), '__Host-accessToken'), 'own', 'a shared cookie of a former front is ignored');
+  // The relay only relays a live JWT (MAIR-1306), so both cookies are JWT-shaped.
+  const jwt = (sub) => ['eyJhbGciOiJFZERTQSJ9', Buffer.from(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url'), 'c2ln'].join('.');
+  assert.equal(liveAccessToken(`accessToken=${jwt('shared')}; __Host-accessToken=${jwt('own')}`, Date.now(), '__Host-accessToken'), jwt('own'), 'a shared cookie of a former front is ignored');
   process.env.NODE_ENV = 'test';
   assert.deepEqual(ownSessionCookieNames(), { access: 'accessToken', refresh: 'refreshToken' });
   assert.equal(accessCookieName({ NODE_ENV: 'test' }), 'accessToken');

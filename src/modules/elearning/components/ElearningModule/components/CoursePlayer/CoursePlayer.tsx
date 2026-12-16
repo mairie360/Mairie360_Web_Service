@@ -143,7 +143,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
         <h1 className="truncate text-[length:var(--mairie-text-m)] font-bold">{course.title}</h1>
       </div>
       <div className="relative w-full sm:w-60" data-player-progress>
-        <ProgressMeter label="Progression" value={progress} showValue={false} />
+        <ProgressMeter size="s" label="Progression" value={progress} showValue={false} />
         <Text as="span" size="s" tone="muted" className="absolute right-0 top-0 tabular-nums">
           {summary.completedChapters} / {chapters.length} · {Math.round(progress)} %
         </Text>

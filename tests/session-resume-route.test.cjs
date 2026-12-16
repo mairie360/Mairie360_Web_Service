@@ -106,14 +106,18 @@ test('MAIR-1423 in production, a resume without any session is handed to Login o
   route();
 });
 
-test('MAIR-1423 in production without COOKIE_DOMAIN, the resume refuses (503) instead of reaching Login', async () => {
+test('MAIR-1287 in production the resume needs no COOKIE_DOMAIN: host-only cookies, so without a session it opens Login', async () => {
+  // lib-components 3: the session cookies are host-only (`__Host-` / `__Secure-`), so no cookie domain is needed
+  // and the former « no COOKIE_DOMAIN → 503 » guard of MAIR-1423 is gone.
   process.env.NODE_ENV = 'production';
   runtime.refreshToken = undefined;
   runtime.accessToken = undefined;
-  owner(async () => assert.fail('an incomplete session configuration renews nothing'));
+  owner(async () => assert.fail('a resume without a refresh token renews nothing'));
   const response = await fetch('/api/auth/resume?next=%2Fprojets');
-  assert.equal(response.status, 503);
-  assert.equal(response.headers.get('location'), null);
+  assert.equal(response.status, 303);
+  const destination = new URL(response.headers.get('location'));
+  assert.equal(destination.origin, loginOrigin);
+  assert.equal(destination.searchParams.get('redirect'), FRONT_ORIGIN + '/projets');
   assert.deepEqual(runtime.owner.calls, []);
   route();
 });

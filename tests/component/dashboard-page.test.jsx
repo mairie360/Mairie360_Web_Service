@@ -310,9 +310,9 @@ describe("Dashboard page", () => {
   it("does not turn a logout failure into a bootstrap retry or hide confirmed cards", async () => {
     const user = await openDashboard();
     await user.click(screen.getByRole("button", { name: /Test/ }));
-    await user.click(await screen.findByText("Déconnexion", { exact: true }));
+    await user.click(await screen.findByText("Se déconnecter", { exact: true }));
     // MAIR-919: lib-components 2.x confirms the logout first (MAIR-834).
-    await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Se déconnecter" }));
     expect((await findPageAlert()).textContent).toBe("La déconnexion est temporairement indisponible.Réessayez dans quelques instants.");
     expect(screen.getByRole("button", { name: /Projet test/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Réessayer le chargement" })).toBeNull();
@@ -353,9 +353,9 @@ describe("Dashboard page", () => {
     await waitFor(() => expect(screen.getByText("Les dernières données reçues restent affichées.")).toBeTruthy());
     expect(screen.getByRole("button", { name: /Projet test/ })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Test/ }));
-    await user.click(await screen.findByText("Déconnexion", { exact: true }));
+    await user.click(await screen.findByText("Se déconnecter", { exact: true }));
     // MAIR-919: lib-components 2.x confirms the logout first (MAIR-834).
-    await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Se déconnecter" }));
     await screen.findByText("La déconnexion est temporairement indisponible.");
     expect(getDashboardBootstrap).toHaveBeenCalledTimes(3);
 

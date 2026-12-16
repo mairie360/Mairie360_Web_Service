@@ -68,7 +68,7 @@ export const ResumeCard = ({ suggestion, busy, onResume, onShowDetails }: Resume
           </Text>
         ) : null}
         <div className="relative max-w-[460px]" data-resume-progress>
-          <ProgressMeter label="Progression" value={progress} showValue={false} />
+          <ProgressMeter size="s" label="Progression" value={progress} showValue={false} />
           <Text as="span" size="s" tone="muted" className="absolute right-0 top-0 tabular-nums">
             {completedChapters} / {chapterCount} chapitres · {Math.round(progress)} %
           </Text>

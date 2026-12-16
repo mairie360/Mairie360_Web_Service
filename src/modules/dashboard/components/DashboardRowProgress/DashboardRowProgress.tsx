@@ -20,7 +20,7 @@ export const progressPercent = (value: number) => Math.round(Math.min(100, Math.
  */
 export const DashboardRowProgress = ({ value, tone = "accent" }: DashboardRowProgressProps) => (
   <span className={`dashboard-row-progress dashboard-row-progress-${tone}${tone === "training" ? " dashboard-training-progress" : ""}`}>
-    <ProgressMeter label="Progression" value={value} size="m" showValue={false} tone={tone === "training" ? "module-training" : "primary"} className="dashboard-row-meter" />
+    <ProgressMeter label="Progression" value={value} size="s" showValue={false} tone={tone === "training" ? "module-training" : "primary"} className="dashboard-row-meter" />
     <Text as="span" size="s" weight="medium" tone="muted" className="dashboard-row-percent">{progressPercent(value)} %</Text>
   </span>
 );
