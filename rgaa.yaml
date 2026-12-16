@@ -2,13 +2,16 @@
 # RGAA 4.1.2 scope of the single front (MAIR-316), one block of states per section, checked by the rgaa job of mairie360/CICD
 # promote-prod.yml on the staging image (format: CICD README, "RGAA scope").
 version: 1
-target: http://mairie360-front:5000
+# localhost: the runner shares the network namespace of the front (docker-compose-accessibility.yml), so that
+# the browser keeps the Secure `__Host-accessToken` cookie of the production image.
+target: http://localhost:5000
 
 # Sessions (MAIR-680): the engine signs an EdDSA accessToken for the user of a state (as:), like Core
 # API, with the run's JWT_PRIVATE_KEY that docker-compose-accessibility.yml hands to the runner
 # (accessibility_test.sh generates the key pair). No secret is committed here.
 session:
   jwt_timeout: 3600
+  cookie: __Host-accessToken
 
 users:
   # Responsable (init-accessibility.sql): owns the projects of the board, can create and manage

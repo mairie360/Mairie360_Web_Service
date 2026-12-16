@@ -1,7 +1,8 @@
 // Réponses BFF conformes aux contrats (validées dans network-contract.test.cjs) et session des tests.
 
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-const ACCESS_TOKEN = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 })}.signature`;
+// Signed like the authentication service with the key of `JWT_PUBLIC_KEY` (`../session-key.cjs`): the guard checks it.
+const ACCESS_TOKEN = require('../session-key.cjs').signedSessionJwt({ sub: '1' });
 
 /** SettingsProfile (BFF_Settings). */
 function profile(overrides = {}) {
