@@ -192,6 +192,8 @@ l’absence de débordement. Les événements gardent leurs seuils à 1/2/3 colo
 
 Le seul contrat de ce front est le paquet publié `@mairie360/bff-mairie360-openapi`, épinglé sur une version exacte : une release `X.Y.Z`, ou, tant qu’aucune release n’est coupée, le paquet `0.0.0-dev.<sha>` publié par la CICD pour le commit courant du `main` de Mairie360_BFF (MAIR-509), ou, une fois ce commit livré en staging, le paquet `0.0.0-staging.<sha40>` du même commit, préféré lors d’une release staging pour la lisibilité (MAIR-600 ; ni plage, ni `0.0.0-staging.<sha court>` ; `scripts/contract-version.mjs` porte cette règle ; les stacks démarrent les images amont sur le tag mobile de l’étape testée, `${UPSTREAM_TAG:-dev}`, MAIR-998), jamais le checkout local du BFF. Pour adopter une nouvelle version publiée:
 
+Une pull request peut aussi épingler `0.0.0-pr-<n>-<sha7>`, la préversion que la CICD publie pour une pull request ouverte du BFF (MAIR-1244), pour tester un changement de contrat avant sa fusion ; la vérification `contract_pins` de mairie360/CICD échoue tant qu’elle n’est pas remplacée par la `0.0.0-dev-<sha7>` du commit de fusion.
+
 ```bash
 npm install --save-exact @mairie360/bff-mairie360-openapi@<version>
 npm run contracts:sync
