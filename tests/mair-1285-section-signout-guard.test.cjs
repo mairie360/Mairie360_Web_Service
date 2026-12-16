@@ -67,3 +67,28 @@ for (const [section, module] of [
     assert.equal(claimLoginNavigation(window.location), true, 'the shared client may still open Login on a later 401');
   });
 }
+
+// MAIR-1285 (review): the guard is taken before the sign-out request, not once it has answered. A shared read refused
+// while `/api/auth/logout` is pending would otherwise open Login first and unload the page before the sign-out chose
+// its destination.
+for (const [section, signOut] of sections) {
+  test(`MAIR-1285 a shared 401 while the ${section} sign-out is pending cannot navigate`, async () => {
+    let release;
+    global.fetch = async () => { await new Promise((resolve) => { release = resolve; }); return Response.json({ session_revoked: true }); };
+    const pending = signOut()();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(claimLoginNavigation(window.location), false, 'the pending sign-out holds the shared guard');
+    assert.deepEqual(destinations, []);
+    release();
+    await pending;
+    assert.equal(destinations.length, 1);
+    assert.equal(new URL(destinations[0]).origin, 'https://login.test.example');
+  });
+
+  test(`MAIR-1285 a ${section} sign-out without a Login destination gives the shared guard back`, async () => {
+    setBrowserFrontUrls({ LOGIN_FRONT_URL: 'javascript:alert(1)', MAIRIE360_FRONT_URL: 'https://app.test.example/' });
+    await assert.rejects(signOut()());
+    assert.deepEqual(destinations, []);
+    assert.equal(claimLoginNavigation(window.location), true, 'the shared client may still open Login on a later 401');
+  });
+}
