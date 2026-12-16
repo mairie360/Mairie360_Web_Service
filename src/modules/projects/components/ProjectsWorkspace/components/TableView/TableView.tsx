@@ -5,6 +5,7 @@ import { Checkbox, DataTable, PriorityPill, ProgressMeter, StatusBadge, StatusPi
 import type { DataTableColumn } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
 import { formatProjectDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { useInstanceToday } from '../../use-instance-today';
 import { priorityRank, sortableDate, sortRows, statusRank, type SortValue, type TableSort } from '../../table-sort';
 import { ProjectActionsMenu } from '../ProjectCard/components/ProjectActionsMenu';
 import type { Project } from '@/modules/projects/types/project';
@@ -83,6 +84,8 @@ export function TableView({
   onResetFilters?: () => void;
 }) {
   const [sort, setSort] = useState<TableSort<SortKey> | null>(null);
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the table).
+  const today = useInstanceToday();
   if (projects.length === 0) return <EmptyState onReset={onResetFilters} />;
 
   const selected = selectedProjectIds ?? new Set<string>();
@@ -144,7 +147,7 @@ export function TableView({
       header: 'Échéance',
       kind: 'content',
       sortable: true,
-      cell: (project) => isProjectOverdue(project)
+      cell: (project) => isProjectOverdue(project, today)
         ? (
           // The pill replaces the date (Figma F1 1.2); the date stays available on hover and to screen readers.
           <span title={`Échéance : ${formatProjectDate(project.dueDate)}`}>

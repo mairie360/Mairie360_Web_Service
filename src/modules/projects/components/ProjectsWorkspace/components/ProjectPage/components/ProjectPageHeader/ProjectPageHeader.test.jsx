@@ -61,3 +61,32 @@ describe('ProjectPageHeader (MAIR-846)', () => {
     });
   });
 });
+
+// MAIR-1423: a project page reached by its URL is rendered by the server; « En retard » read from the server's day broke
+// its hydration (error #418) whenever the browser's day differed. The pill is drawn from the browser's day once hydrated.
+describe('ProjectPageHeader hydration (MAIR-1423)', () => {
+  it('MAIR-1423 hydrates the server header without error, then flags « En retard » from the browser day', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const { hydrateRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const element = <ProjectPageHeader project={project({ dueDate: '2026-06-30', status: 'in-progress' })} titleId="t" onBack={vi.fn()} />;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const container = document.createElement('div');
+    try {
+      vi.setSystemTime(new Date('2026-01-15T10:00:00Z'));
+      container.innerHTML = renderToString(element);
+      document.body.appendChild(container);
+      expect(container.innerHTML).not.toMatch(/En retard/);
+      vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+      const recoverable = vi.fn();
+      let root;
+      await act(async () => { root = hydrateRoot(container, element, { onRecoverableError: recoverable }); });
+      expect(recoverable).not.toHaveBeenCalled();
+      expect(within(container.querySelector('[aria-label="Résumé du projet"]')).getByText('En retard')).toBeTruthy();
+      await act(async () => root.unmount());
+    } finally {
+      container.remove();
+      vi.useRealTimers();
+    }
+  });
+});
