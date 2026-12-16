@@ -53,7 +53,8 @@ function shadow(value) {
 describe('actual Settings page with the published shell and consumer styles', () => {
   it('applies the reference typography, main inset and panel shadows', async () => {
     await page();
-    expect(getComputedStyle(document.documentElement).fontSize).toBe('17px');
+    // MAIR-1255: the browser root size; lib-components 3 no longer forces 17 px on the root (MAIR-1387).
+    expect(getComputedStyle(document.documentElement).fontSize).toBe('16px');
     // MAIR-1384: the artifact main inset; the section sets no text size of its own (settings-style-policy.test.cjs).
     expect(getComputedStyle(screen.getByRole('main')).padding).toBe('20px 32px 40px');
     const user = userEvent.setup();

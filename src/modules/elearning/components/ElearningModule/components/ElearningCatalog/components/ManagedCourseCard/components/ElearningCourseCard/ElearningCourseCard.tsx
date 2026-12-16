@@ -80,7 +80,7 @@ export const ElearningCourseCard = ({ course, onOpen, busy = false, actions }: E
         </Text>
       </div>
       {/* MAIR-1382: the 8 px track of the artifact's tiles (`size="m"`), not the thin one. */}
-      <ProgressMeter label="Progression" value={progress} />
+      <ProgressMeter size="s" label="Progression" value={progress} />
       {actions ? <div className="relative z-10 flex justify-end gap-2">{actions}</div> : null}
     </Card>
   );

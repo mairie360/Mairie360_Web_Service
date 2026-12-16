@@ -47,7 +47,7 @@ export const ProtectionSection = (props: ProtectionSectionProps) => {
         {/* MAIR-1258 (29/11 pass): one score row « bar · 2/3 · pill », as in the artifact; the meter keeps its label for
             screen readers only (`.settings-protection-score` in settings.css). */}
         <div className="settings-protection-score flex items-center gap-3" data-protection-score={score}>
-          <ProgressMeter className="min-w-0 flex-1" label={`Score de protection : ${score} sur 3`} value={Math.round((score / 3) * 100)} showValue={false} />
+          <ProgressMeter size="s" className="min-w-0 flex-1" label={`Score de protection : ${score} sur 3`} value={Math.round((score / 3) * 100)} showValue={false} />
           <Body as="span" weight="semibold" aria-hidden="true">{score}/3</Body>
           <StatusPill label={verdict.label} tone={verdict.tone} dot />
         </div>

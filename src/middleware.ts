@@ -5,6 +5,8 @@ export const middleware = createAuthGuard({
   paths: contract.paths,
   frontUrl: () => process.env.MAIRIE360_FRONT_URL?.trim() ?? '',
   loginUrl: () => process.env.LOGIN_FRONT_URL?.trim() ?? '',
+  // The access cookie is a session only once its signature checks out against the authentication service's key.
+  publicKey: () => process.env.JWT_PUBLIC_KEY,
   // Legacy `/profile` bookmarks open the settings section of this front.
   profileUrl: () => {
     const origin = publicOrigin(process.env.MAIRIE360_FRONT_URL);

@@ -41,13 +41,21 @@ function upstreamSocketUrl(baseUrl, path) {
 }
 
 /**
- * The `accessToken` cookie when it is a JWT (three base64url segments, a JSON payload with a numeric `exp`) that has
- * not expired. Anything else is refused before any upstream call: the session cookie is always such a JWT, and
+ * Name of this front's access cookie: host-only `__Host-accessToken` on HTTPS (production), the plain name otherwise,
+ * as the session handlers of the lib set it.
+ */
+function accessCookieName(env = process.env) {
+  return env.NODE_ENV === 'production' ? '__Host-accessToken' : 'accessToken';
+}
+
+/**
+ * This front's access cookie when it is a JWT (three base64url segments, a JSON payload with a numeric `exp`) that
+ * has not expired. Anything else is refused before any upstream call: the session cookie is always such a JWT, and
  * relaying arbitrary values would let a client make the BFF verify junk at will.
  */
-function liveAccessToken(cookieHeader, now = Date.now()) {
+function liveAccessToken(cookieHeader, now = Date.now(), name = accessCookieName()) {
   const token = String(cookieHeader ?? '').split(';').map(part => part.trim())
-    .find(part => part.startsWith('accessToken='))?.slice('accessToken='.length);
+    .find(part => part.startsWith(name + '='))?.slice(name.length + 1);
   if (!cookieValue(token)) return undefined;
   const segments = token.split('.');
   if (segments.length !== 3 || !segments.every(segment => /^[A-Za-z0-9_-]+$/.test(segment))) return undefined;
@@ -231,4 +239,4 @@ function createWsRelay({
   return handleUpgrade;
 }
 
-module.exports = { createWsRelay, liveAccessToken, clientAddress, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };
+module.exports = { createWsRelay, liveAccessToken, accessCookieName, clientAddress, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };

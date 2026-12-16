@@ -144,9 +144,10 @@ describe('DashboardPage', () => {
 describe('MAIR-1223 shared header', () => {
   const bootstrap = (communeName: string | null) => ({ userFirstName: 'Alice', userLastName: 'Martin', userRole: 'Agent', communeName, projects: [], tasks: [], events: [], trainings: [], metrics: { totalProjects: 0, eventsThisMonth: 0, eventsPeriod: { from: '2026-11-01', to: '2026-11-30' } }, sources: { projects: 'available', tasks: 'available', calendar: 'available', trainings: 'available', messages: 'available' }, unreadMessages: 0, onboardingCompleted: true });
 
-  it('names the commune of the bootstrap in the header and the navigation, never the library sample', () => {
+  // lib-components 3 (MAIR-1377): the commune is named in the navigation band only, as on the artifact.
+  it('names the commune of the bootstrap in the navigation, never in the header nor the library sample', () => {
     const { container } = render(<FramedDashboard initialData={bootstrap('Saint-Pierre') as never} />);
-    expect(container.querySelector('header')?.textContent).toContain('Saint-Pierre');
+    expect(container.querySelector('header')?.textContent).not.toContain('Saint-Pierre');
     expect(container.querySelector('aside')?.textContent).toContain('Saint-Pierre');
     expect(container.textContent).not.toContain('Saint-André');
   });

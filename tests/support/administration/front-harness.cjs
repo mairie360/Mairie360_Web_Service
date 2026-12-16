@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const { signedSessionJwt } = require('../session-key.cjs');
 const path = require('node:path');
 const Module = require('node:module');
 const ts = require('typescript');
@@ -74,9 +75,8 @@ function routePattern(file) {
   return { prefix: `/${(catchAll === -1 ? segments : segments.slice(0, catchAll)).join('/')}`, catchAll: catchAll !== -1 };
 }
 
-const base64Url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-/** JWT non signé : le front ne vérifie que `exp`, la signature est l'affaire du BFF. */
-const jwt = (payload = {}) => `${base64Url({ alg: 'HS256', typ: 'JWT' })}.${base64Url({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600, ...payload })}.signature`;
+/** Session JWT signed like the authentication service, with the key of `JWT_PUBLIC_KEY`: the guard checks its signature. */
+const jwt = (payload = {}) => signedSessionJwt({ sub: '1', ...payload });
 
 /**
  * Simule le navigateur et le serveur Next.js autour du vrai code du front :
@@ -190,7 +190,7 @@ class FrontHarness {
 
     let requestHeaders = new Headers(headers);
     if (this.matcher.test(url.pathname)) {
-      const result = this.middleware.middleware(build(requestHeaders));
+      const result = await this.middleware.middleware(build(requestHeaders));
       if (result.headers.has('location')) return result;
       // NextResponse.next({ request: { headers } }) : Next.js remplace les en-têtes listés.
       const overridden = result.headers.get('x-middleware-override-headers');
