@@ -188,8 +188,9 @@ describe('the proxy exposes exactly the contract', () => {
     }
     // The single BFF serves no sign-in route (the Login front signs in on the auth service), only the renewal and
     // the end of the session this front owns (MAIR-1267), both POST.
-    assert.deepEqual(paths.filter((template) => template.startsWith('/auth')).sort(), ['/auth/logout', '/auth/refresh']);
-    assert.deepEqual(['/auth/refresh', '/auth/logout'].map((template) => Object.keys(dashboardContract.document.paths[template])), [['post'], ['post']]);
+    // The session operations the front's server calls itself (renewal, end, and the Login handoff of MAIR-1287).
+    assert.deepEqual(paths.filter((template) => template.startsWith('/auth')).sort(), ['/auth/exchange', '/auth/logout', '/auth/refresh']);
+    assert.deepEqual(['/auth/refresh', '/auth/logout', '/auth/exchange'].map((template) => Object.keys(dashboardContract.document.paths[template])), [['post'], ['post'], ['post']]);
   });
 
   test('MAIR-1235 no page route of a section shadows a contract path', () => {

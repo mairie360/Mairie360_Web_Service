@@ -99,7 +99,8 @@ const SETTINGS_OPERATIONS = {
   'POST /settings/2fa/backup-codes': { send: { code: '123456' }, reply: { body: { backup_codes: Array.from({ length: 10 }, (_, index) => `cd${index}e-f${index}gh`) } } },
   // MAIR-811: passkeys.
   'GET /settings/passkeys': { reply: { body: [{ id: 12, label: 'Ordinateur de la mairie', provider: 'Google Password Manager', created_at: '2026-11-17T09:30:00+00:00', last_used_at: null }] } },
-  'POST /settings/passkeys/options': { reply: { body: { options: { publicKey: { challenge: 'Y2hhbGxlbmdl', user: { id: 'dXNlcg', name: 'agent', displayName: 'Agent' } } } } } },
+  // MAIR-1286: the BFF asks for the current password (or a second-factor code) before it hands out a challenge.
+  'POST /settings/passkeys/options': { send: { current_password: 'secret' }, reply: { body: { options: { publicKey: { challenge: 'Y2hhbGxlbmdl', user: { id: 'dXNlcg', name: 'agent', displayName: 'Agent' } } } } } },
   'POST /settings/passkeys': { send: { label: 'Téléphone', credential: { id: 'cred' } }, reply: { status: 201, body: { id: 13, label: 'Téléphone', provider: null, created_at: '2026-11-17T09:30:00+00:00', last_used_at: null } } },
   'DELETE /settings/passkeys/{id}': { path: '/settings/passkeys/12', reply: { status: 204 } },
   // MAIR-892 / MAIR-876: sessions and password (Settings V2).
