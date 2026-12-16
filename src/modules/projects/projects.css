@@ -1,7 +1,8 @@
 /* Layout rules of the projects section, scoped to its shell class so they never reach another section.
- * Colours, the frame, buttons, cards, modals and toasts are rendered as the library draws them.
- * MAIR-1388: the screens are drawn on the font of the lib (Geist), like the other sections; the system font the
- * first versions forced here, and the rule that made the controls inherit it, are gone. */
+ * Colours, the frame, buttons, cards, modals and toasts are rendered as the library draws them. */
+
+/* MAIR-1379: no font rule. The section is drawn in the shared font (Geist) and its controls keep the size and weight
+ * the library gives them: a local reset of the control font used to flatten every button, tab and segmented control to 400. */
 
 /* A list view fades and rises in when the view changes (the section's content, not a library component). */
 @keyframes m360-view-enter {

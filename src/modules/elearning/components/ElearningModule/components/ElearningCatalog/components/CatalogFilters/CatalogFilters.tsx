@@ -42,6 +42,7 @@ const filterLabel = (name: string, value: string, all: string) => (value === 'al
  * MAIR-1257 (artifact order): search, Catégorie, Statut, Origine (administrators), Caractère, then the count on
  * the right of the same row; the filters are plain selects (no funnel icon, lib 2.9.0 `icon={false}`).
  * Every change goes up through a callback: nothing reads the DOM of a component.
+ * MAIR-1382 (artifact `.toolbar`): the search grows from 280 to 380 px, the count is a 12 px caption.
  */
 export const CatalogFilters = ({
   search, category, status, requirement, categories, statuses, requirements, resultLabel,
@@ -55,7 +56,7 @@ export const CatalogFilters = ({
       value={search}
       onChange={event => onSearchChange(event.target.value)}
       onClear={() => onSearchChange('')}
-      className="w-full sm:w-[360px]"
+      className="w-full sm:w-auto sm:min-w-0 sm:flex-[1_1_280px] sm:max-w-[380px]"
     />
     <FilterSelect mode="menu" icon={false} label={filterLabel('Catégorie', category, allLabel(categories, 'Toutes les catégories'))} allLabel={allLabel(categories, 'Toutes les catégories')} options={choices(categories)}
       value={toFilter(category)} onChange={value => onCategoryChange(fromFilter(value))} />
@@ -67,6 +68,6 @@ export const CatalogFilters = ({
     ) : null}
     <FilterSelect mode="menu" icon={false} label={filterLabel('Caractère', requirement, 'Obligatoires et facultatives')} allLabel="Obligatoires et facultatives" options={choices(requirements)}
       value={toFilter(requirement)} onChange={value => onRequirementChange(fromFilter(value))} />
-    <Text tone="muted" size="s" aria-live="polite" data-catalog-count="" className="ml-auto self-center">{resultLabel}</Text>
+    <Text tone="muted" size="xs" aria-live="polite" data-catalog-count="" className="ml-auto self-center">{resultLabel}</Text>
   </div>
 );

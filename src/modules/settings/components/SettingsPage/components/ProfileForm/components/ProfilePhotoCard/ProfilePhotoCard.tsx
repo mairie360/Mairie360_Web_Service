@@ -24,7 +24,7 @@ const initialsOf = (firstName: string, lastName: string) => `${firstName.trim().
  * card title already shows it.
  */
 export const ProfilePhotoCard = ({ profile, photoUrl, photoError, disabled, onPhoto }: ProfilePhotoCardProps) => (
-  <Panel icon={Camera} title="Photo de profil" description="Visible dans la messagerie, les projets et l’annuaire." className="settings-photo-card" fill>
+  <Panel icon={Camera} title="Photo de profil" description="Visible dans la messagerie, les projets et l’annuaire." className="settings-photo-card" fill divider>
     {/* The lib marker would start with « ProfilePhotoField », which ZAP 10031 reads as the reflected `?tab=profile`:
         a caller name first keeps « ProfilePhotoField » for the RGAA engine (`~=` match) without that prefix. */}
     <ProfilePhotoField data-m360-component="SettingsPhoto" id="settings-photo" label={<span className="sr-only">Photo de profil</span>}

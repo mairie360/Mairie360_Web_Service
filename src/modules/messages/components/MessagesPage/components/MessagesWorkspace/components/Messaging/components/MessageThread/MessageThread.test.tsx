@@ -61,6 +61,20 @@ describe('MessageThread empty states', () => {
   });
 });
 
+describe('MessageThread without any conversation (MAIR-1381)', () => {
+  it('MAIR-1381 titles « Commencez à échanger » as the h2 of the area and offers its two actions, on the page background', () => {
+    const base = { messages: [], mentionOptions: [], businessReferenceOptions: [] };
+    const onNewMessage = vi.fn(); const onCreateGroup = vi.fn();
+    const { container } = render(<MessageThread {...base} hasConversation={false} conversationCount={0} onNewMessage={onNewMessage} onCreateGroup={onCreateGroup} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Commencez à échanger' })).toBeVisible();
+    expect(screen.getByText('Écrivez à un agent ou réunissez plusieurs agents dans un groupe.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Nouveau message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Créer un groupe' }));
+    expect(onNewMessage).toHaveBeenCalledTimes(1); expect(onCreateGroup).toHaveBeenCalledTimes(1);
+    expect(container.firstElementChild).toHaveClass('bg-[var(--mairie-background)]', 'gap-[14px]', 'px-[20px]', 'py-[18px]');
+  });
+});
+
 // MAIR-1160: jsdom has no layout. The thread region gets a 300 px viewport over 100 px messages; the geometry
 // follows its scrollTop so that the hook reads what an agent would see.
 describe('MessageThread unread reading (MAIR-1160)', () => {
@@ -122,8 +136,8 @@ describe('MessageThread unread reading (MAIR-1160)', () => {
     expect(scrolls[0]).toEqual({ top: 352, behavior: 'auto' });
     expect(onRead).not.toHaveBeenCalled();
     // m5 and m6 are on screen: four unread messages are left, announced in the polite region.
-    expect(screen.getByRole('button', { name: '4 nouveaux messages' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '4 nouveaux messages' }).closest('[aria-live="polite"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '4 messages non lus, aller aux derniers messages' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '4 messages non lus, aller aux derniers messages' }).closest('[aria-live="polite"]')).not.toBeNull();
   });
 
   it('counts down while the agent scrolls, then hides the pill and marks read once at the end', () => {
@@ -131,10 +145,10 @@ describe('MessageThread unread reading (MAIR-1160)', () => {
     const onRead = vi.fn();
     render(<MessageThread hasConversation conversationKey="c1" messages={messages(10)} unreadIds={['m5', 'm6', 'm7', 'm8', 'm9', 'm10']} onRead={onRead} {...threadProps} />);
     act(() => agentScrollTo(500));
-    expect(screen.getByRole('button', { name: '2 nouveaux messages' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2 messages non lus, aller aux derniers messages' })).toBeInTheDocument();
     expect(onRead).not.toHaveBeenCalled();
     act(() => agentScrollTo(700));
-    expect(screen.queryByRole('button', { name: /nouveaux? messages?/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /messages? non lus?/ })).toBeNull();
     expect(onRead).toHaveBeenCalledTimes(1);
     act(() => agentScrollTo(700));
     expect(onRead).toHaveBeenCalledTimes(1);
@@ -152,15 +166,15 @@ describe('MessageThread unread reading (MAIR-1160)', () => {
     install(10);
     const onRead = vi.fn();
     const { unmount } = render(<MessageThread hasConversation conversationKey="c1" messages={messages(10)} unreadIds={['m5', 'm6', 'm7', 'm8', 'm9', 'm10']} onRead={onRead} {...threadProps} />);
-    await userEvent.click(screen.getByRole('button', { name: '4 nouveaux messages' }));
+    await userEvent.click(screen.getByRole('button', { name: '4 messages non lus, aller aux derniers messages' }));
     expect(scrolls.at(-1)).toEqual({ top: 1000, behavior: 'smooth' });
     act(() => { fireEvent.scroll(region()); });
     expect(onRead).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /nouveaux messages/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /messages non lus/ })).toBeNull();
     unmount();
     reduced = true;
     render(<MessageThread hasConversation conversationKey="c2" messages={messages(10)} unreadIds={['m8', 'm9', 'm10']} onRead={vi.fn()} {...threadProps} />);
-    await userEvent.click(screen.getByRole('button', { name: /nouveaux? messages?/ }));
+    await userEvent.click(screen.getByRole('button', { name: /messages? non lus?/ }));
     expect(scrolls.at(-1)).toEqual({ top: 1000, behavior: 'auto' });
   });
 
@@ -175,7 +189,7 @@ describe('MessageThread unread reading (MAIR-1160)', () => {
     const onRead = vi.fn();
     const { rerender } = render(<MessageThread hasConversation conversationKey="c1" messages={messages(2)} unreadIds={['m2']} onRead={onRead} {...threadProps} />);
     expect(onRead).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /nouveau message/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /message non lu/ })).toBeNull();
     restore(); install(10); scrolls = [];
     rerender(<MessageThread hasConversation conversationKey="c3" messages={messages(10)} unreadIds={[]} onRead={onRead} {...threadProps} />);
     expect(scrolls[0]).toEqual({ top: 1000, behavior: 'auto' });

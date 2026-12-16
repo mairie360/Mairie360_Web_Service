@@ -17,7 +17,7 @@ describe('LoginAlertsSection', () => {
     const saved = fixtures.notifications({ login_alerts: true });
     api.saveNotifications.mockResolvedValue(saved);
     render(<LoginAlertsSection enabled={null} disabled={false} onSaved={onSaved} onNotify={onNotify} onFailure={vi.fn()} />);
-    const toggle = screen.getByRole('switch', { name: 'M’alerter par e-mail à chaque nouvelle connexion' });
+    const toggle = screen.getByRole('switch', { name: 'Alertes de connexion' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     await user.click(toggle);
     expect(api.saveNotifications).toHaveBeenCalledWith({ login_alerts: true });
@@ -30,7 +30,7 @@ describe('LoginAlertsSection', () => {
     const onFailure = vi.fn(); const onSaved = vi.fn();
     api.saveNotifications.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce({ login_alerts: 'yes' });
     render(<LoginAlertsSection enabled={true} disabled={false} onSaved={onSaved} onNotify={vi.fn()} onFailure={onFailure} />);
-    const toggle = () => screen.getByRole('switch', { name: 'M’alerter par e-mail à chaque nouvelle connexion' });
+    const toggle = () => screen.getByRole('switch', { name: 'Alertes de connexion' });
     await user.click(toggle());
     await waitFor(() => expect(toggle().getAttribute('aria-checked')).toBe('true'));
     await user.click(toggle());

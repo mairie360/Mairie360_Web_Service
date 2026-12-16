@@ -27,7 +27,7 @@ export interface UsersList {
   status: AccountStatus | "";
   roleId: number | null;
   sort: UsersSort;
-  /** A search, a state or a role narrows the list (« Effacer les filtres »). */
+  /** A search, a state or a role narrows the list (« Réinitialiser les filtres »). */
   filtered: boolean;
   searchInput: string;
   usersLoading: boolean;
@@ -41,6 +41,8 @@ export interface UsersList {
   loadUsers: () => Promise<boolean>;
   typeSearch: (value: string) => void;
   submitSearch: (event: FormEvent<HTMLFormElement>) => void;
+  /** Empties the search at once (the cross of the field), the filters kept. */
+  clearSearch: () => void;
   /** F02 / F03 / F04: every filter or order change goes back to page 1. */
   setStatus: (status: AccountStatus | "") => void;
   setRole: (roleId: number | null) => void;
@@ -150,13 +152,19 @@ export function useUsersList({ initialPage, initialError, initialSearch, onIniti
     setSearchInput("");
     navigate({ usersSearch: "", status: "", role: "" });
   };
+  /** The cross of the search field: the whole list again, filters kept (MAIR-1383). */
+  const clearSearch = () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    setSearchInput("");
+    navigate({ usersSearch: "" });
+  };
   const confirmMutation = () => { usersReadRevision.current += 1; setUsersMutationConfirmed(true); onTotalChange(null); };
   const invalidateReads = () => { usersReadRevision.current += 1; };
 
   return {
     usersPage, setUsersPage, hasReceivedUsers, page, search: search ?? "", status, roleId: roleId ?? null, sort: sort ?? "name",
     filtered: Boolean(search || status || roleId), searchInput, usersLoading, setUsersLoading, usersError, usersMutationConfirmed,
-    confirmMutation, invalidateReads, loadUsers, typeSearch, submitSearch,
+    confirmMutation, invalidateReads, loadUsers, typeSearch, submitSearch, clearSearch,
     setStatus: (value) => navigate({ status: value }),
     setRole: (value) => navigate({ role: value ? String(value) : "" }),
     setSort: (value) => navigate({ sort: value }),

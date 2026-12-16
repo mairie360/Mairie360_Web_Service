@@ -1,13 +1,13 @@
 import { BffRequestError } from './bff-client';
 import * as api from './settings-api';
-import type { SettingsFeaturePort } from './settings-features';
+import { MIN_PASSWORD_LENGTH, type SettingsFeaturePort } from './settings-features';
 
 /** French reason of a refused password change (MAIR-876): never the upstream text. */
 export function passwordFailure(error: unknown) {
   if (error instanceof BffRequestError) {
     if (error.status === 403) return 'Le mot de passe actuel est incorrect, ou ce compte n’a pas de mot de passe.';
     if (error.status === 429) return 'Trop de tentatives. Réessayez dans quelques minutes.';
-    if (error.status === 400) return 'Le nouveau mot de passe doit contenir entre 8 et 255 caractères et être différent de l’actuel.';
+    if (error.status === 400) return `Le nouveau mot de passe doit contenir entre ${MIN_PASSWORD_LENGTH} et 255 caractères, éviter les mots de passe courants et être différent de l’actuel.`;
   }
   return 'Le mot de passe n’a pas été modifié. Réessayez.';
 }

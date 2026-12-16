@@ -18,7 +18,7 @@ export const EventRow = ({ event, locale, onSelect }: EventRowProps) => {
   return (
     <button type="button" disabled={!onSelect} className="dashboard-row dashboard-event-row" onClick={() => onSelect?.(event)}>
       <EventDateBadge startsAt={event.startsAt} locale={locale} />
-      <span className="min-w-0 flex-1">
+      <span className="dashboard-row-text">
         <Text weight="semibold" truncate>{event.title}</Text>
         <BodySmall as="span" tone="muted" className="dashboard-row-meta"><Icon icon={Clock} size="xs" />{where}</BodySmall>
       </span>

@@ -5,10 +5,11 @@ import { render, act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 
-import DashboardPage, { dashboardUnreadCount, dashboardUser } from './DashboardPage';
+import DashboardPage, { DashboardPageLoading, dashboardUnreadCount, dashboardUser } from './DashboardPage';
 import FramedDashboard from '@tests/component/framed';
 import { pageStatus } from '@tests/component/page-roles';
 import { frontUrl } from '@/lib/front-urls';
+import { bffMairie360 } from '@/lib/bff-client';
 import type { DashboardBootstrap } from '@/modules/dashboard/lib/dashboard-view';
 
 vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
@@ -82,6 +83,34 @@ describe('DashboardPage', () => {
     expect(pageStatus()).toHaveTextContent('Chargement du tableau de bord…');
   });
 
+  it('MAIR-1378 draws the route loading as the dashboard: welcome, the four titled tiles and their skeleton rows, with no read', () => {
+    const read = vi.mocked(bffMairie360.getDashboardBootstrap);
+    read.mockClear();
+    const { container } = render(<DashboardPageLoading renderedAt="2026-10-15T08:00:00Z" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bonjour');
+    expect(screen.getByText('Bienvenue sur votre espace Mairie360.')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Projets récents', 'Tâches en attente', 'Événements à venir', 'Mes formations']);
+    for (const action of ['Voir les projets', 'Voir les tâches', 'Ouvrir le calendrier', 'Voir les formations']) expect(screen.getByRole('button', { name: action })).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-skeleton]')).toHaveLength(12);
+    expect(pageStatus()).toHaveTextContent('Chargement du tableau de bord…');
+    expect(container.querySelector('.dashboard-page')).toHaveAttribute('aria-busy', 'true');
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('MAIR-1378 keeps the first name of the session and shows one card with « Réessayer » when the first read fails', async () => {
+    vi.mocked(bffMairie360.getDashboardBootstrap).mockRejectedValueOnce(new Error('Service indisponible'));
+    const { container } = render(<DashboardPage fallbackFirstName=" Claire " renderedAt="2026-10-15T08:00:00Z" />);
+    const card = await screen.findByRole('region', { name: 'Tableau de bord' });
+    expect(card).toHaveClass('dashboard-failure');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bonjour Claire');
+    // The card follows the welcome header and replaces the four tiles; no page banner, no « Réessayer le chargement ».
+    expect(container.querySelector('.dashboard-welcome')?.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('heading', { name: 'Projets récents' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer le chargement' })).toBeNull();
+    expect(screen.queryByText(/Service indisponible/)).toBeNull();
+  });
+
   it('MAIR-1106: hands the unread count of the bootstrap to the « Messagerie » entry of the shared shell', async () => {
     const data = { userFirstName: 'Alice', userLastName: 'Martin', userRole: 'Agent', communeName: null, projects: [], tasks: [], events: [], trainings: [], metrics: { totalProjects: 0, eventsThisMonth: 0, eventsPeriod: { from: '2026-11-01', to: '2026-11-30' } }, sources: { projects: 'available', tasks: 'available', calendar: 'available', trainings: 'available', messages: 'available' }, unreadMessages: 5, onboardingCompleted: true };
     vi.mocked(frontUrl).mockImplementation(() => 'https://front.test/');
@@ -115,9 +144,10 @@ describe('DashboardPage', () => {
 describe('MAIR-1223 shared header', () => {
   const bootstrap = (communeName: string | null) => ({ userFirstName: 'Alice', userLastName: 'Martin', userRole: 'Agent', communeName, projects: [], tasks: [], events: [], trainings: [], metrics: { totalProjects: 0, eventsThisMonth: 0, eventsPeriod: { from: '2026-11-01', to: '2026-11-30' } }, sources: { projects: 'available', tasks: 'available', calendar: 'available', trainings: 'available', messages: 'available' }, unreadMessages: 0, onboardingCompleted: true });
 
-  it('names the commune of the bootstrap in the header and the navigation, never the library sample', () => {
+  // lib-components 3 (MAIR-1377): the commune is named in the navigation band only, as on the artifact.
+  it('names the commune of the bootstrap in the navigation, never in the header nor the library sample', () => {
     const { container } = render(<FramedDashboard initialData={bootstrap('Saint-Pierre') as never} />);
-    expect(container.querySelector('header')?.textContent).toContain('Saint-Pierre');
+    expect(container.querySelector('header')?.textContent).not.toContain('Saint-Pierre');
     expect(container.querySelector('aside')?.textContent).toContain('Saint-Pierre');
     expect(container.textContent).not.toContain('Saint-André');
   });

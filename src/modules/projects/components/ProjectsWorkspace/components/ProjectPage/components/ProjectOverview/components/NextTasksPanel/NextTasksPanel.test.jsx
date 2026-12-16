@@ -13,8 +13,16 @@ const tasks = [
 ];
 
 describe('NextTasksPanel (MAIR-846)', () => {
-  it('keeps the three open tasks closest to their due date', () => {
-    expect(nextOpenTasks(tasks).map((value) => value.id)).toEqual(['t-soon', 't-mid', 't-late']);
+  it('keeps the open tasks closest to their due date, dated ones first (MAIR-1379: five at most)', () => {
+    expect(nextOpenTasks(tasks).map((value) => value.id)).toEqual(['t-soon', 't-mid', 't-late', 't-none']);
+    expect(nextOpenTasks(tasks, 3).map((value) => value.id)).toEqual(['t-soon', 't-mid', 't-late']);
+    const many = Array.from({ length: 7 }, (_, index) => task({ id: `t-${index}`, title: `Tâche ${index}`, dueDate: `2026-12-0${index + 1}` }));
+    expect(nextOpenTasks(many)).toHaveLength(5);
+  });
+
+  it('MAIR-1379 says how many tasks it lists, like the artifact', () => {
+    render(<NextTasksPanel tasks={tasks} onComplete={vi.fn()} onShowAll={vi.fn()} />);
+    expect(screen.getByText('Les 5 tâches ouvertes les plus proches de leur échéance')).toBeTruthy();
   });
 
   it('checks a task to complete it and opens the tasks tab', async () => {

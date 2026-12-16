@@ -131,6 +131,21 @@ Figma: [feature index](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh?node-
   Unavailable trainings (ELearning API down or not configured on BFF_Dashboard) show the tile's own state, without the
   page banner. A bootstrap from an older BFF (without these fields) stays usable: no role, no commune, trainings
   unavailable.
+- Artifact alignment (MAIR-1378): the route loading (`src/app/loading.tsx`) is the dashboard itself (welcome, the
+  four tiles with their titles, links and 3 skeleton rows each), not a generic page. The page fills the height of the
+  main area and the 2 × 2 grid takes what the welcome and the banners leave (rows of about 93 px on a 900 px screen);
+  tile headers are 10 × 16 px, rows sit 8 px from the tile sides (9 × 10 px inset, 8 px radius). Banners sit under
+  the welcome, small and on one line (title, then its explanation); an unavailable source has no page-level button, its
+  tile retries with a small solid « Réessayer » (spinning while the read runs, result announced by the toast). A first
+  read that fails shows one card « Le tableau de bord est temporairement indisponible. » / « Le service n’a pas
+  répondu. Vos projets, tâches, événements et formations s’afficheront dès qu’il répondra. » with a solid « Réessayer »,
+  in place of the tiles; the greeting keeps the session's first name (read by the server page only when its bootstrap
+  read failed). « Réessayer le chargement » remains only for a read that failed under confirmed cards, « Actualiser
+  les dates illisibles » for unreadable event dates. Rows: the task priority pill is centred on the right of the row and
+  « Échéance : <date> » is one text; project and training tracks are 8 px with a rule (projects in `--mairie-accent`,
+  trainings in `--mairie-module-training`), the percentage 14 px medium muted; the event badge is 48 px wide with a
+  16 px day. Trainings read « Module 3 sur 5 » (modules completed), « 6 modules sur 6 » once done, « 0 module sur 6 »
+  before the first one, and their deadline leaves out the current year (« avant le 30 nov. »).
 - Tile states (MAIR-1255, artifact): an empty tile shows the illustrated lib `DataState` (size m) with a hint (« Les
   projets que vous suivez apparaîtront ici. »…); a tile whose source is down shows « <Module> indisponibles. », the
   module that did not answer (« Le calendrier ne répond pas. ») and « Réessayer », which reloads the dashboard. The

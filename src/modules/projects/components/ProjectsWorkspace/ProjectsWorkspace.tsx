@@ -17,6 +17,7 @@ import { LogoutErrorNotice } from './components/LogoutErrorNotice';
 import { PageReadError } from './components/PageReadError';
 import { VerificationNotice } from './components/VerificationNotice';
 import { WorkspaceLoading } from './components/WorkspaceLoading';
+import { PAGE_SUBTITLE } from './page-text';
 import { getNavigationHref } from '@/lib/navigation';
 import { useSectionNavigation } from '@/lib/section-navigation';
 import { useFrameSlot } from '@/components/AppFrame';
@@ -26,8 +27,7 @@ import type { ProjectsController } from './use-projects-controller';
 import type { Project } from '@/modules/projects/types/project';
 import { NEW_PROJECT_TASK_VERIFICATION_MESSAGE, NEW_PROJECT_VERIFICATION_MESSAGE, PROJECT_VERIFICATION_MESSAGE } from '../../lib/projectReceiptVerification';
 
-/** MAIR-1134: the subtitle of the projects page. */
-export const PAGE_SUBTITLE = 'Pilotez les projets de votre mairie';
+export { PAGE_SUBTITLE }; // MAIR-1134: the subtitle of the page (MAIR-1379: in its own file, the loading state shows it).
 
 export function ProjectsWorkspace({
   commune, workflowPort,
@@ -312,7 +312,7 @@ export function ProjectsWorkspace({
                   onViewModeChange={setViewMode}
                 />
 
-                <section className="pt-8">
+                <section className="pt-6">
                   {/* The text shown under the filters; the status region outside the list announces it. */}
                   {duplicatingMessage && (
                     <p aria-hidden="true" className="mb-4 text-sm font-medium text-[#57606a]">{duplicatingMessage}</p>

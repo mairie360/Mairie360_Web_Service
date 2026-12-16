@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useCssProperties, type CssProperties } from '@mairie360/lib-components/react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { defaultDayLabels } from '@/modules/calendar/components/CalendarPage/calendar-constants';
@@ -64,9 +65,11 @@ export const CalendarDateField = ({
   const selectedDate = getValidDate(value);
   const [open, setOpen] = React.useState(false);
   const [displayMonth, setDisplayMonth] = React.useState<Date>(() => selectedDate || new Date());
-  const [popoverStyle, setPopoverStyle] = React.useState<React.CSSProperties>();
+  const [popoverStyle, setPopoverStyle] = React.useState<CssProperties>();
   const rootRef = React.useRef<HTMLDivElement>(null);
   const popoverRef = React.useRef<HTMLDivElement>(null);
+  // Measured position, set through the CSSOM: the CSP refuses style attributes.
+  const popoverGeometry = useCssProperties<HTMLDivElement>(popoverStyle ?? {}, popoverRef);
   const labelText = typeof label === 'string' ? label : 'la date';
   const popoverWidth = 292;
 
@@ -151,11 +154,10 @@ export const CalendarDateField = ({
       ? createPortal(
           // Rendered outside the form dialog, so it is a dialog of its own (RGAA 12.6: no content outside a landmark).
           <div
-            ref={popoverRef}
+            ref={popoverGeometry}
             role="dialog"
             aria-label={`Choisir ${labelText}`}
             className="fixed z-[80] rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-3 text-[var(--mairie-text)] shadow-xl"
-            style={popoverStyle}
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <button

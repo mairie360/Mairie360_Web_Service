@@ -58,7 +58,7 @@ export function TaskPage({ task, project, column, columns, overdue, blocked, col
   return (
     <article aria-labelledby={`task-page-title-${task.id}`} className="space-y-6" data-task-page={task.id}>
       {/* The back link is named by its visible text first (RGAA 11.9). */}
-      <nav aria-label="Fil d’Ariane de la tâche" className="flex flex-wrap items-center gap-2 text-sm text-[var(--mairie-text-muted)]">
+      <nav aria-label="Fil d’Ariane de la tâche" className="flex flex-wrap items-center gap-2 text-sm text-[var(--mairie-muted)]">
         <Button variant="link" tone="neutral" size="s" icon={ArrowLeft} label={`${getProjectNumber(project)} · ${project.title}`} aria-label={`${getProjectNumber(project)} · ${project.title}, retour aux tâches`} type="button" onClick={onBack} />
         <span aria-hidden>/</span>
         <span aria-current="page">Tâche</span>
@@ -72,8 +72,8 @@ export function TaskPage({ task, project, column, columns, overdue, blocked, col
             <PriorityPill level={task.priority} size="s" />
             {overdue && <StatusPill label="En retard" tone="danger" dot size="s" />}
             <span aria-hidden className="h-4 w-px bg-[var(--mairie-border)]" />
-            {assignee ? <UserIdentity name={assignee.name} variant="nameOnly" size="s" /> : <span className="text-[var(--mairie-text-muted)]">Non assignée</span>}
-            <span className="text-[var(--mairie-text-muted)]">Échéance : {formatProjectDate(task.dueDate)}</span>
+            {assignee ? <UserIdentity name={assignee.name} variant="nameOnly" size="s" /> : <span className="text-[var(--mairie-muted)]">Non assignée</span>}
+            <span className="text-[var(--mairie-muted)]">Échéance : {formatProjectDate(task.dueDate)}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -95,14 +95,14 @@ export function TaskPage({ task, project, column, columns, overdue, blocked, col
               <p data-task-description className="max-w-[72ch] whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--mairie-text)] [overflow-wrap:anywhere]">{task.description}</p>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-[var(--mairie-text-muted)]">Aucune description pour l’instant.</span>
+                <span className="text-sm text-[var(--mairie-muted)]">Aucune description pour l’instant.</span>
                 {onEdit && <Button variant="outline" tone="neutral" size="s" icon={Pencil} label="Ajouter une description" type="button" onClick={onEdit} />}
               </div>
             )}
           </Panel>
           <section aria-label="Activité de la tâche" className="space-y-3">
             <h3 className="text-base font-semibold text-[var(--mairie-text)]">Activité</h3>
-            <p role="status" className={activityLoading ? 'text-sm text-[var(--mairie-text-muted)]' : 'sr-only'}>{activityLoading}</p>
+            <p role="status" className={activityLoading ? 'text-sm text-[var(--mairie-muted)]' : 'sr-only'}>{activityLoading}</p>
             {followUpShown && (
               <TaskFollowUp
                 taskTitle={task.title}

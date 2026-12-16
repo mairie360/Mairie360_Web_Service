@@ -46,7 +46,7 @@ test('MAIR-829: a search without result offers « Réinitialiser les filtres »,
   await view.waitFor((html) => pageCalls().length === 2 && html.includes('Aucun projet à afficher'));
 
   assert.equal(view.find('KanbanBoard').length, 0, 'the empty state replaces the empty columns');
-  assert.match(view.text(), /Aucun projet ne correspond à la recherche ou aux filtres sélectionnés\./);
+  assert.match(view.text(), /Aucun projet ne correspond aux filtres sélectionnés\./);
   await view.click((_props, text, tag) => tag === 'button' && text === 'Réinitialiser les filtres');
   await view.waitFor(() => pageCalls().length === 3 && view.find('KanbanBoard').length === 1);
 

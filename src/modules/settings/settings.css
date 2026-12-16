@@ -1,73 +1,95 @@
 /* Layout rules of the settings section, scoped to its shell class or to its own classes: none reshapes the shared
- * shell (header, navigation). Colours, surfaces, typography and components are the library's.
- * MAIR-1388 (epic MAIR-1386): the section sets no font, no size in pixels and no rule on a bare element (heading,
- * control): the 17 px text, the 25 px card titles, the 44 px fields and the local focus ring of the first versions
- * drifted from the artifacts; tests/section-styles-guard.test.cjs keeps them out. */
-.settings-app-shell main { padding: 32px; }
-.settings-page { min-width: 0; line-height: 1.5; }
-.settings-page > [role="alert"], .settings-page > [role="status"] { margin-top: 16px; }
-.settings-panel > :is(form, [data-settings-mutation], section) { padding: 20px; border-radius: 12px; }
-.settings-profile-fields { display: grid; gap: 17px; margin-top: 25.5px; }
-@media (min-width: 640px) {
-  .settings-panel > :is(form, [data-settings-mutation], section) { padding: 25.5px; }
-}
-@media (min-width: 1024px) {
-  .settings-profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .settings-profile-fields .settings-profile-wide { grid-column: 1 / -1; }
-}
+ * shell (header, navigation). Colours, typography, surfaces and components are the library's: no rule here sets a font
+ * size, a weight or a colour of a lib component (MAIR-1384 removed the 17 px and 25 px overrides). */
+/* Artifact main inset: 20 px on top, 32 px on the sides, 40 px under the last card. */
+.settings-app-shell main { padding: 20px 32px 40px; background: var(--mairie-background); }
 @media (max-width: 767px) {
   .settings-app-shell main { padding: 20px 14px; }
 }
-
-/* A settings card: the frame of the lib Panel (border, radius, surface, shadow), its content wraps. */
-.settings-feature-card { min-width: 0; border: 1px solid var(--mairie-border); overflow-wrap: anywhere; }
-.settings-feature-card, .settings-panel > :is(form, [data-settings-mutation], section) {
-  border-radius: 16px; background: var(--mairie-surface); color: var(--mairie-text); box-shadow: var(--mairie-shadow); padding: 28px;
-}
-.settings-section-description { color: var(--mairie-muted); }
-@media (max-width: 767px) {
-  .settings-feature-card, .settings-panel > :is(form, [data-settings-mutation], section) { padding: 20px; }
-}
-.settings-app-shell main { background: var(--mairie-background); }
-
-/* Match the approved profile rhythm without hiding any fields. */
-.settings-feature-panels { margin-top: 0; }
-.settings-profile-fields { gap: 20px 36px; margin-top: 16px; }
-.settings-tabs { margin-block: 24px 20px; }
-@media (min-width: 768px) { .settings-app-shell main { padding: 24px 40px; } }
-
-/* Artifact layout: one content column for the band, the tabs and the panels. */
-.settings-page { width: 100%; max-width: 1440px; margin-inline: auto; }
+/* Artifact layout: one content column for the band, the tabs and the panels, 20 px apart. */
+.settings-page { min-width: 0; width: 100%; max-width: 1440px; margin-inline: auto; }
 .settings-hero { width: 100%; }
+.settings-page > [role="alert"], .settings-page > [role="status"] { margin-top: 16px; }
+/* The lib fields keep to their column (MAIR-1388: no rule on a bare control, the lib draws the focus ring). */
+.settings-page [data-m360-component~="Field"] { min-width: 0; max-width: 100%; }
+.settings-page .sr-only { margin: 0; }
 /* Tabs: the lib floating pill bar, as wide as its tabs and sticky at the top of the scrolling area. */
-.settings-tabs { z-index: 15; }
+.settings-tabs { z-index: 15; margin-block: 20px; }
 .settings-tabs [role="tablist"] { width: fit-content; }
+/* The artifact's `.stack`: the cards of a tab 24 px apart. */
+.settings-stack { display: flex; flex-direction: column; gap: var(--mairie-space-l); }
+
+/* Dialogs of the section. */
+.settings-assistance-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #e0dbd4;
+  border-radius: 16px;
+  padding: 28px;
+  background: white;
+  color: #172033;
+  box-shadow: 0 20px 60px #0003;
+}
+.settings-assistance-dialog::backdrop { background: #0006; }
+.settings-assistance-dialog > * + * { margin-top: 20px; }
+.settings-assistance-dialog [data-m360-component~="Field"] { min-width: 0; }
+
+/* Panels: 24 px inner margins as in the artifact (the lib Panel uses 20 px; a flush panel keeps none). */
+.settings-page [data-m360-component~="Panel"] > header { padding-inline: var(--mairie-space-l); padding-top: var(--mairie-space-l); }
+.settings-page [data-m360-component~="Panel"] > header + div[class*="px-5"] { padding-inline: var(--mairie-space-l); padding-bottom: var(--mairie-space-l); }
+
+/* Fields side by side while there is room for two of 320 px, as the artifact's `.grid`. */
+.settings-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--mairie-space-m) var(--mairie-space-l); }
+
 /* Profile on two columns: « Photo de profil » (4/12) beside « Informations personnelles » (8/12). The server pass
    renders the form as a disabled fieldset, which then carries the grid. */
 .settings-profile-grid, .settings-profile-grid > fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mairie-space-l); align-items: stretch; }
 .settings-profile-grid:has(> fieldset) { display: block; }
-/* MAIR-1258: Security on two columns as in the artifact, the password form beside « Protection du compte ». */
-.settings-security-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mairie-space-l); align-items: start; }
 .settings-photo-card > :last-child, .settings-profile-card > :last-child { display: flex; flex: 1; flex-direction: column; gap: var(--mairie-space-m); }
 .settings-photo-card .settings-profile-photo { width: 100%; }
 .settings-directory-preview { display: flex; flex-direction: column; gap: var(--mairie-space-xs); margin-top: auto; }
 .settings-directory-card { display: flex; padding: 12px; border: 1px solid var(--mairie-border); border-radius: var(--mairie-radius-l); background: var(--mairie-surface); box-shadow: var(--mairie-shadow); }
-/* Save bar: sticky a little above the bottom edge, at the end of its card; the scrolling area keeps room under
-   it so a focused field is never hidden behind the bar. */
-.settings-profile-actions { bottom: var(--mairie-space-m); margin-top: auto; }
+/* The artifact's `.g3`: 12 px between rows, 16 px between columns. */
+.settings-profile-fields { display: grid; gap: 12px 16px; }
+.settings-profile-fields > * { min-width: 0; }
+.settings-profile-fields .settings-profile-wide { grid-column: 1 / -1; }
+/* Save bars: sticky a little above the bottom edge, at the end of their card; the scrolling area keeps room under
+   them so a focused field is never hidden behind the bar. */
+.settings-profile-actions, .settings-password-actions { bottom: var(--mairie-space-m); margin-top: auto; }
 .settings-app-shell main:has(.settings-profile-actions) { scroll-padding-bottom: 96px; }
+
+/* Security (artifact « stack eq »): « Mot de passe » (7/12) beside « Protection du compte » (5/12), both as tall as the
+   row, then « Passkeys » on the full width. */
+.settings-security-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mairie-space-l); align-items: stretch; }
+.settings-security-grid > form { display: flex; min-width: 0; flex-direction: column; }
+.settings-password > :last-child, .settings-protection > :last-child { display: flex; flex: 1; flex-direction: column; gap: var(--mairie-space-m); }
+.settings-password-fields, .settings-protection-body { display: flex; flex-direction: column; gap: var(--mairie-space-m); }
+/* Protection score: the meter's label stays for screen readers only, the row reads « bar · 2/3 · pill ». */
+.settings-protection-score [data-m360-component~="ProgressMeter"] > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The three settings of the score, one row each (the artifact's 14 px rows). */
+.settings-two-factor, .settings-protection-devices { padding-block: 14px; }
+.settings-two-factor { display: flex; flex-direction: column; gap: 10px; }
+/* Passkeys: sentence-case headers, 62 px rows with the key chip. */
+.settings-passkeys thead th { text-transform: none; letter-spacing: normal; }
+.settings-passkeys tbody td { height: 62px; }
+
+/* Apparence: « Affichage », the size marks under the slider. */
+.settings-appearance-fields, .settings-general-form, .settings-general-preferences-body { display: flex; flex-direction: column; gap: var(--mairie-space-m); }
+.settings-font-scale { display: flex; justify-content: space-between; }
+
+@media (min-width: 1024px) {
+  .settings-profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (min-width: 1180px) {
   .settings-profile-grid, .settings-profile-grid > fieldset { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
   .settings-security-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .settings-profile-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* MAIR-1258 (29/11 pass), as in the artifact. Panels: 24 px inner margins (the lib Panel uses 20 px; a flush panel
-   keeps none). */
-.settings-page [data-m360-component~="Panel"] > header { padding-inline: var(--mairie-space-l); padding-top: var(--mairie-space-l); }
-.settings-page [data-m360-component~="Panel"] > header + div[class*="px-5"] { padding-inline: var(--mairie-space-l); padding-bottom: var(--mairie-space-l); }
-/* Protection score: the meter's label stays for screen readers only, the row reads « bar · 2/3 · pill ». */
-.settings-protection-score [data-m360-component~="ProgressMeter"] > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Passkeys: sentence-case headers, 62 px rows with the key chip. */
-.settings-passkeys thead th { text-transform: none; letter-spacing: normal; }
-.settings-passkeys tbody td { height: 62px; }
+
+/* Header of the page before the profile is read (SettingsHeader). */
+.page-title-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 20px; }
+.page-title-row > div { min-width: 0; }
+.page-current-date { min-height: 24px; max-width: 100%; margin-top: 8px; }

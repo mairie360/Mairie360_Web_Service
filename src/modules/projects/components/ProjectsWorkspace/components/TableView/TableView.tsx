@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Checkbox, DataTable, PriorityPill, ProgressMeter, StatusBadge, StatusPill, TagList, UserIdentity } from '@mairie360/lib-components/primitives';
+import { Card, Checkbox, DataTable, PriorityPill, ProgressMeter, StatusBadge, StatusPill, TagList, UserIdentity } from '@mairie360/lib-components/primitives';
 import type { DataTableColumn } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
-import { formatProjectDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { useInstanceToday } from '../../use-instance-today';
 import { priorityRank, sortableDate, sortRows, statusRank, type SortValue, type TableSort } from '../../table-sort';
 import { ProjectActionsMenu } from '../ProjectCard/components/ProjectActionsMenu';
 import type { Project } from '@/modules/projects/types/project';
@@ -22,6 +23,9 @@ const sortValue: Record<SortKey, (project: Project) => SortValue> = {
   dueDate: (project) => sortableDate(project.dueDate),
   progress: (project) => project.progress,
 };
+
+/** MAIR-1379: the sort the table opens with, as in the artifact. */
+export const DEFAULT_PROJECT_SORT: TableSort<SortKey> = { key: 'dueDate', direction: 'asc' };
 
 /** Client-side sort of the loaded page (MAIR-833, lib mechanism of MAIR-1138): the contract has no sort parameter. */
 export function sortProjects(projects: Project[], sort: TableSort<SortKey> | null) {
@@ -82,7 +86,10 @@ export function TableView({
   /** Shown in the empty state when a search or a filter hides every project (MAIR-829). */
   onResetFilters?: () => void;
 }) {
-  const [sort, setSort] = useState<TableSort<SortKey> | null>(null);
+  // MAIR-1379 (artifact): the table opens sorted by due date, the nearest first.
+  const [sort, setSort] = useState<TableSort<SortKey> | null>(DEFAULT_PROJECT_SORT);
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the table).
+  const today = useInstanceToday();
   if (projects.length === 0) return <EmptyState onReset={onResetFilters} />;
 
   const selected = selectedProjectIds ?? new Set<string>();
@@ -107,13 +114,15 @@ export function TableView({
   }] : [];
   const columns: DataTableColumn<Project>[] = [
     ...selection,
-    { key: 'key', header: 'Clé', sortable: true, width: '72px', cell: (project) => <span className="text-[var(--mairie-text-muted)]">{getProjectNumber(project)}</span> },
+    // MAIR-1379: the key on one line, small and muted like the card's.
+    { key: 'key', header: 'Clé', sortable: true, width: '88px', cell: (project) => <span className="whitespace-nowrap text-xs font-semibold text-[var(--mairie-muted)]">{getProjectNumber(project)}</span> },
     {
       key: 'title',
       header: 'Projet',
       kind: 'content',
       sortable: true,
       width: '28%',
+      // MAIR-1379 (artifact): the title in bold and the labels; the description stays on the card and the sheet.
       cell: (project) => (
         <div className="max-w-[360px]">
           <button
@@ -125,13 +134,12 @@ export function TableView({
           >
             {project.title}
           </button>
-          <div className="truncate text-sm text-[var(--mairie-text-muted)]">{project.description}</div>
           <TagList label="Étiquettes du projet" items={project.labels} size="s" className="mt-1" />
         </div>
       ),
     },
     { key: 'status', header: 'Statut', kind: 'content', sortable: true, cell: (project) => <StatusBadge status={projectStatusBadge[project.status]} /> },
-    { key: 'priority', header: 'Priorité', kind: 'content', sortable: true, cell: (project) => <PriorityPill level={project.priority} /> },
+    { key: 'priority', header: 'Priorité', kind: 'content', sortable: true, cell: (project) => <PriorityPill level={project.priority} dot /> },
     {
       key: 'responsible',
       header: 'Responsable',
@@ -144,20 +152,16 @@ export function TableView({
       header: 'Échéance',
       kind: 'content',
       sortable: true,
-      cell: (project) => isProjectOverdue(project)
-        ? (
-          // The pill replaces the date (Figma F1 1.2); the date stays available on hover and to screen readers.
-          <span title={`Échéance : ${formatProjectDate(project.dueDate)}`}>
-            <StatusPill label="En retard" tone="danger" dot />
-            <span className="sr-only">{`, échéance ${formatProjectDate(project.dueDate)}`}</span>
+      // MAIR-1379 (artifact): « 1 sept. 2026 », with « En retard » beside the date rather than in its place.
+      cell: (project) => (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.8} />
+            {formatProjectDueDate(project.dueDate)}
           </span>
-        )
-        : (
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-[var(--mairie-text-muted)]" strokeWidth={1.8} />
-            {formatProjectDate(project.dueDate)}
-          </span>
-        ),
+          {isProjectOverdue(project, today) && <StatusPill label="En retard" tone="danger" dot />}
+        </span>
+      ),
     },
     {
       key: 'progress',
@@ -191,6 +195,8 @@ export function TableView({
       {onClearSelection && onDeleteSelection && (
         <SelectionBar count={projects.filter((project) => selected.has(project.id)).length} onClear={onClearSelection} onDelete={onDeleteSelection} />
       )}
+      {/* MAIR-1379 (artifact): the table sits in a white card. */}
+      <Card data-projects-table="" className="overflow-hidden">
       <DataTable
         label="Projets"
         columns={columns}
@@ -209,6 +215,7 @@ export function TableView({
           onClick: () => { if (canView(project)) onProjectOpen(project); },
         } as React.HTMLAttributes<HTMLTableRowElement>)}
       />
+      </Card>
     </>
   );
 }

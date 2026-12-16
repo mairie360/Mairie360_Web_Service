@@ -14,7 +14,7 @@ The proxy enforces published operations, request/response header allowlists and 
 
 ## Runtime configuration
 
-Configure LOGIN_FRONT_URL and this module’s own public URL. Links use configured public destinations without localhost fallbacks. Production requires COOKIE_DOMAIN to share sessions and confirmed appearance across subdomains; incomplete session configuration fails before rotation.
+Configure LOGIN_FRONT_URL and this module’s own public URL. Links use configured public destinations without localhost fallbacks. COOKIE_DOMAIN shares the confirmed appearance across subdomains; the session cookies are host-only and Login hands the session over with a one-time code exchanged by `/api/auth/handoff`.
 
 INSTANCE_TIMEZONE is the instance-wide IANA zone, for example Indian/Reunion. The documented fallback is UTC. The server layout passes the zone to components; civil dates remain dates and instants use the instance zone. Business server conversion and Calendar recurrence remain API/BFF responsibilities; no such backend code changes here.
 

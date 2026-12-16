@@ -58,4 +58,17 @@ describe('DashboardPanel (lib Panel, MAIR-608)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+  it('MAIR-1378 retries an unavailable tile with a small solid « Réessayer » that spins while the read is in flight', async () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<DashboardPanel title="Événements à venir" action="Ouvrir le calendrier" kind="events" empty unavailable onRetry={onRetry}><p>Lignes</p></DashboardPanel>);
+    const retry = screen.getByRole('button', { name: /Réessayer/ });
+    expect(retry).toHaveAttribute('data-variant', 'solid');
+    expect(retry).toHaveAttribute('data-size', 's');
+    rerender(<DashboardPanel title="Événements à venir" action="Ouvrir le calendrier" kind="events" empty unavailable onRetry={onRetry} retrying><p>Lignes</p></DashboardPanel>);
+    expect(screen.getByRole('button', { name: /Réessayer/ })).toHaveAttribute('aria-busy', 'true');
+    // Rows kept under an unavailable source: the in-tile notice offers the same recovery.
+    rerender(<DashboardPanel title="Événements à venir" action="Ouvrir le calendrier" kind="events" empty={false} unavailable onRetry={onRetry}><p>Lignes</p></DashboardPanel>);
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

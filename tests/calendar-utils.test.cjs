@@ -125,16 +125,18 @@ test('event colours and assignee resolution', () => {
   // MAIR-905: one tone per category (Figma Calendrier/EventPill), on the mairie-* tokens.
   // MAIR-1121: no grey nor neutral event: meetings navy, « Autre » (and any unknown category) purple.
   assert.deepEqual(['meeting', 'activity', 'ceremony', 'other', 'unknown', undefined].map(getEventTone), ['secondary-strong', 'success', 'warning', 'purple', 'purple', 'purple']);
-  assert.equal(getEventColor('meeting'), 'bg-[var(--mairie-secondary)] text-[var(--mairie-on-secondary)]');
-  assert.equal(getEventColor('other'), 'bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]');
+  assert.equal(getEventColor('meeting'), 'border border-transparent bg-[var(--mairie-secondary)] text-[var(--mairie-on-secondary)]');
+  assert.equal(getEventColor('other'), 'border border-transparent bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]');
   for (const category of ['meeting', 'activity', 'ceremony', 'other']) assert.doesNotMatch(getEventColor(category), /neutral|surface-raised|muted/);
   // MAIR-1122: a meeting follows the current user's answer; other categories never do.
   assert.equal(getEventColor('meeting', 'accepted'), getEventColor('meeting'));
-  assert.match(getEventColor('meeting', 'pending'), /border-dashed border-\[var\(--mairie-secondary\)\] bg-\[var\(--mairie-surface\)\]/);
-  assert.match(getEventColor('meeting', 'declined'), /^border border-\[var\(--mairie-secondary\)\] bg-\[var\(--mairie-surface\)\]/);
+  // MAIR-1380 (artifact `.ev.rsvp-*`): pending on the info surface with a dashed navy border, declined without
+  // background, muted text and the border colour.
+  assert.match(getEventColor('meeting', 'pending'), /border-dashed border-\[var\(--mairie-secondary\)\] bg-\[var\(--mairie-info-surface\)\] text-\[var\(--mairie-info-text\)\]/);
+  assert.match(getEventColor('meeting', 'declined'), /^border border-\[var\(--mairie-border\)\] bg-transparent text-\[var\(--mairie-muted\)\]/);
   assert.doesNotMatch(getEventColor('meeting', 'declined'), /dashed/);
   for (const state of ['pending', 'declined']) assert.equal(getEventColor('ceremony', state), getEventColor('ceremony'));
-  assert.equal(getEventColor('ceremony'), 'bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)]');
+  assert.equal(getEventColor('ceremony'), 'border border-transparent bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)]');
   assert.equal(getEventColor('unknown'), getEventColor('other'));
   assert.equal(getEventColor(), getEventColor('other'));
   const people = [{ id: 7, name: 'Alice' }, { id: 'user-3', name: 'Marie' }];

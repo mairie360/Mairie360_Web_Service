@@ -782,7 +782,9 @@ test('the first pass withholds messaging controls until bootstrap, contacts and 
   assert.equal(view.passes, 1);
   assert.equal(view.find('Messaging').length, 0);
   assert.match(view.text(), /Chargement de la messagerie/);
-  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.disabled, true);
+  // MAIR-1381 (artifact « loading »): no button while the messaging loads.
+  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && /Réessayer|Chargement en cours/.test(text)).length, 0);
+  assert.equal(view.props('MessagesBootstrapState').loading, true);
   assert.doesNotMatch(view.text(), /Aucune conversation/);
   assert.doesNotMatch(view.html, /messages-app-root/);
   assert.match(view.html, /<main\b[^>]*data-layout="fill"/);
@@ -900,10 +902,9 @@ test('a bootstrap failure is unavailable, not an empty result, and has explicit 
 
   const html = await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
 
-  // MAIR-847: the refused start is the lib ErrorAlert inside a lib Card.
-  const alert = withoutToastRegions(html).match(/<div[^>]*role="alert"[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*>[\s\S]*?<\/div>/)?.[0]
-    ?? withoutToastRegions(html).match(/<div[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0];
-  assert.ok(alert, 'the bootstrap error is a lib ErrorAlert');
+  // MAIR-847 / MAIR-1381: the refused start is a lib Card; its reason is a discreet alert line (no red banner).
+  const alert = withoutToastRegions(html).match(/<p[^>]*role="alert"[^>]*>[\s\S]*?<\/p>/)?.[0];
+  assert.ok(alert, 'the bootstrap error is announced as an alert');
   assert.match(alert, /La messagerie est en maintenance/);
   assert.match(html, /<section\b[^>]*data-m360-component="Card"[^>]*>|<section\b[^>]*aria-labelledby="messages-bootstrap-title"/);
   assert.doesNotMatch(html, /messages-error|bg-gray-900/);
@@ -949,9 +950,11 @@ test('a pending bootstrap retry rejects repeated callbacks before and after rend
     await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 2);
     assert.equal(view.find('Messaging').length, 0);
     assert.match(view.html, /aria-busy="true"/);
-    const pending = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0];
-    assert.equal(pending.props.disabled, true);
-    await view.act(() => pending.props.onClick());
+    // MAIR-1381: no button while loading; a retry callback kept from before is still refused.
+    assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Réessayer').length, 0);
+    const pending = view.props('MessagesBootstrapState');
+    assert.equal(pending.loading, true);
+    await view.act(() => pending.onRetry());
     assert.equal(messageBff.calls('/messaging/bootstrap').length, 2);
     assert.equal(messageBff.requests.some(call => call.method !== 'GET'), false);
   } finally {
@@ -1007,7 +1010,7 @@ test('a disposed bootstrap completion and a saved retry callback do not update a
   t.mock.method(messageClient, 'getBootstrap', () => { pending = original(); return pending; });
   view = mount(React.createElement(Page));
   await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 1);
-  const retry = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.onClick;
+  const retry = view.props('MessagesBootstrapState').onRetry;
   view.unmount();
   const updates = t.mock.method(view, 'invalidate');
   release();
@@ -2199,53 +2202,29 @@ async function recoveryCommand(label) {
   assert.ok(button, 'Visible recovery command ' + label);
   await view.act(() => button.props.onClick());
 }
-test('unconfirmed logout stays visible through polling and focus until the user returns to Login', async () => {
+// MAIR-1285: whatever the single BFF answers, the sign-out clears the session and ends on Login.
+test('MAIR-1285 without a refresh cookie the sign-out expires the cookies and ends on Login', async () => {
   await renderLoadedPage();
   await view.settle();
-  await view.fire(props => String(props.placeholder).startsWith('Écrire un message'), 'onChange', { target: { value: 'Brouillon conservé' } });
-  // MAIR-1267: without a refresh cookie the front cannot end the session at the authentication API: the closure
-  // stays unconfirmed and the single BFF is not called.
   delete network.cookies.refreshToken;
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La fermeture de la session serveur n’a pas pu être confirmée'));
+  await view.waitFor(() => browser.window.location.assigned.length === 1);
   assert.deepEqual(network.cookies, {});
-  const calls = network.browserCalls.length;
-  browser.tickIntervals(2000);
-  browser.focus();
-  browser.setHidden(true);
-  browser.setHidden(false);
-  await view.settle();
-  assert.equal(network.browserCalls.length, calls, 'background reads pause instead of displacing the recovery commands');
-  assert.deepEqual(browser.window.location.assigned, []);
-  assert.equal(browser.window.location.reloads, 0);
-  assert.match(view.text(), /La fermeture de la session serveur n’a pas pu être confirmée/);
-  assert.equal(view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0].props.value, 'Brouillon conservé');
-  await recoveryCommand('Retour à la connexion');
-  assert.equal(new URL(browser.window.location.assigned[0]).searchParams.get('redirect'), browser.window.location.href);
+  assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.equal(messageBff.calls('/auth/logout').length, 0);
 });
-test('a failed explicit logout pauses background reads while preserving a successful manual retry', async () => {
+test('MAIR-1285 a refused revocation still clears the session and ends on Login', async () => {
   await renderLoadedPage();
   await view.settle();
   network.cookies.refreshToken = 'disposable-page-retry-refresh';
   network.ownerOverride = () => Response.json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable', details: [] } }, { status: 503 });
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La déconnexion n’a pas abouti'));
-  const calls = network.browserCalls.length;
-  browser.tickIntervals(2000);
-  browser.focus();
-  await view.settle();
-  assert.equal(network.browserCalls.length, calls);
-  assert.deepEqual(browser.window.location.assigned, []);
-  assert.equal(network.cookies.refreshToken, 'disposable-page-retry-refresh');
-  network.ownerOverride = undefined;
-  messageBff.on('post', '/auth/logout', { status: 204 });
-  await recoveryCommand('Réessayer');
   await view.waitFor(() => browser.window.location.assigned.length === 1);
   assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.deepEqual(network.cookies, {});
+  assert.doesNotMatch(view.text(), /La déconnexion n’a pas abouti/);
 });
-test('an already pending polling401 cannot hide an unconfirmed explicit logout', async (t) => {
+test('an already pending polling401 cannot send the agent elsewhere than Login during a sign-out', async (t) => {
   await renderLoadedPage();
   await view.settle();
   let rejectRead;
@@ -2254,13 +2233,11 @@ test('an already pending polling401 cannot hide an unconfirmed explicit logout',
   await view.waitFor(() => typeof rejectRead === 'function');
   delete network.cookies.refreshToken;
   await view.act(() => view.props('Header').onLogout());
-  await view.waitFor(html => html.includes('La fermeture de la session serveur n’a pas pu être confirmée'));
+  await view.waitFor(() => browser.window.location.assigned.length === 1);
   rejectRead(new BffRequestError('Session expirée', 401));
   await view.settle();
-  assert.deepEqual(browser.window.location.assigned, []);
+  assert.deepEqual(browser.window.location.assigned, ['https://login.mairie.test/']);
   assert.equal(browser.window.location.reloads, 0);
-  assert.match(view.text(), /La fermeture de la session serveur n’a pas pu être confirmée/);
-  assert.equal(messageBff.calls('/auth/logout').length, 0);
 });
 
 // MAIR-204: BFF_Message marks direct conversations with `kind: 'direct'` and the contact's `contactId`.

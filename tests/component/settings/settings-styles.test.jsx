@@ -8,6 +8,7 @@ import Home from './framed-settings';
 import { loadSettings, saveProfile } from '@/modules/settings/lib/settings-api';
 import { setBrowserFrontUrls } from '@/lib/front-urls';
 import fixtures from '@tests/support/settings/settings-fixtures.cjs';
+import { baseStyles } from '../base-styles';
 
 vi.mock('@/modules/settings/lib/settings-api', () => ({ searchEverywhere: vi.fn(), loadTwoFactor: vi.fn(async () => ({ enabled: false, backup_codes_remaining: 0 })), loadSettings: vi.fn(), saveProfile: vi.fn() }));
 const require = createRequire(import.meta.url);
@@ -29,7 +30,7 @@ beforeEach(() => {
     ELEARNING_FRONT_URL: 'https://training.example/', CALENDAR_FRONT_URL: 'https://calendar.example/',
     ADMINISTRATION_FRONT_URL: 'https://admin.example/', SETTINGS_FRONT_URL: 'https://settings.example/' });
   vi.mocked(loadSettings).mockResolvedValue(fixtures.bootstrap());
-  style = document.createElement('style'); style.textContent = stylesheet; document.head.append(style);
+  style = document.createElement('style'); style.textContent = baseStyles(stylesheet); document.head.append(style);
 });
 afterEach(() => { style.remove(); setBrowserFrontUrls({}); });
 
@@ -52,10 +53,10 @@ function shadow(value) {
 describe('actual Settings page with the published shell and consumer styles', () => {
   it('applies the reference typography, main inset and panel shadows', async () => {
     await page();
-    // MAIR-1388: the 16 px root of the artifacts; the section sets no size of its own.
+    // MAIR-1255: the browser root size; lib-components 3 no longer forces 17 px on the root (MAIR-1387).
     expect(getComputedStyle(document.documentElement).fontSize).toBe('16px');
-    expect(getComputedStyle(document.querySelector('.settings-page')).fontSize).toBe('16px');
-    expect(getComputedStyle(screen.getByRole('main')).padding).toBe('32px');
+    // MAIR-1384: the artifact main inset; the section sets no text size of its own (settings-style-policy.test.cjs).
+    expect(getComputedStyle(screen.getByRole('main')).padding).toBe('20px 32px 40px');
     const user = userEvent.setup();
     const skip = screen.getByRole('link', { name: 'Aller au contenu' });
     await user.click(skip);
@@ -89,7 +90,7 @@ describe('actual Settings page with the published shell and consumer styles', ()
     expect(tabs[0].parentElement.getAttribute('role')).toBe('tablist');
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     const fields = screen.getByRole('textbox', { name: 'Prénom' }).closest('.settings-profile-fields');
-    expect(getComputedStyle(fields).display).toBe('grid'); expect(getComputedStyle(fields).gap).toBe('20px 36px');
+    expect(getComputedStyle(fields).display).toBe('grid'); expect(getComputedStyle(fields).gap).toBe('12px 16px');
     const inputs = within(fields).getAllByRole('textbox'); expect(inputs.map((input) => input.name)).toEqual(['first_name', 'last_name', 'email', 'phone', 'service', 'job_title', 'biography']);
     for (const input of inputs) {
       expect(input.closest('.mairie-field').querySelector('label')).not.toBeNull();
