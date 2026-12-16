@@ -2,22 +2,6 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { messagesDom } = require('./support/messages/messages-dom.cjs');
 
-function shadow(window, value) {
-  return value.split(/,(?![^()]*\))/).map((part) => {
-    const tokens = part.trim().split(/\s+(?![^()]*\))/);
-    const lengths = tokens.filter((token) => Number.isFinite(Number.parseFloat(token)));
-    const colors = tokens.filter((token) => !Number.isFinite(Number.parseFloat(token)));
-    assert.ok([3, 4].includes(lengths.length)); assert.equal(colors.length, 1);
-    const pixels = lengths.map((token) => {
-      const number = Number.parseFloat(token); assert.ok(number === 0 || token.endsWith('px')); return number;
-    });
-    if (pixels.length === 3) pixels.push(0);
-    const probe = window.document.createElement('span'); probe.style.color = colors[0]; window.document.body.append(probe);
-    try { return { lengths: pixels, color: window.getComputedStyle(probe).color }; }
-    finally { probe.remove(); }
-  });
-}
-
 test('MAIR-838 actual messaging shell keeps the lib typography and fills the main area through mainLayout', async (t) => {
   const dom = await messagesDom(t);
   assert.equal(dom.document.querySelector('.messages-app-root'), null, 'No local frame class');
@@ -47,7 +31,8 @@ test('actual messaging desktop navigation lists the active modules without local
   const dom = await messagesDom(t), navigation = dom.document.querySelector('aside[aria-label="Navigation principale"]');
   assert.ok(navigation);
   assert.equal(dom.style(navigation).position, 'static', 'No local position override');
-  assert.ok(!dom.style(navigation).boxShadow || dom.style(navigation).boxShadow === 'none', 'No local shadow override');
+  // jsdom 31 serialises the initial box-shadow as « currentcolor none ».
+  assert.match(dom.style(navigation).boxShadow, /^(|(currentcolor )?none)$/, 'No local shadow override');
   const buttons = [...navigation.querySelectorAll('nav button')];
   assert.deepEqual(buttons.map((button) => button.querySelector('.app-navigation-label').textContent), ['Tableau de bord', 'Projets', 'Calendrier', 'Messagerie', 'E-learning', 'Administration', 'Paramètres']);
   // MAIR-844 / MAIR-1156: « Messagerie » is the active entry and carries the unread total of the fixtures in the lib Counter.
@@ -75,11 +60,14 @@ test('actual messaging card fills its prepared space without clipping its outer 
   }
   const module = dom.document.querySelector('.messages-module');
   assert.equal(dom.style(module).height, '100%'); assert.equal(Number.parseFloat(dom.style(module).minHeight), 0);
-  assert.equal(dom.style(module).gridTemplateRows.replace(/\s+/g, ''), 'minmax(0,1fr)');
-  assert.deepEqual(shadow(dom.window, dom.style(module).boxShadow), [
-    { lengths: [0, 5, 15, 0], color: 'rgba(23, 32, 51, 0.14)' },
-    { lengths: [0, 1, 3, 0], color: 'rgba(23, 32, 51, 0.12)' },
-  ]);
+  assert.equal(dom.style(module).gridTemplateRows.replace(/\s+/g, '').replaceAll('(0px,', '(0,'), 'minmax(0,1fr)');
+  // MAIR-1381 (artifact `.msg-module`): the shared light shadow of the lib, no deeper local one.
+  const postcss = require('postcss');
+  const { readFileSync } = require('node:fs');
+  const declared = [];
+  postcss.parse(readFileSync(require.resolve('../src/modules/messages/messages.css'), 'utf8'))
+    .walkDecls('box-shadow', (decl) => declared.push([decl.parent.selector, decl.value]));
+  assert.deepEqual(declared, [['.messages-module-frame > .messages-module', 'var(--mairie-shadow)']]);
 });
 
 test('actual pane switch changes list state while independent scroll regions and controls retain styles', async (t) => {
@@ -102,15 +90,16 @@ test('actual pane switch changes list state while independent scroll regions and
   // CSS media policies and native compiled panes remain separate from JSDOM.
 });
 
-test('MAIR-847 actual unavailable bootstrap shows the lib ErrorAlert in a lib Card and an explicit retry', async (t) => {
+test('MAIR-847 / MAIR-1381 actual unavailable bootstrap is a centred lib Card with the reason and an explicit retry', async (t) => {
   const dom = await messagesDom(t, { unavailable: true });
   const card = dom.document.querySelector('[data-m360-component~="Card"][aria-labelledby="messages-bootstrap-title"]');
   assert.ok(card, 'the state is a lib Card');
-  const error = card.querySelector('[data-m360-component~="ErrorAlert"]');
-  assert.ok(error); assert.equal(error.getAttribute('role'), 'alert');
-  assert.ok(error.textContent.includes('Lecture initiale refusée'));
+  // MAIR-1381 (artifact « error »): no red banner, the reason is a discreet alert line.
+  assert.equal(card.querySelector('[data-m360-component~="ErrorAlert"]'), null);
+  const error = card.querySelector('[role="alert"]');
+  assert.ok(error); assert.ok(error.textContent.includes('Lecture initiale refusée'));
   assert.equal(card.querySelector('h1').textContent, 'Messagerie indisponible');
-  assert.equal(card.querySelector('[role="status"]').textContent, 'Les conversations n’ont pas pu être chargées. Vous pouvez réessayer.');
+  assert.equal(card.querySelector('[role="status"]').textContent, 'Les conversations n’ont pas pu être chargées. Réessayez dans un instant.');
   assert.doesNotMatch(card.outerHTML, /bg-white|bg-gray-|messages-error/);
   assert.ok(dom.button('Réessayer'));
   assert.equal(dom.document.querySelector('.messages-module'), null);

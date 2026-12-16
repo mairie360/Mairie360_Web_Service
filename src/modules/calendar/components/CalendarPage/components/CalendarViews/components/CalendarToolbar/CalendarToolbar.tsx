@@ -26,7 +26,13 @@ export const CalendarToolbar = ({
   nextLabel = 'Période suivante',
   className = '',
   ...props
-}: CalendarToolbarProps) => (
+}: CalendarToolbarProps) => {
+  // The period is announced when it changes, in a status region that is in the page before its message: the
+  // title itself was a live region inserted with its text, which is not announced (RGAA 7.5).
+  const [period, setPeriod] = React.useState({ title, announced: '' });
+  // Only a move from one period to another: the first title (load, hydration) is read with the page.
+  if (period.title !== title) setPeriod({ title, announced: period.title ? title ?? '' : '' });
+  return (
   <div
     className={joinClasses('calendar-toolbar flex flex-wrap items-center justify-between gap-3', className)}
     {...props}
@@ -35,8 +41,9 @@ export const CalendarToolbar = ({
       <PreviousIconButton size="s" label={previousLabel} onClick={onPrevious} />
       <NextIconButton size="s" label={nextLabel} onClick={onNext} />
       {title && (
-        <SectionTitle id={titleId} className="calendar-period-title mx-2 whitespace-nowrap" aria-live="polite">{title}</SectionTitle>
+        <SectionTitle id={titleId} className="calendar-period-title mx-2 whitespace-nowrap">{title}</SectionTitle>
       )}
+      <span role="status" className="calendar-period-status sr-only">{period.announced}</span>
       <Button variant="outline" tone="neutral" size="s" label="Aujourd’hui" onClick={onToday} />
     </div>
 
@@ -45,3 +52,4 @@ export const CalendarToolbar = ({
       value={view} onChange={next => onViewChange?.(next)} />
   </div>
 );
+};

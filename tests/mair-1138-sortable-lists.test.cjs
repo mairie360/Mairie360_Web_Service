@@ -95,10 +95,13 @@ test('MAIR-1138: the projects table sorts with the same mechanism, empty due dat
   await view.act(() => view.props('SegmentedControl').onChange('table'));
   await view.waitFor(() => view.find('DataTable').length === 1);
   const order = () => view.props('DataTable').rows.map((row) => row.id);
-  await view.click(sortHeader('Échéance'));
+  // MAIR-1379: the table opens sorted by due date, the nearest first; a click on « Échéance » reverses it.
   assert.deepEqual(order(), ['project-3', 'project-1', 'project-2']);
+  assert.equal(ariaSort('Échéance'), 'ascending');
   await view.click(sortHeader('Échéance'));
   assert.deepEqual(order(), ['project-1', 'project-3', 'project-2']);
+  await view.click(sortHeader('Échéance'));
+  assert.deepEqual(order(), ['project-3', 'project-1', 'project-2']);
   await view.click(sortHeader('Statut'));
   assert.deepEqual(order(), ['project-2', 'project-3', 'project-1']);
   assert.equal(ariaSort('Statut'), 'ascending');

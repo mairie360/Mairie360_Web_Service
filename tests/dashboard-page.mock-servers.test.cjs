@@ -107,16 +107,15 @@ for (const [label, body] of unusableBootstraps) {
   test(`unusable initial bootstrap (${label}) exposes controlled GET-only recovery`, async () => {
     dashboardBff.on('get', '/dashboard/bootstrap', { body: body(), outOfContract: true });
     view = mount(React.createElement(Home));
-    await view.waitFor(html => html.includes('role="alert" data-tone="danger"'));
-    assert.match(view.text(), /Les données reçues du tableau de bord sont incohérentes/);
-    assert.match(view.text(), /Le tableau de bord est indisponible/);
-    assert.match(view.text(), /Réessayer le chargement/);
+    // MAIR-1378 (artifact `erreur`): one card in place of the tiles, the front's explanation of incoherent data.
+    await view.waitFor(html => html.includes('dashboard-failure'));
+    assert.match(view.text(), /Le tableau de bord est temporairement indisponible\.[^]*Les données reçues du tableau de bord sont incohérentes/);
     assert.equal(view.find('DashboardRecentProjects').length, 0);
     assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap']);
     dashboardBff.on('get', '/dashboard/bootstrap', { body: bootstrapResponse() });
-    await view.click((_props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
+    await view.click((_props, text, tag) => tag === 'button' && text === 'Réessayer');
     await view.waitFor(html => html.includes('Budget participatif'));
-    assert.doesNotMatch(view.html, /role="alert" data-tone="danger"|incohérentes/);
+    assert.doesNotMatch(view.html, /dashboard-failure|role="alert" data-tone="danger"|incohérentes/);
     assert.deepEqual(upstreamCalls(), Array(2).fill('GET /dashboard/bootstrap'));
   });
   test(`unusable refreshed bootstrap (${label}) keeps confirmed cards and identity`, async () => {
@@ -125,7 +124,8 @@ for (const [label, body] of unusableBootstraps) {
     setBrowserFrontUrls({ PROJECT_FRONT_URL: 'https://project.test.example/' });
     await view.act(() => view.props('AppShell').onLogout());
     dashboardBff.on('get', '/dashboard/bootstrap', { body: body(), outOfContract: true });
-    await view.click((_props, text, tag) => tag === 'button' && text === 'Actualiser les données indisponibles');
+    // MAIR-1378: the unavailable calendar is retried from its own tile.
+    await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer');
     await view.waitFor(html => html.includes('incohérentes'));
     assert.equal(view.props('AppShell').user.first_name, 'Alice');
     assert.match(view.text(), /Budget participatif/);
@@ -269,17 +269,19 @@ test('MAIR-1267 the account-menu logout ends the session through the single BFF,
   assert.equal(front.cookies.refreshToken, undefined);
 });
 
-test('MAIR-1267 a refused account-menu logout keeps the dashboard and its session', async () => {
+// MAIR-1285: a refused revocation still clears the session and ends on Login.
+test('MAIR-1285 a refused account-menu logout clears the session and ends on Login', async () => {
   const destinations = [];
   global.window.location.replace = (href) => destinations.push(href);
   front.cookies.refreshToken = 'dashboard-refresh';
   dashboardBff.on('post', '/auth/logout', { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Indisponible', details: [] } }, outOfContract: true });
   await renderLoadedPage();
-  await view.act(() => Promise.resolve(view.props('AppShell').onLogout()).catch(() => undefined));
+  await view.act(() => view.props('AppShell').onLogout());
   assert.equal(dashboardBff.calls('/auth/logout', 'post').length, 1);
-  assert.deepEqual(destinations, []);
-  assert.equal(front.cookies.accessToken, TOKEN);
-  assert.equal(front.cookies.refreshToken, 'dashboard-refresh');
+  assert.equal(destinations.length, 1);
+  assert.equal(new URL(destinations[0]).hostname.startsWith('login'), true);
+  assert.equal(front.cookies.accessToken, undefined);
+  assert.equal(front.cookies.refreshToken, undefined);
 });
 
 test('unrecognized project/task deadlines stay verbatim rather than becoming invented calendar days', async () => {
@@ -332,8 +334,9 @@ test('confirmed empty event dates keep the existing empty label without a date-r
 test('an unavailable source is announced above the real sections', async () => {
   const html = await renderLoadedPage(bootstrapResponse({ sources: { projects: 'available', tasks: 'unavailable', calendar: 'available' } }));
 
-  // MAIR-915: a lib WarningAlert (role status), size m, not dismissible.
-  assert.match(html, /role="status" data-tone="warning" data-size="m"[^]*?Certaines données sont temporairement indisponibles\./);
+  // MAIR-915, MAIR-1378: a lib WarningAlert (role status), not dismissible, one line under the welcome (artifact).
+  assert.match(html, /<h1\b[^]*?class="dashboard-notices"><div[^>]*role="status" data-tone="warning" data-size="s"[^]*?Certaines données sont temporairement indisponibles\./);
+  assert.doesNotMatch(html, /Actualiser les données indisponibles/);
   assert.match(view.text(), /Budget participatif/);
 });
 
@@ -371,12 +374,13 @@ test('a BFF error is rendered as an alert and the dashboard stays unavailable', 
   dashboardBff.on('get', '/dashboard/bootstrap', { status: 502, body: { error: { message: 'BFF Project injoignable' } }, outOfContract: true });
   view = mount(React.createElement(Home));
 
-  const html = await view.waitFor((current) => current.includes('role="alert" data-tone="danger"'));
+  const html = await view.waitFor((current) => current.includes('dashboard-failure'));
 
-  // MAIR-915: a fixed lib ErrorAlert and an error DataState; the service message never reaches the agent.
-  assert.match(html, /role="alert" data-tone="danger"[^]*?Le tableau de bord est temporairement indisponible\./);
+  // MAIR-915, MAIR-1378 (artifact `erreur`): one card under the welcome, the error DataState announced as an alert,
+  // a solid « Réessayer »; the service message never reaches the agent and no page banner is shown.
+  assert.match(html, /class="dashboard-failure"[^]*?data-state="error"[^]*?Le tableau de bord est temporairement indisponible\.[^]*?Le service n’a pas répondu\. Vos projets, tâches, événements et formations s’afficheront dès qu’il répondra\./);
   assert.doesNotMatch(html, /BFF Project injoignable|502/);
-  assert.match(html, /data-state="error"[^]*?Le tableau de bord est indisponible\.[^]*?Vos projets, tâches et événements s’afficheront|data-state="error"[^]*?Le tableau de bord est indisponible\./);
+  assert.doesNotMatch(html, /data-tone="danger"|Réessayer le chargement/);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.equal(view.find('DashboardRecentProjects').length, 0);
 });
@@ -387,8 +391,8 @@ test('an unreachable proxy target becomes the controlled error of the page', asy
   process.env.MAIRIE360_BFF_URL = closed;
   try {
     view = mount(React.createElement(Home));
-    const html = await view.waitFor((current) => current.includes('role="alert" data-tone="danger"'));
-    assert.match(html, /role="alert" data-tone="danger"[^]*?Le tableau de bord est temporairement indisponible\./);
+    const html = await view.waitFor((current) => current.includes('dashboard-failure'));
+    assert.match(html, /class="dashboard-failure"[^]*?Le tableau de bord est temporairement indisponible\./);
     assert.deepEqual(upstreamCalls(), []);
   } finally {
     process.env.MAIRIE360_BFF_URL = dashboardBff.url;
@@ -398,20 +402,22 @@ test('an unreachable proxy target becomes the controlled error of the page', asy
 test('an initial refusal offers explicit recovery using only the published bootstrap GET', async () => {
   dashboardBff.on('get', '/dashboard/bootstrap', { status: 503, body: { error: { message: 'Chargement refusé' } }, outOfContract: true });
   view = mount(React.createElement(Home));
-  await view.waitFor((html) => html.includes('role="alert" data-tone="danger"'));
-  assert.equal(view.html.match(/>Réessayer le chargement<\/button>/g)?.length, 1);
+  await view.waitFor((html) => html.includes('dashboard-failure'));
+  assert.equal(view.html.match(/>Réessayer<\/button>/g)?.length, 1);
   assert.equal(dashboardBff.requests.length, 1, 'there is no automatic retry');
   dashboardBff.on('get', '/dashboard/bootstrap', { body: bootstrapResponse() });
-  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
-  await view.waitFor((html) => html.includes('Budget participatif') && !html.includes('role="alert" data-tone="danger"'));
+  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer');
+  await view.waitFor((html) => html.includes('Budget participatif') && !html.includes('dashboard-failure'));
   assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap', 'GET /dashboard/bootstrap']);
-  assert.doesNotMatch(view.html, /Réessayer le chargement|Actualiser les données indisponibles|Actions rapides/);
+  assert.doesNotMatch(view.html, /Réessayer|Actualiser les données indisponibles|Actions rapides/);
 });
 
 test('partial data stays visible through a refused recovery and a later complete response replaces it', async () => {
   await renderLoadedPage(bootstrapResponse({ events: [], sources: { projects: 'available', tasks: 'available', calendar: 'unavailable' } }));
   dashboardBff.on('get', '/dashboard/bootstrap', { status: 503, body: { error: { message: 'Actualisation refusée' } }, outOfContract: true });
-  await view.click((props, text, tag) => tag === 'button' && text === 'Actualiser les données indisponibles');
+  // MAIR-1378 (artifact): no page button for an unavailable source, its tile retries.
+  assert.doesNotMatch(view.html, /Actualiser les données indisponibles/);
+  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer');
   await view.waitFor((html) => html.includes('role="alert" data-tone="danger"'));
   assert.doesNotMatch(view.html, /Actualisation refusée/, 'the service message never reaches the agent (MAIR-915)');
   assert.match(view.text(), /Budget participatif/);
@@ -432,13 +438,13 @@ test('partial data stays visible through a refused recovery and a later complete
 test('composed read recovery replaces retained cards only after confirmed empty bootstrap', async () => {
   dashboardBff.on('get', '/dashboard/bootstrap', { status: 503, body: { error: { message: 'Lecture initiale refusée' } }, outOfContract: true });
   view = mount(React.createElement(Home));
-  await view.waitFor((html) => html.includes('role="alert" data-tone="danger"'));
+  await view.waitFor((html) => html.includes('dashboard-failure'));
   assert.equal(upstreamCalls().length, 1);
   dashboardBff.on('get', '/dashboard/bootstrap', { body: bootstrapResponse({ events: [], sources: { projects: 'available', tasks: 'available', calendar: 'unavailable' } }) });
-  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
+  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer');
   await view.waitFor((html) => html.includes('Budget participatif'));
   dashboardBff.on('get', '/dashboard/bootstrap', { status: 503, body: { error: { message: 'Nouvelle lecture refusée' } }, outOfContract: true });
-  await view.click((props, text, tag) => tag === 'button' && text === 'Actualiser les données indisponibles');
+  await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer');
   await view.waitFor((html) => html.includes('role="alert" data-tone="danger"'));
   assert.match(view.text(), /Budget participatif|Les dernières données reçues restent affichées/);
   await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));
@@ -448,7 +454,7 @@ test('composed read recovery replaces retained cards only after confirmed empty 
   await view.click((props, text, tag) => tag === 'button' && text === 'Réessayer le chargement');
   await view.waitFor((html) => /Bon(?:jour|soir) Confirmé/.test(html) && !html.includes('role="alert" data-tone="danger"'));
   for (const text of ['Aucun projet récent', 'Aucune tâche en attente', 'Aucun événement à venir']) assert.ok(view.text().includes(text));
-  assert.doesNotMatch(view.html, /Budget participatif|Nouvelle lecture refusée|Actualiser les données indisponibles|Réessayer le chargement/);
+  assert.doesNotMatch(view.html, /Budget participatif|Nouvelle lecture refusée|Actualiser les données indisponibles|Réessayer/);
   assert.deepEqual(upstreamCalls(), Array(4).fill('GET /dashboard/bootstrap'));
 });
 
@@ -535,7 +541,8 @@ test('MAIR-889 / MAIR-883: without role nor commune, no empty label and no place
 
 test('MAIR-1110: « Mes formations » lists the trainings and opens them in the e-learning section', async () => {
   await renderLoadedPage();
-  assert.match(view.text(), /Mes formations[^]*Accueil du public[^]*Module 3 sur 5[^]*Protection des données/);
+  // MAIR-1378 (artifact): the modules completed, « 3 modules sur 3 » once done.
+  assert.match(view.text(), /Mes formations[^]*Accueil du public[^]*Module 2 sur 5 · avant le 15 déc\.(?: 2026)?[^]*Protection des données[^]*3 modules sur 3/);
   const trainings = view.props('DashboardTrainings');
   await view.act(() => trainings.onSelect(trainings.trainings[0]));
   await view.act(() => trainings.onViewAll());

@@ -36,6 +36,16 @@ Le module suit la maquette V2 et n'utilise que des composants de `@mairie360/lib
 
 Limites : les avis écrits et le décochage d'un contenu terminé ne sont pas servis par le service de formation.
 
+## Alignement sur l’artefact « Front unique » (MAIR-1382)
+
+- **Carte « Reprendre »** : un bloc média (type et durée du prochain chapitre) sur grand écran, le surtitre, le titre de la formation, « Catégorie · Dernière activité … · à terminer avant le 30 nov. » (l’échéance en couleur d’alerte à 15 jours ou moins), le prochain chapitre, une barre « Progression » avec « n / N chapitres · P % » à sa droite, « Reprendre » et « Voir la fiche ».
+- **Mon suivi** : icônes sur les cartes, « Prochaine échéance : 30 nov. » seulement quand elle est proche, « dont N ce mois-ci » sous les formations terminées.
+- **Catalogue** : « Catalogue de la commune » pour les administrateurs, « Catalogue » pour les agents. Un catalogue vide masque « Mon suivi », les indicateurs et les filtres, et dit pourquoi (les administrateurs ont « Nouvelle formation ») ; un filtre sans résultat propose « Réinitialiser les filtres ». Tuiles : surtitre de catégorie, titre sur deux lignes, durée / niveau / chapitres avec icônes, échéance en couleur d’alerte seulement quand elle est proche.
+- **Fiche** : la catégorie au-dessus du titre, « Niveau » dans les détails, le sommaire encadré avec le prochain chapitre en évidence, « Votre avancement » avec « Commencée le », le prochain chapitre et le décompte avant l’échéance (« dans 12 jours »).
+- **Chargement et erreurs** : l’écran de chargement montre l’en-tête, le titre du catalogue et six emplacements de cartes ; quand le catalogue ne peut pas être lu, la page garde son en-tête et affiche « Le service de formation est momentanément indisponible. » avec « Réessayer ».
+- **Écran de formation** : « Quitter la formation » avec sa flèche, la progression de la barre « n / N · P % », le « Sommaire » avec le chapitre courant en évidence, le chapitre sur un bloc média sombre avec son type et sa durée, les ressources en lignes encadrées ; le pied regroupe « Précédent », « Marquer comme terminé » et « Suivant » / « Terminer » (en contour tant que le chapitre n’est pas terminé). Un « Marquer comme terminé » par contenu ne reste que lorsque le chapitre contient plusieurs contenus obligatoires.
+- Non affichés, faute de donnée dans le contrat : le temps passé sur une formation, la taille d’un fichier.
+
 ## Identité des reçus apprenant (MAIR-350)
 
 Le reçu de démarrage confirme uniquement l’identifiant non vide demandé. Le reçu

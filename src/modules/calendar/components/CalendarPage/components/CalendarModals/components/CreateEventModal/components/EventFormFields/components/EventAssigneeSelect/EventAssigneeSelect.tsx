@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useCssProperties, type CssProperties } from '@mairie360/lib-components/react';
 import { Check, ChevronDown, Search, Users, X } from 'lucide-react';
 
 import { joinClasses } from '@/modules/calendar/components/CalendarPage/calendar-style';
@@ -42,10 +43,12 @@ export const EventAssigneeSelect = ({
   const helpId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
-  const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>();
+  const [dropdownStyle, setDropdownStyle] = React.useState<CssProperties>();
   const rootRef = React.useRef<HTMLDivElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  // Measured position, set through the CSSOM: the CSP refuses style attributes.
+  const dropdownGeometry = useCssProperties<HTMLDivElement>(dropdownStyle ?? {}, dropdownRef);
   const selectedPeople = getSelectedPeople(people, value);
   const filteredPeople = people.filter((person) => {
     const haystack = `${person.name} ${person.email || ''} ${person.role || ''}`.toLowerCase();
@@ -135,11 +138,10 @@ export const EventAssigneeSelect = ({
   const dropdown = open ? (
     // Rendered outside the form dialog, so it is a dialog of its own (RGAA 12.6: no content outside a landmark).
     <div
-      ref={dropdownRef}
+      ref={dropdownGeometry}
       role="dialog"
       aria-label="Choisir des participants"
       className="fixed z-[70] flex flex-col overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] shadow-lg"
-      style={dropdownStyle}
     >
       <div className="relative shrink-0 border-b border-[var(--mairie-border)] p-2">
         <Search className="absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mairie-muted)]" strokeWidth={1.8} />

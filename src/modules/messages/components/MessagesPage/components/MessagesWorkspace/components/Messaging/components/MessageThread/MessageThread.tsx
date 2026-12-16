@@ -1,5 +1,5 @@
 import React from 'react';
-import { DataState, Text } from '@mairie360/lib-components/primitives';
+import { Button, DataState, Text, icons } from '@mairie360/lib-components/primitives';
 
 import { DaySeparator } from './components/DaySeparator';
 import { MessagingMessageBubble } from './components/MessagingMessageBubble';
@@ -49,6 +49,9 @@ export interface MessageThreadProps {
   suggestionSources?: MessagingTagSuggestionSources;
   /** MAIR-1170: adds or removes my reaction to a message. */
   onToggleReaction?: (message: MessagingMessage, emoji: string, add: boolean) => Promise<unknown> | unknown;
+  /** MAIR-1381: the two actions of « Commencez à échanger » (no conversation at all), shown only when given. */
+  onNewMessage?: () => void;
+  onCreateGroup?: () => void;
 }
 
 const noMessages: MessagingMessage[] = [];
@@ -66,9 +69,25 @@ const ThreadPlaceholder = ({ children }: { children: React.ReactNode }) => (
  * MAIR-1171 (Figma F1 / F6): one illustrated visual per screen. No conversation at all: « Commencez à échanger »
  * (the list only says it in a short text); a list without selection: « Sélectionnez une conversation »; both are lib
  * `DataState` empty at size m (illustrated). An empty conversation: « Aucun message pour l'instant », size s (icon).
+ * MAIR-1381 (artifact `renderThread`): without any conversation the thread has neither header nor composer, so its
+ * state is the h2 of the area and offers « Nouveau message » and « Créer un groupe ».
  */
-const defaultThreadState = (conversationCount: number) => (conversationCount === 0
-  ? <DataState state="empty" size="m" title="Commencez à échanger" description="Écrivez un message ou créez un groupe avec le bouton « + » de la liste." />
+const defaultThreadState = (conversationCount: number, onNewMessage?: () => void, onCreateGroup?: () => void) => (conversationCount === 0
+  ? (
+    <DataState
+      state="empty"
+      size="m"
+      titleAs="h2"
+      title="Commencez à échanger"
+      description="Écrivez à un agent ou réunissez plusieurs agents dans un groupe."
+      action={onNewMessage || onCreateGroup ? (
+        <>
+          {onNewMessage && <Button icon={icons['message-square-plus']} label="Nouveau message" onClick={onNewMessage} />}
+          {onCreateGroup && <Button variant="outline" tone="neutral" icon={icons['users-round']} label="Créer un groupe" onClick={onCreateGroup} />}
+        </>
+      ) : undefined}
+    />
+  )
   : <DataState state="empty" size="m" title="Sélectionnez une conversation" description="Choisissez une conversation dans la liste pour afficher ses messages." />);
 
 /**
@@ -80,7 +99,7 @@ export const MessageThread = React.forwardRef<HTMLDivElement, MessageThreadProps
   onAttachmentDownload, onBusinessReferenceClick, conversationKey = null, unreadIds = noIds, onRead,
   pendingMessages = noMessages, onRetrySend, sendAnnouncement = '', conversationCount = 0, currentUserId,
   onReact, onReply, onEdit, onDelete, onOpenQuote, editingId = null, onSaveEdit, onCancelEdit, suggestionSources,
-  onToggleReaction, onMentionPersonClick,
+  onToggleReaction, onMentionPersonClick, onNewMessage, onCreateGroup,
 }, ref) => {
   // MAIR-1167: a quote of a loaded message that was deleted reads « Message supprimé ».
   const deletedIds = React.useMemo(() => new Set(messages.filter((message) => message.deleted).map((message) => String(message.id))), [messages]);
@@ -107,7 +126,9 @@ export const MessageThread = React.forwardRef<HTMLDivElement, MessageThreadProps
     // The tags are rendered in the message content by the page; one listener here opens the card of any of them.
     <div
       ref={setRegion}
-      className="flex min-h-[340px] flex-1 flex-col space-y-5 overflow-y-auto bg-[var(--mairie-surface)] px-4 py-5 sm:px-5"
+      // MAIR-1381 (artifact `.th-body`): the thread on the page background, so that the white bubbles stand out;
+      // 18 × 20 px around the messages, 14 px between them.
+      className="flex min-h-[340px] flex-1 flex-col gap-[14px] overflow-y-auto bg-[var(--mairie-background)] px-[20px] py-[18px]"
       onClick={onMentionPersonClick ? (event) => {
         const tag = (event.target as Element).closest?.('[data-mention-person]');
         if (!(tag instanceof HTMLElement) || !region.current?.contains(tag)) return;
@@ -115,12 +136,13 @@ export const MessageThread = React.forwardRef<HTMLDivElement, MessageThreadProps
       } : undefined}
     >
       {!hasConversation
-        ? <ThreadPlaceholder>{emptyStateLabel ?? defaultThreadState(conversationCount)}</ThreadPlaceholder>
+        ? <ThreadPlaceholder>{emptyStateLabel ?? defaultThreadState(conversationCount, onNewMessage, onCreateGroup)}</ThreadPlaceholder>
         : messages.length === 0 && pendingMessages.length === 0
           ? <ThreadPlaceholder><DataState state="empty" size="s" title="Aucun message pour l’instant" /></ThreadPlaceholder>
           : [
             // MAIR-1253 (29/11 pass): a short thread sits at the bottom, next to the composer, like the artifact.
-            <div key="thread-bottom-spacer" aria-hidden="true" data-thread-spacer className="mt-auto" />,
+            // The negative margin cancels the gap after this empty element.
+            <div key="thread-bottom-spacer" aria-hidden="true" data-thread-spacer className="-mb-[14px] mt-auto" />,
             ...messages.map((message, index) => (
             <React.Fragment key={message.id}>
               {message.dayLabel && message.dayLabel !== messages[index - 1]?.dayLabel && <DaySeparator label={message.dayLabel} />}

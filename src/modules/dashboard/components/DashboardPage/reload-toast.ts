@@ -1,6 +1,6 @@
 import { type DashboardBootstrap, toDashboardModuleData } from '@/modules/dashboard/lib/dashboard-view';
 
-/** Toast announcing the result of « Réessayer le chargement » / « Actualiser les données indisponibles » (MAIR-915, F2/F3). */
+/** Toast announcing the result of an explicit recovery (« Réessayer » of the page or of a tile, MAIR-915, MAIR-1378). */
 export interface ReloadToast {
   tone: 'success' | 'error';
   title: string;

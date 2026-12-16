@@ -27,3 +27,43 @@ risks:
       Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
     date: 2026-11-25
     author: Quentintnrl
+  - fingerprint: 69a51c4ed94e35e65efbb329  # courses.description
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: 2a397b73275a94ecd82a6bc1  # events.description
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: 310f193b6c474ec37468402c  # messages.content
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: 705083041bdd946180fdc0c6  # messages.content
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: d7fe5a4d1f2e5e4037d690e2  # projects.description
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: d05e3cbcba2aee9c4ad58658  # task_comments.message
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: f1b00c49e96f24397b2c4b07  # task_history.changes
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl
+  - fingerprint: a07e75fc640d6dd606a3542a  # tasks.custom_fields
+    reason: >-
+      Free text written by the agents themselves (descriptions, messages, comments, task titles and custom fields): the simulation personas type a name, an e-mail or a phone number on purpose. The platform cannot tell a contact typed by an agent from any other text and does not filter what people write; these columns are shared content of the mairie, readable only by the members of the object (gdpr/inventory.yaml of Devops/Database), kept at the erasure of their author by decision (MAIR-289) and covered by the retention of their object. First prod release of the merged front (MAIR-1423); accepted for this release.
+    date: 2026-12-15
+    author: Quentintnrl

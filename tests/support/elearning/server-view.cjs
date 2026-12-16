@@ -390,7 +390,12 @@ class ServerView {
   }
 
   async settle() {
-    while (this.scheduled) await new Promise((resolve) => setImmediate(resolve));
+    // A frame passes too: an update scheduled for the next animation frame (a live region filled after it is
+    // mounted, `setTimeout` without a DOM) renders before the page is read, as in a browser.
+    do {
+      while (this.scheduled) await new Promise((resolve) => setImmediate(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } while (this.scheduled);
     this.passesSinceIdle = 0;
   }
 

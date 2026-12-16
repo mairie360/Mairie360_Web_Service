@@ -5,7 +5,7 @@ const { ROOT } = require('./support/load-ts.cjs');
 const { bootstrapResponse } = require('./support/fixtures.cjs');
 const { OpenApiContract } = require('./support/openapi-contract.ts');
 const dashboardView = require('../src/modules/dashboard/lib/dashboard-view.ts');
-const { toDashboardModuleData, formatDueDate, formatTaskDue } = dashboardView;
+const { toDashboardModuleData, formatDueDate, formatTaskDue, formatTrainingDue } = dashboardView;
 
 // Mapping de la réponse /dashboard/bootstrap vers DashboardModule, alimenté par des charges valides
 // selon contracts/openapi.json (reconstruit du paquet publié @mairie360/bff-mairie360-openapi).
@@ -39,7 +39,8 @@ describe('toDashboardModuleData', () => {
       ],
       trainingsUnavailable: false,
       trainings: [
-        { id: 'training-4', title: 'Accueil du public', status: 'in-progress', completedModules: 2, totalModules: 5, progress: 40, dueLabel: '15 déc. 2026' },
+        // MAIR-1378: a deadline of the current year reads without its year (« avant le 15 déc. »).
+        { id: 'training-4', title: 'Accueil du public', status: 'in-progress', completedModules: 2, totalModules: 5, progress: 40, dueLabel: '15 déc.' },
         { id: 'training-9', title: 'Protection des données', status: 'done', completedModules: 3, totalModules: 3, progress: 100 },
       ],
     });
@@ -50,9 +51,22 @@ describe('toDashboardModuleData', () => {
     const view = toDashboardModuleData(valid({ trainings: [
       { id: 'training-1', ...base, dueDate: '2026-12-15' },
       { id: 'training-2', ...base, dueDate: null },
-    ] }));
-    assert.equal(view.trainings[0].dueLabel, formatDueDate('2026-12-15'));
+    ] }), new Date('2026-10-01T10:00:00Z'));
+    assert.equal(view.trainings[0].dueLabel, formatTrainingDue('2026-12-15', new Date('2026-10-01T10:00:00Z')));
     assert.equal('dueLabel' in view.trainings[1], false);
+  });
+
+  test('MAIR-1378: a training deadline leaves out the current year only, and keeps it without a clock', () => {
+    const now = new Date('2026-12-08T10:00:00Z');
+    assert.equal(formatTrainingDue('2026-11-30', now), '30 nov.');
+    assert.equal(formatTrainingDue('2026-12-15T22:30:00Z', now), formatDueDate('2026-12-15T22:30:00Z').replace(/ 2026$/, ''));
+    assert.equal(formatTrainingDue('2027-01-31', now), '31 janv. 2027');
+    assert.equal(formatTrainingDue('2025-12-31', now), '31 déc. 2025');
+    // Server render and hydration have no clock: the absolute date, like the task deadlines.
+    assert.equal(formatTrainingDue('2026-11-30', null), '30 nov. 2026');
+    // Unrecognised text stays as it came.
+    assert.equal(formatTrainingDue('bientôt', now), 'bientôt');
+    assert.equal(formatTrainingDue('2026-02-31', now), '2026-02-31');
   });
 
   test('MAIR-1110: unavailable trainings get their own state, not the page banner', () => {

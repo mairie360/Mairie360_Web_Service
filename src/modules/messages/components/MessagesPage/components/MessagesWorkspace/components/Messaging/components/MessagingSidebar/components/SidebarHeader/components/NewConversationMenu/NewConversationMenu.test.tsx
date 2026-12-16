@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -25,16 +25,17 @@ describe('NewConversationMenu', () => {
     expect(trigger).toHaveAttribute('data-m360-component', expect.stringContaining('IconButton'));
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    trigger.focus();
-    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Nouvelle conversation');
-    expect(trigger.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip', { hidden: true }).id);
+    act(() => trigger.focus());
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Nouvelle conversation');
+    // MAIR-1215: the bubble is in a fixed layer on the page; the trigger stays described by the text kept in place.
+    expect(document.getElementById(trigger.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Nouvelle conversation');
     expect((await axe(container)).violations).toEqual([]);
   });
 
   it('MAIR-1225 opens its tooltip below the « + », aligned on its right edge, so the page header never cuts it', () => {
     const { trigger } = setup();
-    trigger.focus();
-    const bubble = screen.getByRole('tooltip', { hidden: true }).closest('[data-placement]');
+    act(() => trigger.focus());
+    const bubble = screen.getByRole('tooltip').closest('[data-placement]');
     expect(bubble).toHaveAttribute('data-placement', 'bottom');
     expect(bubble).toHaveAttribute('data-align', 'end');
   });

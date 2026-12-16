@@ -72,8 +72,11 @@ test('the immediate loading structure is accessible and respects reduced motion'
   const Loading = require('../src/app/e-learning/loading.tsx').default;
   const html = renderToStaticMarkup(React.createElement(Loading));
   assert.match(html, /aria-busy="true"/); assert.match(html, /role="status"/);
+  // MAIR-1382: the section's own loading state, page header and « Catalogue » over six tiles, with one page title.
+  assert.equal((html.match(/<h1\b/g) || []).length, 1);
+  assert.match(html, /<h2[^>]*>Catalogue<\/h2>/);
   // MAIR-608: the lib Skeleton shimmers only when the user allows motion.
-  assert.equal((html.match(/data-shape="block"[^>]*mairie-skeleton-animated/g) || []).length, 3);
+  assert.equal((html.match(/data-shape="block"[^>]*mairie-skeleton-animated/g) || []).length, 6);
   const css = require('node:fs').readFileSync(require.resolve('@mairie360/lib-components/styles.css'), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mairie-skeleton-animated/);
 });

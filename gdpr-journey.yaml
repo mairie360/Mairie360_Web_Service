@@ -9,17 +9,17 @@
 # contracts/openapi.json; the first step defines the session headers the next ones reuse
 # (*session).
 version: 1
-target: http://mairie360-front:5000
+target: http://localhost:5000
 wait: /
 # Session of the run (the seeded admin), signed by gdpr_simulation_test.sh.
 env: [ADMIN_JWT]
 steps:
   - name: read the bootstrap
-    request: {method: GET, path: /dashboard/bootstrap, headers: &session {Cookie: "accessToken={{env.ADMIN_JWT}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: /dashboard/bootstrap, headers: &session {Cookie: "__Host-accessToken={{env.ADMIN_JWT}}", Origin: "http://localhost:5000"}}
   - name: read the bootstrap with a query string holding the marker
     request: {method: GET, path: "/dashboard/bootstrap?search={{marker.email}}&name={{marker.first_name}}+{{marker.last_name}}&phone={{marker.phone}}", headers: *session}
   - name: read the bootstrap with an invalid token (deliberate error)
-    request: {method: GET, path: "/dashboard/bootstrap?search={{marker.email}}", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: "/dashboard/bootstrap?search={{marker.email}}", headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   - name: read a route that does not exist (deliberate error)
     request: {method: GET, path: "/dashboard/{{marker.last_name}}?email={{marker.email}}", headers: *session}
@@ -121,7 +121,7 @@ steps:
     capture:
       copy_id: body.project.id
   - name: read the projects with an invalid token (deliberate error)
-    request: {method: GET, path: "/projects-page?view=table", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: "/projects-page?view=table", headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   # ---- Calendar section: the event is kept for the pages of gdpr-simulation.yaml; only the erased personas' one
   # is deleted (erase steps). ----
@@ -201,7 +201,7 @@ steps:
       json: {approvalStatus: "{{marker.last_name}}"}
     expect: [400]
   - name: list the events with an invalid token (deliberate error)
-    request: {method: GET, path: "/calendar/events?from=2030-06-01&to=2030-06-30", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: "/calendar/events?from=2030-06-01&to=2030-06-30", headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   # ---- Messaging section: the group and its messages are kept for the pages of gdpr-simulation.yaml; only the
   # erased personas' group is deleted afterwards. User 3 (init-test.sql) is the other member.
@@ -273,7 +273,7 @@ steps:
       json: {recipientId: "{{marker.email}}", message: "Private: {{marker.last_name}}"}
     expect: [400]
   - name: read the bootstrap with an invalid token (deliberate error)
-    request: {method: GET, path: /messaging/bootstrap, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: /messaging/bootstrap, headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   # ---- E-learning section: reads, a course naming the marker (kept, the pages of gdpr-simulation.yaml search it)
   # and deliberate errors.
@@ -324,7 +324,7 @@ steps:
       json: {source: "{{marker.email}}"}
     expect: [400, 404]
   - name: read the profile with an invalid token (deliberate error)
-    request: {method: GET, path: /elearning/profile, headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: /elearning/profile, headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   # ---- Settings section: the marker is saved in the profile of the account of the journey (restored after the
   # erased persona by gdpr-simulation.yaml) and sent in refused edits.
@@ -391,7 +391,7 @@ steps:
       json: {theme: "{{marker.last_name}}"}
     expect: [400]
   - name: read the settings with an invalid token (deliberate error)
-    request: {method: GET, path: "/settings/bootstrap?email={{marker.email}}", headers: {Cookie: "accessToken={{marker.password}}", Origin: "http://mairie360-front:5000"}}
+    request: {method: GET, path: "/settings/bootstrap?email={{marker.email}}", headers: {Cookie: "__Host-accessToken={{marker.password}}", Origin: "http://localhost:5000"}}
     expect: [401]
   # ---- Administration section: an account is created for the persona, searched, updated; the erased persona's
   # account is archived by gdpr-simulation.yaml.

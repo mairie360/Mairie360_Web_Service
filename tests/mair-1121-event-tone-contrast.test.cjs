@@ -34,7 +34,10 @@ test('MAIR-1121 / MAIR-1122: every event colour is a lib token pair with an AA c
     const looks = [['meeting'], ['activity'], ['ceremony'], ['other'], ['meeting', 'pending'], ['meeting', 'declined']];
     for (const [category, participation] of looks) {
       const classes = getEventColor(category, participation);
-      const background = classes.match(/bg-\[var\((--mairie-[\w-]+)\)\]/)[1];
+      // MAIR-1380: a declined meeting has no background of its own; it is read on the surface of its cell.
+      const background = /\bbg-transparent\b/.test(classes)
+        ? '--mairie-surface'
+        : classes.match(/bg-\[var\((--mairie-[\w-]+)\)\]/)[1];
       const text = classes.match(/text-\[var\((--mairie-[\w-]+)\)\]/)[1];
       const name = participation ? `${category} ${participation}` : category;
       assert.ok(values[background] && values[text], `${name}: ${background} / ${text} are lib tokens (${theme})`);

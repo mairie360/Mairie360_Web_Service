@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MessagingMessageBubble } from './MessagingMessageBubble';
 import { axe } from 'jest-axe';
 it('delegates downloads and preserves the message when a download is refused', async () => {
-  const attachment = { id: 'file1', name: 'conseil.pdf' }; const message = { id: 1, content: 'Document reçu', attachments: [attachment] }; const onAttachmentDownload = vi.fn().mockRejectedValue(new Error('Téléchargement refusé')); const { container } = render(<MessagingMessageBubble message={message} onAttachmentDownload={onAttachmentDownload} />); await userEvent.click(screen.getByRole('button', { name: /conseil.pdf.*Télécharger/ })); expect(await screen.findByText('Téléchargement refusé')).toBeVisible(); expect(onAttachmentDownload).toHaveBeenCalledWith(attachment, message); expect(screen.getByText('Document reçu')).toBeVisible(); expect((await axe(container)).violations).toEqual([]);
+  const attachment = { id: 'file1', name: 'conseil.pdf' }; const message = { id: 1, content: 'Document reçu', attachments: [attachment] }; const onAttachmentDownload = vi.fn().mockRejectedValue(new Error('Téléchargement refusé')); const { container } = render(<MessagingMessageBubble message={message} onAttachmentDownload={onAttachmentDownload} />); await userEvent.click(screen.getByRole('button', { name: 'Télécharger conseil.pdf' })); expect(await screen.findByText('Téléchargement refusé')).toBeVisible(); expect(onAttachmentDownload).toHaveBeenCalledWith(attachment, message); expect(screen.getByText('Document reçu')).toBeVisible(); expect((await axe(container)).violations).toEqual([]);
 });
 
 it('MAIR-1159 draws my messages on the lib message-own tokens with the time above, right-aligned; received ones unchanged', async () => {
@@ -62,3 +62,29 @@ it('MAIR-1253 writes the author of a received message on the left: avatar, then 
   expect(screen.queryByText(/Agent Mairie/)).toBeNull();
   expect(screen.getByText('09:15')).toHaveClass('self-end');
 });
+
+// MAIR-1381 (artifact `msgHTML`): the bubble holds the text alone (12 px radius, no shadow); the reactions, the linked
+// items and the files follow it in the column, in that order.
+it('MAIR-1381 keeps the text alone in the bubble and puts the reactions, links and files under it', () => {
+  const message = {
+    id: 6, content: 'Le dossier est prêt', direction: 'incoming' as const, authorName: 'Marie Dubois', sentAt: '09:38',
+    businessLinks: [{ id: 't1', kind: 'task' as const, title: 'Relire le dossier', href: '/projets/taches/t1' }],
+    attachments: [{ id: 'a1', name: 'Dossier subvention – école Jules-Ferry.pdf', size: 2516582 }],
+    reactions: [{ emoji: '👍', count: 1, reactedByMe: false, userNames: ['Marie Dubois'] }],
+  };
+  const { container } = render(<MessagingMessageBubble message={message} onAttachmentDownload={vi.fn()} onToggleReaction={vi.fn()} />);
+  const bubble = container.querySelector('[data-direction="incoming"]')!;
+  expect(bubble).toHaveTextContent('Le dossier est prêt');
+  expect(bubble).not.toHaveTextContent('Relire le dossier');
+  expect(bubble).not.toHaveTextContent('Dossier subvention');
+  expect(bubble).toHaveClass('rounded-[12px]', 'px-[14px]', 'py-[10px]');
+  expect(bubble.className).not.toMatch(/shadow/);
+  const reactions = container.querySelector('[data-message-reactions]')!;
+  const references = container.querySelector('[data-message-references]')!;
+  const files = container.querySelector('[data-message-attachments]')!;
+  expect(bubble.compareDocumentPosition(reactions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(reactions.compareDocumentPosition(references) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(references.compareDocumentPosition(files) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Télécharger Dossier subvention – école Jules-Ferry.pdf' })).toBeVisible();
+});
+

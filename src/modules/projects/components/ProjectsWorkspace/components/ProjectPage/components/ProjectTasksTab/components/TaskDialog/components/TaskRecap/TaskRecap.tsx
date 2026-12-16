@@ -25,7 +25,7 @@ export const TaskRecap = ({ form, memberOptions, priorityOptions, statusValue, s
           label: 'Description',
           value: form.description?.trim()
             ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{form.description}</span>
-            : <span className="text-[var(--mairie-text-muted)]">Non renseignée</span>,
+            : <span className="text-[var(--mairie-muted)]">Non renseignée</span>,
         },
         { label: 'Début', value: form.startDate ? formatProjectDate(form.startDate) : '—' },
         { label: 'Échéance', value: form.dueDate ? formatProjectDate(form.dueDate) : '—' },

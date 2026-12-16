@@ -16,6 +16,8 @@ export interface MessagingContactAvatarProps extends React.HTMLAttributes<HTMLDi
 
 /** Lib avatar scale (MAIR-1157): 32 / 40 / 40 px. */
 const avatarSizes = { sm: 'm', md: 'l', lg: 'l' } as const;
+/** The group disc on the avatar scale (classes: the CSP refuses style attributes). */
+const discSizes = { sm: 'size-[var(--mairie-avatar-m)]', md: 'size-[var(--mairie-avatar-l)]', lg: 'size-[var(--mairie-avatar-l)]' } as const;
 
 const presenceClasses: Record<MessagingPresence, string> = {
   online: 'bg-[var(--mairie-presence-online)]',
@@ -43,8 +45,7 @@ export const MessagingContactAvatar = ({
       <span
         aria-hidden="true"
         data-group-avatar=""
-        className="flex items-center justify-center rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)]"
-        style={{ width: `var(--mairie-avatar-${avatarSizes[size]})`, height: `var(--mairie-avatar-${avatarSizes[size]})` }}
+        className={`flex items-center justify-center rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)] ${discSizes[size]}`}
       >
         <Icon icon={icons['users-round']} size="s" />
       </span>
