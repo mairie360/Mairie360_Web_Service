@@ -47,8 +47,8 @@ export async function logout() {
   const location = typeof window === 'undefined' ? undefined : window.location;
   if (location) recoveryLocations.add(location);
   let singleSignOut: URL | undefined;
-  // The sign-out always ends here: the route clears both cookies even when the revocation fails, and the agent goes
-  // back to Login whatever the answer, so a shared computer never keeps the session open.
+  // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
+  // when the revocation failed; a request that never reached the front opens Login without clearing them.
   try {
     const response = await fetch('/api/auth/logout', {
       method: 'POST', cache: 'no-store', credentials: 'same-origin', redirect: 'manual',
@@ -72,6 +72,6 @@ export async function logout() {
   }
   if (!navigateToLogin({ explicit: true })) {
     if (location) recoveryLocations.add(location);
-    throw new Error('La déconnexion est confirmée, mais le retour à la connexion est indisponible.');
+    throw new Error('Le retour à la connexion est indisponible.');
   }
 }

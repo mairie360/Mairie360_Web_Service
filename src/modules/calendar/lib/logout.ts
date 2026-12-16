@@ -41,8 +41,8 @@ export async function logoutAndReload() {
   if (running) return running;
   recoveryLocations.add(location);
   const pending = (async () => {
-    // The sign-out always ends here: the route clears both cookies even when the revocation fails, and the agent goes
-    // back to Login whatever the answer, so a shared computer never keeps the session open.
+    // The sign-out always ends on Login, never on a retry. Once the route answers it has cleared both cookies, even
+    // when the revocation failed; a request that never reached the front opens Login without clearing them.
     let receipt: unknown = null;
     try {
       const response = await fetch('/api/auth/logout', {
