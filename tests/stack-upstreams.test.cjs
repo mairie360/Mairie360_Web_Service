@@ -59,6 +59,24 @@ for (const file of FILES) {
     assert.equal(services['mairie360-api'].environment.JWT_PRIVATE_KEY, undefined);
     assert.equal(services.auth.environment.INTERNAL_API_TOKEN, services['mairie360-api'].environment.INTERNAL_API_TOKEN);
   });
+
+  // MAIR-1314 (Mairie360_API): the business API hands the erasure of an account to the compliance service and refuses
+  // to start without COMPLIANCE_API_URL and COMPLIANCE_API_TOKEN; without them every stack stopped at mairie360-api.
+  test(`MAIR-1314: ${file} runs the compliance service the business API needs to start`, () => {
+    const services = load(file);
+    const api = services['mairie360-api'];
+    const compliance = services.compliance;
+    assert.ok(compliance, 'compliance service');
+    assert.match(compliance.image, /ghcr\.io\/mairie360\/compliance-api:\$\{UPSTREAM_TAG:-dev\}/);
+    assert.equal(api.environment.COMPLIANCE_API_URL, 'http://compliance:3004');
+    assert.match(api.environment.COMPLIANCE_API_TOKEN, /^\$\{COMPLIANCE_API_TOKEN:\?/);
+    assert.equal(compliance.environment.COMPLIANCE_API_TOKEN, api.environment.COMPLIANCE_API_TOKEN, 'one shared secret');
+    assert.equal(compliance.environment.SCAN_INTERVAL_SECONDS, '0', 'no scheduled scan of the rows of the run');
+    assert.equal(compliance.environment.DB_USER, 'compliance_api');
+    assert.match(services.liquibase.command, new RegExp(`-Dcompliance_api_password=${compliance.environment.DB_PASSWORD}(\\s|$)`));
+    assert.equal(api.depends_on['compliance-ready']?.condition, 'service_completed_successfully', 'the API waits for it');
+    assert.match(services['compliance-ready'].command, /http:\/\/compliance:3004\/ready/);
+  });
 }
 
 // MAIR-1101: the APIs rate-limit each account per second unless RATE_LIMIT_PER_SECOND is 0 (RATE_LIMIT_ENABLED only
@@ -74,7 +92,7 @@ test('MAIR-1101: the performance stack lifts the per-second rate limit of every 
 
 test('MAIR-1235 stack_secrets.sh exports the secrets the two APIs refuse to start without', () => {
   const script = readFileSync(join(ROOT, 'stack_secrets.sh'), 'utf8');
-  for (const name of ['JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'TOTP_ENCRYPTION_KEY', 'INTERNAL_API_TOKEN', 'ACCESS_TOKEN']) {
+  for (const name of ['JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'TOTP_ENCRYPTION_KEY', 'INTERNAL_API_TOKEN', 'COMPLIANCE_API_TOKEN', 'ACCESS_TOKEN']) {
     assert.match(script, new RegExp(`^export (.* )?${name}( |$)`, 'm'), name);
   }
 });

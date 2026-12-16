@@ -1,7 +1,7 @@
 "use client";
 import { EmailField, PhoneField, SelectField, TextField } from "@mairie360/lib-components/primitives";
 
-import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, NO_MARKUP_HINT, NO_MARKUP_PATTERN, PHONE_HINT, PHONE_MAX_LENGTH, PHONE_PATTERN } from '@/modules/administration/lib/text-constraints';
+import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, NO_MARKUP_HINT, NO_MARKUP_PATTERN, PHONE_FORMAT_HINT, PHONE_HINT, PHONE_MAX_LENGTH, PHONE_PATTERN } from '@/modules/administration/lib/text-constraints';
 import type { AdministrationRole, AdministrationService } from '@/modules/administration/lib/administration-api';
 
 /** The account fields both user forms share; the phone is only in the edition (the artifact's creation has none). */
@@ -36,7 +36,7 @@ export const UserFields = <T extends UserIdentityDraft>({ prefix, form, services
     <EmailField id={`${prefix}-email`} required autoComplete="off" maxLength={EMAIL_MAX_LENGTH} placeholder="prenom.nom@mairie.fr"
       hint="Utilisée pour la connexion et les notifications." value={form.email} onChange={(event) => onChange("email", event.target.value)} />
     {withPhone && (
-      <PhoneField id={`${prefix}-phone`} maxLength={PHONE_MAX_LENGTH} pattern={PHONE_PATTERN} title={PHONE_HINT}
+      <PhoneField id={`${prefix}-phone`} hint={PHONE_FORMAT_HINT} maxLength={PHONE_MAX_LENGTH} pattern={PHONE_PATTERN} title={PHONE_HINT}
         value={form.phone_number} onChange={(event) => onChange("phone_number", event.target.value)} />
     )}
     <div className="grid gap-4 sm:grid-cols-2">

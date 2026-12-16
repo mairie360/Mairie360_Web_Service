@@ -1,12 +1,12 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { NotificationSource } from '@mairie360/lib-components/shell';
 import { messageClient } from '../../clients/messageClient';
 import {
-  addMention, conversationHref, markConversationMentionsRead, markMentionsRead, mentionNotificationItems,
-  mentionNotificationSource, unreadMentionCount, withMentionAuthor, type MentionEntry,
+  addMention, addRecoveredMentions, conversationHref, markConversationMentionsRead, markMentionsRead, mentionNotificationItems,
+  mentionNotificationSource, unreadMentionCount, unreadMentionSignals, withMentionAuthor, type MentionEntry,
 } from '../../lib/mention-notifications';
 import { messagingUrlSchema } from '../../lib/messaging-page-query';
-import type { MessagingConversation } from '../../lib/messaging-state';
+import { idsMatch, type MessagingConversation } from '../../lib/messaging-state';
 
 /** What the header bell needs: the unread count, the lib port and the conversation a link of the bell opens. */
 export interface MentionNotifications {
@@ -22,13 +22,22 @@ const NO_ENTRIES: readonly MentionEntry[] = [];
 
 const pageHref = () => (typeof window === 'undefined' ? 'http://localhost/' : window.location.href);
 
+/** MAIR-1421 F51: conversations whose unread messages are read again when the page opens, the latest first. */
+export const MAX_RECOVERED_CONVERSATIONS = 5;
+
 /**
  * Mention alerts of the signed-in account (`accountId`), kept in memory: `receiveMention` adds one entry per
  * mentioning message, unless the conversation is the one the agent is reading, then reads the conversation once to
  * name the author; `markConversationRead` marks read the mentions of a conversation the agent opens. Another account
- * signing in (another tab) starts from an empty bell.
+ * signing in (another tab) starts from an empty bell. MAIR-1421 F51: once the page is `ready`, the mentions sent while
+ * the agent was not on it are recovered from the unread messages of the conversations (not the open one, which the
+ * agent is reading).
  */
-export function useMentionNotifications(conversations: readonly MessagingConversation[], accountId: string) {
+export function useMentionNotifications(
+  conversations: readonly MessagingConversation[],
+  accountId: string,
+  { ready = false, openConversationId }: { ready?: boolean; openConversationId?: string | number } = {},
+) {
   const [state, setState] = useState<Owned>({ owner: accountId, entries: NO_ENTRIES });
   const entries = state.owner === accountId ? state.entries : NO_ENTRIES;
   // A read answered after another account signed in must not write into its bell.
@@ -61,6 +70,30 @@ export function useMentionNotifications(conversations: readonly MessagingConvers
     },
     [update, accountId],
   );
+  // MAIR-1421 F51: one recovery per account, once the list of conversations is known.
+  const recoveredFor = useRef('');
+  const recoveries = useRef<AbortController | null>(null);
+  useEffect(() => () => recoveries.current?.abort(), []);
+  useEffect(() => {
+    if (!ready || !accountId || recoveredFor.current === accountId || conversations.length === 0) return;
+    recoveredFor.current = accountId;
+    recoveries.current?.abort();
+    const controller = new AbortController();
+    recoveries.current = controller;
+    const unread = conversations
+      .filter(conversation => (conversation.unreadCount ?? 0) > 0 && !(openConversationId !== undefined && openConversationId !== '' && idsMatch(conversation.id, openConversationId)))
+      .sort((left, right) => (right.lastMessageAt ?? '').localeCompare(left.lastMessageAt ?? ''))
+      .slice(0, MAX_RECOVERED_CONVERSATIONS);
+    for (const conversation of unread) {
+      void messageClient.getConversationMessages(conversation.id, controller.signal).then(page => {
+        if (controller.signal.aborted) return;
+        const found = unreadMentionSignals(conversation.id, conversation.unreadCount, page.messages ?? [], accountId);
+        for (const mention of found) requested.current.add(`${accountId}:${mention.messageId}`);
+        if (found.length) update(current => addRecoveredMentions(current, found, { now: new Date() }));
+      }, () => undefined);
+    }
+  }, [ready, accountId, conversations, openConversationId, update]);
+
   const markRead = useCallback((ids: string[]) => update(current => markMentionsRead(current, ids)), [update]);
   const markConversationRead = useCallback(
     (conversationId: string | number) => update(current => markConversationMentionsRead(current, conversationId)),

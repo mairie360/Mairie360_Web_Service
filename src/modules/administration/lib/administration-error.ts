@@ -35,6 +35,36 @@ export function describeValidationDetail({ path, message }: BffErrorDetail): str
   return field ? `${FIELD_LABELS[field] ?? field} : ${text}` : text;
 }
 
+/** MAIR-1421 (F2): a value refused before any call, its message naming its field (« Téléphone : … »). */
+export class AdministrationFieldError extends Error {
+  readonly field: string;
+
+  constructor(field: string, message: string) {
+    super(message);
+    this.name = "AdministrationFieldError";
+    this.field = field;
+  }
+}
+
+/**
+ * MAIR-1421 (F2): the field a 400 without details names in its envelope, Core's « Invalid `phone_number`: … » relayed by
+ * the BFF; `null` when the message names none.
+ */
+export function refusedField(error: BffRequestError): string | null {
+  return error.serviceMessage?.match(/Invalid `([a-z_]+)`/)?.[1] ?? null;
+}
+
+const REFUSED_FIELD_REASONS: Readonly<Record<string, string>> = {
+  phone_number: "ce numéro n’est pas valide (06 12 34 56 78 ou +33 6 12 34 56 78)",
+  phone_country: "le pays du numéro n’est pas valide",
+  email: "adresse e-mail invalide",
+};
+
+/** « Téléphone : ce numéro n’est pas valide (…) » for a 400 naming `phone_number`. */
+function describeRefusedField(field: string): string {
+  return `${FIELD_LABELS[field] ?? field} : ${REFUSED_FIELD_REASONS[field] ?? "valeur refusée"}`;
+}
+
 /** Core API refused the password (MAIR-757); `alsoCheck` names another field Core may have refused without details. */
 export class PasswordPolicyError extends Error {
   constructor(alsoCheck?: string) {
@@ -51,7 +81,7 @@ export const SERVICE_UNAVAILABLE = "Le service d’administration est momentané
 
 /** Keep service diagnostics out of the administrator-facing interface. */
 export function administrationErrorMessage(error: unknown): string {
-  if (error instanceof InvalidAdministrationResponseError || error instanceof PasswordPolicyError) return error.message;
+  if (error instanceof InvalidAdministrationResponseError || error instanceof PasswordPolicyError || error instanceof AdministrationFieldError) return error.message;
   if (error instanceof BffRequestError) {
     switch (error.status) {
       case 401:
@@ -63,6 +93,10 @@ export function administrationErrorMessage(error: unknown): string {
         if (error.details.length > 0) {
           const lines = [...new Set(error.details.map(describeValidationDetail))];
           return `La demande n’a pas pu être traitée. Vérifiez les champs signalés : ${lines.join(" ; ")}.`;
+        }
+        {
+          const field = refusedField(error);
+          if (field) return `La demande n’a pas pu être traitée. Vérifiez le champ signalé : ${describeRefusedField(field)}.`;
         }
         return "La demande n’a pas pu être traitée. Vérifiez les informations saisies puis réessayez.";
       case 404:

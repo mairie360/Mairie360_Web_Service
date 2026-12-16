@@ -37,6 +37,17 @@ describe('DashboardGrid', () => {
     expect(screen.getByText('Les événements sont temporairement indisponibles.').closest('[role="status"]')).toHaveAttribute('data-tone', 'warning');
   });
 
+  it('MAIR-1421 F19 « Voir les tâches » opens the tasks of the first pending task\'s project, not the list of projects', async () => {
+    const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
+    const { rerender } = render(<DashboardGrid data={data} view={toDashboardModuleData(data)} />);
+    expect(screen.getByRole('link', { name: 'Voir les tâches' })).toHaveAttribute('href', `${window.location.origin}/projets?project=p1&tab=tasks`);
+    expect(screen.getByRole('link', { name: 'Voir les projets' })).toHaveAttribute('href', `${window.location.origin}/projets`);
+    // Without a pending task there is no project to open: the projects section.
+    const idle = { ...(data as object), tasks: [] } as never;
+    rerender(<DashboardGrid data={idle} view={toDashboardModuleData(idle)} />);
+    expect(screen.getByRole('link', { name: 'Voir les tâches' })).toHaveAttribute('href', `${window.location.origin}/projets`);
+  });
+
   it('leaves a destination outside this front to a full page navigation', async () => {
     const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
     const assign = vi.fn();

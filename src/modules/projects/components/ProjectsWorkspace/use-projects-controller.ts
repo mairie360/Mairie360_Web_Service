@@ -23,6 +23,7 @@ import {
   duplicateProject as duplicateBffProject,
   getBffProjectErrorMessage,
   getProjectDetails,
+  getProjectReadErrorMessage,
   getProjectGroups,
   getProjectsPage,
   mergeProjectDetails,
@@ -95,6 +96,11 @@ function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+/** Delay before a list choice (status, priority, due date, view) reads the projects page. */
+export const PROJECT_FILTER_DEBOUNCE_MS = 250;
+/** MAIR-1421: delay before a typed search reads it: one read per word typed, not per letter. */
+export const PROJECT_SEARCH_DEBOUNCE_MS = 500;
+
 /** MAIR-846 (C7): the PATCH body keeps only the fields that differ from the project shown. */
 export function changedProjectBody(form: ProjectFormState, shown: ProjectFormState) {
   const next = updateProjectBodyFromForm(form) as Record<string, unknown>;
@@ -114,6 +120,8 @@ function validateProjectForm(form: ProjectFormState) {
 export function useProjectsController({ currentAgentSource, initial, workflowPort = publishedProjectWorkflowPort }: { currentAgentSource?: CurrentAgentSource; initial?: InitialProjectsPage; workflowPort?: ProjectWorkflowPort } = {}) {
   const [initialReceipt] = useState(() => readInitialProjectsPage(initial));
   const initialQueryRef = useRef(initialReceipt ? projectQueryKey(initialReceipt.query) : null);
+  // MAIR-1421: the search of the last filter change, to wait for the end of a typed word (see the debounce below).
+  const lastSearchRef = useRef<string | null>(null);
   const [projectsPage, setProjectsPage] = useState<ProjectsPageResponse | null>(initialReceipt?.data ?? null);
   const readCurrentTaskAssignee = useCallback(async (signal: AbortSignal) => {
     const agent = await (currentAgentSource ?? loginCurrentAgentSource).read(signal);
@@ -381,6 +389,11 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
 
   useEffect(() => {
     if (!pageUrl.ready) return;
+    // MAIR-1421 (slow filters): every read of /projects-page costs the BFF a read of the whole agent directory, and a
+    // read the front gives up still runs to its end there (the proxy does not pass the abort on). A typed search
+    // therefore waits for a pause in the typing (PROJECT_SEARCH_DEBOUNCE_MS) before it reads; a list choice reads sooner.
+    const searchTyped = lastSearchRef.current !== null && lastSearchRef.current !== searchTerm;
+    lastSearchRef.current = searchTerm;
     if (initialQueryRef.current !== null) {
       // Paging owns its immediate read; only filter changes drive this debounce.
       const currentQueryKey = projectQueryKey({
@@ -393,7 +406,7 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => {
       void refreshProjectsPage({ signal: controller.signal });
-    }, 250);
+    }, searchTyped ? PROJECT_SEARCH_DEBOUNCE_MS : PROJECT_FILTER_DEBOUNCE_MS);
 
     return () => {
       controller.abort();
@@ -768,7 +781,10 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
       setLinkedTaskId(target.taskId);
     }).catch((error) => {
       if (active && detailSelectionRef.current === selection && selection.readRevision === revision) {
-        setAlert({ type: 'error', message: getBffProjectErrorMessage(error) });
+        // MAIR-1421: a project the caller may not see, or a deleted one, says so above the list, and the address
+        // goes back to that list (no page without its detail).
+        if (error instanceof BffProjectError && (error.status === 403 || error.status === 404)) writeProjectLocation(null, 'overview', 'replace');
+        setAlert({ type: 'error', message: getProjectReadErrorMessage(error) });
       }
     });
     return () => { active = false; };
@@ -958,7 +974,8 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
       if (detailSelectionRef.current === selection && selection.readRevision === revision) {
         // No page without its detail: the URL goes back to the list it was opened from.
         if (!options.keepLocation) writeProjectLocation(null, 'overview', 'replace');
-        showError(error);
+        // MAIR-1421: « Ce projet n’existe pas ou vous n’y avez pas accès. » rather than the BFF's generic text.
+        setAlert({ type: 'error', message: getProjectReadErrorMessage(error) });
       }
     }
   };

@@ -1,13 +1,8 @@
 import { frontUrl } from '@/lib/front-urls';
 import { claimLoginNavigation, releaseLoginNavigation } from '@/lib/bff-client';
+import { forgetLegacyStoredJwt } from '@/lib/legacy-jwt-storage';
 import { parseFrontUrl } from '@mairie360/lib-components/shared';
 
-function clearAuthStorage() {
-  if (typeof window === 'undefined') return;
-  try {
-    for (const key of ['mairie360.auth.jwt','mairie360.projects.jwt']) window.localStorage.removeItem(key);
-  } catch { /* Storage can be unavailable without changing cookie ownership. */ }
-}
 
 const navigatingLocations = new WeakSet<Location>();
 const logoutFlights = new WeakMap<Location, Promise<void>>();
@@ -30,7 +25,7 @@ export function navigateToLogin(explicit = false) {
   navigatingLocations.add(window.location);
   // The shared client's 401 guard must not send the agent elsewhere either.
   claimLoginNavigation(window.location);
-  clearAuthStorage();
+  forgetLegacyStoredJwt();
   window.location.assign(login.href);
   return true;
 }
@@ -67,7 +62,7 @@ export async function logoutAndReload() {
       if (heldShared) releaseLoginNavigation(location);
       throw new Error('La connexion partagée n’est pas configurée.');
     }
-    clearAuthStorage();
+    forgetLegacyStoredJwt();
     recoveryLocations.delete(location);
     // A late 401 of a background read must not send the agent to Login a second time.
     navigatingLocations.add(location);

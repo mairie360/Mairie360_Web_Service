@@ -115,7 +115,7 @@ describe('lecture des projets', () => {
   });
 
   test('un jeton stocké ne remplace jamais la session valide du cookie', async () => {
-    client.storeBffProjectJwtToken('Bearer explicit-session');
+    harness.storage.setItem('mairie360.auth.jwt', 'Bearer explicit-session');
     bffProject.on('get', '/projects-page', { body: fixtures.projectsPage([]) });
 
     await client.getProjectsPage({ view: 'kanban' });
@@ -146,15 +146,6 @@ describe('lecture des projets', () => {
 
     assert.equal(onlyCall('/projects/{projectId}/duplicate', 'post').headers.authorization, bearer());
     assert.equal(harness.location.reloads, 0);
-  });
-
-  test('clearStoredBffProjectJwtToken efface le jeton stocké', () => {
-    client.storeBffProjectJwtToken('Bearer explicit-session');
-    assert.equal(client.getStoredBffProjectJwtToken(), 'Bearer explicit-session');
-
-    client.clearStoredBffProjectJwtToken();
-
-    assert.equal(client.getStoredBffProjectJwtToken(), null);
   });
 
   test('GET /projects/{projectId} encode l’identifiant et fusionne les tâches normalisées', async () => {
@@ -317,6 +308,17 @@ describe('écritures sur les projets', () => {
     assert.equal(activity.items[0].kind, 'comment');
     assert.deepEqual(onlyCall('/projects/bulk-delete', 'post').body, { projectIds: ['project-1', 'project-2'] });
     assert.deepEqual(results, [{ projectId: 'project-1', status: 'deleted' }, { projectId: 'project-2', status: 'forbidden' }]);
+  });
+
+  test('MAIR-1421 F34: the completed tasks of a project are read page by page, normalized like the detail ones', async () => {
+    const done = fixtures.projectTask({ id: 'task-7', title: 'Réception du chantier', status: 'done', completed: true, dueDate: '2026-12-15T00:00:00.000Z' });
+    bffProject.on('get', '/projects/{projectId}/archived-tasks', { body: { tasks: [done], pagination: { page: 2, limit: 20, total: 21, hasNextPage: false } } });
+
+    const page = await client.getArchivedTasks('project-1', { page: 2, limit: 20 });
+
+    assert.equal(onlyCall('/projects/{projectId}/archived-tasks', 'get').url.search, '?page=2&limit=20');
+    assert.deepEqual(page.tasks.map((task) => [task.id, task.dueDate]), [['task-7', '2026-12-15']]);
+    assert.deepEqual(page.pagination, { page: 2, limit: 20, total: 21, hasNextPage: false });
   });
 
   test('MAIR-1088: the team is added to, given roles and removed from under its project', async () => {
@@ -539,7 +541,7 @@ describe('erreurs du BFF', () => {
   });
 
   test('un 401 renvoie vers Login avec le retour validé sans révoquer la session', async () => {
-    client.storeBffProjectJwtToken('stale-session');
+    harness.storage.setItem('mairie360.auth.jwt', 'stale-session');
     harness.storage.setItem('mairie360.projects.jwt', 'old-project-session');
     harness.storage.setItem('projects.draft', 'unsaved project');
     harness.storage.setItem('ui.theme', 'dark');

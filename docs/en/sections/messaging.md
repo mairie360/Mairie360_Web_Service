@@ -317,10 +317,13 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   (`GET /conversations/{id}/mention-suggestions`); `#` (« Lier un élément ») lists the projects, events and tasks the
   agent may read, with their kind icon and detail (`GET /link-suggestions`). The text field is a combobox and the
   list a listbox: ↑ ↓ move, Entrée / Tab choose, Échap closes, and the list disappears when nothing matches any more;
-  Entrée sends when no list is open. A chosen tag is frozen (followed by a space, what is typed next is plain text).
+  Entrée sends when no list is open. A chosen tag is frozen (followed by a space, what is typed next is plain text);
+  a chosen `#` title, although it may hold spaces, closes the list too, so Entrée then sends (MAIR-1421).
   The send carries `mentionIds`, `mentionEveryone`, `groupMentionIds` and `links`. In the bubbles the tags are
-  emphasised in the accent colour, and a linked element with a page (`url` from the BFF) is a lib `Link` that opens
-  it. A person's tag is an underlined button that opens their card (name, department, presence, « (vous) » for the
+  emphasised in the accent colour, and a linked element is a lib `Link` that opens its page in this front
+  (MAIR-1421 F52, `lib/business-links.ts`): a project `/projets?project=<id>`, a task or an event the route of its
+  section built from the query of the `url` the BFF gives (`?project=&task=`, `?date=&event=`), whatever front host it
+  names; a task or an event without `url` stays emphasised text (its project or day is unknown). A person's tag is an underlined button that opens their card (name, department, presence, « (vous) » for the
   agent themself); its « Écrire » opens the direct conversation with them, or « Nouveau message » to them when there
   is none yet. `@tout le monde` and groups are not clickable, so not underlined.
 - **Mention alerts.** When a colleague mentions the agent (by name, `@everyone` or a group), the header bell counts
@@ -330,7 +333,11 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   « Ouvrir » opens that conversation in the page (`?conversation=<id>`, no reload) and marks the alert read, like
   opening the conversation from the list or « Marquer comme lu ». A mention gives one alert, even though it arrives
   with the message signal; none is made for the conversation the agent is reading. The alerts live in the page's
-  memory of the signed-in account: a reload, or another account signing in, forgets them.
+  memory of the signed-in account: another account signing in forgets them. The socket only lives on this page, so
+  when it opens the mentions sent meanwhile are recovered (MAIR-1421 F51): the unread messages of the five latest
+  conversations with unread messages (not the open one) are read once, and those naming the agent or « tout le
+  monde » become alerts, dated by their message. A group mention is not recovered (the page does not know the agent's
+  groups); nothing is stored in the browser.
 - **Message actions and reply (MAIR-1167).** Hovering a bubble, giving it the keyboard focus (each bubble with actions
   is focusable) or a long press on a touch screen shows `MessageActionsToolbar` (lib `IconButton`s with their
   `ToolTip`): « Réagir », « Répondre », and on my messages « Modifier » and « Supprimer ». « Répondre » shows

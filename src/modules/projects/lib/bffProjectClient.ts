@@ -26,12 +26,7 @@ import type {
   TaskCollaboration,
   TaskComment,
 } from '../types/project';
-import {
-  clearStoredAuthJwtToken,
-  getStoredAuthJwtToken,
-  navigateToLogin,
-  storeAuthJwtToken,
-} from './auth-token';
+import { navigateToLogin } from './auth-token';
 import { getPersonValue, taskStatusOf, type ProjectFormState, type ViewMode } from './projectPageState';
 
 export type BffSelectOption = {
@@ -145,18 +140,6 @@ function createQueryParams(query?: ProjectsPageQuery) {
   return params;
 }
 
-export function getStoredBffProjectJwtToken() {
-  return getStoredAuthJwtToken();
-}
-
-export function storeBffProjectJwtToken(token: string) {
-  storeAuthJwtToken(token);
-}
-
-export function clearStoredBffProjectJwtToken() {
-  clearStoredAuthJwtToken();
-}
-
 function createRequestHeaders(init: RequestInit) {
   const headers = new Headers(init.headers);
 
@@ -259,6 +242,19 @@ export const bffProject = getBffMairie360(axios.create({ adapter: contractAdapte
 export function getBffProjectErrorMessage(error: unknown) {
   // A 400 of the BFF lists the refused fields (MAIR-514); other errors keep their message.
   return describeBffProjectError(error, 'Une erreur inconnue est survenue.');
+}
+
+/** MAIR-1421: what a link to a project the caller may not see, or a deleted one, says. */
+export const PROJECT_UNAVAILABLE_MESSAGE = 'Ce projet n’existe pas ou vous n’y avez pas accès. Retrouvez vos projets dans la liste ci-dessous.';
+
+/**
+ * MAIR-1421: the message of a refused project read. The BFF answers a project the caller may not see (403) or that no
+ * longer exists (404) with a generic English text (« Access denied », « Resource not found »): both read in French as
+ * one message, which does not say which of the two it is.
+ */
+export function getProjectReadErrorMessage(error: unknown) {
+  if (error instanceof BffProjectError && (error.status === 403 || error.status === 404)) return PROJECT_UNAVAILABLE_MESSAGE;
+  return getBffProjectErrorMessage(error);
 }
 
 export async function getProjectsPage(query?: ProjectsPageQuery, signal?: AbortSignal) {
@@ -365,6 +361,23 @@ export async function updateProjectMilestone(projectId: string, milestoneId: str
 
 export async function deleteProjectMilestone(projectId: string, milestoneId: string) {
   await bffProject.deleteProjectsProjectIdMilestonesMilestoneId(encodeURIComponent(projectId), encodeURIComponent(milestoneId));
+}
+
+export type ArchivedTasksPage = { tasks: ProjectTask[]; pagination: { page: number; limit: number; total: number; hasNextPage: boolean } };
+
+/**
+ * MAIR-1421 (F34, F36): one page of the completed tasks of a project. Project API archives a task when it is completed,
+ * so the detail no longer lists it; this read gives them back, read-only.
+ */
+export async function getArchivedTasks(projectId: string, query: { page?: number; limit?: number } = {}, signal?: AbortSignal): Promise<ArchivedTasksPage> {
+  try {
+    const { data } = await bffProject.getProjectsProjectIdArchivedTasks(encodeURIComponent(projectId), query, { signal });
+    const page = data as ArchivedTasksPage;
+    return { tasks: page.tasks.map(normalizeProjectTask), pagination: page.pagination };
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  }
 }
 
 export type ProjectActivityPage = { items: ActivityItem[]; pagination: { page: number; limit: number; total: number; hasNextPage: boolean } };

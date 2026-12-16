@@ -18,7 +18,7 @@ const { OpenApiContract } = require('./support/messages/openapi-contract.cjs');
 const Client = require('./support/messages/framed-messages.cjs').framedMessages();
 const {
   addMention, markMentionsRead, markConversationMentionsRead, mentionNotificationItems, mentionNotificationSource,
-  unreadMentionCount, conversationHref, withMentionAuthor, MAX_MENTION_ENTRIES,
+  unreadMentionCount, conversationHref, withMentionAuthor, MAX_MENTION_ENTRIES, unreadMentionSignals, addRecoveredMentions,
 } = requireSrc('lib/mention-notifications.ts');
 const { isMessageRealtimeEvent } = requireSrc('lib/message-socket.ts');
 const { messagingUrlSchema } = requireSrc('lib/messaging-page-query.ts');
@@ -251,6 +251,52 @@ test('MAIR-1182 the bell names the colleague who wrote the mentioning message, w
   }
   assert.equal(text, `${users.sophie.name} vous a mentionné(e).`);
   assert.equal(reads(), 1, 'the author is read once per mention');
+});
+
+// ----- MAIR-1421 F51: mentions sent while the agent was not on the messaging page -----
+
+const mentioning = (id, extra = {}) => message(id, 7, `Avis n°${id} @Agent Mairie`, users.sophie, { mentions: [{ id: `user-${users.agent.id}`, name: users.agent.name }], ...extra });
+
+test('MAIR-1421 F51 the unread messages of others that name the agent, or everyone, are its pending mentions', () => {
+  const messages = [
+    mentioning(1, { sentAt: '2026-09-15T08:00:00.000Z' }),
+    message(2, 7, 'Pour @tout le monde', users.thomas, { mentionsEveryone: true, sentAt: '2026-09-15T09:00:00.000Z' }),
+    message(3, 7, 'Réponse', users.agent, { mentions: [{ id: 'user-2', name: users.agent.name }], sentAt: '2026-09-15T09:10:00.000Z' }),
+    message(4, 7, 'Sans mention', users.thomas, { sentAt: '2026-09-15T09:20:00.000Z' }),
+    mentioning(5, { sentAt: '2026-09-15T09:30:00.000Z', deleted: true }),
+    mentioning(6, { sentAt: '2026-09-15T09:40:00.000Z' }),
+  ];
+  // Three unread messages of others (2, 4 and 6; the agent's own and a deleted one do not count): message 1 was read.
+  assert.deepEqual(unreadMentionSignals('conversation-7', 3, messages, 'user-2').map(signal => signal.messageId), ['message-2', 'message-6']);
+  assert.deepEqual(unreadMentionSignals('conversation-7', 3, messages, '2')[1], {
+    conversationId: 'conversation-7', messageId: 'message-6', receivedAt: '2026-09-15T09:40:00.000Z', authorName: users.sophie.name,
+  });
+  assert.deepEqual(unreadMentionSignals('conversation-7', 0, messages, 'user-2'), []);
+  assert.deepEqual(unreadMentionSignals('conversation-7', 3, messages, ''), []);
+
+  const live = addMention([], mentionOf('conversation-4', 'message-10'), { now });
+  const recovered = addRecoveredMentions(live, unreadMentionSignals('conversation-7', 3, messages, 'user-2'), { now });
+  assert.deepEqual(recovered.map(entry => [entry.messageId, entry.read]), [['message-10', false], ['message-6', false], ['message-2', false]], 'newest first');
+  assert.equal(addRecoveredMentions(recovered, [{ conversationId: 'conversation-7', messageId: 'message-6' }], { now }), recovered, 'no second entry');
+});
+
+test('MAIR-1421 F51 a mention sent while the agent was elsewhere is in the bell when the messaging page opens', async () => {
+  const data = { ...bootstrap(), conversations: [...bootstrap().conversations, conversation(7, 'Urbanisme', { unreadCount: 1, lastMessageAt: '2026-09-15T09:30:00.000Z' })] };
+  messageBff.on('get', '/messaging/bootstrap', { body: data });
+  messageBff.on('get', '/conversations/{conversationId}/messages', ({ pathParams }) => String(pathParams.conversationId) === 'conversation-7'
+    ? swappedModel({ body: { conversation: conversation(7, 'Urbanisme', { unreadCount: 1 }), messages: [mentioning(8, { sentAt: '2026-09-14T09:00:00.000Z' }), mentioning(9)] } })
+    : swappedModel({ body: { conversation: conversation(4, 'Équipe communication'), messages: [message(1, 4, 'Bonjour à tous', users.sophie)] } }));
+  view = mount(React.createElement(Client, { initial: { status: 'confirmed', data, requested: '' } }));
+  // No WebSocket signal: the page reads the unread conversation once and finds the mention.
+  await view.waitFor(() => bell()?.count === 1);
+  const [item, ...others] = await bell().source.list(new AbortController().signal);
+  assert.deepEqual(others, [], 'only the unread message makes an alert');
+  assert.equal(item.id, 'message-9');
+  assert.equal(item.title, 'Mention dans « Urbanisme »');
+  assert.equal(item.message, `${users.sophie.name} vous a mentionné(e).`);
+  assert.equal(new URL(item.href, 'http://localhost:5003').searchParams.get('conversation'), 'conversation-7');
+  // The open conversation (read by the agent) is not read again for its mentions.
+  assert.equal(messageBff.calls('/conversations/{conversationId}/messages').filter(call => call.url.pathname.includes('conversation-7')).length, 1);
 });
 
 test('MAIR-1182 the pinned BFF contract lists MENTIONED among the WebSocket events', () => {

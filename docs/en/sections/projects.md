@@ -22,6 +22,22 @@ Supprimer stay. Its managers (`permissions.canReopen` of BFF_Project) get « Rou
 closed card can be dragged out of « Terminé » by them only. A write refused because the project is closed (BFF `409`
 `Project is closed.`) reads « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le modifier. »
 
+## Completed tasks, links and search (MAIR-1421)
+
+- **Tâches terminées** (F34, F36): Project API archives a task once it is completed, so the project detail no longer
+  lists it and the board only counts it (« + N tâches terminées », a button). Under the board or the list, the section
+  « Tâches terminées (N) » lists them (`GET /projects/{projectId}/archived-tasks`, 20 per page, « Afficher les tâches
+  terminées suivantes »), read once it is opened; it is open from the start in a closed project. Each one opens its page
+  read-only (no edit, move, duplication nor deletion).
+- A link to a project the agent may not see (BFF `403`) or that no longer exists (`404`), or a card whose project is
+  refused, shows « Ce projet n’existe pas ou vous n’y avez pas accès. Retrouvez vos projets dans la liste ci-dessous. »
+  above the list, and the address goes back to that list.
+- The search reads `GET /projects-page` 500 ms after the last key typed (a list filter after 250 ms): each read costs
+  the BFF a read of the agent directory, and a read the front gives up is not stopped there (the proxy does not pass the
+  abort on), so reading on every letter piled the reads up.
+- The task history and the project activity show the French label Project API writes for each change
+  (« Statut : À faire → En cours »); the front builds no text from `changes`.
+
 ## Projects list
 
 - Header: title, subtitle, then « Paramètres » and « Nouveau projet » (when allowed). No access scope tag and no

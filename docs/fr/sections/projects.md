@@ -24,6 +24,22 @@ le statut choisi en `PATCH` ; le menu de la carte propose le même choix et eux 
 clôturée hors de « Terminé ». Une écriture refusée parce que le projet est clôturé (`409` `Project is closed.` du BFF)
 affiche « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le modifier. »
 
+## Tâches terminées, liens et recherche (MAIR-1421)
+
+- **Tâches terminées** (F34, F36) : Project API archive une tâche dès qu’elle est terminée ; le détail du projet ne la
+  liste plus et le tableau se contente de la compter (« + N tâches terminées », un bouton). Sous le tableau ou la liste,
+  la section « Tâches terminées (N) » les liste (`GET /projects/{projectId}/archived-tasks`, 20 par page, « Afficher les
+  tâches terminées suivantes »), lue à son ouverture ; elle est ouverte d’emblée dans un projet clôturé. Chacune ouvre
+  sa page en lecture seule (ni modification, ni déplacement, ni duplication, ni suppression).
+- Un lien vers un projet que l’agent ne peut pas voir (BFF `403`) ou qui n’existe plus (`404`), ou une carte dont le
+  projet est refusé, affiche « Ce projet n’existe pas ou vous n’y avez pas accès. Retrouvez vos projets dans la liste
+  ci-dessous. » au-dessus de la liste, et l’adresse revient à cette liste.
+- La recherche lit `GET /projects-page` 500 ms après la dernière touche (un filtre de liste après 250 ms) : chaque
+  lecture coûte au BFF une lecture de l’annuaire des agents, et une lecture abandonnée par le front n’y est pas arrêtée
+  (le proxy ne transmet pas l’abandon) ; lire à chaque lettre empilait les lectures.
+- L’historique d’une tâche et l’activité du projet affichent le libellé français que Project API écrit pour chaque
+  changement (« Statut : À faire → En cours ») ; le front ne compose aucun texte à partir de `changes`.
+
 ## Liste des projets
 
 - En-tête : titre, sous-titre, puis « Paramètres » et « Nouveau projet » (si autorisé). Pas d’étiquette de portée ni

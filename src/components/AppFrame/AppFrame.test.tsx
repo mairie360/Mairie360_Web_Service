@@ -32,6 +32,17 @@ const desktopNavigation = (container: HTMLElement) => container.querySelector('a
 beforeEach(() => { vi.mocked(frontUrl).mockImplementation((key) => fronts[key]); });
 
 describe('AppFrame', () => {
+  it('MAIR-1294 wipes the session JWT copies the former fronts left in localStorage, and nothing else', () => {
+    window.localStorage.setItem('mairie360.auth.jwt', 'stale.jwt');
+    window.localStorage.setItem('mairie360.projects.jwt', 'legacy.jwt');
+    window.localStorage.setItem('unrelated.preference', 'keep');
+    render(<AppFrame><Section /></AppFrame>);
+    expect(window.localStorage.getItem('mairie360.auth.jwt')).toBeNull();
+    expect(window.localStorage.getItem('mairie360.projects.jwt')).toBeNull();
+    expect(window.localStorage.getItem('unrelated.preference')).toBe('keep');
+    window.localStorage.removeItem('unrelated.preference');
+  });
+
   it('renders the section inside the one shared shell, with the header, the navigation and the main area', () => {
     const { container } = render(<AppFrame><Section /></AppFrame>);
     expect(container.querySelectorAll('[data-m360-component="AccessibleShell"]')).toHaveLength(1);

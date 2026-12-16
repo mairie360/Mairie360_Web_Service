@@ -268,6 +268,14 @@ describe('one front, one BFF, one OpenAPI contract', () => {
     }
   });
 
+  test('MAIR-1244 the contract version policy accepts the preview of a BFF pull request', async () => {
+    const { isAcceptedContractVersion } = await import('../scripts/contract-version.mjs');
+    assert.equal(isAcceptedContractVersion('0.0.0-pr-42-8abf149'), true);
+    for (const rejected of ['0.0.0-pr-0-8abf149', '0.0.0-pr-42-8abf14', '0.0.0-pr-42-8ABF149', '0.0.0-pr-42.8abf149', '0.0.0-pr-x-8abf149', '^0.0.0-pr-42-8abf149', 'pr']) {
+      assert.equal(isAcceptedContractVersion(rejected), false, rejected);
+    }
+  });
+
   test('response types come from the published package, not from a local copy', () => {
     assert.equal(fs.existsSync(path.join(SRC, 'contracts')), false);
     const contractImports = sources.filter(({ file }) => !/\.test\.(tsx?|jsx?)$/.test(file)).flatMap(({ file, ast }) => ast.statements.filter(ts.isImportDeclaration)

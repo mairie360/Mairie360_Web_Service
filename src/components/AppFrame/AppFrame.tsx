@@ -5,6 +5,7 @@ import { AccessibleShell, createBffSearchSource, defaultSidebarItems } from "@ma
 
 import type { FrameUser } from "@/lib/frame-user";
 import { logoutAndRedirect } from "@/lib/logout";
+import { forgetLegacyStoredJwt } from "@/lib/legacy-jwt-storage";
 import { getActiveFrontHrefs } from "@/lib/navigation";
 import { sectionLinkRoute } from "@/lib/section-navigation";
 import { isFocusPath, sectionForPath } from "@/lib/sections";
@@ -70,6 +71,8 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
   const [logoutError, setLogoutError] = useState("");
   const setSlot = useCallback((next: FrameSlot | null) => setSlotState(next), []);
   const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
+  // The former fronts kept a copy of the session JWT in localStorage: wipe it once, whatever section opens first.
+  useEffect(() => forgetLegacyStoredJwt(), []);
   // A link of a section to another one (a project of the dashboard, a course of the calendar…) is opened by the
   // client router like the navigation entries, so the shell stays in place instead of reloading the document.
   useEffect(() => {

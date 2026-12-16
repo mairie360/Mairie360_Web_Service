@@ -14,7 +14,8 @@ export interface UsersListOptions {
   initialError?: string | null;
   initialSearch?: string;
   onInitialReadConsumed?: () => void;
-  onTotalChange: (total: number | null) => void;
+  /** MAIR-1421: the total of the accounts matching `search` (no state nor role filter), `null` once it is stale. */
+  onTotalChange: (total: number | null, search?: string) => void;
   busyAction: string | null;
 }
 
@@ -93,8 +94,9 @@ export function useUsersList({ initialPage, initialError, initialSearch, onIniti
       setUsersPage(response);
       setHasReceivedUsers(true);
       setUsersMutationConfirmed(false);
-      // The « Utilisateurs » metric counts every account: a filtered page leaves it as it is.
-      if (!current.search && !current.status && !current.roleId) onTotalChange(response.total);
+      // MAIR-1421: the « Utilisateurs » metric counts the accounts of the search, like its « N actifs » caption; a
+      // state or role filter leaves both as they are.
+      if (!current.status && !current.roleId) onTotalChange(response.total, current.search);
       if (response.total_pages > 0 && current.page > response.total_pages) pageUrl.update({ usersPage: String(response.total_pages) }, "replace");
       return true;
     } catch (error) {

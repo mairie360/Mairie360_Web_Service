@@ -129,8 +129,10 @@ class FrontHarness {
   // Explicit fixtures for the bootstrap and the new published period operation.
   // Opening an event reads its detail (MAIR-557): by default it answers the last listed version of
   // that event, so tests that only click keep their fixtures; a test can still override it with `on()`.
+  // The versions listed by the earlier reads of the test stay known (MAIR-1421): a refused read lists
+  // nothing, and must not turn the detail of an event already shown into a 404 that lands at any time.
   calendarRead(reply) {
-    const listed = new Map();
+    const listed = this.listedEvents ??= new Map();
     const remember = value => {
       if (value?.body?.events && (!value.status || value.status < 400)) for (const event of value.body.events) listed.set(String(event.id), event);
       return value;
@@ -147,6 +149,7 @@ class FrontHarness {
   }
 
   reset() {
+    this.listedEvents = new Map();
     forgetUserSession(this.singleBff.url, this.cookies.get('refreshToken'));
     for (const mock of this.mocks) mock.reset();
     this.ownerCalls.length = 0;

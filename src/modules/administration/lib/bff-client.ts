@@ -9,11 +9,15 @@ export class BffRequestError extends Error {
   readonly status: number;
   /** `error.details[]` of the shared ErrorResponse envelope, for field-level messages (MAIR-514). */
   readonly details: readonly BffErrorDetail[];
+  /** `error.message` of the envelope: never shown, only read for the field a 400 names (MAIR-1421). */
+  readonly serviceMessage: string | undefined;
 
   constructor(status: number, body?: unknown) {
     super(`Erreur BFF (${status})`);
     this.name = "BffRequestError";
     this.status = status;
+    const message = (body as { error?: { message?: unknown } } | null | undefined)?.error?.message;
+    this.serviceMessage = typeof message === "string" ? message : undefined;
     const details = (body as { error?: { details?: unknown } } | null | undefined)?.error?.details;
     this.details = Array.isArray(details)
       ? details.flatMap((detail: unknown) => {

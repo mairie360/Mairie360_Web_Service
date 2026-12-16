@@ -32,12 +32,16 @@ const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, 
  * The tag being typed at the end of the text. `@` stops at a space (names are chosen in the list); `#` titles may
  * contain spaces. A tag already chosen is followed by a space, so what is typed after it is plain text (frozen tag).
  */
-export function tagMatchAt(value: string): TagMatch | null {
+export function tagMatchAt(value: string, chosenTitles?: ReadonlySet<string>): TagMatch | null {
   const mention = value.match(/(^|\s)@([^\s@#]*)$/);
   if (mention?.index !== undefined) return { trigger: '@', start: mention.index + mention[1].length, query: mention[2] };
   const link = value.match(/(^|\s)#([^#@\r\n]*)$/);
-  if (link?.index !== undefined) return { trigger: '#', start: link.index + link[1].length, query: link[2].trim() };
-  return null;
+  if (link?.index === undefined) return null;
+  const query = link[2].trim();
+  // MAIR-1421: a `#` title may hold spaces, so the space `insertTag` adds does not end it. A complete title of a
+  // suggestion followed by a space is a chosen tag: the list closes and Entrée sends the message.
+  if (query && /\s$/.test(value) && chosenTitles?.has(normalize(query))) return null;
+  return { trigger: '#', start: link.index + link[1].length, query };
 }
 
 /** The sections of `@`: Tout le monde · Groupes et services · Personnes. */
@@ -70,7 +74,9 @@ export function useTagSuggestions(
   local: { mentions: MessagingMention[]; references: MessagingBusinessReference[] },
   sources: MessagingTagSuggestionSources = {},
 ) {
-  const match = tagMatchAt(value);
+  // Titles of the `#` suggestions shown so far: one of them followed by a space is a chosen tag (MAIR-1421).
+  const [chosenTitles] = React.useState(() => new Set<string>());
+  const match = tagMatchAt(value, chosenTitles);
   const remote = match ? (match.trigger === '@' ? sources.mentions : sources.links) : undefined;
   const requestKey = match && remote ? `${match.trigger}${match.query}` : '';
   const [remoteOptions, setRemoteOptions] = React.useState<{ key: string; options: TagOption[] }>({ key: '', options: [] });
@@ -99,6 +105,10 @@ export function useTagSuggestions(
   const active = open ? Math.min(activeIndex, options.length - 1) : -1;
 
   React.useEffect(() => { setActiveIndex(0); }, [requestKey, match?.query, match?.trigger]);
+  // The titles offered so far: the one the agent picks is then known as a chosen tag.
+  React.useEffect(() => {
+    for (const option of options) if (option.reference?.title?.trim()) chosenTitles.add(normalize(option.reference.title.trim()));
+  });
 
   return {
     match,

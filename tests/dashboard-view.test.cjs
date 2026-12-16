@@ -26,7 +26,7 @@ describe('toDashboardModuleData', () => {
       unavailableSources: [],
       unusableEventCount: 0,
       projects: [
-        { id: 'project-42', name: 'Budget participatif', progress: 50, status: 'in-progress', dueDate: '1 déc. 2026' },
+        { id: 'project-42', name: 'Budget participatif', progress: 50, status: 'review', dueDate: '1 déc. 2026' },
         { id: 'project-7', name: 'Rénovation de la médiathèque', progress: 100, status: 'completed', dueDate: '30 juin 2026' },
       ],
       tasks: [
@@ -75,11 +75,25 @@ describe('toDashboardModuleData', () => {
     assert.equal(view.hasUnavailableSource, false);
   });
 
+  test('MAIR-1421 F20 a project without deadline reads « Sans échéance », its own date-only deadline its UTC day', () => {
+    const projects = [
+      { id: 'p1', title: 'Sans date', progress: 0, status: 'todo', dueDate: '' },
+      { id: 'p2', title: 'Blanc', progress: 0, status: 'todo', dueDate: '  ' },
+      { id: 'p3', title: 'Datée', progress: 0, status: 'todo', dueDate: '2026-12-31' },
+    ];
+    const tasks = [{ id: 't1', title: 'Sans date', dueDate: '', priority: 'low', completed: false, projectId: 'p1' }];
+    const view = toDashboardModuleData(valid({ projects, tasks }), new Date('2026-12-01T10:00:00Z'));
+    assert.deepEqual(view.projects.map((project) => [project.status, project.dueDate]), [['todo', 'Sans échéance'], ['todo', 'Sans échéance'], ['todo', '31 déc. 2026']]);
+    assert.equal(view.tasks[0].dueLabel, 'Sans échéance');
+  });
+
   test('every contract project status maps to a status supported by the component', () => {
     const statuses = contract.schema('DashboardBootstrapProjectsItemStatus').enum;
     // One project per read: a tile shows 3 rows at most (MAIR-907).
     const mapped = statuses.map((status) => toDashboardModuleData(valid({ projects: [{ id: 'p', title: status, progress: 0, status, dueDate: '2026-01-01' }] })).projects[0].status);
-    assert.deepEqual(mapped, statuses.map((status) => (status === 'done' ? 'completed' : 'in-progress')));
+    // MAIR-1421 F20: a project « À faire » (`todo`) or « En revue » keeps its status instead of becoming « En cours ».
+    assert.deepEqual(mapped, statuses.map((status) => (status === 'done' ? 'completed' : status)));
+    assert.deepEqual(statuses, ['todo', 'in-progress', 'review', 'done']);
   });
 
   test('flags unavailable sources without inventing records', () => {

@@ -29,6 +29,8 @@ const seed = (extra) => bff => {
   extra?.(bff);
 };
 const ACTIVE_READ = 'GET /admin/users?page=1&page_size=1&account_status=active';
+/** The reads of the list itself, without the one-row « N actifs » reads that follow its total (MAIR-1421). */
+const listReads = (dom) => dom.bff.calls('/admin/users', 'GET').filter(request => request.url.searchParams.get('account_status') !== 'active');
 const requests = (bff) => bff.requests.map(({ method, url }) => `${method} ${url.pathname}${url.search}`);
 const text = (dom) => dom.document.body.textContent;
 const within = (dom, selector, label) => [...dom.document.querySelectorAll(`${selector} button`)].find(b => b.textContent.trim() === label);
@@ -112,7 +114,7 @@ test('MAIR-885 the search reads the first page of the matching accounts', async 
     input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
   });
   await dom.waitFor(() => dom.bff.calls('/admin/users', 'GET').some(r => r.url.search.includes('search=Bob')));
-  assert.equal(dom.bff.calls('/admin/users', 'GET').at(-1).url.search, '?page=1&page_size=6&search=Bob');
+  assert.equal(listReads(dom).at(-1).url.search, '?page=1&page_size=6&search=Bob');
 });
 
 test('MAIR-916 a system role cannot be deleted, a held role warns with its holders, a free one is deleted after confirmation', async t => {
@@ -288,7 +290,7 @@ test('MAIR-1259 business journey: find an agent by service, narrow by role, open
     field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
   });
   await dom.waitFor(() => Boolean(row(dom, 'Éric Morel')) && !row(dom, 'Bob Martin'));
-  assert.equal(dom.bff.calls('/admin/users', 'GET').at(-1).url.search, '?page=1&page_size=6&search=urba');
+  assert.equal(listReads(dom).at(-1).url.search, '?page=1&page_size=6&search=urba');
   assert.equal(dom.document.getElementById('users-search').value, 'urba', 'The list search shows the same terms.');
   assert.equal(dom.document.getElementById('users-search').placeholder, 'Nom, e-mail ou service');
   assert.match(row(dom, 'Dana Roux').textContent, /Urbanisme/);
@@ -297,13 +299,36 @@ test('MAIR-1259 business journey: find an agent by service, narrow by role, open
   await dom.waitFor(() => Boolean([...dom.document.querySelectorAll('[role="menuitemradio"]')].find(item => item.textContent.includes('Stagiaire'))));
   await dom.click([...dom.document.querySelectorAll('[role="menuitemradio"]')].find(item => item.textContent.includes('Stagiaire')));
   await dom.waitFor(() => !row(dom, 'Éric Morel') && Boolean(row(dom, 'Dana Roux')));
-  assert.equal(dom.bff.calls('/admin/users', 'GET').at(-1).url.search, '?page=1&page_size=6&search=urba&role_id=6');
+  assert.equal(listReads(dom).at(-1).url.search, '?page=1&page_size=6&search=urba&role_id=6');
   assert.ok(dom.button('Rôle : Stagiaire'));
   // 3. The row opens the record of the agent, with what the front relies on (name, service, sessions read).
   await dom.click(row(dom, 'Dana Roux'));
   await dom.waitFor(() => /Dana Roux/.test(dom.document.querySelector('[role="dialog"]')?.textContent ?? '') && dom.bff.calls('/admin/users/{userId}/sessions', 'GET').length === 1);
   assert.match(dom.document.querySelector('[role="dialog"]').textContent, /Urbanisme/);
   assert.equal(dom.bff.calls('/admin/users/{userId}/sessions', 'GET')[0].url.pathname, '/admin/users/9/sessions');
+});
+
+test('MAIR-1421 the « Utilisateurs » counter and its « N actifs » caption both follow the search', async t => {
+  const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/users', request => {
+    const query = new URLSearchParams(request.url.search);
+    const searched = query.get('search') === 'Bob';
+    if (query.get('account_status') === 'active') return { body: { users: [bob], page: 1, page_size: 1, total: searched ? 1 : 2, total_pages: searched ? 1 : 2 } };
+    return { body: page(searched ? [bob] : [admin, bob, carla]) };
+  })
+    // The list search is also the header field of the shared shell: once its delay is over, the shell
+    // asks the global search, which finds nothing here (a slow run reaches it before the test ends).
+    .on('get', '/search', { body: { groups: [], unavailable: [] } })), expected: 'Bob Martin' });
+  const users = () => (counter(dom, 'Utilisateurs')?.textContent ?? '').replace(/\s+/g, '');
+  await dom.waitFor(() => users() === 'Utilisateurs32actifs');
+  const React = require('react');
+  const input = dom.document.getElementById('users-search');
+  await React.act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input, 'Bob');
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+  // Both figures count the accounts of the search: 1 account, 1 active (it used to read « 3 » then « 2 actifs »).
+  await dom.waitFor(() => users() === 'Utilisateurs11actifs');
+  assert.ok(requests(dom.bff).includes('GET /admin/users?page=1&page_size=1&search=Bob&account_status=active'));
 });
 
 test('MAIR-1259 a suspension or a reactivation reads « N actifs » again', async t => {
