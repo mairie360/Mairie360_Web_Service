@@ -889,5 +889,5 @@ test('MAIR-1256 (29/11 pass): each statistic carries its type icon, « Réunion 
   // MAIR-1380 (artifact `.up-row`): 10 × 12 px padding, 10 px radius.
   assert.match(view.html, /calendar-upcoming-item [^"]*rounded-\[10px\][^"]*bg-\[var\(--mairie-surface-raised\)\] px-3 py-2\.5 /);
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src/modules/calendar/calendar.css'), 'utf8');
-  assert.match(css, /\.calendar-stats \[data-m360-component~="Metric"\] \{\s*font-size: 28px !important;\s*line-height: 42px !important;/);
+  assert.match(css, /\.calendar-stats \[data-m360-component~="Metric"\] \{\s*font-size: 1\.75rem !important;\s*line-height: 2\.625rem !important;/);
 });

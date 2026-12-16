@@ -165,8 +165,9 @@
     padding: 2px;
   }
 
+  /* 11 px at the 16 px root of the artifacts (MAIR-1388: rem, never px). */
   .calendar-week-grid > .grid .text-xs {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .calendar-month-grid > .grid > div,
@@ -204,9 +205,9 @@
    leaves them at their content width). They stack below 12rem each. */
 .calendar-visibility [data-card] { flex: 1 1 0; min-width: 12rem; }
 
-/* MAIR-1256 (29/11 pass): the statistics value is 28 px on a 42 px line, like the artifact. The lib Metric sets its
-   size inline, hence !important. */
+/* MAIR-1256 (29/11 pass): the statistics value is 28 px on a 42 px line at the 16 px root, like the artifact. The lib
+   Metric sets its size inline, hence !important (MAIR-1388: rem, never px). */
 .calendar-stats [data-m360-component~="Metric"] {
-  font-size: 28px !important;
-  line-height: 42px !important;
+  font-size: 1.75rem !important;
+  line-height: 2.625rem !important;
 }

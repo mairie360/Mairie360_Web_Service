@@ -10,8 +10,8 @@
 .settings-page { min-width: 0; width: 100%; max-width: 1440px; margin-inline: auto; }
 .settings-hero { width: 100%; }
 .settings-page > [role="alert"], .settings-page > [role="status"] { margin-top: 16px; }
-.settings-page :is(button, input, textarea, summary):focus-visible { outline: 2px solid #1256a6; outline-offset: 2px; }
-.settings-page :is(input, select, textarea) { max-width: 100%; }
+/* The lib fields keep to their column (MAIR-1388: no rule on a bare control, the lib draws the focus ring). */
+.settings-page [data-m360-component~="Field"] { min-width: 0; max-width: 100%; }
 .settings-page .sr-only { margin: 0; }
 /* Tabs: the lib floating pill bar, as wide as its tabs and sticky at the top of the scrolling area. */
 .settings-tabs { z-index: 15; margin-block: 20px; }
@@ -34,7 +34,7 @@
 }
 .settings-assistance-dialog::backdrop { background: #0006; }
 .settings-assistance-dialog > * + * { margin-top: 20px; }
-.settings-assistance-dialog :is(input, textarea) { min-width: 0; }
+.settings-assistance-dialog [data-m360-component~="Field"] { min-width: 0; }
 
 /* Panels: 24 px inner margins as in the artifact (the lib Panel uses 20 px; a flush panel keeps none). */
 .settings-page [data-m360-component~="Panel"] > header { padding-inline: var(--mairie-space-l); padding-top: var(--mairie-space-l); }
@@ -88,11 +88,6 @@
   .settings-profile-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* Retained companion layout around the shared shell. */
-.app-skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-180%); padding: 12px 18px; border-radius: 8px; background: white; color: #1256a6; font-weight: 650; }
-.app-skip-link:focus { transform: none; outline: 3px solid #1256a6; outline-offset: 3px; }
-.app-main-content { min-width: 0; }
-.app-main-content:focus-visible { outline: 3px solid #1256a6; outline-offset: -3px; }
 
 /* Header of the page before the profile is read (SettingsHeader). */
 .page-title-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 20px; }

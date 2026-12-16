@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 const root = join(__dirname, '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -96,9 +96,9 @@ test('production keeps the non-root standalone Node and curl runtime without unu
   assert.match(runner, /^USER nextjs$/m);
   assert.match(runner, /^ENV PORT=5000$/m);
   // The Node server around Next (it relays the messaging WebSocket) starts the app; it is copied next to the
-  // standalone output with what the trace does not include: its relay, the contract it reads and `ws`.
+  // standalone output with what the trace does not include: its relay, the contract paths it reads and `ws`.
   assert.match(runner, /^CMD \["node", "server\.cjs"\]$/m);
-  for (const copied of ['/app/server.cjs ./server.cjs', '/app/server ./server', '/app/contracts/openapi.json ./contracts/openapi.json', '/app/node_modules/ws ./node_modules/ws']) {
+  for (const copied of ['/app/server.cjs ./server.cjs', '/app/server ./server', '/app/contracts/contract-paths.json ./contracts/contract-paths.json', '/app/node_modules/ws ./node_modules/ws']) {
     assert.ok(runner.includes(`COPY --from=builder --chown=nextjs:nodejs ${copied}\n`), copied);
   }
   assert.doesNotMatch(runner, /NODE_AUTH_TOKEN|\.npmrc|npm|yarn|corepack|COPY \. \./);
@@ -155,7 +155,11 @@ test('the reusable frontend workflow retains blocking defaults and only declared
   assert.deepEqual(workflow().jobs.CICD, {
     permissions: { contents: 'write', packages: 'write', 'id-token': 'write' },
     uses: `mairie360/CICD/.github/workflows/frontend-cicd.yml@${cicdCommit}`,
-    with: { package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true },
+    with: {
+      package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true,
+      // MAIR-1388: the comparison with the artifact copy, informative until MAIR-1376.
+      design_match_plan: 'design-match/design-match.json', design_match_mode: 'informative',
+    },
     secrets: {
       CODECOV_TOKEN: '${{ secrets.CODECOV_TOKEN }}',
       N8N_WEBHOOK_SECRET: '${{ secrets.N8N_WEBHOOK_SECRET }}',
