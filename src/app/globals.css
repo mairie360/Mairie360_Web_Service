@@ -50,6 +50,13 @@ body {
   box-shadow: 8px 0 24px rgb(12 28 48 / 28%);
 }
 
+/* Sidebar rows of 2.75rem (44 px): lib-components 3 dropped its 42 px tag rule (MAIR-1387). Anchored on the entries'
+   type attribute, not on the bare element (MAIR-1388). */
+.dashboard-app-shell [aria-label="Navigation principale"] nav button[type="button"] {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+}
+
 /* The drawer's published Close button is z-10 and must remain clickable. */
 .dashboard-app-shell [aria-label="Navigation mobile"] [aria-label="Navigation principale"] {
   z-index: 0;
