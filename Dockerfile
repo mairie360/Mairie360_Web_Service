@@ -55,5 +55,9 @@ USER nextjs
 ENV NODE_ENV=production
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=5000
+# glibc gives each thread its own malloc arena, and under load the fragmented arenas grow the RSS past the
+# 256 MiB the pod and the k6 memory gate allow (260 MiB after 100 s of the dashboard reads, while the V8 heap
+# stays near 80 MiB). Two arenas keep it flat near 220 MiB at the same throughput.
+ENV MALLOC_ARENA_MAX=2
 
 CMD ["node", "server.cjs"]
