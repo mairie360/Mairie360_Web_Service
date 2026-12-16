@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { NextRequest } = require('next/server');
 const { ROOT, requireSrc } = require('./support/messages/load-ts.cjs');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 const { middleware } = requireSrc('middleware.ts');
 
 for (const file of ['docker-compose-security.yml', 'docker-compose-performance.yml']) {

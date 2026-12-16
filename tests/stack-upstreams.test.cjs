@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 // MAIR-1235: the single BFF (Mairie360_BFF MAIR-1234) reads every business route from the single API
 // (mairie360-api, MAIR-1233) and the sessions from the authentication API (auth-api, MAIR-1237). The

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const yaml = require('js-yaml');
+const yaml = require('./support/yaml.cjs');
 
 const load = (file) => yaml.load(readFileSync(join(__dirname, '..', '.github/workflows', file), 'utf8'));
 
