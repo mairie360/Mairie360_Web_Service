@@ -3,7 +3,7 @@ const { afterEach, beforeEach, test } = require('node:test');
 require('./support/load-ts.cjs');
 
 const { POST } = require('../src/app/api/csp-report/route.ts');
-const { CSP_REPORT_MAX_BYTES, summarizeCspReports } = require('../src/lib/csp-report.ts');
+const { CSP_REPORT_DRAIN_BYTES, CSP_REPORT_MAX_BYTES, summarizeCspReports } = require('../src/lib/csp-report.ts');
 
 // MAIR-1307: the CSP refuses inline style attributes and reports violations to this front's own
 // /api/csp-report. The route is public: it reads a capped body, logs one sanitized line per violation
@@ -70,6 +70,35 @@ test('MAIR-1307 refuses other content types, oversized and malformed bodies with
   assert.equal((await POST(new Request('https://mairie.test/api/csp-report', { method: 'POST', headers: { 'content-type': 'application/csp-report', 'content-length': String(CSP_REPORT_MAX_BYTES + 1) }, body: 'x' }))).status, 413);
   assert.equal((await post('{not json', 'application/csp-report')).status, 400);
   assert.deepEqual(lines, []);
+});
+
+// MAIR-1307 (review): cancelling an open upload closes the connection under the answer, so an oversized body is read
+// to its end and dropped, and only an upload past the drain cap is cancelled.
+const chunkedUpload = (bytes) => {
+  let sent = 0; let cancelled = false; let finished = false;
+  const chunk = new Uint8Array(4096).fill(0x61);
+  const body = new ReadableStream({
+    pull(controller) {
+      if (sent >= bytes) { finished = true; controller.close(); return; }
+      controller.enqueue(chunk); sent += chunk.byteLength;
+    },
+    cancel() { cancelled = true; },
+  });
+  const request = new Request('https://mairie.test/api/csp-report', { method: 'POST', headers: { 'content-type': 'application/csp-report' }, body, duplex: 'half' });
+  return { request, state: () => ({ cancelled, finished }) };
+};
+
+test('MAIR-1307 an oversized chunked report is drained, not cancelled, before its 413', async () => {
+  const upload = chunkedUpload(CSP_REPORT_MAX_BYTES * 4);
+  assert.equal((await POST(upload.request)).status, 413);
+  assert.deepEqual(upload.state(), { cancelled: false, finished: true });
+  assert.deepEqual(lines, []);
+});
+
+test('MAIR-1307 an upload past the drain cap is cancelled with its 413', async () => {
+  const upload = chunkedUpload(CSP_REPORT_DRAIN_BYTES * 2);
+  assert.equal((await POST(upload.request)).status, 413);
+  assert.deepEqual(upload.state(), { cancelled: true, finished: false });
 });
 
 test('MAIR-1307 the report path is a route of this front, outside the BFF contract and the page guard', () => {

@@ -9,6 +9,12 @@
 
 /** Largest body read, in bytes: a report is well under 2 kB; larger bodies are refused unread. */
 export const CSP_REPORT_MAX_BYTES = 16 * 1024;
+/**
+ * Most bytes of an oversized body drained, unread, before the 413: cancelling the stream at once would close the
+ * connection under the answer, so the rest of a reasonable upload is read and dropped. Past this, the upload is
+ * cancelled and the client may see the connection closed instead.
+ */
+export const CSP_REPORT_DRAIN_BYTES = 1024 * 1024;
 /** Most violations logged per request (the Reporting API batches them). */
 export const CSP_REPORT_MAX_ENTRIES = 10;
 const ACCEPTED_TYPES = ['application/csp-report', 'application/reports+json', 'application/json'];
@@ -33,12 +39,21 @@ async function readCapped(request: Request, limit: number): Promise<string> {
     const { done, value } = await reader.read();
     if (done) return;
     size += value.byteLength;
-    if (size > limit) {
+    if (size > limit) return drain();
+    chunks.push(value);
+    return next();
+  };
+  // Over the cap: nothing more is kept; the rest is read and dropped so that the 413 reaches the client.
+  const drain = async (): Promise<never> => {
+    chunks.length = 0;
+    if (size > CSP_REPORT_DRAIN_BYTES) {
       await reader.cancel().catch(() => undefined);
       throw new BodyTooLarge();
     }
-    chunks.push(value);
-    return next();
+    const { done, value } = await reader.read();
+    if (done) throw new BodyTooLarge();
+    size += value.byteLength;
+    return drain();
   };
   await next();
   const body = new Uint8Array(size);
