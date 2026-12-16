@@ -16,9 +16,9 @@ permissions:
 
 jobs:
   mutation:
-    uses: mairie360/CICD/.github/workflows/mutation_cicd.yml@87ba30c75d40abf700f27e309b87861a7ecf2746 # v6.1.4
+    uses: mairie360/CICD/.github/workflows/mutation_cicd.yml@d83a51d663b2f9dc67c27e9e83776f7532836437 # v6.1.4
     with:
-      cicd_version: 87ba30c75d40abf700f27e309b87861a7ecf2746 # v6.1.4
+      cicd_version: d83a51d663b2f9dc67c27e9e83776f7532836437 # v6.1.4
       stack: node
       # First run on the shared libraries of src/lib: the node:test suites run whole for every mutant.
       node_mutate: '["src/lib/**/*.ts","!src/lib/**/*.d.ts"]'
