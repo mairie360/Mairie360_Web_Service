@@ -1,4 +1,5 @@
 import { CalendarDays, Clock, Globe, Lock, MapPin, Users } from 'lucide-react';
+import { AvatarStack } from '@mairie360/lib-components/primitives';
 
 import { formatFullDate, getEventDateLabel, getEventTimeLabel, getRecurrenceLabel, isSameDay, parseDateInput } from '@/modules/calendar/components/CalendarPage/calendar-date';
 import type { CalendarAssignee, CalendarEvent } from '@/modules/calendar/components/CalendarPage/calendar-types';
@@ -27,13 +28,21 @@ export function eventDateWithRecurrence(event: CalendarEvent) {
   return `${label} · ${recurrence.charAt(0).toLocaleLowerCase('fr-FR')}${recurrence.slice(1)}`;
 }
 
-/** Date (with the recurrence), Horaire, Lieu, Participants and Visibilité, each with its icon. */
+/** MAIR-1380 (artifact): the avatars of the participants, then their names. */
+const participants = (assignees: CalendarAssignee[]) => assignees.length ? (
+  <span className="flex min-w-0 flex-wrap items-center gap-2">
+    <AvatarStack size="s" max={3} label="Participants" people={assignees.map((person) => ({ name: String(person.name) }))} />
+    <span>{assignees.map((person) => person.name).join(', ')}</span>
+  </span>
+) : 'Aucun participant';
+
+/** Date (with the recurrence), Horaire, Lieu, Participants and Visibilité, each with its icon chip and its label. */
 export const EventFacts = ({ event, assignees = event.assignees ?? [] }: { event: CalendarEvent; assignees?: CalendarAssignee[] }) => (
-  <dl className="grid gap-2">
+  <dl className="calendar-facts m-0 flex flex-col gap-2.5">
     <EventDetailRow icon={CalendarDays} label="Date" value={eventDateWithRecurrence(event)} />
     <EventDetailRow icon={Clock} label="Horaire" value={getEventTimeLabel(event)} />
     <EventDetailRow icon={MapPin} label="Lieu" value={event.location} />
-    <EventDetailRow icon={Users} label="Participants" value={assignees.length ? assignees.map((person) => person.name).join(', ') : 'Aucun participant'} />
+    <EventDetailRow icon={Users} label="Participants" value={participants(assignees)} />
     <EventDetailRow icon={isPrivateEvent(event) ? Lock : Globe} label="Visibilité" value={visibilityLabels[isPrivateEvent(event) ? 'private' : 'public']} />
   </dl>
 );

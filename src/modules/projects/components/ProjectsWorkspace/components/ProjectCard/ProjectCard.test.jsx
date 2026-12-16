@@ -18,14 +18,14 @@ describe('ProjectCard', () => {
 describe('ProjectCard V2 (MAIR-829)', () => {
   const card = (overrides = {}, variant = 'kanban') => render(<ProjectCard variant={variant} project={fixtures.projectListItem(overrides)} onOpen={vi.fn()} />);
 
-  it('shows the key, labels, priority, due date, progress, team and « x / y tâches », without task composer', () => {
+  it('shows the key, labels, priority, due date, progress, team and « x/y tâches » (MAIR-1379), without task composer', () => {
     const { container } = card({ id: 'project-14', labels: ['Urbanisme', 'Concertation'], dueDate: '2099-03-30', progress: 40, tasks: { total: 6, completed: 2, active: 4, archived: 0 } });
     expect(screen.getByText('PRJ-14')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Étiquettes du projet' }).textContent).toContain('Concertation');
     // MAIR-1254: the artifact's long due date.
     expect(screen.getByText('30 mars 2099')).toBeTruthy();
     expect(screen.queryByText('30/03/2099')).toBeNull();
-    expect(screen.getByText('2 / 6 tâches')).toBeTruthy();
+    expect(screen.getByText('2/6 tâches')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Progression' }).getAttribute('aria-valuenow')).toBe('40');
     expect(container.textContent).not.toMatch(/Ajouter une tâche|En retard/);
   });
@@ -56,6 +56,16 @@ describe('ProjectCard V2 (MAIR-829)', () => {
     expect(left.textContent).toMatch(/En retard/);
     expect(right.textContent).toContain('15 janv. 2020');
     expect(right.textContent).not.toMatch(/En retard/);
+  });
+});
+
+describe('ProjectCard (MAIR-1379, artifact)', () => {
+  it('puts the grid status on the key row, and the priority pill has its dot', () => {
+    const { container } = render(<ProjectCard variant="grid" project={fixtures.projectListItem({ id: 'project-9', status: 'review' })} onOpen={vi.fn()} />);
+    const top = container.querySelector('[data-project-card-top]');
+    expect(top.textContent).toContain('PRJ-09');
+    expect(top.textContent).toContain('En revue');
+    expect(container.querySelector('[data-priority]').children.length).toBeGreaterThan(0);
   });
 });
 

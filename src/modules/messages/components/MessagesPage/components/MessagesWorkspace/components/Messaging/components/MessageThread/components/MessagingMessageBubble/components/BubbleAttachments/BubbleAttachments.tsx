@@ -1,7 +1,7 @@
-import { Download, FileText } from 'lucide-react';
-import { Icon } from '@mairie360/lib-components/primitives';
+import { Download, FileArchive, FileImage, FileSpreadsheet, FileText } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Icon, IconButton, icons } from '@mairie360/lib-components/primitives';
 
-import { joinClasses } from '@/modules/messages/components/MessagesPage/components/MessagesWorkspace/components/Messaging/messaging-style';
 import type { MessagingAttachment } from '@/modules/messages/components/MessagesPage/components/MessagesWorkspace/components/Messaging/messaging-types';
 
 /** « 2,4 Mo » under the file name (Figma F2); nothing when the BFF gives no size. */
@@ -16,62 +16,76 @@ export const formatAttachmentSize = (size?: number) => {
 
 export interface BubbleAttachmentsProps {
   attachments: MessagingAttachment[];
+  /** Kept for the callers: the file card is the same on both sides since it left the bubble (MAIR-1381). */
   outgoing: boolean;
   downloadPending: boolean;
   /** When set, files are fetched through the BFF instead of a direct link. */
   onDownload?: (attachment: MessagingAttachment) => void;
 }
 
+/** The icon of a file from its extension, as the artifact draws it (`fileIcon`). */
+export const attachmentIcon = (name: string): LucideIcon =>
+  /\.(xlsx|xls|ods|csv)$/i.test(name) ? FileSpreadsheet
+    : /\.(png|jpe?g|gif|webp)$/i.test(name) ? FileImage
+      : /\.(zip|7z|rar)$/i.test(name) ? FileArchive
+        : FileText;
+
 /** The file chip, name and size, of one attachment. */
 const FileLabel = ({ attachment }: { attachment: MessagingAttachment }) => {
   const size = formatAttachmentSize(attachment.size);
   return (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[var(--mairie-surface-raised)]">
-        <Icon icon={FileText} size="s" />
+      <span aria-hidden="true" className="flex size-[34px] shrink-0 items-center justify-center rounded-[8px] bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)]">
+        <Icon icon={attachmentIcon(attachment.name)} size="s" />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{attachment.name}</span>
-        {size && <span className="text-xs font-normal opacity-80">{size}</span>}
+      <span className="flex min-w-0 flex-1 flex-col text-sm">
+        <span className="truncate font-[550]" data-attachment-name="">{attachment.name}</span>
+        {size && <span className="text-xs text-[var(--mairie-muted)]" data-attachment-size="">{size}</span>}
       </span>
     </>
   );
 };
 
-/** Files of a message: a download button, a direct link or a plain label. */
-export const BubbleAttachments = ({ attachments, outgoing, downloadPending, onDownload }: BubbleAttachmentsProps) => {
+/** MAIR-1381 (artifact `.att`): a white card under the bubble, at most 340 px, the file name cut with an ellipsis. */
+const cardClassName = 'flex w-full max-w-[340px] items-center gap-[10px] rounded-[10px] border border-[var(--mairie-border)] bg-[var(--mairie-surface)] py-[8px] pl-[10px] pr-[8px] text-left text-[var(--mairie-text)]';
+
+/**
+ * Files of a message: the card with a « Télécharger <fichier> » icon button (download through the BFF), a download
+ * link when the file has a direct address, or the card alone.
+ */
+export const BubbleAttachments = ({ attachments, downloadPending, onDownload }: BubbleAttachmentsProps) => {
   if (attachments.length === 0) return null;
-  const attachmentClassName = joinClasses(
-    'flex w-full max-w-sm items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition',
-    outgoing ? 'border-[var(--mairie-message-own-border)] bg-[var(--mairie-surface)]/60 text-[var(--mairie-message-own-on)]' : 'border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)]'
-  );
 
   return (
-    <div className="mt-3 space-y-2">
-      {attachments.map((attachment) =>
-        onDownload ? (
-          <button key={attachment.id} type="button" className={attachmentClassName} disabled={downloadPending} onClick={() => onDownload(attachment)}>
-            <FileLabel attachment={attachment} />
-            {downloadPending ? <span className="text-xs">Téléchargement…</span> : <><Icon icon={Download} size="s" className="shrink-0" /><span className="sr-only">Télécharger</span></>}
-          </button>
-        ) : attachment.url ? (
-          <a
-            key={attachment.id}
-            href={attachment.url}
-            download={attachment.name}
-            target="_blank"
-            rel="noreferrer"
-            className={joinClasses(attachmentClassName, outgoing ? 'hover:bg-[var(--mairie-surface)]' : 'hover:bg-[var(--mairie-background)]')}
-          >
-            <FileLabel attachment={attachment} />
-            <Icon icon={Download} size="s" className="shrink-0" />
-          </a>
-        ) : (
-          <div key={attachment.id} className={attachmentClassName}>
-            <FileLabel attachment={attachment} />
-          </div>
-        )
-      )}
+    <div className="flex w-full flex-col gap-[4px]" data-message-attachments="">
+      {attachments.map((attachment) => (
+        <div key={attachment.id} className={cardClassName} data-message-attachment="">
+          <FileLabel attachment={attachment} />
+          {onDownload ? (
+            <IconButton
+              icon={downloadPending ? icons['loader-circle'] : Download}
+              label={downloadPending ? `Téléchargement de ${attachment.name}…` : `Télécharger ${attachment.name}`}
+              title=""
+              size="s"
+              disabled={downloadPending}
+              aria-busy={downloadPending || undefined}
+              className="shrink-0"
+              onClick={() => onDownload(attachment)}
+            />
+          ) : attachment.url ? (
+            <a
+              href={attachment.url}
+              download={attachment.name}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Télécharger ${attachment.name}`}
+              className="flex size-[32px] shrink-0 items-center justify-center rounded-[8px] text-[var(--mairie-text)] hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]"
+            >
+              <Icon icon={Download} size="s" />
+            </a>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 };

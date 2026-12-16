@@ -47,7 +47,7 @@ export const ProjectActivityTab = ({ items, page, pageSize, total, loading, erro
             return (
               <li key={item.id} className="border-l-2 border-[var(--mairie-border)] pl-3">
                 <p className="text-sm font-medium text-[var(--mairie-text)]">{action}</p>
-                {detail && <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--mairie-text-muted)]">{detail}</p>}
+                {detail && <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--mairie-muted)]">{detail}</p>}
                 <DateTime value={item.createdAt} format="medium" size="s" tone="muted" />
               </li>
             );

@@ -250,3 +250,18 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   grid gives way to « Aucun événement ne correspond aux filtres ». « À venir » follows the filters, the
   statistics do not. Filters live in the URL (`from`, `to`, `type`, `service`), so a reload or a shared link
   keeps them. On small screens they move to a « Filtres » drawer. Filtering is done by the front only.
+- **Alignment on the validated artifact (MAIR-1380).** The page reads the whole month grid of the displayed date
+  (`GET /calendar/bootstrap` from the Monday before the 1st to the Sunday after the last day), whatever the view:
+  switching to Semaine or Jour inside that month reads nothing, and « À venir » and « Statistiques » stay the
+  same in the three views. Month: cells of 104 px with an 8 px radius, two events per day at most then
+  « +N autre(s) » (opens the day view), day names left aligned in 12 px; a pending meeting has a dashed navy border
+  on the info surface, a declined one a thin grey border and muted text. Week and Day: one scrolling grid
+  (07:00 – 21:00, 48 px per hour, 640 px high, sticky head) opened at 08:00, the day number on a round button
+  (accent when today), the current-time line with its red dot. The card has a 12 px radius, no shadow, the
+  toolbar as its head; the right column is 340 px. Unavailable: « Le calendrier est temporairement
+  indisponible. » / « Le service ne répond pas. Vos événements restent enregistrés. » without the filters,
+  « Service temporairement indisponible » in « À venir », « Statistiques indisponibles » in the statistics
+  (subtitle « Chiffres du mois »). Loading: the route keeps the title and « Actualiser », the grid is a month
+  skeleton. Details: each fact has a visible label and an icon chip, the participants their avatars, « Ma
+  participation » shows the answer as a pill and only the buttons that change it. The end date of a new event is
+  required and starts on the start day.

@@ -1,6 +1,6 @@
 import { formatDateTime, formatRelative, parseDateValue } from '@mairie360/lib-components/primitives';
 
-import type { ElearningCourseDetails, ElearningLearnerActionResult } from './course-types';
+import type { ElearningCourseChapter, ElearningCourseDetails, ElearningLearnerActionResult } from './course-types';
 import { normalizeChaptersForProgress } from './course-progress';
 import {
   createEmptyCourseChapter,
@@ -303,25 +303,53 @@ export const yearOf = (value?: string | null) => {
   return value && ISO_DAY.test(value.trim()) ? date.getUTCFullYear() : date.getFullYear();
 };
 
-/** MAIR-1146: a deadline within 15 days is shown in the warning tone. */
+/** MAIR-1146: a deadline within 15 days (or passed) is shown in the warning tone; a later one stays muted (MAIR-1382). */
 export const isDeadlineSoon = (deadline: string | undefined, now = Date.now()) => {
   const time = deadlineTime(deadline);
   return time !== undefined && time - now <= 15 * DAY;
+};
+
+/** MAIR-1382: whole days from today to the deadline (negative once passed), counted on calendar days. */
+export const daysUntilDeadline = (deadline: string | undefined, now = new Date()) => {
+  const time = deadlineTime(deadline);
+  if (time === undefined) return undefined;
+  return Math.round((time - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY);
+};
+
+/** MAIR-1382 (« Votre avancement » of the sheet): « dans 11 jours », « aujourd’hui », « dépassée depuis 2 jours ». */
+export const deadlineCountdown = (deadline: string | undefined, now = new Date()) => {
+  const days = daysUntilDeadline(deadline, now);
+  if (days === undefined) return undefined;
+  if (days === 0) return 'aujourd’hui';
+  if (days > 0) return days === 1 ? 'demain' : `dans ${days} jours`;
+  return `dépassée depuis ${-days} jour${days < -1 ? 's' : ''}`;
+};
+
+/** The calendar month (0–11) of an ISO date (UTC for a bare day). */
+const monthOf = (value?: string | null) => {
+  const date = parseDateValue(value);
+  if (!date) return undefined;
+  return value && ISO_DAY.test(value.trim()) ? date.getUTCMonth() : date.getMonth();
 };
 
 /** MAIR-1144: the agent's own indicators, computed on the courses of the catalogue. */
 export interface LearnerMetrics {
   inProgress: number;
   mandatoryToFinish: number;
+  /** « 30 nov. »: the nearest deadline of a mandatory course still to finish (MAIR-1382: short date). */
   nextDeadline?: string;
+  /** That deadline is passed or within 15 days: the caption puts it forward. */
+  nextDeadlineSoon: boolean;
   completed: number;
   /** Courses completed during `year` (from their `completedAt`). */
   completedInYear: number;
+  /** MAIR-1382: « dont 1 ce mois-ci », the courses of `completedInYear` completed during the current month. */
+  completedInMonth: number;
   year: number;
   available: number;
 }
 
-export const buildLearnerMetrics = (courses: ElearningCourse[], year = new Date().getFullYear()): LearnerMetrics => {
+export const buildLearnerMetrics = (courses: ElearningCourse[], year = new Date().getFullYear(), now = new Date()): LearnerMetrics => {
   const mandatory = courses.filter(course => getRequirement(course) === 'mandatory' && inferStatusValue(course) !== 'completed');
   const next = [...mandatory]
     .filter(course => deadlineTime(course.deadline) !== undefined)
@@ -329,9 +357,13 @@ export const buildLearnerMetrics = (courses: ElearningCourse[], year = new Date(
   return {
     inProgress: courses.filter(course => inferStatusValue(course) === 'in-progress').length,
     mandatoryToFinish: mandatory.length,
-    nextDeadline: frenchDate(next?.deadline),
+    nextDeadline: shortFrenchDate(next?.deadline),
+    nextDeadlineSoon: isDeadlineSoon(next?.deadline, now.getTime()),
     completed: courses.filter(course => inferStatusValue(course) === 'completed').length,
     completedInYear: courses.filter(course => inferStatusValue(course) === 'completed' && yearOf(course.completedAt) === year).length,
+    completedInMonth: year === now.getFullYear()
+      ? courses.filter(course => inferStatusValue(course) === 'completed' && yearOf(course.completedAt) === year && monthOf(course.completedAt) === now.getMonth()).length
+      : 0,
     year,
     available: courses.length,
   };
@@ -371,6 +403,12 @@ export interface ResumeSuggestion {
   progress: number;
   /** « il y a 2 jours »: the last activity of the agent on the course, when the BFF knows it. */
   lastActivity?: string;
+  /** MAIR-1382: the chapter to follow, for the type and duration under the media of the card. */
+  chapter?: ElearningCourseChapter;
+  /** « 30 nov. »: the deadline of the course, shown at the end of its line. */
+  deadline?: string;
+  /** The deadline is passed or within 15 days: it is put forward. */
+  deadlineSoon: boolean;
 }
 
 const activityTime = (course: ElearningCourse) => parseDateValue(course.lastActivityAt)?.getTime();
@@ -400,5 +438,8 @@ export const resumeSuggestion = (courses: ElearningCourse[], now = new Date()): 
     completedChapters: chapters.filter(chapter => chapter.completed).length,
     progress: getCourseProgress(course),
     lastActivity: inProgress[0] ? lastActivityLabel(course.lastActivityAt, now) : undefined,
+    chapter: chapters[index],
+    deadline: shortFrenchDate(course.deadline),
+    deadlineSoon: isDeadlineSoon(course.deadline, now.getTime()),
   };
 };

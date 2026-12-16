@@ -5,7 +5,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ToastProvider } from '@mairie360/lib-components/primitives';
 
-import { DashboardNotices, NOTICE_TEXTS, reloadLabel, reloadToast, unavailableSourcesText } from '.';
+import { DashboardNotices, LOGOUT_RETRY_HINT, NOTICE_TEXTS, reloadLabel, unavailableSourcesText } from '.';
+import { reloadToast } from '../../reload-toast';
 
 const ready = { userFirstName: 'Alice', projects: [], tasks: [], events: [], metrics: { totalProjects: 0 }, sources: { projects: 'available', tasks: 'available', calendar: 'available' } } as never;
 const withSources = (sources: Record<string, string>) => ({ ...(ready as object), sources }) as never;
@@ -13,31 +14,44 @@ const inPage = (node: React.ReactNode) => <ToastProvider regionLabel="Notificati
 const outsideToasts = (role: string) => screen.queryAllByRole(role).filter((node) => !node.closest('[data-m360-component~="ToastProvider"]'));
 
 describe('DashboardNotices (MAIR-915)', () => {
-  it('shows the lib alerts with fixed texts and offers the one recovery action named by severity', async () => {
+  it('shows the lib alerts with fixed texts, one line each, and keeps a page action only for retained cards and unreadable dates', async () => {
     const user = userEvent.setup(); const onReload = vi.fn(async () => null);
     expect(reloadLabel({ error: 'x', unusableEventCount: 2 })).toBe('Réessayer le chargement');
+    expect(reloadLabel({ error: 'x', unusableEventCount: 0, hasData: false })).toBeUndefined();
     expect(reloadLabel({ error: '', unusableEventCount: 2 })).toBe('Actualiser les dates illisibles');
-    expect(reloadLabel({ error: '', unusableEventCount: 0 })).toBe('Actualiser les données indisponibles');
-    const { rerender } = render(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={0} hasData onReload={onReload} />));
+    expect(reloadLabel({ error: '', unusableEventCount: 0 })).toBeUndefined();
+    const { container, rerender } = render(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={0} hasData onReload={onReload} />));
     expect(screen.queryByRole('button')).toBeNull();
-    rerender(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource unusableEventCount={0} hasData onReload={onReload} />));
-    expect(outsideToasts('status').map((node) => node.textContent)).toEqual([NOTICE_TEXTS.unavailableSource]);
-    expect(outsideToasts('status')[0]).toHaveAttribute('data-size', 'm');
-    expect(screen.queryByRole('button', { name: /Fermer/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Actualiser les données indisponibles' })); expect(onReload).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.dashboard-notices')).toBeEmptyDOMElement();
+    // MAIR-1378 (artifact): an unavailable source is a one-line banner without a page button; its tile retries.
+    rerender(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource unavailableSources={['calendar']} unusableEventCount={0} hasData onReload={onReload} />));
+    const banner = outsideToasts('status')[0];
+    expect(outsideToasts('status').map((node) => node.textContent)).toEqual([`${NOTICE_TEXTS.unavailableSource}Les événements à venir ne peuvent pas être affichés pour le moment.`]);
+    expect(banner).toHaveAttribute('data-size', 's');
+    expect(banner).toHaveClass('dashboard-notice');
+    // MAIR-1307: the 8 × 12 px padding is a class, never a style attribute.
+    expect(banner).toHaveClass('!px-3', '!py-2');
+    expect(banner).not.toHaveAttribute('style');
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={2} hasData onReload={onReload} />));
+    await user.click(screen.getByRole('button', { name: 'Actualiser les dates illisibles' })); expect(onReload).toHaveBeenCalledTimes(1);
     rerender(inPage(<DashboardNotices error={NOTICE_TEXTS.readFailed} logoutError="La déconnexion est temporairement indisponible." loading hasUnavailableSource={false} unusableEventCount={0} hasData onReload={onReload} />));
-    expect(outsideToasts('alert').map((node) => node.textContent)).toEqual([NOTICE_TEXTS.logoutFailed, NOTICE_TEXTS.readFailed]);
+    expect(outsideToasts('alert').map((node) => node.textContent)).toEqual([`${NOTICE_TEXTS.logoutFailed}${LOGOUT_RETRY_HINT}`, NOTICE_TEXTS.readFailed]);
     expect(screen.getByRole('button', { name: 'Réessayer le chargement' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByText('Les dernières données reçues restent affichées.')).toBeInTheDocument();
+    // A first read that failed is the page card's (DashboardFailure): no banner, no page button.
+    rerender(inPage(<DashboardNotices error={NOTICE_TEXTS.readFailed} logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={0} hasData={false} onReload={onReload} />));
+    expect(outsideToasts('alert')).toEqual([]);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('announces the result of a recovery in a toast', async () => {
     const user = userEvent.setup();
     const onReload = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, data: ready });
-    render(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource unusableEventCount={0} hasData onReload={onReload} />));
-    await user.click(screen.getByRole('button', { name: 'Actualiser les données indisponibles' }));
+    render(inPage(<DashboardNotices error={NOTICE_TEXTS.readFailed} logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={0} hasData onReload={onReload} />));
+    await user.click(screen.getByRole('button', { name: 'Réessayer le chargement' }));
     await waitFor(() => expect(screen.getAllByText('Le tableau de bord est toujours indisponible').length).toBeGreaterThan(0));
-    await user.click(screen.getByRole('button', { name: 'Actualiser les données indisponibles' }));
+    await user.click(screen.getByRole('button', { name: 'Réessayer le chargement' }));
     await waitFor(() => expect(screen.getAllByText('Tableau de bord à jour').length).toBeGreaterThan(0));
   });
 

@@ -5,10 +5,11 @@ import { render, act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 
-import DashboardPage, { dashboardUnreadCount, dashboardUser } from './DashboardPage';
+import DashboardPage, { DashboardPageLoading, dashboardUnreadCount, dashboardUser } from './DashboardPage';
 import FramedDashboard from '@tests/component/framed';
 import { pageStatus } from '@tests/component/page-roles';
 import { frontUrl } from '@/lib/front-urls';
+import { bffMairie360 } from '@/lib/bff-client';
 import type { DashboardBootstrap } from '@/modules/dashboard/lib/dashboard-view';
 
 vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
@@ -80,6 +81,34 @@ describe('DashboardPage', () => {
   it('renders the loading page while the bootstrap is pending', () => {
     render(<DashboardPage />);
     expect(pageStatus()).toHaveTextContent('Chargement du tableau de bord…');
+  });
+
+  it('MAIR-1378 draws the route loading as the dashboard: welcome, the four titled tiles and their skeleton rows, with no read', () => {
+    const read = vi.mocked(bffMairie360.getDashboardBootstrap);
+    read.mockClear();
+    const { container } = render(<DashboardPageLoading renderedAt="2026-10-15T08:00:00Z" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bonjour');
+    expect(screen.getByText('Bienvenue sur votre espace Mairie360.')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Projets récents', 'Tâches en attente', 'Événements à venir', 'Mes formations']);
+    for (const action of ['Voir les projets', 'Voir les tâches', 'Ouvrir le calendrier', 'Voir les formations']) expect(screen.getByRole('button', { name: action })).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-skeleton]')).toHaveLength(12);
+    expect(pageStatus()).toHaveTextContent('Chargement du tableau de bord…');
+    expect(container.querySelector('.dashboard-page')).toHaveAttribute('aria-busy', 'true');
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('MAIR-1378 keeps the first name of the session and shows one card with « Réessayer » when the first read fails', async () => {
+    vi.mocked(bffMairie360.getDashboardBootstrap).mockRejectedValueOnce(new Error('Service indisponible'));
+    const { container } = render(<DashboardPage fallbackFirstName=" Claire " renderedAt="2026-10-15T08:00:00Z" />);
+    const card = await screen.findByRole('region', { name: 'Tableau de bord' });
+    expect(card).toHaveClass('dashboard-failure');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bonjour Claire');
+    // The card follows the welcome header and replaces the four tiles; no page banner, no « Réessayer le chargement ».
+    expect(container.querySelector('.dashboard-welcome')?.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('heading', { name: 'Projets récents' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer le chargement' })).toBeNull();
+    expect(screen.queryByText(/Service indisponible/)).toBeNull();
   });
 
   it('MAIR-1106: hands the unread count of the bootstrap to the « Messagerie » entry of the shared shell', async () => {

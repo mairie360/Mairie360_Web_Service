@@ -74,4 +74,26 @@ describe('ProjectFiltersBar', () => {
     expect(screen.getByRole('combobox', { name: 'Échéance' }).value).toBe('overdue');
     expect(screen.queryByRole('option', { name: /^Jusqu’au|^Du |^À partir du/ })).toBeNull();
   });
+
+  it('MAIR-1379 draws no rule, keeps the funnel off the status and priority filters and uses the artifact view icons', () => {
+    const { view } = renderBar();
+    expect(screen.getByRole('region', { name: 'Filtres des projets' }).className).not.toContain('border');
+    // A filter draws its chevron, plus the funnel when it has one: only « Échéance » keeps it.
+    const icons = (name) => screen.getByRole('combobox', { name }).parentElement.querySelectorAll('svg').length;
+    expect(icons('Tous les statuts')).toBe(1);
+    expect(icons('Toutes les priorités')).toBe(1);
+    expect(icons('Échéance')).toBe(2);
+    const viewIcons = screen.getAllByRole('radio').map((radio) => radio.querySelector('svg')?.getAttribute('class') ?? '');
+    expect(viewIcons[0]).toMatch(/lucide-kanban/);
+    expect(viewIcons[1]).toMatch(/lucide-table-?2/);
+    expect(viewIcons[2]).toMatch(/lucide-layout-grid/);
+    expect(view.container.querySelector('[disabled]')).toBeNull();
+  });
+
+  it('MAIR-1379 disables every control of the loading state', () => {
+    renderBar({ disabled: true });
+    expect(screen.getByRole('searchbox', { name: 'Rechercher un projet' }).disabled).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Échéance' }).disabled).toBe(true);
+    for (const radio of screen.getAllByRole('radio')) expect(radio.disabled).toBe(true);
+  });
 });

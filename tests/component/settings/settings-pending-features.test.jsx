@@ -25,9 +25,9 @@ it('validates password confirmation, reports an unavailable operation, and clear
   fireEvent.change(screen.getByLabelText('Mot de passe actuel'), { target: { value: 'ancien-2026' } });
   fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), { target: { value: 'nouveau-2026' } });
   fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'mismatch' } });
-  fireEvent.submit(screen.getByRole('button', { name: 'Changer le mot de passe' }).closest('form'));
+  fireEvent.submit(document.querySelector('form[data-form="password"]'));
   expect(screen.getByRole('alert').textContent).toContain('ne correspondent pas');
-  fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'nouveau-2026' } }); fireEvent.submit(screen.getByRole('button', { name: 'Changer le mot de passe' }).closest('form'));
+  fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'nouveau-2026' } }); fireEvent.submit(document.querySelector('form[data-form="password"]'));
   expect(screen.getByRole('alert').textContent).toContain('aucune modification du compte');
   rerender(<SettingsPendingFeatures tab="general" />); rerender(<SettingsPendingFeatures tab="security" />); expect(screen.getByLabelText('Mot de passe actuel').value).toBe('');
 });

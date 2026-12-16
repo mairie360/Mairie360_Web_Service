@@ -97,6 +97,37 @@ test('an agent outside the project does not see it in their widgets', async ({ p
   await expect(page.getByText(taskName)).toHaveCount(0);
 });
 
+test('MAIR-1378 a calendar that does not answer: a one-line banner under the welcome, the tile retries by itself', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: new RegExp(projectName) })).toBeVisible();
+
+  // The next read of the page (a return to the tab) gets the calendar unavailable, the rest as the BFF answers it.
+  await page.route('**/dashboard/bootstrap', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, events: [], sources: { ...body.sources, calendar: 'unavailable' } } });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+  const banner = page.getByRole('status').filter({ hasText: 'Certaines données sont temporairement indisponibles.' });
+  await expect(banner).toContainText('Les événements à venir ne peuvent pas être affichés pour le moment.');
+  // Under the welcome, above the tiles, and no page-level button: the events tile offers « Réessayer ».
+  const welcome = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const bannerBox = await banner.boundingBox();
+  expect(bannerBox!.y).toBeGreaterThan(welcome!.y);
+  await expect(page.getByRole('button', { name: 'Actualiser les données indisponibles' })).toHaveCount(0);
+  const events = page.getByRole('region', { name: 'Événements à venir' });
+  await expect(events.getByText('Événements indisponibles.')).toBeVisible();
+  await expect(events.getByText('Le calendrier ne répond pas.')).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(projectName) })).toBeVisible();
+
+  await page.unroute('**/dashboard/bootstrap');
+  await events.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(page.getByText('Tableau de bord à jour').first()).toBeVisible();
+  await expect(page.getByText('Certaines données sont temporairement indisponibles.')).toHaveCount(0);
+});
+
 test('a forged session is refused by the BFF', async ({ request }) => {
   // Core's `kid` and claims, but signed with another Ed25519 key: the front relays it, BFF Dashboard
   // must refuse it.

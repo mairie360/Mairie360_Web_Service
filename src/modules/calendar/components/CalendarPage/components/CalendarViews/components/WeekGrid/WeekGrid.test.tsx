@@ -33,7 +33,7 @@ it('MAIR-1123: overlapping meetings show one readable event at full width and a 
   const { container } = render(<WeekGrid currentDate="2026-10-15" hours={['08:00', '09:00', '10:00', '11:00', '12:00']} events={overlapping} onShowDay={onShowDay} onEventClick={onEventClick} />);
   const shown = screen.getByText('Conseil municipal extraordinaire');
   expect(shown).toHaveClass('calendar-event-title', 'line-clamp-2');
-  expect(shown.parentElement).toHaveStyle({ left: '2px', right: '2px' });
+  expect(shown.parentElement).toHaveStyle({ left: '3px', right: '3px' });
   expect(shown.parentElement?.style.width).toBe('');
   // MAIR-1222 (B5): the time range, not only the start.
   expect(screen.getByText('09:00 – 10:00', { selector: '[role="button"] div' })).toBeInTheDocument();
@@ -50,7 +50,7 @@ it('MAIR-1123: overlapping meetings show one readable event at full width and a 
 it('MAIR-1123: a meeting alone keeps the full width even when others overlap earlier in the column', () => {
   render(<WeekGrid currentDate="2026-10-15" hours={['08:00', '09:00', '10:00', '11:00', '12:00']} events={overlapping} />);
   const alone = screen.getByText('Déjeuner').parentElement;
-  expect(alone).toHaveStyle({ left: '2px', right: '2px' });
+  expect(alone).toHaveStyle({ left: '3px', right: '3px' });
   expect(alone?.style.width).toBe('');
   expect(screen.getAllByRole('button', { name: /autres? rendez-vous/ })).toHaveLength(1);
 });
@@ -76,10 +76,14 @@ it('MAIR-1222 continuous hour lines, today’s column tinted and a red line at t
     expect(columns[3]).toHaveAttribute('data-today', 'true');
     const line = screen.getByTestId('calendar-current-time');
     expect(columns[3]).toContainElement(line);
-    // 14:30 is 6.5 hours after 08:00, 64 px per hour.
-    expect(line).toHaveStyle({ top: `${6.5 * 64}px` });
-    // The header shows the day name over its number, without a box.
-    expect(screen.getByRole('button', { name: /^Sélectionner le Jeu 12 novembre 2026$/i })).toHaveClass('calendar-week-day', 'border-transparent');
+    // 14:30 is 6.5 hours after 08:00, 48 px per hour (artifact `ROW`, MAIR-1380).
+    expect(line).toHaveStyle({ top: `${6.5 * 48}px` });
+    // MAIR-1380 (artifact `.nowline`): a red dot opens the line.
+    expect(line.querySelector('span')).not.toBeNull();
+    // The header shows the day name over its number, the number on a round button.
+    const day = screen.getByRole('button', { name: /^Sélectionner le Jeu 12 novembre 2026$/i });
+    expect(day).toHaveClass('calendar-day-number', 'rounded-full');
+    expect(day.closest('.calendar-week-day')).toHaveTextContent('Jeu12');
   } finally {
     vi.useRealTimers();
   }
@@ -103,4 +107,13 @@ it('MAIR-1215 names each day header by the day name and number it shows (RGAA 11
   const headers = screen.getAllByRole('button', { name: /^Sélectionner le / });
   expect(headers).toHaveLength(7);
   for (const header of headers) expect(normalize(header.getAttribute('aria-label') ?? '')).toContain(normalize(header.textContent ?? ''));
+});
+
+it('MAIR-1380 the week sits in a scrolling grid opened at 08:00, its head sticky', () => {
+  const hours = Array.from({ length: 14 }, (_, index) => `${String(7 + index).padStart(2, '0')}:00`);
+  const { container } = render(<WeekGrid currentDate="2026-11-12" hours={hours} events={[]} />);
+  const grid = container.querySelector('.calendar-time-grid') as HTMLElement;
+  expect(grid).toHaveClass('max-h-[640px]', 'overflow-auto');
+  expect(grid.scrollTop).toBe(48);
+  expect(container.querySelector('.calendar-time-grid-head')).toHaveClass('sticky', 'top-0');
 });

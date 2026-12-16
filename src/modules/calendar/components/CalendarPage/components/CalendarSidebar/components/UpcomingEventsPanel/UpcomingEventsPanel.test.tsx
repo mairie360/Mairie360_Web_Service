@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UpcomingEventsPanel, upcomingDayLabel } from './UpcomingEventsPanel';
+import { UpcomingEventsPanel, upcomingDayLabel, upcomingWhen } from './UpcomingEventsPanel';
 import { axe } from 'jest-axe';
 const today = new Date(2026, 10, 18);
 const categories = [{ value: 'meeting', label: 'Réunion' }, { value: 'ceremony', label: 'Cérémonie' }];
@@ -23,7 +23,10 @@ it('MAIR-918: a row shows the title, the category pill, the day and hours and th
 it('MAIR-918: names the day as Aujourd’hui, Demain or its short date, and shows an empty state', () => {
   expect(upcomingDayLabel(today, today)).toBe('Aujourd’hui');
   expect(upcomingDayLabel(new Date(2026, 10, 19), today)).toBe('Demain');
-  expect(upcomingDayLabel(new Date(2026, 10, 20), today)).toBe('ven. 20 nov.');
+  expect(upcomingDayLabel(new Date(2026, 10, 20), today)).toBe('Ven. 20 nov.');
+  // MAIR-1380: the day and the hours as one text.
+  expect(upcomingWhen(new Date(2026, 10, 20), today, '14:00 – 15:30')).toBe('Ven. 20 nov. · 14:00 – 15:30');
+  expect(upcomingWhen(today, today)).toBe('Aujourd’hui');
   render(<UpcomingEventsPanel items={[]} />);
   // MAIR-1256: the mockup's empty wording.
   expect(screen.getByText('Aucun événement prévu.')).toBeVisible();
@@ -35,7 +38,8 @@ it('MAIR-911: shows a skeleton while loading and an unavailable alert whose retr
   expect(container.querySelector('[data-calendar-skeleton][aria-busy="true"]')).not.toBeNull();
   expect(screen.queryByRole('status')).toBeNull(); expect(screen.queryByText('Conseil')).toBeNull();
   rerender(<UpcomingEventsPanel items={items} state="unavailable" onRetry={onRetry} />);
-  expect(screen.getByText('Service indisponible')).toBeVisible(); expect(screen.queryByText('Conseil')).toBeNull();
+  expect(screen.getByText('Service temporairement indisponible')).toBeVisible();
+  expect(screen.getByText('Les données affichées peuvent être incomplètes.')).toBeVisible(); expect(screen.queryByText('Conseil')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' })); expect(onRetry).toHaveBeenCalledTimes(1);
 });
 it('MAIR-1180: under active filters the panel says its events are filtered, also when none is left', () => {

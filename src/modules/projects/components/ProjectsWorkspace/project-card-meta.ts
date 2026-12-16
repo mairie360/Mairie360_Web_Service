@@ -50,14 +50,13 @@ export const projectStatusBadge = {
   done: 'done',
 } as const satisfies Record<Project['status'], Status>;
 
-/** MAIR-1134: tone of the StatusPill heading a lib `KanbanColumn` of that status. */
-export const projectColumnTone = {
-  todo: 'neutral',
-  'in-progress': 'info',
-  review: 'warning',
-  'on-hold': 'warning',
-  done: 'success',
-} as const satisfies Record<Project['status'], StatusPillTone>;
+/**
+ * MAIR-1134: tone of the StatusPill heading a lib `KanbanColumn` of that status. MAIR-1379: the tone of the lib status
+ * itself, as in the artifact (« En cours » teal, « En revue » navy), so a column and its cards' pills never differ.
+ */
+export const projectColumnTone = Object.fromEntries(
+  (Object.keys(projectStatusBadge) as Project['status'][]).map((status) => [status, statuses[projectStatusBadge[status]].tone]),
+) as Record<Project['status'], StatusPillTone>;
 
 /** Order of the Kanban columns in the artifact: À faire, En cours, En revue, Terminé, Suspendu. */
 export const PROJECT_COLUMN_ORDER: readonly Project['status'][] = ['todo', 'in-progress', 'review', 'done', 'on-hold'];

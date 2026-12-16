@@ -46,8 +46,9 @@ test.describe('project manager', () => {
     await dialog.locator('#project-due-date').fill(dueDateInputValue(30));
     // MAIR-1136: the creation goes step by step; « Suivant » moves to « Organisation ».
     await dialog.getByRole('button', { name: 'Suivant', exact: true }).click();
-    // MAIR-1423: the step is shown (hidden from screen readers) and announced once by a polite live region: check both.
-    await expect(dialog.locator('p[aria-hidden="true"]', { hasText: 'Étape 2 sur 4 · Organisation' })).toBeVisible();
+    // MAIR-1379 (artifact): « Étape n sur 4 » is shown beside the step name (hidden from screen readers, the step
+    // buttons say it); MAIR-1423: a polite live region announces the step once.
+    await expect(dialog.locator('p[aria-hidden="true"]').getByText('Étape 2 sur 4', { exact: true })).toBeVisible();
     await expect(dialog.locator('p[aria-live="polite"]')).toHaveText('Étape 2 sur 4 · Organisation');
     // A project needs a responsible or at least one team member: the manager picks themselves (« Responsable », MAIR-836).
     await dialog.getByLabel('Responsable').selectOption({ label: 'Perf Tester' });

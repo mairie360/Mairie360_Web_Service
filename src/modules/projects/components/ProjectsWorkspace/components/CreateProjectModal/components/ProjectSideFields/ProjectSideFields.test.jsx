@@ -17,7 +17,7 @@ describe('ProjectSideFields', () => {
     render(<ProjectSideFields form={createProjectFormState()} statusOptions={statusOptions} priorityOptions={priorityOptions} responsibleOptions={memberOptions} memberOptions={memberOptions} labelOptions={[]} onChange={vi.fn()} />);
     const ids = [...document.querySelectorAll('select[id], input[id]')].map((field) => field.id).filter((id) => id.startsWith('project-'));
     expect(ids.slice(0, 5)).toEqual(['project-group', 'project-due-date', 'project-responsible', 'project-priority', 'project-status']);
-    expect(screen.getByText('Tous les membres du groupe verront le projet. Seuls vos groupes sont proposés.')).toBeTruthy();
+    expect(screen.getByText('Tous les membres du groupe verront le projet.')).toBeTruthy();
     expect(screen.queryByText('Terminées')).toBeNull();
     expect(screen.queryByText('Progression')).toBeNull();
   });

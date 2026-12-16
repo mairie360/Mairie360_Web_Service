@@ -18,5 +18,9 @@ describe('EventDateBadge', () => {
     expect(month).toHaveClass('dashboard-event-month'); expect(month).not.toHaveClass('uppercase');
     expect(screen.queryByText('09:30')).toBeNull();
     expect(document.querySelector('.dashboard-event-date')).not.toBeNull();
+    // MAIR-1378 (artifact): a 16 px bold day and tight lines.
+    const day = screen.getByText('4');
+    expect(day).toHaveAttribute('data-size', 'm');
+    expect(day).toHaveClass('!leading-[1.15]');
   });
 });

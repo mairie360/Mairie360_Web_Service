@@ -16,7 +16,9 @@ describe('ProjectPageHeader (MAIR-846)', () => {
     expect(within(meta).getByText('En cours')).toBeTruthy();
     expect(within(meta).getByText('En retard')).toBeTruthy();
     expect(within(meta).getByText(shown.responsible.name)).toBeTruthy();
-    expect(within(meta).getByText('15/01/2020')).toBeTruthy();
+    // MAIR-1379 (artifact): « 15 janv. 2020 » and « Priorité haute ».
+    expect(within(meta).getByText('15 janv. 2020')).toBeTruthy();
+    expect(within(meta).getByText(/^Priorité (haute|moyenne|basse)$/)).toBeTruthy();
     expect(screen.queryByText('Énergie')).toBeNull();
     expect(screen.getByText('Remplacer les lampes par des LED.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull();

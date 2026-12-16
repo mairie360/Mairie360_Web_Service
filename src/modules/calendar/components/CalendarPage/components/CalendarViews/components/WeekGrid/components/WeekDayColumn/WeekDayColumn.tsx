@@ -22,7 +22,8 @@ export interface WeekDayColumnProps {
 }
 
 /**
- * One day of the week view (mockup `Écran/Semaine`): its hour slots, the current-time line and its events.
+ * One day of the week view (artifact `.tgrid`, MAIR-1380): continuous hour lines, today's column tinted and the
+ * current-time line with its dot, then its events.
  * The positions are computed, so they are set through the CSSOM (the CSP refuses style attributes); a
  * component of its own because those hooks run once per column.
  */
@@ -31,8 +32,8 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
   const groups = getEventGroupsForDate(events, date, visibleStartMinutes, visibleEndMinutes);
   const showNow = today && nowTop >= 0 && nowTop <= timelineHeight;
   const placed = groups.map(({ range, hiddenCount, endOffsetMinutes }) => ({
-    top: (range.offsetMinutes / 60) * calendarHourHeight,
-    height: Math.max(40, ((hiddenCount ? endOffsetMinutes - range.offsetMinutes : range.durationMinutes) / 60) * calendarHourHeight - 4),
+    top: (range.offsetMinutes / 60) * calendarHourHeight + 2,
+    height: Math.max(22, ((hiddenCount ? endOffsetMinutes - range.offsetMinutes : range.durationMinutes) / 60) * calendarHourHeight - 4),
   }));
   // Geometry of the column's children, in their DOM order: hour slots, current-time line, then each event
   // (positioned by EventPill itself) followed by its « +N ».
@@ -46,7 +47,7 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
 
   return (
     <div ref={column} data-today={today || undefined}
-      className={joinClasses('calendar-week-column relative', today && 'bg-[var(--mairie-accent-surface)]')}>
+      className={joinClasses('calendar-week-column relative border-l border-[var(--mairie-border)]', today && 'bg-[var(--mairie-accent-surface)]')}>
       {hours.map((hour) => (
         <button
           key={`${dateKey(date)}-${hour}`}
@@ -58,7 +59,9 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
       ))}
       {showNow && (
         <div aria-hidden="true" data-testid="calendar-current-time"
-          className="calendar-current-time pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-[var(--mairie-danger)]" />
+          className="calendar-current-time pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-[var(--mairie-danger)]">
+          <span className="absolute -left-[5px] -top-1 h-2.5 w-2.5 rounded-full bg-[var(--mairie-danger)]" />
+        </div>
       )}
 
       {/* MAIR-1123: one readable event per overlapping group, at full width; « +N » opens the day. */}
@@ -69,11 +72,11 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
             onClick={onEventClick}
             compact
             className={joinClasses(
-              'absolute z-10 shadow-sm',
+              'absolute z-10',
               !range.isStart && 'rounded-l-sm border-l-4 border-l-[var(--mairie-accent)]',
               !range.isEnd && 'rounded-r-sm border-r-4 border-r-[var(--mairie-accent)]'
             )}
-            cssProperties={{ ...placed[index], left: 2, right: 2, paddingRight: hiddenCount ? '2.5rem' : undefined }}
+            cssProperties={{ ...placed[index], left: 3, right: 3, paddingRight: hiddenCount ? '2.5rem' : undefined }}
           />
           {hiddenCount > 0 && (
             <button

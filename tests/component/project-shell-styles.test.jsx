@@ -53,4 +53,9 @@ describe('Projects styles applied to the published shell (MAIR-1133, lib-compone
     await user.click(within(drawer).getByRole('button', { name: 'Fermer la navigation', exact: true }));
     expect(screen.queryByRole('dialog', { name: 'Navigation mobile' })).toBeNull();
   });
+
+  it('MAIR-1379 keeps the shared font: no font family nor font reset on the section', () => {
+    expect(stylesheet).not.toMatch(/font-family/);
+    expect(stylesheet).not.toMatch(/font:\s*inherit/);
+  });
 });

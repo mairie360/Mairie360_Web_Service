@@ -16,11 +16,26 @@ export const choices = {
   font_family: [{ value: 'system', label: 'Police système' }, { value: 'geist', label: 'Geist' }, { value: 'atkinson', label: 'Atkinson Hyperlegible' }, { value: 'lora', label: 'Lora' }],
   density: [{ value: 'compact', label: 'Compacte' }, { value: 'normal', label: 'Normale' }, { value: 'comfortable', label: 'Confortable' }],
   language: [{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }, { value: 'es', label: 'Español' }],
-  timezone: [{ value: 'Europe/Paris', label: 'Paris (Europe/Paris)' }, { value: 'Indian/Reunion', label: 'La Réunion (Indian/Reunion)' }, { value: 'America/Cayenne', label: 'Cayenne (America/Cayenne)' }, { value: 'Pacific/Noumea', label: 'Nouméa (Pacific/Noumea)' }],
+  // Shown with their current offset (`timezoneLabel`), « Europe/Paris (UTC+01:00) ».
+  timezone: [{ value: 'Europe/Paris', label: 'Europe/Paris' }, { value: 'Indian/Reunion', label: 'Indian/Reunion' }, { value: 'America/Cayenne', label: 'America/Cayenne' }, { value: 'Pacific/Noumea', label: 'Pacific/Noumea' }],
   date_format: [{ value: 'DD/MM/YYYY', label: 'JJ/MM/AAAA' }, { value: 'YYYY-MM-DD', label: 'AAAA-MM-JJ' }],
   // Core stores the home page as a path of the application (MAIR-479): `/dashboard`, never `dashboard`.
   home_page: [{ value: '/dashboard', label: 'Tableau de bord' }, { value: '/projects', label: 'Projets' }, { value: '/calendar', label: 'Calendrier' }, { value: '/messages', label: 'Messagerie' }],
 } as const;
+
+/**
+ * MAIR-1384: a time zone reads « Europe/Paris (UTC+01:00) », as in the artifact, with its offset at `now` (so Paris reads
+ * +02:00 in summer). A zone the runtime does not know keeps its bare name.
+ */
+export function timezoneLabel(zone: string, now: Date = new Date()): string {
+  try {
+    const part = new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now)
+      .find(({ type }) => type === 'timeZoneName')?.value;
+    if (!part) return zone;
+    const offset = part === 'GMT' ? '+00:00' : part.replace(/^GMT/, '').replace('-', '−');
+    return `${zone} (UTC${offset})`;
+  } catch { return zone; }
+}
 
 /** Defaults shown while a field holds `null` (the account default): normal text size, system font, normal density, French, Paris. */
 export const defaults = { font_size: 16, font_family: 'system', density: 'normal', language: 'fr', timezone: 'Europe/Paris', date_format: 'DD/MM/YYYY', home_page: '/dashboard' } as const;

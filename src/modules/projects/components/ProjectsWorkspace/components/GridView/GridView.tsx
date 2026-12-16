@@ -29,7 +29,8 @@ export function GridView({
   if (projects.length === 0) return <EmptyState onReset={onResetFilters} />;
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+    // MAIR-1379 (artifact): as many 280 px (or wider) columns as fit, four on a desktop.
+    <div data-projects-grid="" className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
       {projects.map((project) => (
         <ProjectCard
           key={project.id}

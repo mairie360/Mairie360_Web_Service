@@ -35,7 +35,7 @@ const renderPanel = (extra: Partial<Parameters<typeof GroupsPanel>[0]> = {}) => 
 
 const openDrawer = async () => {
   renderPanel();
-  await userEvent.click(screen.getByText('Voirie'));
+  await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' }));
   const drawer = await screen.findByRole('dialog', { name: 'Voirie' });
   await within(drawer).findByDisplayValue('Voirie');
   return drawer;
@@ -62,13 +62,13 @@ describe('GroupsPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau groupe' }));
     expect(screen.getByRole('dialog', { name: 'Nouveau groupe' })).toBeTruthy();
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(screen.getByText('Voirie'));
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' }));
     expect(await screen.findByRole('dialog', { name: 'Voirie' })).toBeTruthy();
   });
 
   it('MAIR-1221 the fields of the group drawer have a legend (RGAA 11.6)', async () => {
     renderPanel();
-    await userEvent.click(screen.getByText('Voirie'));
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' }));
     const drawer = await screen.findByRole('dialog', { name: 'Voirie' });
     const fieldset = drawer.querySelector('fieldset');
     expect(fieldset?.querySelector(':scope > legend')?.textContent).toBe('Groupe Voirie');
@@ -118,7 +118,7 @@ describe('GroupsPanel', () => {
   it('F19 reports a refused group read in the drawer', async () => {
     api.getGroup.mockRejectedValue(new Error('refused'));
     renderPanel();
-    await userEvent.click(screen.getByText('Voirie'));
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' }));
     const drawer = await screen.findByRole('dialog', { name: 'Groupe' });
     await waitFor(() => expect(within(drawer).getByRole('status')).toBeTruthy());
     expect(within(drawer).queryByLabelText(/Nom du groupe/)).toBeNull();
@@ -174,7 +174,7 @@ describe('GroupsPanel', () => {
     const onGroupDeleted = vi.fn();
     api.getGroup.mockResolvedValue({ id: 3, name: 'Voirie', description: 'Entretien', owner_id: 7, project_count: 2 });
     renderPanel({ onGroupDeleted });
-    await userEvent.click(screen.getByText('Voirie'));
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer les membres de Voirie' }));
     const drawer = await screen.findByRole('dialog', { name: 'Voirie' });
     await within(drawer).findByDisplayValue('Voirie');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer ce groupe' }));

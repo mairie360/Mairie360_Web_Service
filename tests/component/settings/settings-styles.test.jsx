@@ -54,8 +54,8 @@ describe('actual Settings page with the published shell and consumer styles', ()
   it('applies the reference typography, main inset and panel shadows', async () => {
     await page();
     expect(getComputedStyle(document.documentElement).fontSize).toBe('17px');
-    expect(getComputedStyle(document.querySelector('.settings-page')).fontSize).toBe('17px');
-    expect(getComputedStyle(screen.getByRole('main')).padding).toBe('32px');
+    // MAIR-1384: the artifact main inset; the section sets no text size of its own (settings-style-policy.test.cjs).
+    expect(getComputedStyle(screen.getByRole('main')).padding).toBe('20px 32px 40px');
     const user = userEvent.setup();
     const skip = screen.getByRole('link', { name: 'Aller au contenu' });
     await user.click(skip);
@@ -89,7 +89,7 @@ describe('actual Settings page with the published shell and consumer styles', ()
     expect(tabs[0].parentElement.getAttribute('role')).toBe('tablist');
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     const fields = screen.getByRole('textbox', { name: 'Prénom' }).closest('.settings-profile-fields');
-    expect(getComputedStyle(fields).display).toBe('grid'); expect(getComputedStyle(fields).gap).toBe('20px 36px');
+    expect(getComputedStyle(fields).display).toBe('grid'); expect(getComputedStyle(fields).gap).toBe('12px 16px');
     const inputs = within(fields).getAllByRole('textbox'); expect(inputs.map((input) => input.name)).toEqual(['first_name', 'last_name', 'email', 'phone', 'service', 'job_title', 'biography']);
     for (const input of inputs) {
       expect(input.closest('.mairie-field').querySelector('label')).not.toBeNull();

@@ -16,3 +16,11 @@ describe('ProjectsEmptyState', () => {
     expect(onReset).toHaveBeenCalledOnce();
   });
 });
+
+describe('ProjectsEmptyState (MAIR-1379, artifact)', () => {
+  it('sits in a white card and says no project matches the filters', () => {
+    const { container } = render(<ProjectsEmptyState />);
+    expect(container.querySelector('[data-projects-empty]')).toBeTruthy();
+    expect(screen.getByText('Aucun projet ne correspond aux filtres sélectionnés.')).toBeTruthy();
+  });
+});

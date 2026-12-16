@@ -23,14 +23,14 @@ it('MAIR-1307: renders the column without any style attribute in the server HTML
 it('MAIR-1307: positions the slots, the current-time line, the event and its « +N » through the CSSOM', () => {
   const { container } = render(column(true));
   const root = container.firstElementChild as HTMLElement;
-  expect(root.style.height).toBe('256px');
+  expect(root.style.height).toBe('192px');
   const slots = Array.from(container.querySelectorAll<HTMLElement>('.calendar-hour-slot'));
-  expect(slots.map((slot) => [slot.style.top, slot.style.height])).toEqual([['0px', '64px'], ['64px', '64px'], ['128px', '64px'], ['192px', '64px']]);
+  expect(slots.map((slot) => [slot.style.top, slot.style.height])).toEqual([['0px', '48px'], ['48px', '48px'], ['96px', '48px'], ['144px', '48px']]);
   expect(screen.getByTestId('calendar-current-time').style.top).toBe('96px');
   const shown = screen.getByText('Conseil municipal').parentElement as HTMLElement;
-  expect(shown.style.top).toBe('64px');
+  expect(shown.style.top).toBe('50px');
   expect(shown.style.paddingRight).toBe('2.5rem');
   const more = screen.getByRole('button', { name: /autre rendez-vous/ });
-  expect(more.style.top).toBe('68px');
+  expect(more.style.top).toBe('54px');
   expect(more.style.right).toBe('6px');
 });

@@ -782,7 +782,9 @@ test('the first pass withholds messaging controls until bootstrap, contacts and 
   assert.equal(view.passes, 1);
   assert.equal(view.find('Messaging').length, 0);
   assert.match(view.text(), /Chargement de la messagerie/);
-  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.disabled, true);
+  // MAIR-1381 (artifact « loading »): no button while the messaging loads.
+  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && /Réessayer|Chargement en cours/.test(text)).length, 0);
+  assert.equal(view.props('MessagesBootstrapState').loading, true);
   assert.doesNotMatch(view.text(), /Aucune conversation/);
   assert.doesNotMatch(view.html, /messages-app-root/);
   assert.match(view.html, /<main\b[^>]*data-layout="fill"/);
@@ -900,10 +902,9 @@ test('a bootstrap failure is unavailable, not an empty result, and has explicit 
 
   const html = await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
 
-  // MAIR-847: the refused start is the lib ErrorAlert inside a lib Card.
-  const alert = withoutToastRegions(html).match(/<div[^>]*role="alert"[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*>[\s\S]*?<\/div>/)?.[0]
-    ?? withoutToastRegions(html).match(/<div[^>]*data-m360-component="[^"]*ErrorAlert[^"]*"[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0];
-  assert.ok(alert, 'the bootstrap error is a lib ErrorAlert');
+  // MAIR-847 / MAIR-1381: the refused start is a lib Card; its reason is a discreet alert line (no red banner).
+  const alert = withoutToastRegions(html).match(/<p[^>]*role="alert"[^>]*>[\s\S]*?<\/p>/)?.[0];
+  assert.ok(alert, 'the bootstrap error is announced as an alert');
   assert.match(alert, /La messagerie est en maintenance/);
   assert.match(html, /<section\b[^>]*data-m360-component="Card"[^>]*>|<section\b[^>]*aria-labelledby="messages-bootstrap-title"/);
   assert.doesNotMatch(html, /messages-error|bg-gray-900/);
@@ -949,9 +950,11 @@ test('a pending bootstrap retry rejects repeated callbacks before and after rend
     await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 2);
     assert.equal(view.find('Messaging').length, 0);
     assert.match(view.html, /aria-busy="true"/);
-    const pending = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0];
-    assert.equal(pending.props.disabled, true);
-    await view.act(() => pending.props.onClick());
+    // MAIR-1381: no button while loading; a retry callback kept from before is still refused.
+    assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Réessayer').length, 0);
+    const pending = view.props('MessagesBootstrapState');
+    assert.equal(pending.loading, true);
+    await view.act(() => pending.onRetry());
     assert.equal(messageBff.calls('/messaging/bootstrap').length, 2);
     assert.equal(messageBff.requests.some(call => call.method !== 'GET'), false);
   } finally {
@@ -1007,7 +1010,7 @@ test('a disposed bootstrap completion and a saved retry callback do not update a
   t.mock.method(messageClient, 'getBootstrap', () => { pending = original(); return pending; });
   view = mount(React.createElement(Page));
   await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length === 1);
-  const retry = view.hostElements((props, text, tag) => tag === 'button' && text === 'Chargement en cours…')[0].props.onClick;
+  const retry = view.props('MessagesBootstrapState').onRetry;
   view.unmount();
   const updates = t.mock.method(view, 'invalidate');
   release();
