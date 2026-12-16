@@ -62,6 +62,8 @@ describe('MAIR-1332 contract-paths.json', () => {
       baseUrl: () => 'http://bff.invalid', paths: reduced, frontUrl: () => 'https://app.example.test',
     });
     assert.equal(response.status, 405);
-    assert.deepEqual(response.headers.get('allow').split(', ').sort(), Object.keys(item).map((method) => method.toUpperCase()).sort());
+    // HEAD is served wherever GET is declared, so the lib lists it too.
+    const allowed = Object.keys(item).map((method) => method.toUpperCase());
+    assert.deepEqual(response.headers.get('allow').split(', ').sort(), [...allowed, ...(allowed.includes('GET') ? ['HEAD'] : [])].sort());
   });
 });
