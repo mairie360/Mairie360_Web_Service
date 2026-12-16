@@ -37,7 +37,7 @@ describe('ElearningCourseCard', () => {
   // MAIR-1257 (design-match): the tile of the Figma F1 frame — inner padding, short days, uppercase category.
   it('MAIR-1257 pads the tile and shows short days like the mockup', () => {
     const { container, rerender } = render(<ElearningCourseCard course={{ id: '2', title: 'Accueil du public', description: '', category: 'Relation usager', deadline: '2026-12-15', statusValue: 'in-progress', progress: 20 }} />);
-    expect(container.querySelector('section')).toHaveStyle({ borderRadius: '12px' }); expect(container.querySelector('section')).toHaveClass('p-[18px]'); // MAIR-1257 29/11 pass
+    expect(container.querySelector('section')).toHaveClass('!rounded-[12px]'); expect(container.querySelector('section')).not.toHaveAttribute('style'); expect(container.querySelector('section')).toHaveClass('p-[18px]'); // MAIR-1257 29/11 pass
     expect(screen.getByText('Avant le 15 déc.')).toBeVisible();
     expect(screen.getByText('Relation usager').parentElement).toHaveClass('uppercase');
     rerender(<ElearningCourseCard course={{ id: '2', title: 'Accueil du public', description: '', statusValue: 'completed', progress: 100, completedAt: '2026-11-08T09:00:00Z' }} />);
@@ -56,7 +56,9 @@ describe('ElearningCourseCard', () => {
     rerender(<ElearningCourseCard course={{ id: '3', title: 'RGPD', description: '', deadline: close }} />);
     expect(deadline()).toHaveAttribute('data-tone', 'warning');
     expect(deadline()).toHaveClass('font-semibold');
-    expect(screen.getByRole('progressbar', { name: 'Progression' })).toHaveStyle({ height: '8px' });
-    expect(container.querySelector('h3')).toHaveStyle({ fontSize: 'var(--mairie-text-l)' });
+    // MAIR-1307: sizes are classes, never style attributes.
+    expect(screen.getByRole('progressbar', { name: 'Progression' })).toHaveClass('h-[8px]');
+    expect(container.querySelector('h3')).toHaveClass('text-[length:var(--mairie-text-l)]');
+    expect(container.querySelector('[style]')).toBeNull();
   });
 });

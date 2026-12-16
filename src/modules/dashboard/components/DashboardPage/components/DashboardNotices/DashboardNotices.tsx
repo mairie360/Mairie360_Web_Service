@@ -53,7 +53,7 @@ export const unavailableSourcesText = (sources: readonly UnavailableSource[] = [
 };
 
 /** The one-line banner of the artifact (`.db-alerts .alert`): small text, 8 × 12 px padding, title and text on one line. */
-const NOTICE_STYLE = { padding: "8px 12px", alignItems: "center" } as const;
+const NOTICE_CLASS = "!items-center !px-3 !py-2";
 
 /**
  * The banners under the welcome header on the lib Alert (not dismissible, MAIR-915, MAIR-1378): one line each, the
@@ -66,10 +66,10 @@ export const DashboardNotices = ({ error, logoutError, loading, hasUnavailableSo
   const readFailed = Boolean(error) && hasData;
   return (
     <div className="dashboard-notices">
-      {logoutError && <ErrorAlert size="s" title={NOTICE_TEXTS.logoutFailed} description={LOGOUT_RETRY_HINT} className="dashboard-notice" style={NOTICE_STYLE} />}
-      {readFailed && <ErrorAlert size="s" title={NOTICE_TEXTS.readFailed} description={error !== NOTICE_TEXTS.readFailed ? error : undefined} className="dashboard-notice" style={NOTICE_STYLE} />}
-      {hasUnavailableSource && <WarningAlert size="s" title={NOTICE_TEXTS.unavailableSource} description={unavailableSourcesText(unavailableSources)} className="dashboard-notice" style={NOTICE_STYLE} />}
-      {unusableEventCount > 0 && <WarningAlert size="s" title={NOTICE_TEXTS.unusableEvents} className="dashboard-notice" style={NOTICE_STYLE} />}
+      {logoutError && <ErrorAlert size="s" title={NOTICE_TEXTS.logoutFailed} description={LOGOUT_RETRY_HINT} className={`dashboard-notice ${NOTICE_CLASS}`} />}
+      {readFailed && <ErrorAlert size="s" title={NOTICE_TEXTS.readFailed} description={error !== NOTICE_TEXTS.readFailed ? error : undefined} className={`dashboard-notice ${NOTICE_CLASS}`} />}
+      {hasUnavailableSource && <WarningAlert size="s" title={NOTICE_TEXTS.unavailableSource} description={unavailableSourcesText(unavailableSources)} className={`dashboard-notice ${NOTICE_CLASS}`} />}
+      {unusableEventCount > 0 && <WarningAlert size="s" title={NOTICE_TEXTS.unusableEvents} className={`dashboard-notice ${NOTICE_CLASS}`} />}
       {label && (
         <div className="flex flex-wrap items-center gap-3">
           <RetryButton label={label} variant="outline" size="s" loading={loading} onClick={() => void recover()} />

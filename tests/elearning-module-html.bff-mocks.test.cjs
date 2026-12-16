@@ -1004,28 +1004,29 @@ test('an empty enrolment catalogue renders the BFF empty label without inventing
   assert.deepEqual(operations(), ['GET /elearning/catalog']);
 });
 
-test('the module guards duplicate logout clicks, displays refusal and permits an explicit retry', async t => {
+// MAIR-1285: a refused revocation still clears the session and ends on Login.
+test('MAIR-1285 the module guards duplicate logout clicks and ends on Login even when the revocation is refused', async t => {
   const previousLogin=process.env.LOGIN_FRONT_URL;
   process.env.LOGIN_FRONT_URL='https://login.mairie.test/';
   t.after(()=>{previousLogin===undefined?delete process.env.LOGIN_FRONT_URL:process.env.LOGIN_FRONT_URL=previousLogin;});
   await renderLoadedCatalog();
   let release;
   const pending = new Promise(resolve => { release = resolve; });
-  // MAIR-1267: the front ends its own session through the single BFF (204 once the authentication API closed it).
   runtime.refreshToken='module-refresh';
   const logouts=()=>bffElearning.calls('/auth/logout','post').length;
   bffElearning.on('post','/auth/logout',async()=>{await pending;return {status:503,body:{error:{code:'SERVICE_UNAVAILABLE',message:'Unavailable',details:[]}},outOfContract:true};});
   await view.act(() => { view.props('AccessibleShell').onLogout(); view.props('AccessibleShell').onLogout(); });
-  await view.waitFor(()=>logouts()===1);
-  assert.deepEqual(front.window().location.assigned,[]);
-  release();
-  await view.waitFor(html=>html.includes('déconnexion n’a pas été confirmée'));
-  assert.equal(logouts(),1);assert.deepEqual(front.window().location.assigned,[]);
-  bffElearning.on('post','/auth/logout',{status:204});
-  await view.act(()=>view.props('AccessibleShell').onLogout());
+  // The held request is always released, so a failed assertion cannot keep the shared teardown waiting on it.
+  try {
+    await view.waitFor(()=>logouts()===1);
+    assert.deepEqual(front.window().location.assigned,[]);
+  } finally {
+    release();
+  }
   await view.waitFor(()=>front.window().location.assigned.length===1);
-  assert.equal(logouts(),2);
+  assert.equal(logouts(),1);
   assert.equal(new URL(front.window().location.assigned[0]).origin,'https://login.mairie.test');
+  assert.doesNotMatch(view.html,/déconnexion n’a pas été confirmée/);
 });
 
 test('the module wires course completion policy and opens a stored file through its signed URL (MAIR-817)', async () => {
@@ -1528,14 +1529,15 @@ test('MAIR-1230 opening a course result shows its details, an unknown course id 
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'GET /elearning/catalog'], 'one catalogue read per page load, no request loop');
 });
 
-test('MAIR-1257 (29/11 pass) / MAIR-1382 tiles, « Mon suivi » links and catalogue spacing follow the artifact', async () => {
+test('MAIR-1257 MAIR-1307 (29/11 pass) / MAIR-1382 tiles, « Mon suivi » links and catalogue spacing follow the artifact', async () => {
   const html = await renderLoadedCatalog();
   const at = html.indexOf('data-course-tile');
   const tile = html.slice(html.lastIndexOf('<section', at), html.indexOf('</section>', at));
-  assert.match(tile, /class="[^"]*p-\[18px\][^"]*" style="border-radius:12px"/);
-  assert.match(tile, /<h3 class="font-semibold" style="font-size:var\(--mairie-text-l\);line-height:1\.35;min-height:calc\(var\(--mairie-text-l\) \* 1\.35 \* 2\)"/);
-  assert.match(tile, /style="width:14px;height:14px"/);
-  assert.match(tile, /style="height:24px;[^"]*"[^>]*>(?:Obligatoire|Facultative)</);
+  assert.match(tile, /class="[^"]*p-\[18px\][^"]*!rounded-\[12px\]/);
+  assert.doesNotMatch(tile, /style="/, 'no inline style attribute under the CSP');
+  assert.match(tile, /<h3 class="font-semibold text-\[length:var\(--mairie-text-l\)\] leading-\[1\.35\] min-h-\[calc\(var\(--mairie-text-l\)\*1\.35\*2\)\]"/);
+  assert.match(tile, /class="[^"]*!size-\[14px\]/);
+  assert.match(tile, /class="[^"]*!h-\[24px\][^"]*"[^>]*>(?:Obligatoire|Facultative)</);
   assert.doesNotMatch(tile, /size-1\.5 rounded-full bg-current"><\/span>(?:Obligatoire|Facultative)/);
   assert.match(html, /class="mt-auto inline-flex items-center gap-1 pt-1\.5 [^"]*font-\[550\][^"]*" data-indicator-link="true">Voir mes formations en cours/);
   // MAIR-1382: an agent reads « Catalogue » (the administrator keeps « Catalogue de la commune »), 20 px tiles gap.

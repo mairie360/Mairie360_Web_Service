@@ -18,11 +18,11 @@ export default function LoadingCalendar() {
       <p role="status" aria-live="polite" className="sr-only">Chargement du calendrier…</p>
       <CalendarHeader />
       <div className="calendar-board mt-5 grid items-start gap-5">
-        <Card className="calendar-panel min-h-[620px] overflow-hidden p-4" style={{ borderRadius: 12 }} aria-label="Calendrier">
+        <Card className="calendar-panel min-h-[620px] overflow-hidden p-4 !rounded-[12px]" aria-label="Calendrier">
           <div aria-hidden="true" className="calendar-panel-head -mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-[var(--mairie-border)] px-4 py-3.5">
             <Skeleton className="!h-8 !w-40" />
           </div>
-          <CalendarLoadingSkeleton variant="month" padding="0" />
+          <CalendarLoadingSkeleton variant="month" padding="none" />
         </Card>
         <CalendarSidebar className="calendar-sidebar" state="loading" upcoming={[]} stats={NO_STATS} />
       </div>

@@ -35,7 +35,7 @@ describe('ResumeCard', () => {
       suggestion={{ course, kind: 'resume', chapterIndex: 2, chapterCount: 5, chapterTitle: 'Cas pratiques', completedChapters: 2, progress: 40, chapter, deadlineSoon: false }} />);
     const card = container.querySelector('[data-resume-card]');
     expect(card).toHaveClass('p-[16px]');
-    expect(card).toHaveStyle({ borderRadius: '16px' });
+    expect(card).toHaveClass('!rounded-[16px]');
     const media = container.querySelector('[data-resume-media]');
     expect(media).toHaveClass('bg-[var(--mairie-neutral-action)]');
     expect(media).toHaveTextContent('Vidéo · 25 min');

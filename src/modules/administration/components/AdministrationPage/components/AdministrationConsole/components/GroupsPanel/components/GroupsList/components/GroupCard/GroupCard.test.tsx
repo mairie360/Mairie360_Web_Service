@@ -40,7 +40,8 @@ describe('GroupCard colour and projects (MAIR-923)', () => {
     render(<GroupCard group={{ id: 4, name: 'Culture', description: null, owner_id: 7, color: 'teal', project_count: 2 } as never} selected={false} onOpen={vi.fn()} />);
     const card = cardOf('Culture');
     expect(card.getAttribute('data-group-color')).toBe('teal');
-    expect((card.querySelector('[aria-hidden="true"]') as HTMLElement).style.background).toBe('var(--mairie-module-projects)');
+    expect(card.querySelector('[aria-hidden="true"]')?.className).toContain('bg-[var(--mairie-module-projects)]');
+    expect(card.querySelector('[style]')).toBeNull();
     expect(within(card).getByText('2 projets rattachés')).toBeTruthy();
   });
 

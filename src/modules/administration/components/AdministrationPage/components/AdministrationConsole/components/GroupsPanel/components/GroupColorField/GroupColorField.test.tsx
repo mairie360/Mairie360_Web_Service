@@ -15,4 +15,11 @@ describe('GroupColorField', () => {
     await userEvent.selectOptions(select, '');
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('MAIR-1307: paints the swatch with a class, never a style attribute', () => {
+    render(<GroupColorField id="group-color" value="green" onChange={vi.fn()} />);
+    const swatch = screen.getByTestId('group-color-swatch');
+    expect(swatch.className).toContain('bg-[var(--mairie-module-training)]');
+    expect(swatch.getAttribute('style')).toBeNull();
+  });
 });

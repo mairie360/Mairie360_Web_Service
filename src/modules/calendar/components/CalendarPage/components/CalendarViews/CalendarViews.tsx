@@ -36,7 +36,7 @@ export const CalendarViews = ({ calendar, gridRef, state = "default", titleId }:
         onChange={calendar.setFilters} onClear={calendar.clearFilters} />
     )}
     {/* Decorative skeleton, the load is announced by the page's permanent status region. */}
-    {state === "loading" && <CalendarLoadingSkeleton variant="month" padding="0" />}
+    {state === "loading" && <CalendarLoadingSkeleton variant="month" padding="none" />}
     {state === "unavailable" && (
       <DataState className="calendar-unavailable py-10" state="unavailable" title="Le calendrier est temporairement indisponible."
         description={<span role="alert">Le service ne répond pas. Vos événements restent enregistrés.</span>} onRetry={() => void calendar.refreshData()} />

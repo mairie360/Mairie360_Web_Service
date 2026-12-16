@@ -36,7 +36,7 @@ export const WorkspaceLoading = () => (
     <div data-projects-loading-columns="" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
       {PROJECT_COLUMN_ORDER.map((column) => (
         <div key={column} className="flex flex-col gap-3">
-          <Skeleton className="h-6 w-32" />
+          <Skeleton className="w-32" />
           <Skeleton.Card />
           {column !== 'done' && <Skeleton.Card />}
         </div>

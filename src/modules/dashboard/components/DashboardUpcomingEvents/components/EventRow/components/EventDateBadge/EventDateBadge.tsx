@@ -10,8 +10,8 @@ export const EventDateBadge = ({ startsAt, locale }: { startsAt: string; locale?
   const date = eventDateParts(startsAt, locale);
   return (
     <span className="dashboard-event-date">
-      <Text as="span" size="m" weight="bold" style={{ lineHeight: 1.15 }}>{date.day}</Text>
-      <Text as="span" size="xs" tone="muted" className="dashboard-event-month" style={{ lineHeight: 1.15 }}>{date.month}</Text>
+      <Text as="span" size="m" weight="bold" className="!leading-[1.15]">{date.day}</Text>
+      <Text as="span" size="xs" tone="muted" className="dashboard-event-month !leading-[1.15]">{date.month}</Text>
     </span>
   );
 };

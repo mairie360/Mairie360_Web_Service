@@ -10,7 +10,7 @@ describe('DashboardRowProgress (MAIR-1378)', () => {
     const { container } = render(<DashboardRowProgress value={64.6} />);
     const bar = screen.getByRole('progressbar', { name: 'Progression' });
     expect(bar).toHaveAttribute('aria-valuenow', '65');
-    expect(bar.style.height).toBe('8px');
+    expect(bar).toHaveClass('h-[8px]');
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper).toHaveClass('dashboard-row-progress', 'dashboard-row-progress-accent');
     // The meter first, then the percentage, 14 px and muted as in the artifact.

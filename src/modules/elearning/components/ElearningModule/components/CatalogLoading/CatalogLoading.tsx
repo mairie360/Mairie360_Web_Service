@@ -7,7 +7,7 @@ export interface CatalogLoadingProps {
 }
 
 /** MAIR-1382 (artifact `.skel-tile`): the height and radius of a course tile. */
-const TILE_STYLE = { height: 224, borderRadius: 12 } as const;
+const TILE_CLASS = '!h-[224px] !rounded-[12px]';
 
 /**
  * MAIR-913 / MAIR-1382: the page header and the « Catalogue » title stay in place while the catalogue is read, over six
@@ -20,7 +20,7 @@ export const CatalogLoading = ({ subtitle, catalogTitle = 'Catalogue' }: Catalog
       <Text as="h2" id="elearning-catalog-loading-title" size="xl" weight="semibold">{catalogTitle}</Text>
       <div role="status" aria-label="Chargement des formations…" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <span className="sr-only">Chargement des formations…</span>
-        {[0, 1, 2, 3, 4, 5].map(tile => <Skeleton key={tile} shape="block" size="l" style={TILE_STYLE} />)}
+        {[0, 1, 2, 3, 4, 5].map(tile => <Skeleton key={tile} shape="block" size="l" className={TILE_CLASS} />)}
       </div>
     </section>
   </div>

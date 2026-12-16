@@ -67,7 +67,7 @@ describe('SelectedCourseDetails', () => {
     render(<SelectedCourseDetails course={{ ...course, category: 'Numérique', levelBadge: { label: 'Débutant' } }} details={details}
       starting={false} startError={null} onClose={vi.fn()} onPlay={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'RGPD' });
-    expect(dialog).toHaveStyle({ maxWidth: '760px' });
+    expect(dialog).toHaveClass('!max-w-[760px]');
     expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent('NumériqueRGPD');
     expect(within(dialog).getByText('Catégorie : Numérique')).toHaveClass('sr-only');
     expect(within(dialog).getByText('Niveau').nextElementSibling).toHaveTextContent('Débutant');

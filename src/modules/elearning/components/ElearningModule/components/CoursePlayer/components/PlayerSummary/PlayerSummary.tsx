@@ -31,7 +31,7 @@ export const PlayerSummary = ({ chapters, currentId, busy, onSelect }: PlayerSum
               <Icon icon={chapter.completed ? CircleCheck : current ? CirclePlay : Circle} size="m" label={chapter.completed ? 'Terminé' : undefined}
                 className={`mt-0.5 ${chapter.completed ? 'text-[var(--mairie-success-text)]' : current ? 'text-[var(--mairie-navigation-active-indicator)]' : 'text-[var(--mairie-muted)]'}`} />
               <span className="flex min-w-0 flex-col">
-                <Text as="span" size="s" weight={current ? 'semibold' : undefined} className="break-words" style={{ color: 'inherit', lineHeight: 1.35 }}>{index + 1}. {chapter.title}</Text>
+                <Text as="span" size="s" weight={current ? 'semibold' : undefined} className="break-words !text-[color:inherit] !leading-[1.35]">{index + 1}. {chapter.title}</Text>
                 <Text as="span" size="xs" tone="muted">{[main ? contentTypeLabels[main.type] : undefined, chapter.duration].filter(Boolean).join(' · ')}</Text>
               </span>
             </button>

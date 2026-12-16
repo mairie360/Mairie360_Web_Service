@@ -2,6 +2,8 @@ import React from 'react';
 
 import { Skeleton } from '@mairie360/lib-components/primitives';
 
+const paddings = { none: 'p-0', m: 'p-[var(--mairie-space-m)]', l: 'p-[var(--mairie-space-l)]' } as const;
+
 /** Cells of the month skeleton (artifact `calendarPanel` while loading): three weeks, an event bar in some days. */
 const MONTH_CELLS = Array.from({ length: 21 }, (_, index) => index);
 
@@ -10,8 +12,8 @@ const MONTH_CELLS = Array.from({ length: 21 }, (_, index) => index);
  * announced once by the page's permanent status region (CalendarLoadingStatus). `variant="month"` draws the month
  * grid in skeleton (MAIR-1380, artifact frame `calendrier/mois/chargement`).
  */
-export const CalendarLoadingSkeleton = ({ className = '', padding = 'var(--mairie-space-m)', variant = 'text' }: { className?: string; padding?: string; variant?: 'text' | 'month' }) => (
-  <div aria-busy="true" data-calendar-skeleton={variant} className={className} style={{ padding }}>
+export const CalendarLoadingSkeleton = ({ className = '', padding = 'm', variant = 'text' }: { className?: string; padding?: keyof typeof paddings; variant?: 'text' | 'month' }) => (
+  <div aria-busy="true" data-calendar-skeleton={variant} className={`${paddings[padding]} ${className}`.trim()}>
     {variant === 'month' ? (
       <div aria-hidden="true" className="calendar-skeleton-month grid grid-cols-7 gap-1.5">
         {MONTH_CELLS.map((cell) => (

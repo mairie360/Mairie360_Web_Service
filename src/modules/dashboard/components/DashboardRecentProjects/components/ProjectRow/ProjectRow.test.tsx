@@ -23,7 +23,7 @@ describe('ProjectRow (MAIR-608)', () => {
     rerender(<ProjectRow project={defaultDashboardProjects[2]} />);
     expect(screen.getByRole('button')).toBeDisabled(); expect(screen.getByText('Terminé')).toHaveAttribute('data-status', 'done');
     // MAIR-1378 (artifact): the same 8 px dark green track whatever the status, a completed project included.
-    expect(screen.getByRole('progressbar').style.height).toBe('8px');
+    expect(screen.getByRole('progressbar')).toHaveClass('h-[8px]');
     expect(container.querySelector('.dashboard-row-progress')).toHaveClass('dashboard-row-progress-accent');
   });
   it('MAIR-1255 lays the row out like the reference: name and status pill, then the dated deadline, the full-width track and the percentage on its right', () => {

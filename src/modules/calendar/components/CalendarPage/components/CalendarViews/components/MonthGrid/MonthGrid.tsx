@@ -11,6 +11,7 @@ import {
   parseDateInput,
 } from '@/modules/calendar/components/CalendarPage/calendar-date';
 import { EventPill } from '../EventPill';
+import { joinClasses } from '@/modules/calendar/components/CalendarPage/calendar-style';
 import type { CalendarEvent, MonthGridProps } from '@/modules/calendar/components/CalendarPage/calendar-types';
 
 export type { CalendarDateInput, CalendarEvent, MonthGridProps } from '@/modules/calendar/components/CalendarPage/calendar-types';
@@ -19,12 +20,14 @@ export type { CalendarDateInput, CalendarEvent, MonthGridProps } from '@/modules
  * Artifact `.cell` (MAIR-1380): 104 px high, 6 px padding, the day number on a 24 px line, then two 24 px rows of
  * events 4 px apart and a last row for « +N autres ».
  */
-const weekHeight = 104;
-const dayHeaderHeight = 34;
-const eventRowHeight = 24;
-const moreRowHeight = 14;
-const eventRowGap = 4;
 const maxEvents = 2;
+// The geometry is written as classes (the CSP refuses style attributes, MAIR-1307): the events start under the 34 px
+// day header, on the 7 day columns and the rows below.
+const columnClasses = ['col-[1]', 'col-[2]', 'col-[3]', 'col-[4]', 'col-[5]', 'col-[6]', 'col-[7]'];
+const rowClasses = ['row-[1]', 'row-[2]'];
+const moreRowClass = 'row-[3]';
+// A lone event keeps its natural two-line height instead of stretching over both rows.
+const twoLinesRowClass = 'row-[1/span_2] self-start';
 
 /** One week's days and the events of each, in start-time order. */
 const getDayEvents = (events: CalendarEvent[], weekCells: Array<Date | null>) =>
@@ -86,7 +89,7 @@ export const MonthGrid = ({
           const days = weekDays[weekIndex] || [];
 
           return (
-            <div key={`week-${weekIndex}`} className="relative" style={{ height: weekHeight }}>
+            <div key={`week-${weekIndex}`} className="relative h-[104px]">
               <div className="absolute inset-0 z-0 grid grid-cols-7 gap-1.5">
                 {week.map((date, index) =>
                   date ? (
@@ -106,8 +109,7 @@ export const MonthGrid = ({
               </div>
 
               <div
-                className="pointer-events-none absolute inset-x-0 z-20 grid grid-cols-7 gap-x-1.5"
-                style={{ top: dayHeaderHeight, rowGap: eventRowGap, gridTemplateRows: `repeat(${maxEvents}, ${eventRowHeight}px) ${moreRowHeight}px` }}
+                className="pointer-events-none absolute inset-x-0 top-[34px] z-20 grid grid-cols-7 grid-rows-[repeat(2,24px)_14px] gap-x-1.5 gap-y-[4px]"
               >
                 {days.flatMap((dayEvents, column) => {
                   const date = week[column];
@@ -120,9 +122,7 @@ export const MonthGrid = ({
                       onClick={onEventClick}
                       showTime={twoLines}
                       startOnly
-                      className={monthEventClassName}
-                      // A lone event keeps its natural two-line height instead of stretching over both rows.
-                      style={{ gridColumn: column + 1, gridRow: twoLines ? '1 / span 2' : row + 1, alignSelf: twoLines ? 'start' : undefined }}
+                      className={joinClasses(monthEventClassName, columnClasses[column], twoLines ? twoLinesRowClass : rowClasses[row])}
                     />
                   ));
                   if (!hidden) return pills;
@@ -130,8 +130,7 @@ export const MonthGrid = ({
                     <button
                       key={`more-${dateKey(date)}`}
                       type="button"
-                      className="calendar-more-events pointer-events-auto mx-[7px] justify-self-start rounded-sm text-xs font-semibold leading-[14px] text-[var(--mairie-accent)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]"
-                      style={{ gridColumn: column + 1, gridRow: maxEvents + 1 }}
+                      className={`calendar-more-events ${columnClasses[column]} ${moreRowClass} pointer-events-auto mx-[7px] justify-self-start rounded-sm text-xs font-semibold leading-[14px] text-[var(--mairie-accent)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]`}
                       aria-label={`Plus d’événements le ${formatFullDate(date)} : ${hidden} autre${hidden > 1 ? 's' : ''}, ouvrir la vue Jour`}
                       onClick={() => onShowDay(date)}
                     >

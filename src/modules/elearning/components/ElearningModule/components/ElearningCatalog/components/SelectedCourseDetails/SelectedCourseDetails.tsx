@@ -31,7 +31,7 @@ const primaryAction = (statusValue: string) => (
 );
 
 /** MAIR-1382 (artifact `.modal.l`): the sheet is 760 px wide at most. */
-const SHEET_STYLE = { maxWidth: 760 } as const;
+const SHEET_WIDTH_CLASS = '!max-w-[760px]';
 
 /**
  * MAIR-1147: the course sheet presents the course and the agent's progress; reading happens on the course screen.
@@ -55,7 +55,7 @@ export const SelectedCourseDetails = ({ course, details, starting, startError, o
     <Modal
       open
       size="l"
-      style={SHEET_STYLE}
+      className={SHEET_WIDTH_CLASS}
       title={course.category ? (
         <>
           {/* MAIR-1382: the category as the sheet's overline; the body names it for assistive technology. */}

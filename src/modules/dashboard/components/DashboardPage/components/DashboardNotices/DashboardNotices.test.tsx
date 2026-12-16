@@ -29,7 +29,9 @@ describe('DashboardNotices (MAIR-915)', () => {
     expect(outsideToasts('status').map((node) => node.textContent)).toEqual([`${NOTICE_TEXTS.unavailableSource}Les événements à venir ne peuvent pas être affichés pour le moment.`]);
     expect(banner).toHaveAttribute('data-size', 's');
     expect(banner).toHaveClass('dashboard-notice');
-    expect(banner.style.padding).toBe('8px 12px');
+    // MAIR-1307: the 8 × 12 px padding is a class, never a style attribute.
+    expect(banner).toHaveClass('!px-3', '!py-2');
+    expect(banner).not.toHaveAttribute('style');
     expect(screen.queryByRole('button')).toBeNull();
     rerender(inPage(<DashboardNotices error="" logoutError="" loading={false} hasUnavailableSource={false} unusableEventCount={2} hasData onReload={onReload} />));
     await user.click(screen.getByRole('button', { name: 'Actualiser les dates illisibles' })); expect(onReload).toHaveBeenCalledTimes(1);

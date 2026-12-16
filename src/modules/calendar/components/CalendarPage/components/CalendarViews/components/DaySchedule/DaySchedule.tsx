@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { useChildrenCssProperties, useCssProperties } from '@mairie360/lib-components/react';
 
 import { defaultDayLabels, defaultHours } from '@/modules/calendar/components/CalendarPage/calendar-constants';
 import {
@@ -46,6 +47,11 @@ export const DaySchedule = ({
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = initialScrollTop(firstHour ? [firstHour] : []);
   }, [firstHour]);
+  // Timeline geometry is computed: set through the CSSOM (the CSP refuses style attributes, MAIR-1307).
+  const labels = useChildrenCssProperties<HTMLDivElement>(hours.map(() => ({ height: calendarHourHeight })));
+  const slots = useChildrenCssProperties<HTMLDivElement>(hours.map((_hour, index) => ({ top: index * calendarHourHeight, height: calendarHourHeight })));
+  const dayColumn = useCssProperties<HTMLDivElement>({ height: timelineHeight }, slots);
+  const currentTime = useCssProperties<HTMLDivElement>({ top: nowTop });
 
   return (
     <div ref={scrollRef}
@@ -65,31 +71,28 @@ export const DaySchedule = ({
       </div>
 
       <div className={columns}>
-        <div aria-hidden="true" className="calendar-time-labels">
+        <div ref={labels} aria-hidden="true" className="calendar-time-labels">
           {hours.map((hour, index) => (
-            <div key={hour} className={joinClasses('-translate-y-2 px-2 text-right text-xs leading-4 tabular-nums text-[var(--mairie-muted)]', index === 0 && 'invisible')}
-              style={{ height: calendarHourHeight }}>
+            <div key={hour} className={joinClasses('-translate-y-2 px-2 text-right text-xs leading-4 tabular-nums text-[var(--mairie-muted)]', index === 0 && 'invisible')}>
               {hour}
             </div>
           ))}
         </div>
 
-        <div data-today={today || undefined}
-          className={joinClasses('calendar-day-column relative border-l border-[var(--mairie-border)]', today && 'bg-[var(--mairie-accent-surface)]')}
-          style={{ height: timelineHeight }}>
-          {hours.map((hour, index) => (
+        <div ref={dayColumn} data-today={today || undefined}
+          className={joinClasses('calendar-day-column relative border-l border-[var(--mairie-border)]', today && 'bg-[var(--mairie-accent-surface)]')}>
+          {hours.map((hour) => (
             <button
               key={`${dateKey(parsedDate)}-${hour}`}
               type="button"
               aria-label={`${formatFullDate(parsedDate)} à ${hour}`}
               className="calendar-hour-slot absolute left-0 right-0 border-t border-[var(--mairie-border)] bg-transparent transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mairie-accent)]/30"
-              style={{ top: index * calendarHourHeight, height: calendarHourHeight }}
               onClick={() => onSelectSlot?.(parsedDate, hour)}
             />
           ))}
           {today && nowTop >= 0 && nowTop <= timelineHeight && (
-            <div aria-hidden="true" data-testid="calendar-current-time"
-              className="calendar-current-time pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-[var(--mairie-danger)]" style={{ top: nowTop }}>
+            <div ref={currentTime} aria-hidden="true" data-testid="calendar-current-time"
+              className="calendar-current-time pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-[var(--mairie-danger)]">
               <span className="absolute -left-[5px] -top-1 h-2.5 w-2.5 rounded-full bg-[var(--mairie-danger)]" />
             </div>
           )}
@@ -110,7 +113,7 @@ export const DaySchedule = ({
                   !range.isStart && 'rounded-l-sm border-l-4 border-l-[var(--mairie-accent)]',
                   !range.isEnd && 'rounded-r-sm border-r-4 border-r-[var(--mairie-accent)]'
                 )}
-                style={{
+                cssProperties={{
                   top,
                   height,
                   left: `calc(${lane * width}% + 3px)`,

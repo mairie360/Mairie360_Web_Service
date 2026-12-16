@@ -14,7 +14,8 @@ describe('CatalogLoading', () => {
     expect(screen.getByRole('status', { name: 'Chargement des formations…' })).toBeVisible();
     const tiles = document.querySelectorAll('[role="status"] .mairie-skeleton');
     expect(tiles).toHaveLength(6);
-    expect(tiles[0]).toHaveStyle({ height: '224px', borderRadius: '12px' });
+    expect(tiles[0]).toHaveClass('!h-[224px]', '!rounded-[12px]');
+    expect(tiles[0]).not.toHaveAttribute('style');
   });
 
   it('names the administrator’s catalogue', () => {

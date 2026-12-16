@@ -49,7 +49,7 @@ export const CourseProgressCard = ({ statusValue, progress, chapters, next, dead
       {statusValue === 'not-started' ? (
         <Help>Vous n’avez pas encore commencé cette formation.{deadline ? ` Elle est à terminer avant le ${frenchDate(deadline)}.` : ''}</Help>
       ) : (
-        <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5" style={{ fontSize: 'var(--mairie-text-s)' }}>
+        <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[length:var(--mairie-text-s)]">
           {facts.map(fact => (
             <div key={fact.id} className="contents">
               <Text as="dt" size="s" tone="muted">{fact.label}</Text>

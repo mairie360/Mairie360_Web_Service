@@ -71,7 +71,7 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
       <div className="calendar-board mt-5 grid items-start gap-5" ref={prepareUpcomingScrollRegion}>
         {/* The card is named by the period heading of its one-line toolbar (« Calendrier » before the browser initialisation).
             Artifact `.panel` (MAIR-1380): 12 px radius, 16 px padding, the toolbar as its head. */}
-        <Card className="calendar-panel min-h-[620px] overflow-hidden p-4" style={{ borderRadius: 12 }}
+        <Card className="calendar-panel min-h-[620px] overflow-hidden p-4 !rounded-[12px]"
           aria-labelledby={calendar.ready ? PERIOD_TITLE_ID : undefined} aria-label={calendar.ready ? undefined : 'Calendrier'}
           aria-busy={state === 'loading' || undefined}>
           <CalendarViews calendar={calendar} gridRef={gridRef} state={state} titleId={PERIOD_TITLE_ID} />

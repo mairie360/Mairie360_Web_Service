@@ -8,7 +8,8 @@ import { useInstanceToday } from '../../use-instance-today';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import type { ProjectCardProps } from './project-card-types';
 
-const CARD_PILL_STYLE = { height: 24, borderRadius: 6 } as const;
+// The card's pill is 24 px high with a 6 px radius (overriding the lib defaults; the CSP refuses style attributes).
+const CARD_PILL_CLASS = '!h-[24px] !rounded-[6px]';
 
 /**
  * Project card of the Kanban and grid views (MAIR-829, Figma F1): key and « … » menu, title, description,
@@ -78,7 +79,7 @@ export function ProjectCard({
         <span className="flex flex-wrap items-center gap-1.5">
           {/* MAIR-1254 (29/11 pass): the card priority is a 24 px pill with a 6 px radius, like the artifact; MAIR-1379: with
               its coloured dot. */}
-          <PriorityPill level={project.priority} dot style={CARD_PILL_STYLE} />
+          <PriorityPill level={project.priority} dot className={CARD_PILL_CLASS} />
           {overdue && <StatusPill label="En retard" tone="danger" dot />}
         </span>
         <span className="inline-flex items-center gap-1 text-[var(--mairie-muted)]">

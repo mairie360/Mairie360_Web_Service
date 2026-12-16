@@ -16,8 +16,6 @@ export interface ResumeCardProps {
   onShowDetails: (course: ElearningCourse) => void;
 }
 
-/** MAIR-1382 (artifact `.resume`): 16 px radius and padding, a 200 px media column, then the text, then the actions. */
-const CARD_STYLE = { borderRadius: 16 } as const;
 
 /** « Vidéo · 25 min »: the type of the chapter's main content and its duration, under the media icon. */
 const mediaOf = (suggestion: ResumeSuggestion) => {
@@ -40,8 +38,9 @@ export const ResumeCard = ({ suggestion, busy, onResume, onShowDetails }: Resume
   const when = resume ? (lastActivity ? `Dernière activité ${lastActivity}` : undefined) : 'Formation obligatoire à commencer';
   const facts = [course.category, when].filter(Boolean).join(' · ');
   return (
-    <Card aria-labelledby="elearning-resume-title" data-resume-card style={CARD_STYLE}
-      className="grid grid-cols-1 items-center gap-5 p-[16px] md:grid-cols-[200px_minmax(0,1fr)_auto]">
+    // MAIR-1382 (artifact `.resume`): 16 px radius and padding, a 200 px media column, then the text, then the actions.
+    <Card aria-labelledby="elearning-resume-title" data-resume-card
+      className="!rounded-[16px] grid grid-cols-1 items-center gap-5 p-[16px] md:grid-cols-[200px_minmax(0,1fr)_auto]">
       <div aria-hidden="true" data-resume-media
         className="hidden min-h-[120px] flex-col items-center justify-center gap-2 self-stretch rounded-[var(--mairie-radius-l)] bg-[var(--mairie-neutral-action)] text-[var(--mairie-on-neutral)] md:flex">
         <Icon icon={media.icon} size="xl" className="text-[var(--mairie-action-background)]" />

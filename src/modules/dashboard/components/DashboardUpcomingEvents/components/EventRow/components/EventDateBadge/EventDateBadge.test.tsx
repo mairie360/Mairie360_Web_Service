@@ -21,6 +21,6 @@ describe('EventDateBadge', () => {
     // MAIR-1378 (artifact): a 16 px bold day and tight lines.
     const day = screen.getByText('4');
     expect(day).toHaveAttribute('data-size', 'm');
-    expect(day.style.lineHeight).toBe('1.15');
+    expect(day).toHaveClass('!leading-[1.15]');
   });
 });

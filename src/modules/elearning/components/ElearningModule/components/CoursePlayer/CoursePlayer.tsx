@@ -140,7 +140,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
       <Button variant="ghost" tone="neutral" icon={ArrowLeft} label="Quitter la formation" onClick={exit} disabled={busy} />
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
         {course.category ? <Caption>{course.category}</Caption> : null}
-        <h1 className="truncate font-bold" style={{ fontSize: 'var(--mairie-text-m)' }}>{course.title}</h1>
+        <h1 className="truncate text-[length:var(--mairie-text-m)] font-bold">{course.title}</h1>
       </div>
       <div className="relative w-full sm:w-60" data-player-progress>
         <ProgressMeter label="Progression" value={progress} showValue={false} />

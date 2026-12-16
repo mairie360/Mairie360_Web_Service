@@ -3,7 +3,7 @@ import { Pencil, Users } from "lucide-react";
 import { AvatarStack, Button, Caption, Help, StatusPill } from "@mairie360/lib-components/primitives";
 
 import type { AdministrationGroup, AdministrationGroupMember } from '@/modules/administration/lib/administration-api';
-import { groupColorToken, memberCountLabel, projectCountLabel } from '@/modules/administration/lib/group-colors';
+import { groupColorClasses, memberCountLabel, projectCountLabel } from '@/modules/administration/lib/group-colors';
 
 export interface GroupCardProps {
   group: AdministrationGroup;
@@ -24,8 +24,8 @@ export const GroupCard = ({ group, members, selected, onOpen }: GroupCardProps) 
       + (selected ? "border-[var(--mairie-accent)]" : "border-[var(--mairie-border)]")}>
     <div className="flex items-start justify-between gap-2">
       <span className="flex min-w-0 items-start gap-2">
-        <span aria-hidden="true" className="mt-[7px] size-2.5 shrink-0 rounded-[3px]" style={{ background: groupColorToken(group.color) }} />
-        <h3 className="m-0 font-semibold text-[var(--mairie-text)]" style={{ fontSize: "var(--mairie-text-l)" }}>{group.name}</h3>
+        <span aria-hidden="true" className={`mt-[7px] size-2.5 shrink-0 rounded-[3px] ${groupColorClasses(group.color).swatch}`} />
+        <h3 className="m-0 text-[length:var(--mairie-text-l)] font-semibold text-[var(--mairie-text)]">{group.name}</h3>
       </span>
       {members && <StatusPill label={memberCountLabel(members.length)} tone="neutral" size="s" />}
     </div>

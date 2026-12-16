@@ -44,7 +44,7 @@ export const UpcomingEventsPanel = ({
     <div>
       {/* Decorative skeleton, the page's permanent status region announces the load. */}
       {state === 'loading' ? (
-        <CalendarLoadingSkeleton padding="0" />
+        <CalendarLoadingSkeleton padding="none" />
       ) : state === 'unavailable' ? (
         <UnavailableAlert size="s" title="Service temporairement indisponible" description="Les données affichées peuvent être incomplètes."
           onAction={onRetry} />
