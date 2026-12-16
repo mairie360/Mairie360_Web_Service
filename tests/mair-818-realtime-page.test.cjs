@@ -183,8 +183,15 @@ test('MAIR-818 a briefly hidden tab keeps its socket and reads the signals it go
   socket.signal({ type: 'NEW_MSG', conversationId: 'conversation-4', messageId: 'message-4' });
   await view.settle();
   browser.setHidden(false);
+  // Coming back re-reads the signed-in account (bootstrap, then contacts); the socket must survive that read too,
+  // not only the render before it answers: a new user object for the same account used to reopen the socket.
+  const sessionReads = () => messageBff.calls('/messaging/bootstrap').length + messageBff.calls('/contacts').length;
+  const readsBefore = sessionReads();
   await view.waitFor(() => view.text().includes('Reçu onglet masqué'));
+  await view.waitFor(() => sessionReads() >= readsBefore + 2);
+  await view.settle();
   assert.equal(sockets.length, 1, 'no reconnection after a short absence');
+  assert.equal(socket.closedWith, undefined, 'the socket of the short absence is still the open one');
 });
 
 test('MAIR-818 an evicted socket does not come back on its own when the network returns, only on focus', async () => {
