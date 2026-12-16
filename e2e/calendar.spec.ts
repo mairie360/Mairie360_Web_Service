@@ -65,7 +65,10 @@ test('MAIR-484: one main landmark and one status region, mounted before the load
   await page.goto('/calendrier');
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('main')).toHaveCount(1);
-  const status = page.locator('p[role="status"]');
+  // MAIR-1423: the global search of the shared header (MAIR-1230) keeps its own status region, in the banner; the
+  // page's one is the only status paragraph of the main landmark.
+  await expect(page.getByRole('banner').getByRole('search').locator('p[role="status"]')).toHaveCount(1);
+  const status = page.getByRole('main').locator('p[role="status"]');
   await expect(status).toHaveCount(1);
   await expect(status).toHaveText('');
   await status.evaluate((node) => { (window as unknown as { calendarStatus?: Element }).calendarStatus = node; });
@@ -173,9 +176,14 @@ test('the administrator deletes the event', async ({ page, context, baseURL }) =
 const privateTitle = `Planification interne E2E ${stamp}`;
 let privateEventId = '';
 
-async function openPrivateEvent(page: Page) {
+async function openPrivateEvent(page: Page, visibility: 'private' | 'public' = 'private') {
   await page.goto('/calendrier');
-  await page.getByText(privateTitle, { exact: true }).first().click();
+  // MAIR-1423: the pill of a private event is a button read « <title> (privé) … » (lock icon + sr-only marker): its
+  // title is no element's whole text, so open it by that name, which also checks the privacy is (or no longer is)
+  // announced.
+  const escaped = privateTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = visibility === 'private' ? new RegExp(`^${escaped} \\(privé\\)`) : new RegExp(`^${escaped}(?! \\(privé\\))`);
+  await page.getByRole('button', { name }).first().click();
   const details = page.getByRole('dialog', { name: privateTitle });
   await expect(details).toBeVisible();
   return details;
@@ -234,7 +242,7 @@ test('MAIR-1179: the administrator switches the event to public, it stays public
 
   await page.reload();
   await expect(page.locator('[data-visibility="private"]', { hasText: privateTitle })).toHaveCount(0);
-  const reopened = await openPrivateEvent(page);
+  const reopened = await openPrivateEvent(page, 'public');
   await expect(reopened).toContainText('Public · visible par tous les agents');
   expect((await readAsMember(request)).status()).toBe(200);
 

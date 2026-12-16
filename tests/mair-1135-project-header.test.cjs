@@ -48,7 +48,9 @@ test('MAIR-1135 C4: title, then the meta line, then the description; labels no l
   const description = header.indexOf(project.description);
   assert.ok(title > -1 && meta > title && description > meta, 'title, meta line, description');
   const metaHtml = header.slice(meta, description);
-  assert.match(metaHtml, /En retard/);
+  // MAIR-1423: « En retard » depends on the browser's day, so it is drawn once hydrated, never in a server pass (this
+  // harness renders server passes only); ProjectPageHeader.test.jsx checks it in the meta line after hydration.
+  assert.doesNotMatch(metaHtml, /En retard/);
   assert.match(metaHtml, /15\/01\/2020/);
   assert.match(metaHtml, new RegExp(project.responsible.name));
   assert.doesNotMatch(header, /Étiquettes du projet/);

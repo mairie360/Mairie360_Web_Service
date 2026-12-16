@@ -25,8 +25,10 @@ test('MAIR-1235 only the mounted sections are offered when no former front is co
 
   await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
   // The stack configures no former front: the mounted sections are linked, never a dead entry.
+  // MAIR-1423: all seven sections are mounted since the MAIR-1235 merge ended (messaging, e-learning, settings and
+  // administration after the first three); the shell keeps « Paramètres » last, after « Administration ».
   const entries = page.locator('aside[aria-label="Navigation principale"] nav button');
-  await expect(entries).toHaveText(['Tableau de bord', 'Projets', 'Calendrier']);
+  await expect(entries).toHaveText(['Tableau de bord', 'Projets', 'Calendrier', 'Messagerie', 'E-learning', 'Administration', 'Paramètres']);
 });
 
 test('MAIR-1235 going from one section to another keeps the shell in place', async ({ page, context, baseURL }) => {

@@ -219,6 +219,10 @@ Le Dockerfile épingle `NODE_VERSION=24.21.0` (image officielle bookworm-slim é
 
 Avant un lancement Docker, vérifier les variables de service, les secrets de build et les réseaux dans les fichiers du dépôt. Une CI verte valide ses jobs; elle ne prouve pas la disponibilité des services métier dans un environnement distant.
 
+### Passes ZAP et k6 par module (MAIR-1406)
+
+`scripts/test-modules.sh <zap|k6>` affiche les modules des deux stacks, un par section de `src/lib/sections.ts` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `settings`, `admin`) ; la liste est dans `scripts/test-modules-lib.sh`, que `security_test.sh` et `performance_test.sh` chargent. La promotion staging de mairie360/CICD lance un job de matrice par module avec `TEST_MODULES=<module>`. `TEST_MODULES` accepte une liste séparée par des virgules ou des espaces, ou `all` (tous les modules à la suite, chacun sur une stack neuve) ; vide ou absente, la passe unique sur tout le front est conservée. Une passe ZAP d'un module explore toujours le front depuis `/` (le tableau de bord, le shell partagé, les assets et les chemins du BFF relayés par le proxy) avec une copie de `.zap/rules.tsv` qui met hors périmètre les pages des autres sections (lignes `*  OUTOFSCOPE`, que `zap-baseline.py` transforme en exclusions de son contexte de scan) ; une passe k6 d'un module ne joue que les parcours de sa section (`MODULES` de `load-test.js`, choisi par `LOAD_TEST_MODULE`) avec les deux mêmes scénarios, et seulement les seuils des endpoints de sa section plus les seuils partagés. `tests/test-modules.test.cjs` vérifie la liste, la sélection et que les passes des modules couvrent ensemble chaque page et chaque parcours et seuil de la passe unique.
+
 ### Parcours de bout en bout (MAIR-603)
 
 `./e2e_test.sh` démarre `docker-compose-e2e.yml` (la stack de performance avec un exécuteur

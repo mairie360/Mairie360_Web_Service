@@ -52,6 +52,15 @@ test('docker-compose-e2e.yml runs the journeys with the browser image of the pin
   assert.ok(compose.services['mairie360-front'].ports.includes('127.0.0.1:${E2E_FRONT_PORT:-5000}:5000'));
 });
 
+test('MAIR-1423 the e2e front is configured like a deployment: a cookie domain for the session it owns', () => {
+  // The image runs with NODE_ENV=production: the lib refuses (503) to renew, resume or end a session without
+  // COOKIE_DOMAIN, so the « visit without a session is handed to Login » journey could never reach Login.
+  const front = yaml.load(read('docker-compose-e2e.yml')).services['mairie360-front'].environment;
+  assert.equal(front.COOKIE_DOMAIN, 'localhost', 'the domain of the origin the browser of the journeys uses');
+  assert.equal(new URL(front.MAIRIE360_FRONT_URL).hostname, front.COOKIE_DOMAIN);
+  assert.equal(front.LOGIN_FRONT_URL, 'http://login.invalid/');
+});
+
 test('the seeded users cover a manager and a member with the User role only', () => {
   const seed = read('init-test.sql');
   assert.match(seed, /VALUES \(2, 'Perf', 'Tester'/);

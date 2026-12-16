@@ -215,6 +215,10 @@ The Dockerfile pins `NODE_VERSION=24.21.0` (official bookworm-slim image pinned 
 
 Before running Docker, check service variables, build secrets and networks in the repository files. Green CI validates its jobs; it does not prove business-service availability in a remote environment.
 
+### ZAP and k6 module passes (MAIR-1406)
+
+`scripts/test-modules.sh <zap|k6>` prints the modules of the two stacks, one per section of `src/lib/sections.ts` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `settings`, `admin`); the list lives in `scripts/test-modules-lib.sh`, which `security_test.sh` and `performance_test.sh` source. The staging promotion of mairie360/CICD runs one matrix job per module with `TEST_MODULES=<module>`. `TEST_MODULES` takes a comma- or space-separated list or `all` (every module, in a row, each on a fresh stack); unset or empty keeps the single pass over the whole front. A ZAP module pass still spiders the front from `/` (the dashboard, the shared shell, the assets and the BFF paths relayed by the proxy) with a copy of `.zap/rules.tsv` that puts the pages of the other sections out of scope (`*  OUTOFSCOPE` lines, which `zap-baseline.py` turns into exclusions of its scan context); a k6 module pass plays only that section's journeys (`MODULES` of `load-test.js`, selected by `LOAD_TEST_MODULE`) with the same two scenarios and only that section's endpoint thresholds plus the shared ones. `tests/test-modules.test.cjs` checks the list, the selection and that the module passes together scan every page and load every journey and threshold of the single pass.
+
 ### End-to-end journeys (MAIR-603)
 
 `./e2e_test.sh` starts `docker-compose-e2e.yml` (the performance stack with a Playwright runner in
