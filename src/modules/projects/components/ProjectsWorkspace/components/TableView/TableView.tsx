@@ -5,6 +5,7 @@ import { Card, Checkbox, DataTable, PriorityPill, ProgressMeter, StatusBadge, St
 import type { DataTableColumn } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
 import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { useInstanceToday } from '../../use-instance-today';
 import { priorityRank, sortableDate, sortRows, statusRank, type SortValue, type TableSort } from '../../table-sort';
 import { ProjectActionsMenu } from '../ProjectCard/components/ProjectActionsMenu';
 import type { Project } from '@/modules/projects/types/project';
@@ -87,6 +88,8 @@ export function TableView({
 }) {
   // MAIR-1379 (artifact): the table opens sorted by due date, the nearest first.
   const [sort, setSort] = useState<TableSort<SortKey> | null>(DEFAULT_PROJECT_SORT);
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the table).
+  const today = useInstanceToday();
   if (projects.length === 0) return <EmptyState onReset={onResetFilters} />;
 
   const selected = selectedProjectIds ?? new Set<string>();
@@ -156,7 +159,7 @@ export function TableView({
             <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.8} />
             {formatProjectDueDate(project.dueDate)}
           </span>
-          {isProjectOverdue(project) && <StatusPill label="En retard" tone="danger" dot />}
+          {isProjectOverdue(project, today) && <StatusPill label="En retard" tone="danger" dot />}
         </span>
       ),
     },

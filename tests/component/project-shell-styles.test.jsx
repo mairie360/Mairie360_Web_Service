@@ -5,6 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppShell, defaultSidebarItems } from '@mairie360/lib-components/shell';
+import { baseStyles } from './base-styles';
 
 // The stylesheet of the projects section (its layout rules only).
 const stylesheet = readFileSync(resolve(process.cwd(), 'src/modules/projects/projects.css'), 'utf8');
@@ -13,7 +14,7 @@ let style;
 
 beforeEach(() => {
   style = document.createElement('style');
-  style.textContent = stylesheet;
+  style.textContent = baseStyles(stylesheet);
   document.head.append(style);
 });
 afterEach(() => style.remove());

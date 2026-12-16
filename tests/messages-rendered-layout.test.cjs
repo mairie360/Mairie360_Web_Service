@@ -31,7 +31,8 @@ test('actual messaging desktop navigation lists the active modules without local
   const dom = await messagesDom(t), navigation = dom.document.querySelector('aside[aria-label="Navigation principale"]');
   assert.ok(navigation);
   assert.equal(dom.style(navigation).position, 'static', 'No local position override');
-  assert.ok(!dom.style(navigation).boxShadow || dom.style(navigation).boxShadow === 'none', 'No local shadow override');
+  // jsdom 31 serialises the initial box-shadow as « currentcolor none ».
+  assert.match(dom.style(navigation).boxShadow, /^(|(currentcolor )?none)$/, 'No local shadow override');
   const buttons = [...navigation.querySelectorAll('nav button')];
   assert.deepEqual(buttons.map((button) => button.querySelector('.app-navigation-label').textContent), ['Tableau de bord', 'Projets', 'Calendrier', 'Messagerie', 'E-learning', 'Administration', 'Paramètres']);
   // MAIR-844 / MAIR-1156: « Messagerie » is the active entry and carries the unread total of the fixtures in the lib Counter.
@@ -59,7 +60,7 @@ test('actual messaging card fills its prepared space without clipping its outer 
   }
   const module = dom.document.querySelector('.messages-module');
   assert.equal(dom.style(module).height, '100%'); assert.equal(Number.parseFloat(dom.style(module).minHeight), 0);
-  assert.equal(dom.style(module).gridTemplateRows.replace(/\s+/g, ''), 'minmax(0,1fr)');
+  assert.equal(dom.style(module).gridTemplateRows.replace(/\s+/g, '').replaceAll('(0px,', '(0,'), 'minmax(0,1fr)');
   // MAIR-1381 (artifact `.msg-module`): the shared light shadow of the lib, no deeper local one.
   const postcss = require('postcss');
   const { readFileSync } = require('node:fs');

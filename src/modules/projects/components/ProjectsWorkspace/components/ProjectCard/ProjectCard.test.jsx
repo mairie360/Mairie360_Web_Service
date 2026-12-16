@@ -68,3 +68,47 @@ describe('ProjectCard (MAIR-1379, artifact)', () => {
     expect(container.querySelector('[data-priority]').children.length).toBeGreaterThan(0);
   });
 });
+
+// MAIR-1423: the server's day is not the browser's (another clock, a test runner with a fixed date). « En retard » read
+// from the server's day made React discard the server HTML (hydration error #418) and re-render the board, so a click on
+// a card's « … » menu made meanwhile was lost (RGAA states delete-confirmation / project-duplicated of the prod gate).
+describe('ProjectCard hydration (MAIR-1423)', () => {
+  const hydrateOn = async (serverDay, browserDay, overrides) => {
+    const { renderToString } = await import('react-dom/server');
+    const { hydrateRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const element = <ProjectCard project={fixtures.projectListItem({ dueDate: '2026-06-30', status: 'in-progress', ...overrides })} onOpen={vi.fn()} />;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(`${serverDay}T10:00:00Z`));
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(element);
+      document.body.appendChild(container);
+      const serverHtml = container.innerHTML;
+      vi.setSystemTime(new Date(`${browserDay}T10:00:00Z`));
+      const recoverable = vi.fn();
+      let root;
+      await act(async () => { root = hydrateRoot(container, element, { onRecoverableError: recoverable }); });
+      const result = { serverHtml, recoverable, text: container.textContent };
+      await act(async () => root.unmount());
+      container.remove();
+      return result;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it('MAIR-1423 a server already past the due date hydrates without error, and the browser day decides the pill', async () => {
+    const { serverHtml, recoverable, text } = await hydrateOn('2026-12-15', '2026-01-15');
+    expect(serverHtml).not.toMatch(/En retard/);
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(text).not.toMatch(/En retard/);
+  });
+
+  it('MAIR-1423 a browser past the due date shows « En retard » once hydrated, still without hydration error', async () => {
+    const { serverHtml, recoverable, text } = await hydrateOn('2026-01-15', '2026-12-15');
+    expect(serverHtml).not.toMatch(/En retard/);
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(text).toMatch(/En retard/);
+  });
+});

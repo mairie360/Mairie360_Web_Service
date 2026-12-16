@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { cookieHeader, signInAs, users } from './support/session';
 
 // Critical journeys of the e-learning section (MAIR-603), on the real stack of docker-compose-e2e.yml
@@ -69,27 +69,40 @@ test('without a session, the catalog is not served', async ({ request }) => {
   expect(response.status()).toBe(307);
 });
 
-// MAIR-1224: the administrator enrols an agent from the page header (course chosen first), then reads
-// the learners back from the course sheet. Last in the file: it enrols user 3, whom the journeys above
-// expect not enrolled.
+// MAIR-1224, MAIR-1257, MAIR-1423: the administrator enrols an agent from the course itself (« Agents inscrits » of
+// its sheet, then « Inscrire des agents »: the page header no longer offers the enrolment since MAIR-1257), then reads
+// the learners back from a fresh opening of the course sheet. Last in the file: it enrols user 3, whom the journeys
+// above expect not enrolled.
 test.describe('administrator', () => {
-  test('enrols an agent from the header and reads the learners back from the course sheet', async ({ page, context, baseURL }) => {
+  // The tile also carries « Agents inscrits à … » and the edit actions: match the tile name exactly.
+  async function openLearners(page: Page) {
+    await page.getByRole('button', { name: COURSE, exact: true }).click();
+    await page.getByRole('dialog', { name: COURSE }).getByRole('button', { name: 'Agents inscrits', exact: true }).click();
+    return page.getByRole('dialog', { name: `Agents inscrits à « ${COURSE} »` });
+  }
+
+  test('MAIR-1423 enrols an agent from the course sheet and reads the learners back', async ({ page, context, baseURL }) => {
     await signInAs(context, baseURL!, users.trainer);
     await page.goto('/e-learning');
     await expect(page.getByRole('heading', { level: 1, name: 'E-learning' })).toBeVisible();
-    await page.getByRole('button', { name: 'Inscrire des agents' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Inscrire des agents' });
-    await drawer.getByRole('combobox', { name: /Formation/ }).selectOption({ label: COURSE });
-    await drawer.getByRole('checkbox', { name: /Membre Lecteur/ }).check();
-    const enrolled = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith(`/admin/courses/${COURSE_ID}/learners`));
-    await drawer.getByRole('button', { name: 'Inscrire l’agent' }).click();
-    expect((await enrolled).ok()).toBeTruthy();
-    await expect(drawer).toBeHidden();
+    // The page header only creates courses: an agent is always enrolled into a given course.
+    await expect(page.getByRole('main').getByRole('button', { name: 'Nouvelle formation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Inscrire des agents' })).toHaveCount(0);
 
-    // The tile also carries « Agents inscrits à … » and the edit actions: match the tile name exactly.
-    await page.getByRole('button', { name: COURSE, exact: true }).click();
-    await page.getByRole('dialog', { name: COURSE }).getByRole('button', { name: 'Agents inscrits', exact: true }).click();
-    const learners = page.getByRole('dialog', { name: `Agents inscrits à « ${COURSE} »` });
+    const learners = await openLearners(page);
+    await expect(learners).not.toContainText('Membre Lecteur');
+    await learners.getByRole('button', { name: 'Inscrire des agents' }).click();
+    const picker = page.getByRole('dialog', { name: `Inscrire des agents à « ${COURSE} »` });
+    await picker.getByRole('checkbox', { name: /Membre Lecteur/ }).check();
+    const enrolled = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith(`/admin/courses/${COURSE_ID}/learners`));
+    await picker.getByRole('button', { name: 'Inscrire l’agent' }).click();
+    expect((await enrolled).ok()).toBeTruthy();
+    // Back on the learners of the course, read again from the BFF.
     await expect(learners).toContainText('Membre Lecteur');
+
+    // A new visit reads the enrolment back from the server, not from the drawer's state.
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'E-learning' })).toBeVisible();
+    await expect(await openLearners(page)).toContainText('Membre Lecteur');
   });
 });

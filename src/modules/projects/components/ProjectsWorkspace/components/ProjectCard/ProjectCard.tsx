@@ -4,6 +4,7 @@ import { AvatarStack, PriorityPill, ProgressMeter, StatusBadge, StatusPill, TagL
 import { CalendarDays } from 'lucide-react';
 
 import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
+import { useInstanceToday } from '../../use-instance-today';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import type { ProjectCardProps } from './project-card-types';
 
@@ -26,7 +27,8 @@ export function ProjectCard({
   onEdit,
   onChangeStatus,
 }: ProjectCardProps) {
-  const overdue = isProjectOverdue(project);
+  // MAIR-1423: the browser's day, once hydrated (the server's day would break the hydration of the board).
+  const overdue = isProjectOverdue(project, useInstanceToday());
   const Heading = variant === 'grid' ? 'h3' : 'h4';
 
   return (

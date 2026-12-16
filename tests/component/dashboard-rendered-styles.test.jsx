@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { defaultSidebarItems } from '@mairie360/lib-components/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './framed';
+import { baseStyles } from './base-styles';
 
 const getDashboardBootstrap = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/bff-client', () => ({ bffMairie360: { getDashboardBootstrap: async (options) => ({ data: await getDashboardBootstrap(options) }) } }));
@@ -18,7 +19,7 @@ let style;
 
 beforeEach(() => {
   style = document.createElement('style');
-  style.textContent = stylesheet;
+  style.textContent = baseStyles(stylesheet);
   document.head.append(style);
   vi.mocked(getDashboardBootstrap).mockResolvedValue({
     userFirstName: 'Test',
