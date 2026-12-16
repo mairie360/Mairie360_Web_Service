@@ -82,7 +82,10 @@ function sampleString(schema) {
   if (typeof schema.pattern !== 'string') return plain;
   // A constrained text (a date, an hour, a colour): the first usual value the pattern accepts.
   const pattern = new RegExp(schema.pattern, 'u');
-  return PATTERN_CANDIDATES.find(candidate => pattern.test(candidate)) ?? plain;
+  const prefixed = /^\^(?:\(\?:)?([a-z]+)/.exec(schema.pattern);
+  // An identifier of the `<kind>-<number>` shape (`user-1`, `attachment-1`): the kind the pattern starts with.
+  const candidates = prefixed ? [...PATTERN_CANDIDATES, `${prefixed[1]}-1`] : PATTERN_CANDIDATES;
+  return candidates.find(candidate => pattern.test(candidate)) ?? plain;
 }
 
 /** The contract template a concrete path belongs to (literal paths first), with its parameters. */

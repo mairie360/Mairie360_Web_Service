@@ -9,7 +9,13 @@
     "get": {}
   },
   "/user/me/passkeys/options": {
-    "post": {}
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
   },
   "/user/me/passkeys": {
     "post": {
@@ -466,15 +472,6 @@
   "/business-references": {
     "get": {}
   },
-  "/attachments": {
-    "post": {
-      "requestBody": {
-        "content": {
-          "multipart/form-data": {}
-        }
-      }
-    }
-  },
   "/messaging/bootstrap": {
     "get": {}
   },
@@ -532,6 +529,18 @@
     "get": {}
   },
   "/conversations/{conversationId}/mention-suggestions": {
+    "get": {}
+  },
+  "/conversations/{conversationId}/attachments": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/conversations/{conversationId}/attachments/{attachmentId}": {
     "get": {}
   },
   "/conversations/{conversationId}/messages": {
@@ -619,6 +628,15 @@
   },
   "/elearning/admin/courses/{courseId}/learners/{userId}": {
     "delete": {}
+  },
+  "/elearning/admin/uploads": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
   },
   "/elearning/admin/agents": {
     "get": {}
@@ -762,7 +780,13 @@
     }
   },
   "/settings/passkeys/options": {
-    "post": {}
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
   },
   "/settings/passkeys/{id}": {
     "delete": {}
@@ -792,6 +816,15 @@
     }
   },
   "/auth/logout": {
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
+  "/auth/exchange": {
     "post": {
       "requestBody": {
         "content": {
