@@ -5,6 +5,21 @@ import { getLoginFrontHref } from './navigation';
 
 const navigatingLocations = new WeakSet<Location>();
 
+/**
+ * Reserves the Login navigation of this document for the caller (the shell sign-out), so that a 401 answered meanwhile
+ * does not open Login a second time with a `redirect`. False when a navigation to Login is already under way.
+ */
+export function claimLoginNavigation(location: Location): boolean {
+  if (navigatingLocations.has(location)) return false;
+  navigatingLocations.add(location);
+  return true;
+}
+
+/** A section whose own navigation to Login failed gives the shared 401 guard back. */
+export function releaseLoginNavigation(location: Location): void {
+  navigatingLocations.delete(location);
+}
+
 function errorMessage(body: unknown, status: number): string {
   const payload = body as { error?: { message?: unknown }; message?: unknown } | null;
   for (const message of [payload?.error?.message, payload?.message]) {
