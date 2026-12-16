@@ -106,7 +106,7 @@ Approved light option 1: shared tokens and font, accessible navigation, and pres
 ### Sessions, password and alerts (MAIR-892, MAIR-876)
 
 - Sessions: « Sessions actives » marks this device (« Cet appareil », never revocable). Any other active session is ended after a confirmation; « Déconnecter les autres appareils » ends them all but this one and says how many. « Historique des connexions » lists the ended or expired sessions. A session already ended (404) or the session of the page (409) is explained in French.
-- Security: the password is changed through BFF_Settings (8 to 255 characters, different from the current one); a wrong current password, too many attempts or a refused new password are explained in French, and the other sessions are closed by Core. « Alertes de connexion » sends an e-mail at every new sign-in.
+- Security: the password is changed through BFF_Settings (8 to 255 characters, different from the current one); a wrong current password, too many attempts or a refused new password are explained in French; a reused password (409, the current one or one of the last five, MAIR-1421) shows « Ce mot de passe a déjà été utilisé, choisissez-en un nouveau. » and the input is kept; the other sessions are closed by Core. « Alertes de connexion » sends an e-mail at every new sign-in.
 - Notifications gains « Mises à jour de la plateforme »; Général gains « Sauvegarde automatique des brouillons » (on by default).
 
 ### V2.1 layout (MAIR-1125)

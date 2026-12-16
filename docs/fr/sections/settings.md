@@ -109,7 +109,7 @@ DA claire option 1 : tokens et police communs, navigation accessible et contenu 
 ### Sessions, mot de passe et alertes (MAIR-892, MAIR-876)
 
 - Sessions : « Sessions actives » signale cet appareil (« Cet appareil », jamais déconnectable). Toute autre session active se ferme après une confirmation ; « Déconnecter les autres appareils » les ferme toutes sauf celle-ci et indique combien. « Historique des connexions » liste les sessions terminées ou expirées. Une session déjà terminée (404) ou la session de la page (409) est expliquée en français.
-- Sécurité : le mot de passe se change par BFF_Settings (8 à 255 caractères, différent de l’actuel) ; un mot de passe actuel faux, trop de tentatives ou un nouveau mot de passe refusé sont expliqués en français, et Core ferme les autres sessions. « Alertes de connexion » envoie un e-mail à chaque nouvelle connexion.
+- Sécurité : le mot de passe se change par BFF_Settings (8 à 255 caractères, différent de l’actuel) ; un mot de passe actuel faux, trop de tentatives ou un nouveau mot de passe refusé sont expliqués en français ; un mot de passe déjà utilisé (409, l’actuel ou l’un des cinq derniers, MAIR-1421) affiche « Ce mot de passe a déjà été utilisé, choisissez-en un nouveau. » et la saisie est conservée ; Core ferme les autres sessions. « Alertes de connexion » envoie un e-mail à chaque nouvelle connexion.
 - Notifications ajoute « Mises à jour de la plateforme » ; Général ajoute « Sauvegarde automatique des brouillons » (activée par défaut).
 
 ### Mise en page V2.1 (MAIR-1125)

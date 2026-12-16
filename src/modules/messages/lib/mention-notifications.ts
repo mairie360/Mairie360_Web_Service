@@ -4,8 +4,10 @@ import { pageStateUrl, type UrlSchema } from '@/lib/page-url-state';
 
 /**
  * Mention alerts of the header bell. Each `MENTIONED` signal of the WebSocket becomes one entry, kept in the memory of
- * the page (a reload forgets them) and told apart by its message: a mention that arrives again (a second socket, a
- * replayed signal) never makes a second entry.
+ * the page and told apart by its message: a mention that arrives again (a second socket, a replayed signal) never
+ * makes a second entry. MAIR-1421 F51: the socket only lives on the messaging page, so a mention sent while the agent
+ * was elsewhere is recovered from the unread messages of the conversations when the page opens
+ * (`unreadMentionSignals`, `addRecoveredMentions`). Nothing is stored in the browser.
  */
 
 /** A message that mentions the agent. */
@@ -37,6 +39,79 @@ export function addMention(
   if (entries.some(entry => entry.messageId === messageId)) return entries;
   const next = [{ messageId, conversationId, receivedAt: now.toISOString(), read: false }, ...entries];
   return next.slice(0, MAX_MENTION_ENTRIES);
+}
+
+/** A message of the conversation history, as the BFF lists it (only what the recovery reads). */
+export interface MentionCandidate {
+  id: string | number;
+  authorId?: string | number;
+  authorName?: string;
+  sentAt?: string;
+  kind?: string;
+  deleted?: boolean;
+  mentions?: ReadonlyArray<{ id: string | number }>;
+  mentionsEveryone?: boolean;
+}
+
+/** A recovered mention: the entry of `addMention`, dated by its message. */
+export interface RecoveredMention {
+  conversationId: string;
+  messageId: string;
+  receivedAt?: string;
+  authorName?: string;
+}
+
+const userKey = (id: string | number | undefined) => String(id ?? '').trim().replace(/^user-/, '');
+
+/**
+ * MAIR-1421 F51: the mentions of the agent (`accountId`) among the `unreadCount` latest messages of others in a
+ * conversation: a message naming the agent, or « tout le monde ». A group mention is left out: the page does not
+ * know the agent's groups.
+ */
+export function unreadMentionSignals(
+  conversationId: string | number,
+  unreadCount: number | undefined,
+  messages: readonly MentionCandidate[],
+  accountId: string,
+): RecoveredMention[] {
+  const me = userKey(accountId);
+  if (!me || !unreadCount || unreadCount <= 0) return [];
+  const fromOthers = messages
+    .filter(message => message.kind !== 'system' && !message.deleted && userKey(message.authorId) !== me)
+    .map((message, index) => ({ message, index }))
+    .sort((left, right) => (left.message.sentAt ?? '').localeCompare(right.message.sentAt ?? '') || left.index - right.index)
+    .map(({ message }) => message);
+  return fromOthers.slice(-unreadCount)
+    .filter(message => message.mentionsEveryone === true || (message.mentions ?? []).some(mention => userKey(mention.id) === me))
+    .map(message => ({
+      conversationId: String(conversationId),
+      messageId: String(message.id),
+      ...(message.sentAt && !Number.isNaN(Date.parse(message.sentAt)) ? { receivedAt: new Date(message.sentAt).toISOString() } : {}),
+      ...(message.authorName?.trim() ? { authorName: message.authorName.trim() } : {}),
+    }));
+}
+
+/**
+ * Adds the recovered mentions that have no entry yet, unread, newest first; returns the same list when nothing is
+ * added. `now` dates a mention whose message has no date.
+ */
+export function addRecoveredMentions(
+  entries: readonly MentionEntry[],
+  mentions: readonly RecoveredMention[],
+  { now }: { now: Date },
+): readonly MentionEntry[] {
+  const added = mentions.filter((mention, index) => mention.messageId && mention.conversationId &&
+    !entries.some(entry => entry.messageId === mention.messageId) &&
+    mentions.findIndex(other => other.messageId === mention.messageId) === index);
+  if (!added.length) return entries;
+  const next: MentionEntry[] = [...entries, ...added.map(mention => ({
+    messageId: mention.messageId,
+    conversationId: mention.conversationId,
+    receivedAt: mention.receivedAt ?? now.toISOString(),
+    read: false,
+    ...(mention.authorName ? { authorName: mention.authorName } : {}),
+  }))];
+  return next.sort((left, right) => right.receivedAt.localeCompare(left.receivedAt)).slice(0, MAX_MENTION_ENTRIES);
 }
 
 /** Marks read the entries of `messageIds`; returns the same list when nothing changed. */

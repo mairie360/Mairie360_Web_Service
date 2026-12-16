@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import type { Messaging } from '../components/MessagesPage/components/MessagesWorkspace/components/Messaging';
 import type { ContactDto, MessageId } from "../clients/messageClient";
+import { businessReferenceHref } from './business-links';
 
 // Mise à jour de l'état de la page de messagerie à partir des réponses du BFF (DTO du contrat)
 // vers les props du composant partagé `Messaging`.
@@ -177,7 +178,9 @@ type LinkSuggestion = { id: string; kind: "project" | "task" | "event"; title: s
 
 /** MAIR-1166: a `#` suggestion of the BFF as a business reference of the composer (its page in `href`). */
 export function toLinkReference(item: LinkSuggestion): MessagingBusinessReference {
-  return { id: item.id, kind: item.kind, title: item.title, ...(item.detail ? { description: item.detail } : {}), ...(item.url ? { href: item.url } : {}) };
+  // MAIR-1421 F52: its page in this front, also when the BFF gives none.
+  const href = businessReferenceHref(item);
+  return { id: item.id, kind: item.kind, title: item.title, ...(item.detail ? { description: item.detail } : {}), ...(href ? { href } : {}) };
 }
 
 /**

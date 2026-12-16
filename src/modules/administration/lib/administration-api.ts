@@ -11,7 +11,8 @@ import type {
 } from "@mairie360/bff-mairie360-openapi/model";
 import type { GetAdminUsersParams } from "@mairie360/bff-mairie360-openapi/model";
 import { parseUsersPage, parseRoles, parseGroups, parseService, parseServices, parseSessions, type GROUP_COLORS, type ROLE_MODULES } from "./administration-response";
-import { PasswordPolicyError } from "./administration-error";
+import { AdministrationFieldError, PasswordPolicyError, refusedField } from "./administration-error";
+import { PHONE_INVALID_MESSAGE, phoneFields, type PhoneFields } from "./text-constraints";
 import { BffRequestError, bffUser } from "./bff-client";
 
 // Modèles du contrat publié de BFF User (@mairie360/bff-user-openapi, version exacte de package.json).
@@ -92,6 +93,8 @@ export type CreateUserInput = {
   last_name: string;
   password: string;
   phone_number?: string | null;
+  /** ISO 3166-1 alpha-2 country of a national number (MAIR-480); set from the typed number (MAIR-1421). */
+  phone_country?: string | null;
 };
 
 export type UpdateUserInput = Partial<
@@ -130,9 +133,23 @@ async function passwordWrite<T>(call: Promise<T>, alsoCheck?: string): Promise<T
   try {
     return await call;
   } catch (error) {
-    if (error instanceof BffRequestError && error.status === 400 && error.details.length === 0) throw new PasswordPolicyError(alsoCheck);
+    // MAIR-1421 (F2): a 400 that names another field (« Invalid `phone_number` ») is that field's refusal, not the password's.
+    const field = error instanceof BffRequestError ? refusedField(error) : null;
+    if (error instanceof BffRequestError && error.status === 400 && error.details.length === 0 && (!field || field === "password")) throw new PasswordPolicyError(alsoCheck);
     throw error;
   }
+}
+
+/**
+ * MAIR-1421 (F2): the phone of an account write in the form Core expects (country + national number); a number that
+ * is neither French nor international is refused before the call, as a refusal of the phone. Nothing when the write
+ * leaves the phone alone.
+ */
+function phonePatch(phone: string | null | undefined): PhoneFields | Record<string, never> {
+  if (phone === undefined) return {};
+  const fields = phoneFields(phone);
+  if (!fields) throw new AdministrationFieldError("phone_number", PHONE_INVALID_MESSAGE);
+  return fields;
 }
 
 /** Awaits a generated operation whose response carries no body. */
@@ -317,14 +334,16 @@ export function createAdministrationApi(client: typeof bffUser = bffUser) {
     /** Creates the account and answers its id (`null` when the BFF does not send it back). */
     async createUser(input: CreateUserInput): Promise<number | null> {
       boundedText(input.password, "Le mot de passe", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH });
+      // A country typed by a caller never outlives the number it was typed with: the number decides it.
+      const body: CreateUserInput = { ...input, phone_country: undefined, ...phonePatch(input.phone_number) };
       // Core API also answers a detail-less 400 for a phone number invalid for its country.
-      const { data } = await passwordWrite(client.postAdminUsers(input), input.phone_number ? "le numéro de téléphone" : undefined);
+      const { data } = await passwordWrite(client.postAdminUsers(body), body.phone_number ? "le numéro de téléphone" : undefined);
       const id = asRecord(data)?.id;
       return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
     },
 
     updateUser(userId: number, input: UpdateUserInput) {
-      return done(client.patchAdminUsersUserId(positiveInteger(userId, "L’identifiant utilisateur"), input));
+      return done(client.patchAdminUsersUserId(positiveInteger(userId, "L’identifiant utilisateur"), { ...input, phone_country: undefined, ...phonePatch(input.phone_number) }));
     },
 
     deleteUser(userId: number) {

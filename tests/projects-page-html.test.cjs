@@ -443,10 +443,22 @@ test('mair_1197 a messaging link to a project the caller may not see is refused'
   harness.location.search = '?project=7';
   bffProject.on('get', '/projects/{projectId}', harness.errorReply(403, fixtures.apiError('FORBIDDEN', 'Projet inaccessible')));
   await renderLoadedPage();
-  await view.waitFor((html) => html.includes('Projet inaccessible'));
+  // MAIR-1421: the refusal reads in French whatever the BFF's text, above the list of projects.
+  await view.waitFor((html) => html.includes('Ce projet n’existe pas ou vous n’y avez pas accès.'));
 
   assert.equal(view.find('ProjectPage').length, 0);
   assert.equal(bffProject.calls('/projects/{projectId}', 'get')[0].pathParams.projectId, 'project-7');
+});
+
+test('MAIR-1421 a link to a deleted project says it does not exist or is not reachable, with the list below', async () => {
+  harness.location.search = '?project=project-9';
+  bffProject.on('get', '/projects/{projectId}', harness.errorReply(404, fixtures.apiError('NOT_FOUND', 'Resource not found')));
+  await renderLoadedPage();
+  await view.waitFor((html) => html.includes('Ce projet n’existe pas ou vous n’y avez pas accès. Retrouvez vos projets dans la liste ci-dessous.'));
+
+  assert.equal(view.find('ProjectPage').length, 0);
+  assert.doesNotMatch(view.text(), /Resource not found/);
+  assert.equal(view.find('KanbanBoard').length, 1, 'the list of projects stays under the message');
 });
 
 test('invalid, missing and unauthorized deep-link targets never create a fake detail', async () => {
@@ -463,7 +475,7 @@ test('invalid, missing and unauthorized deep-link targets never create a fake de
   bffProject.on('get', '/projects-page', { body: fixtures.projectsPage() });
   bffProject.on('get', '/projects/{projectId}', harness.errorReply(403, fixtures.apiError('FORBIDDEN', 'Projet inaccessible')));
   view = mount(React.createElement(ProjectsPage));
-  await view.waitFor((html) => html.includes('Projet inaccessible'));
+  await view.waitFor((html) => html.includes('Ce projet n’existe pas ou vous n’y avez pas accès.'));
   assert.equal(view.find('ProjectPage').length, 0);
   assert.equal(bffProject.calls('/projects/{projectId}', 'get')[0].pathParams.projectId, 'private-project');
 });

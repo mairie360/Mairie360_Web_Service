@@ -19,7 +19,8 @@ test('MAIR-608 the workspace, the dialogs and the card compose their direct sub-
     [`${workspace}/components/ProjectPage/components/ProjectOverview/ProjectOverview.tsx`]: ['NextTasksPanel', 'MilestonesPanel', 'ProjectLifecycle', 'ProjectSummary', 'RecentActivityPanel'],
     // MAIR-859, MAIR-1137: the « Tâches » tab — toolbar, board (cards, quick add), list, task page, task window (Modal)
     // and deletion confirmation; the « … » of a task (`TaskActionsMenu`) is shared by the cards, the rows and the page.
-    [`${workspace}/components/ProjectPage/components/ProjectTasksTab/ProjectTasksTab.tsx`]: ['TaskToolbar', 'TaskBoard', 'TaskListView', 'TaskPage', 'TaskDialog', 'TaskDeleteConfirm'],
+    // MAIR-1421 (F34, F36): the « Tâches terminées » section lists the completed tasks Project API archived.
+    [`${workspace}/components/ProjectPage/components/ProjectTasksTab/ProjectTasksTab.tsx`]: ['TaskToolbar', 'TaskBoard', 'TaskListView', 'TaskPage', 'TaskDialog', 'TaskDeleteConfirm', 'CompletedTasks'],
     [`${workspace}/components/ProjectPage/components/ProjectTasksTab/components/TaskBoard/TaskBoard.tsx`]: ['TaskCard', 'QuickAddTask'],
     [`${workspace}/components/ProjectPage/components/ProjectTasksTab/components/TaskPage/TaskPage.tsx`]: ['TaskFollowUp'],
     [`${workspace}/components/ProjectPage/components/ProjectTasksTab/components/TaskDialog/TaskDialog.tsx`]: ['TaskEssentialFields', 'TaskAttributionFields', 'TaskRecap'],

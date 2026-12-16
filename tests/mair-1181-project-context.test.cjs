@@ -30,6 +30,8 @@ const swappedModel = (reply) => ({ ...reply, outOfContract: true });
 const PROJECT = { id: 'project-7', kind: 'project', title: 'Rénovation de la médiathèque', url: 'https://projects.mairie.test/?project=7' };
 const sophie = conversation(5, 'Sophie Leroy', { kind: 'direct', contactId: `user-${users.sophie.id}` });
 const projectLink = { id: 'project-7', kind: 'project', title: PROJECT.title, url: PROJECT.url };
+// MAIR-1421 F52: the page of the project in this front, whatever front URL the BFF was configured with.
+const PROJECT_PAGE = '/projets?project=7';
 let view;
 
 before(async () => {
@@ -90,10 +92,10 @@ test('MAIR-1181 arriving from a project shows its title read from the BFF and op
   await arrive('?context=project-7&title=Faux%20titre');
   await view.waitFor(() => contextOf()?.title === PROJECT.title);
 
-  assert.deepEqual(contextOf(), { id: 'project-7', kind: 'project', title: PROJECT.title, href: PROJECT.url });
+  assert.deepEqual(contextOf(), { id: 'project-7', kind: 'project', title: PROJECT.title, href: PROJECT_PAGE });
   assert.equal(messageBff.calls('/link-suggestions', 'GET').length, 1);
   assert.match(view.html, /aria-label="Message contextuel"[^]*?Projet : Rénovation de la médiathèque/);
-  assert.match(view.html, /href="https:\/\/projects\.mairie\.test\/\?project=7"[^>]*>Ouvrir/);
+  assert.match(view.html, /href="\/projets\?project=7"[^>]*>Ouvrir/);
   assert.match(view.html, /aria-label="Retirer le contexte"/);
   assert.equal(view.props('NewMessageModal').isOpen, true);
   assert.equal(view.props('NewMessageModal').subtitle, 'Message lié au projet « Rénovation de la médiathèque »');
@@ -117,7 +119,7 @@ test('MAIR-1181 the first message to a colleague carries the project on POST /di
   await view.waitFor(() => contextOf() === undefined);
   assert.doesNotMatch(view.html, /aria-label="Message contextuel"/);
   // The bubble shows the project as a link to its page.
-  assert.match(view.html, /href="https:\/\/projects\.mairie\.test\/\?project=7"/);
+  assert.match(view.html, /href="\/projets\?project=7"/);
 });
 
 test('MAIR-1181 a colleague with a direct conversation gets the project link in that conversation', async () => {
@@ -134,6 +136,29 @@ test('MAIR-1181 a colleague with a direct conversation gets the project link in 
   assert.deepEqual(call.body, { content: 'Voir le projet', attachmentIds: [], mentionIds: [], links: [{ id: 'project-7' }] });
   assert.equal(messageBff.calls('/direct-messages', 'POST').length, 0);
   await view.waitFor(() => contextOf() === undefined);
+});
+
+test('MAIR-1421 F50 « Envoyer un message » from a project keeps the history of the existing conversation', async () => {
+  await arrive();
+  await view.waitFor(() => contextOf() !== undefined);
+  messageBff.on('post', '/conversations/{conversationId}/messages', swappedModel({ status: 201, body: {
+    message: message(9, 5, 'Voir le projet', users.agent, { links: [projectLink] }),
+    conversation: { ...sophie, lastMessage: 'Voir le projet' },
+  } }));
+  // The direct conversation with Sophie was not the open one: its history is not in the page yet.
+  messageBff.on('get', '/conversations/{conversationId}/messages', ({ pathParams }) => swappedModel(String(pathParams.conversationId) === 'conversation-5'
+    ? { body: { conversation: sophie, messages: [message(2, 5, 'Ancien échange avec Sophie', users.sophie), message(9, 5, 'Voir le projet', users.agent, { links: [projectLink] })] } }
+    : { body: { conversation: conversation(4, 'Équipe communication'), messages: [message(1, 4, 'Bonjour à tous', users.sophie)] } }));
+
+  assert.equal(await view.act(() => view.props('NewMessageModal').onSendMessage({ recipientId: `user-${users.sophie.id}`, message: 'Voir le projet' })), true);
+  const shown = () => String(view.props('Messaging').activeConversationId) === 'conversation-5' && view.html.includes('Ancien échange avec Sophie');
+  for (let attempt = 0; attempt < 40 && !shown(); attempt += 1) {
+    await view.settle();
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.ok(shown(), 'the earlier messages of the conversation are shown');
+  assert.match(view.html, /Voir le projet/, 'the message just sent is in the thread');
+  assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'GET').filter((call) => call.pathParams.conversationId === 'conversation-5').length, 1);
 });
 
 test('MAIR-1181 closing the modal keeps the context for the open conversation, sent once with the composer links', async () => {
@@ -210,6 +235,6 @@ test('MAIR-1181 a project link absent from the text shows as a chip of the bubbl
     { id: 'm1', authorId: 'user-1', authorName: 'Agent', content: 'Le planning est prêt', links: [{ id: 'project-7', kind: 'project', title: PROJECT.title, url: PROJECT.url }] },
     { id: 'm2', authorId: 'user-1', authorName: 'Agent', content: `Voir #${PROJECT.title}`, links: [{ id: 'project-7', kind: 'project', title: PROJECT.title, url: PROJECT.url }] },
   ], 'user-1', [], []);
-  assert.deepEqual(context.businessLinks, [{ id: 'project-7', kind: 'project', title: PROJECT.title, href: PROJECT.url }]);
+  assert.deepEqual(context.businessLinks, [{ id: 'project-7', kind: 'project', title: PROJECT.title, href: PROJECT_PAGE }]);
   assert.equal(inline.businessLinks, undefined);
 });

@@ -28,6 +28,13 @@ describe('TaskBoard (MAIR-859)', () => {
     expect(within(screen.getByRole('region', { name: /^Terminé/ })).getByText('+ 2 tâches terminées')).toBeTruthy();
   });
 
+  it('MAIR-1421 F34: « + N tâches terminées » opens the section that lists them', async () => {
+    const onShowArchived = vi.fn();
+    board({ archivedLabel: '+ 2 tâches terminées', onShowArchived });
+    await userEvent.click(within(screen.getByRole('region', { name: /^Terminé/ })).getByRole('button', { name: '+ 2 tâches terminées' }));
+    expect(onShowArchived).toHaveBeenCalledTimes(1);
+  });
+
   it('moves a card dropped on another column, and only there', () => {
     const { onMoveTask } = board();
     const card = screen.getByRole('group', { name: todo.title });

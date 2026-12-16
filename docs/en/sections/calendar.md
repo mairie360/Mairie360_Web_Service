@@ -195,7 +195,8 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   (« Aujourd’hui », « Demain », « ven. 20 nov. ») and hours, and participants; a row opens the event details.
   Then « Statistiques »: « N événements en <mois> » for the displayed month and one metric card per API
   category (Réunions, Animations, Cérémonies, Autres), each with the icon of its type on a chip in the
-  Calendar module colour, recomputed when the month changes. The participants of « À venir » are avatars
+  Calendar module colour, recomputed when the month changes. They count the whole displayed month in every view
+  (MAIR-1421 F42): every view reads the month grid of its date (MAIR-1380). The participants of « À venir » are avatars
   (three at most, then « +n »).
 - **Event details (MAIR-929).** The dialog is titled with the event; under the title the category pill
   (and « En attente » / « Refusé » when relevant, « Privé » for a private event) and the description; then five

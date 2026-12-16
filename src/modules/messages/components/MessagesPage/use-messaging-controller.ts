@@ -112,7 +112,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
   const readPendingRef = useRef<symbol | null>(null);
   const confirmedMessagesRef = useRef(messages);
   const { mentionNotifications, receiveMention, markConversationRead } =
-    useMentionNotifications(conversations, String(currentUser?.id ?? ''));
+    useMentionNotifications(conversations, String(currentUser?.id ?? ''), { ready: !loading, openConversationId: activeConversationId });
   const confirmedIdsRef = useRef(confirmedConversationIds);
   useLayoutEffect(() => { confirmedIdsRef.current = confirmedConversationIds; }, [confirmedConversationIds]);
   useLayoutEffect(() => { confirmedMessagesRef.current = messages; }, [messages]);
@@ -822,6 +822,9 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
     // MAIR-204: a new message to a contact goes into the existing direct conversation with them;
     // only a contact without one gets a new chat from POST /direct-messages.
     const existing = findDirectConversation(conversations, payload.recipientId);
+    // MAIR-1421 F50: the thread shown before the send (from a project, the existing conversation is usually not it).
+    const previousConversationId = activeConversationRef.current;
+    let historyToRead: MessagingContactId | undefined;
 
     // The context the message is written in is sent as its business link, on both paths.
     const { links } = toTagPayload([], withContextLink([], payload.context));
@@ -849,6 +852,10 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
       activeConversationRef.current = response.conversation.id;
       setShowConversationList(false);
       clearContext(payload.context);
+      // MAIR-1421 F50: a conversation that was not open has no history in the page yet (the BFF also answers with the
+      // existing direct conversation when the list did not hold it): read it once the send is over, or its thread
+      // would only show the message just sent.
+      if (!idsMatch(previousConversationId, response.conversation.id)) historyToRead = response.conversation.id;
       if (senderIdentityRef.current === identity && bootstrapLifecycleRef.current.mounted) setFeedback(existing ? 'Message envoyé dans la conversation existante.' : 'Message direct créé.');
       return true;
     } catch (sendError) {
@@ -856,6 +863,7 @@ export function useMessagingController({ attachmentPort = pendingAttachmentPort,
       return false;
     } finally {
       endMutation();
+      if (historyToRead !== undefined) void loadConversationMessages(historyToRead, { fromHistory: true });
     }
   };
 

@@ -326,9 +326,13 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   que l'agent peut lire, avec l'icône de leur type et leur détail (`GET /link-suggestions`). Le champ est une combobox
   et la liste une listbox : ↑ ↓ pour se déplacer, Entrée / Tab pour choisir, Échap pour fermer, et la liste disparaît
   quand plus rien ne correspond ; Entrée envoie quand aucune liste n'est ouverte. Un tag choisi est figé (suivi d'une
-  espace, la suite est du texte). L'envoi porte `mentionIds`, `mentionEveryone`, `groupMentionIds` et `links`. Dans
-  les bulles, les tags sont en couleur d'accent, et un élément lié qui a une page (`url` du BFF) est un `Link` de la
-  lib qui l'ouvre. Le tag d'une personne est un bouton souligné qui ouvre sa fiche (nom, service, présence, « (vous) »
+  espace, la suite est du texte) ; un titre `#` choisi, même s'il contient des espaces, ferme aussi la liste, et
+  Entrée envoie alors le message (MAIR-1421). L'envoi porte `mentionIds`, `mentionEveryone`, `groupMentionIds` et `links`. Dans
+  les bulles, les tags sont en couleur d'accent, et un élément lié est un `Link` de la lib qui ouvre sa page dans ce
+  front (MAIR-1421 F52, `lib/business-links.ts`) : un projet `/projets?project=<id>`, une tâche ou un événement la
+  route de sa section construite avec la requête de l'`url` donnée par le BFF (`?project=&task=`, `?date=&event=`),
+  quel que soit l'hôte de front qu'elle nomme ; une tâche ou un événement sans `url` reste du texte en valeur (son
+  projet ou son jour est inconnu). Le tag d'une personne est un bouton souligné qui ouvre sa fiche (nom, service, présence, « (vous) »
   pour l'agent lui-même) ; « Écrire » y ouvre la conversation directe avec elle, ou « Nouveau message » à son nom s'il
   n'y en a pas encore. `@tout le monde` et les groupes ne sont pas cliquables, donc pas soulignés.
 - **Alertes de mention.** Quand un collègue mentionne l'agent (par son nom, `@everyone` ou un groupe), la cloche du
@@ -337,8 +341,12 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   conversation ; « Un message vous mentionne. » en attendant ou si cette lecture échoue). « Ouvrir » ouvre la conversation dans la page (`?conversation=<id>`, sans
   rechargement) et marque l'alerte lue, comme ouvrir la conversation depuis la liste ou « Marquer comme lu ». Une
   mention donne une seule alerte, bien qu'elle arrive avec le signal du message ; aucune n'est créée pour la
-  conversation que l'agent lit. Les alertes vivent en mémoire de la page pour le compte connecté : un rechargement,
-  ou un autre compte qui se connecte, les oublie.
+  conversation que l'agent lit. Les alertes vivent en mémoire de la page pour le compte connecté : un autre compte
+  qui se connecte les oublie. Le socket ne vit que sur cette page : à son ouverture, les mentions envoyées entre-temps
+  sont retrouvées (MAIR-1421 F51) en lisant une fois les messages non lus des cinq dernières conversations qui en ont
+  (pas celle ouverte) ; ceux qui nomment l'agent ou « tout le monde » deviennent des alertes, datées par leur message.
+  Une mention de groupe n'est pas retrouvée (la page ne connaît pas les groupes de l'agent) ; rien n'est stocké dans
+  le navigateur.
 - **Actions d'un message et réponse (MAIR-1167).** Survoler une bulle, lui donner le focus clavier (chaque bulle qui a
   des actions est focalisable) ou un appui long sur écran tactile affiche `MessageActionsToolbar` (`IconButton` de la
   lib avec leur `ToolTip`) : « Réagir », « Répondre », et sur mes messages « Modifier » et « Supprimer ». « Répondre »

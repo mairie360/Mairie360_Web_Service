@@ -21,7 +21,7 @@ tab is gone, the sessions of an account live in its record, and the Services and
 from the console (the service of an agent is still chosen in the user modal).
 
 - **Counters**: « Utilisateurs » with « ↗ N actifs » (a one-row read of the active accounts, also done by
-  the server render), « Rôles » with « Modèles d’accès », « Groupes » with « Équipes de la mairie » (BFF
+  the server render; MAIR-1421: both count the accounts of the list's search, state and role filters aside), « Rôles » with « Modèles d’accès », « Groupes » with « Équipes de la mairie » (BFF
   User gives no member count per group, so the number of assignments of the mockup is not shown).
 - **Header search** « Rechercher un agent… »: BFF User serves no global `/search`, so the field of the
   shared header searches the agents: typing opens the Users tab on that search (page 1).
@@ -91,7 +91,9 @@ at most 64 characters without `<` or `>`, e-mail up to 320, phone up to 32 chara
 made of digits, spaces, `.`, `-`, `(`, `)` and an optional leading `+`, temporary
 password of a new account of 12 to 255 characters (an administrator never changes the
 password of an existing account: the agent uses « Mot de passe oublié »), descriptions up to 2 000. The browser refuses an invalid value with a
-French hint before any request. A 400 that still arrives with field details is explained
+French hint before any request. The phone is sent as Core reads it (MAIR-1421): a French number as `FR`
+and its digits, an international one with its `+`; any other value is refused on the phone before any request, and
+a 400 whose message names a field (« Invalid `phone_number` ») is reported on that field, never on the password. A 400 that still arrives with field details is explained
 per field ("Prénom : ne doit pas contenir les caractères < ou >") instead of the generic
 message.
 
