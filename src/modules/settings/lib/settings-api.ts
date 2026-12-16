@@ -85,10 +85,7 @@ export async function loadPasskeys() {
 export type PasskeyProof = { current_password: string } | { code: string };
 
 export async function passkeyOptions(proof: PasskeyProof) {
-  // The pinned contract does not declare this body yet, so the generated operation sends none: the proof rides on
-  // `transformRequest` until the contract that declares it is pinned.
-  const body = JSON.stringify(proof);
-  return (await bffSettings.postSettingsPasskeysOptions({ transformRequest: [() => body], headers: { 'Content-Type': 'application/json' } })).data;
+  return (await bffSettings.postSettingsPasskeysOptions(proof)).data;
 }
 
 export async function registerPasskey(body: SettingsPasskeyRegister) {
