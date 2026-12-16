@@ -985,7 +985,7 @@ test('MAIR-1323 un-ticking a content ticked by mistake reaches the BFF and shows
   assert.deepEqual(untick.body, { chapterId: receipt.chapter.id, completed: false });
   assert.doesNotMatch(view.text(), /ne permet pas encore de décocher|Progression non enregistrée/);
   // The progress the BFF answered is shown: the chapter is to do again.
-  assert.match(view.text(), /0 \/ 1 chapitres/);
+  assert.match(view.text(), /Progression 0 \/ 1 · 0 %/);
 
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: receipt });
   assert.equal(await view.act(() => view.props('CoursePlayer').onContentComplete(view.props('CoursePlayer').course, { ...receipt, content: { ...receipt.content, completed: true } })), true);
