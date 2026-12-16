@@ -1,7 +1,7 @@
 "use client";
-import { Palette } from "lucide-react";
+import { Sun } from "lucide-react";
 import { useRef, useState } from 'react';
-import { Panel, SegmentedControl, SelectField, Slider } from '@mairie360/lib-components/primitives';
+import { Panel, SelectField, Slider } from '@mairie360/lib-components/primitives';
 import type { SettingsAppearance } from '@mairie360/bff-mairie360-openapi/model';
 import { choices, defaults, FONT_SIZE, listValue } from '../../preferences';
 
@@ -11,11 +11,13 @@ export interface AppearancePreferencesProps {
   save: (patch: Partial<SettingsAppearance>, receipt: string) => Promise<unknown>;
 }
 
-type Density = (typeof choices.density)[number]['value'];
+/** The marks under the size slider (artifact), read with it through its description. */
+export const FONT_SIZE_SCALE = ['Petit', 'Normal', 'Grand'] as const;
 
 /**
- * « Apparence » of the V2 mock-up (MAIR-912): font, text size and density save at once, with a toast. The theme is
- * not offered: the page is always light (MAIR-851). A refused value goes back to the confirmed one.
+ * « Affichage » of the Apparence tab (MAIR-912; MAIR-1384, artifact): text size, font and density save at once, with a
+ * toast. The theme is not offered: the page is always light (MAIR-851). A refused value goes back to the confirmed one.
+ * The artifact's « Aperçu en direct » card waits for its rule to be decided (MAIR-1384).
  */
 export const AppearancePreferences = ({ values, disabled, save }: AppearancePreferencesProps) => {
   const confirmedSize = values.font_size ?? defaults.font_size;
@@ -28,20 +30,24 @@ export const AppearancePreferences = ({ values, disabled, save }: AppearancePref
     if (size === null || size === sending.current) return;
     if (size === confirmedSize) { setSize(null); return; }
     sending.current = size;
-    void save({ font_size: size }, `Taille du texte : ${size} px`).catch(() => undefined)
+    void save({ font_size: size }, `Taille de police : ${size} px`).catch(() => undefined)
       .finally(() => { sending.current = null; setSize(null); });
   };
   const keep = (promise: Promise<unknown>) => { void promise.catch(() => undefined); };
-  return <Panel icon={Palette} title="Apparence" description="Les changements s’appliquent immédiatement à toute l’interface." className="settings-appearance">
-    <div className="space-y-5">
-      <SelectField id="settings-font-family" label="Police de caractères" options={choices.font_family} placeholder={null} disabled={disabled}
-        value={listValue('font_family', values.font_family)}
-        onChange={(value) => keep(save({ font_family: value }, 'Police de caractères enregistrée'))} />
-      <Slider id="settings-font-size" label="Taille du texte" min={FONT_SIZE.min} max={FONT_SIZE.max} step={1} disabled={disabled}
+  return <Panel icon={Sun} title="Affichage" description="Les réglages s’appliquent à tous les modules." className="settings-appearance" divider>
+    <div className="settings-appearance-fields">
+      <Slider id="settings-font-size" label="Taille de police" min={FONT_SIZE.min} max={FONT_SIZE.max} step={1} disabled={disabled}
         value={Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, shownSize))} format={(value) => `${value} px`}
+        hint={<span className="settings-font-scale">{FONT_SIZE_SCALE.map(mark => <span key={mark}>{mark}</span>)}</span>}
         onChange={setSize} onPointerUp={commitSize} onKeyUp={commitSize} onBlur={commitSize} />
-      <SegmentedControl label="Densité de l’interface" options={choices.density.map(({ value, label }) => ({ key: value as Density, label, disabled }))} value={listValue('density', values.density) as Density}
-        onChange={(value) => { if (!disabled) keep(save({ density: value }, 'Densité enregistrée')); }} />
+      <div className="settings-field-grid">
+        <SelectField id="settings-font-family" label="Police" options={choices.font_family} placeholder={null} disabled={disabled}
+          value={listValue('font_family', values.font_family)}
+          onChange={(value) => keep(save({ font_family: value }, 'Police enregistrée'))} />
+        <SelectField id="settings-density" label="Densité" options={choices.density} placeholder={null} disabled={disabled}
+          value={listValue('density', values.density)}
+          onChange={(value) => keep(save({ density: value }, 'Densité enregistrée'))} />
+      </div>
     </div>
   </Panel>;
 };

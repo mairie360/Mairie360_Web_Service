@@ -90,7 +90,7 @@ test('MAIR-818 a colleague’s message appears in the open conversation without 
   expect(JSON.parse(String(frame.payload))).toMatchObject({ type: 'NEW_MSG', conversationId });
   // In the open thread's bubbles, not the list preview, which shows the last message too.
   await expect(page.locator('[data-messaging-message-id]', { hasText: realtimeMessage })).toBeVisible({ timeout: 5_000 });
-  await expect(page.getByText('Réception des messages retardée')).toHaveCount(0);
+  await expect(page.getByText('Réception automatique retardée')).toHaveCount(0);
 });
 
 test('MAIR-1182 a colleague mentions the agent: one bell alert, which opens the conversation', async ({ page, context, baseURL, request }) => {

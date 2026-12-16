@@ -27,4 +27,11 @@ describe('event form values (MAIR-608)', () => {
     expect(eventValues(stored).visibility).toBe('public');
     expect(submittedEventValues({ ...draft, visibility: 'private' }, true).visibility).toBe('private');
   });
+  it('MAIR-1380: a new event starts with its end date on its start day, an explicit end is kept', () => {
+    const draft = defaultEventValues({ date: '2026-10-21' }, 'meeting');
+    expect(draft.endDate).toBe(draft.date);
+    expect(draft.endDate).not.toBe('');
+    expect(defaultEventValues({ date: '2026-10-21', endDate: '2026-10-23' }, 'meeting').endDate).not.toBe(draft.date);
+    expect(defaultEventValues(undefined, 'meeting').endDate).toBe('');
+  });
 });

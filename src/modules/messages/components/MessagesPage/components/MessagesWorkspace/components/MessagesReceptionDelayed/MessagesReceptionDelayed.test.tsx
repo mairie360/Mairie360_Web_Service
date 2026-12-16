@@ -13,20 +13,21 @@ describe('MessagesReceptionDelayed', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('MAIR-1161 shows a small lib warning Alert once the connection is lost, announced without taking the focus', async () => {
+  it('MAIR-1161 / MAIR-1381 shows a warning pill and « Réessayer la réception » once the connection is lost, announced without taking the focus', async () => {
     const onRetry = vi.fn();
     const { container, rerender } = render(<><button type="button">Ailleurs</button><MessagesReceptionDelayed state="connected" onRetry={onRetry} /></>);
     const elsewhere = screen.getByRole('button', { name: 'Ailleurs' }); elsewhere.focus();
     rerender(<><button type="button">Ailleurs</button><MessagesReceptionDelayed state="offline" onRetry={onRetry} /></>);
-    const alert = container.querySelector('[data-m360-component~="Alert"]')!;
-    expect(alert).toHaveAttribute('data-tone', 'warning');
-    expect(alert).toHaveAttribute('data-size', 's');
-    expect(alert).toHaveTextContent('Réception des messages retardée');
-    expect(alert.closest('[aria-live="polite"]')).not.toBeNull();
+    // MAIR-1381 (artifact `receptionPill`): a discreet warning pill, not a banner.
+    expect(container.querySelector('[data-m360-component~="Alert"]')).toBeNull();
+    const pill = container.querySelector('[data-m360-component~="StatusPill"]')!;
+    expect(pill).toHaveAttribute('data-tone', 'warning');
+    expect(pill).toHaveTextContent('Réception automatique retardée');
+    expect(pill.closest('[aria-live="polite"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Ailleurs' })).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer la réception' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     rerender(<><button type="button">Ailleurs</button><MessagesReceptionDelayed state="connected" onRetry={onRetry} /></>);
-    expect(container.querySelector('[data-m360-component~="Alert"]')).toBeNull();
+    expect(container.querySelector('[data-m360-component~="StatusPill"]')).toBeNull();
   });
 });

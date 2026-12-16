@@ -28,6 +28,8 @@ test.describe('administrator', () => {
     await editor.getByLabel('Prénom', { exact: true }).fill(firstName);
     await editor.getByLabel('Nom', { exact: true }).fill(lastName);
     await editor.getByLabel('Adresse e-mail').fill(email);
+    // MAIR-1383: the role is chosen with the account (required, like the artifact); the next journey replaces it.
+    await editor.getByLabel('Rôle', { exact: true }).selectOption({ label: 'User' });
     await editor.getByLabel('Mot de passe temporaire').fill('Parcours-E2E-2026!');
     await editor.getByRole('button', { name: 'Créer le compte' }).click();
 
@@ -48,6 +50,16 @@ test.describe('administrator', () => {
 
     await expect(page.getByText(`Le compte de ${fullName} est à jour.`)).toBeVisible();
     await expect(row).toContainText('Responsable');
+  });
+
+  test('reads the security tab: the two-factor policy, the agents and the alerts', async ({ page }) => {
+    // MAIR-1383: nothing is written, the policy of the stack stays as seeded.
+    await page.getByRole('tab', { name: 'Sécurité' }).click();
+    await expect(page.getByRole('heading', { name: 'Double authentification', exact: true })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Rendre la double authentification obligatoire' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Double authentification des agents' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Alertes de sécurité récentes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   });
 
   test('deletes the user account, which is archived', async ({ page }) => {

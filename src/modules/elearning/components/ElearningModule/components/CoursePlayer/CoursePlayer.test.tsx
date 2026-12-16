@@ -28,8 +28,11 @@ describe('CoursePlayer', () => {
     renderPlayer({ onExit, onContentComplete: vi.fn() });
     expect(screen.getByRole('heading', { level: 1, name: 'RGPD' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
-    expect(screen.getByText('Chapitre 2 sur 2 · 10 min')).toBeVisible();
-    expect(screen.getByRole('progressbar', { name: '1 / 2 chapitres' })).toBeInTheDocument();
+    expect(screen.getByText('Chapitre 2 sur 2')).toBeVisible();
+    // MAIR-1382: « Progression », with « 1 / 2 · n % » on its right.
+    expect(screen.getByRole('progressbar', { name: 'Progression' })).toBeInTheDocument();
+    expect(screen.getByText(/^1 \/ 2 · \d+ %$/)).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: 'Sommaire' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Terminer' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Précédent' }));
     expect(screen.getByRole('heading', { name: 'Introduction' })).toBeVisible();

@@ -503,7 +503,8 @@ describe("Projects page", () => {
     render(<ProjectsPage />);
     await user.click(await screen.findByRole("button", { name: `Actions pour ${project.title}` }));
     await user.click(screen.getByRole("menuitem", { name: "Dupliquer" }));
-    expect(await screen.findByText("Duplication du projet en cours…")).toBeTruthy();
+    // MAIR-1215: the status region outside the list announces it; the text under the filters is aria-hidden.
+    expect(await screen.findByText("Duplication du projet en cours…", { selector: '[role="status"]' })).toBeTruthy();
     await user.click(screen.getByRole("radio", { name: "Grille" }));
     await user.type(screen.getByPlaceholderText("Rechercher un projet, une étiquette…"), "éclairage");
     await waitFor(() => {
@@ -519,7 +520,7 @@ describe("Projects page", () => {
       return pageBody(query, [project, copy]);
     });
     resolveCopy(fixtures.projectDetails(copy));
-    await waitFor(() => expect(screen.queryByText("Duplication du projet en cours…")).toBeNull());
+    await waitFor(() => expect(screen.queryAllByText("Duplication du projet en cours…")).toHaveLength(0));
     const expectedQuery = { q: undefined, status: "all", priority: "all", dueBefore: undefined, view: "grid", page: 1, limit: 50 };
     expect(getProjectsPage.mock.calls.at(-1)[0]).toEqual(expectedQuery);
     expect(screen.getByPlaceholderText("Rechercher un projet, une étiquette…").value).toBe("");
@@ -598,7 +599,10 @@ describe("Projects page", () => {
     expect(screen.queryByRole("navigation", { name: "Pagination des projets" })).toBeNull();
     vi.mocked(getProjectsPage).mockResolvedValueOnce(fixtures.projectsPage([]));
     await user.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("0 projets")).toBeTruthy();
+    // MAIR-1379: an empty first page has no pagination footer; the recovered read clears the error.
+    await waitFor(() => expect(screen.queryByText("La pagination reçue est incohérente. Réessayez le chargement des projets.")).toBeNull());
+    await waitFor(() => expect(vi.mocked(getProjectsPage).mock.calls.length).toBeGreaterThanOrEqual(2));
+    expect(screen.queryByRole("navigation", { name: "Pagination des projets" })).toBeNull();
   });
 
   it("shows loading and then an empty BFF-backed board without inventing a project", async () => {

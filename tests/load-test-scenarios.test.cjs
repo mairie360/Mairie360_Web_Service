@@ -10,7 +10,8 @@ const script = readFileSync(join(__dirname, '..', 'load-test.js'), 'utf8');
 const list = (name) => new RegExp(`const ${name} = \\[([^\\]]*)\\]`).exec(script)?.[1].split(',').map((entry) => entry.trim()).filter(Boolean);
 
 test('the load test runs two scenarios of a fixed size, whatever the number of sections', () => {
-  const scenarios = /scenarios: \{([^]*?)\n  \},\n  thresholds/.exec(script)?.[1] ?? '';
+  // MAIR-1406: moduleScenarios only drops `writes` for a module pass without write journey (LOAD_TEST_MODULE).
+  const scenarios = /scenarios: moduleScenarios\(\{([^]*?)\n  \}\),\n  thresholds/.exec(script)?.[1] ?? '';
   assert.deepEqual([...scenarios.matchAll(/^\s{4}(\w+): \{/gm)].map((match) => match[1]), ['reads', 'writes']);
   assert.match(scenarios, /reads: \{ executor: 'ramping-vus', startVUs: 0, stages: STAGES, exec: 'reads'/);
   assert.match(scenarios, /writes: \{ executor: 'constant-vus', vus: 3, duration: '1m40s', exec: 'writes' \}/);

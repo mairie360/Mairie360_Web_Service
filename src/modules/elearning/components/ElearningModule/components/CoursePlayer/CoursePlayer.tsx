@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { ArrowLeft, ArrowRight, Check, Flag } from 'lucide-react';
 import { AppShell } from '@mairie360/lib-components/shell';
 import { Button, Caption, ProgressMeter, StatusPill, Text, useToast } from '@mairie360/lib-components/primitives';
 
@@ -161,14 +162,21 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
 
   const exit = () => { if (!pending.current) onExit(); };
 
+  // MAIR-1382 (artifact `.focus-bar`): « Quitter la formation » after its arrow, the 700 title, « Progression » with
+  // « 2 / 5 · 40 % » on its right over the 8 px track.
   const bar = (
-    <div className="flex w-full flex-wrap items-center gap-3 px-4 py-2">
-      <Button variant="ghost" tone="neutral" label="Quitter la formation" onClick={exit} disabled={busy} />
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex w-full flex-wrap items-center gap-3.5 px-4 py-2">
+      <Button variant="ghost" tone="neutral" icon={ArrowLeft} label="Quitter la formation" onClick={exit} disabled={busy} />
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
         {course.category ? <Caption>{course.category}</Caption> : null}
-        <h1 className="truncate text-base font-semibold leading-6">{course.title}</h1>
+        <h1 className="truncate text-[length:var(--mairie-text-m)] font-bold">{course.title}</h1>
       </div>
-      <ProgressMeter label={`${summary.completedChapters} / ${chapters.length} chapitres`} value={progress} size="s" className="w-full sm:w-56" />
+      <div className="relative w-full sm:w-60" data-player-progress>
+        <ProgressMeter size="s" label="Progression" value={progress} showValue={false} />
+        <Text as="span" size="s" tone="muted" className="absolute right-0 top-0 tabular-nums">
+          {summary.completedChapters} / {chapters.length} · {Math.round(progress)} %
+        </Text>
+      </div>
     </div>
   );
 
@@ -191,9 +199,12 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
   }
 
   // RGAA 12.6: the chapter actions and « Chapitre terminé » sit in a named landmark, not loose after the main area.
+  // MAIR-1382 (artifact `.focus-foot`): « Précédent » alone on the left; « Marquer comme terminé » (main action) and
+  // « Suivant » (outlined until the chapter is done) on the right, each with its icon.
   const footer = (
-    <div role="region" aria-label="Actions du chapitre" className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3">
-      <Button variant="outline" tone="neutral" label="Précédent" disabled={index === 0 || busy} onClick={() => setCurrentId(chapters[index - 1]?.id)} />
+    <div role="region" aria-label="Actions du chapitre" className="flex w-full flex-wrap items-center gap-2.5 px-4 py-3">
+      <Button variant="outline" tone="neutral" icon={ArrowLeft} label="Précédent" disabled={index === 0 || busy} onClick={() => setCurrentId(chapters[index - 1]?.id)} />
+      <span className="flex-1" />
       {chapter.completed ? (
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill dot tone="success" label="Chapitre terminé" />
@@ -202,12 +213,14 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
           ) : null}
         </div>
       ) : (
-        <Button tone="success" label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || remaining.length === 0} onClick={completeChapter} />
+        <Button icon={Check} label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || remaining.length === 0} onClick={completeChapter} />
       )}
       {last ? (
-        <Button label="Terminer" disabled={!completed || busy} onClick={() => setFinished(true)} />
+        <Button variant={chapter.completed ? 'solid' : 'outline'} tone={chapter.completed ? 'primary' : 'neutral'} icon={Flag} iconPosition="end"
+          label="Terminer" disabled={!completed || busy} onClick={() => setFinished(true)} />
       ) : (
-        <Button label="Suivant" disabled={busy} onClick={() => setCurrentId(chapters[index + 1]?.id)} />
+        <Button variant={chapter.completed ? 'solid' : 'outline'} tone={chapter.completed ? 'primary' : 'neutral'} icon={ArrowRight} iconPosition="end"
+          label="Suivant" disabled={busy} onClick={() => setCurrentId(chapters[index + 1]?.id)} />
       )}
     </div>
   );

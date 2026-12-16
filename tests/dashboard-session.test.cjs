@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { afterEach, beforeEach, test } = require('node:test');
+const { forgedSessionJwt, signedSessionJwt } = require('./support/session-key.cjs');
 require('./support/load-ts.cjs');
 const { NextRequest } = require('next/server');
 const { middleware, config } = require('../src/middleware.ts');
@@ -12,7 +13,7 @@ const originalFetch = global.fetch;
 const originalLogin = process.env.LOGIN_FRONT_URL;
 const originalDashboard = process.env.MAIRIE360_FRONT_URL;
 const destinations = [];
-const token = exp => `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({exp})).toString('base64url')}.test-signature`;
+const token = exp => signedSessionJwt({exp});
 const request = (pathname='/', cookie, method='GET') => new NextRequest(`https://dashboard.test.example${pathname}`, {
   method, headers: cookie === undefined ? {} : {cookie:`accessToken=${cookie}`},
 });
@@ -29,8 +30,8 @@ afterEach(()=>{
   if(originalDashboard===undefined)delete process.env.MAIRIE360_FRONT_URL;else process.env.MAIRIE360_FRONT_URL=originalDashboard;
 });
 
-test('an anonymous page resumes at its configured frontend before a bootstrap read',()=>{
-  const response=middleware(request('/?project=retained'));
+test('an anonymous page resumes at its configured frontend before a bootstrap read',async ()=>{
+  const response=await middleware(request('/?project=retained'));
   assert.equal(response.status,307);
   assert.equal(new URL(response.headers.get('location')).origin,'https://dashboard.test.example');
   assert.equal(new URL(response.headers.get('location')).pathname,'/api/auth/resume');
@@ -39,13 +40,13 @@ test('an anonymous page resumes at its configured frontend before a bootstrap re
 });
 
 for(const file of ['docker-compose-security.yml','docker-compose-performance.yml']){
-  test(`isolated frontend readiness in ${file} has a safe configured Login without changing the probe`,()=>{
+  test(`isolated frontend readiness in ${file} has a safe configured Login without changing the probe`,async ()=>{
     const service=yaml.load(fs.readFileSync(path.join(__dirname,'..',file),'utf8')).services['mairie360-front'];
     process.env.LOGIN_FRONT_URL=service.environment.LOGIN_FRONT_URL;
     process.env.MAIRIE360_FRONT_URL=service.environment.MAIRIE360_FRONT_URL;
     const probe=service.healthcheck.test;
     assert.deepEqual(probe,['CMD','curl','-fsS','-o','/dev/null','http://localhost:5000/']);
-    const response=middleware(new NextRequest(probe.at(-1)));
+    const response=await middleware(new NextRequest(probe.at(-1)));
     assert.equal(response.status,307);
     assert.equal(new URL(response.headers.get('location')).pathname,'/api/auth/resume');
     assert.equal(new URL(response.headers.get('location')).origin,new URL(service.environment.MAIRIE360_FRONT_URL).origin);
@@ -53,8 +54,8 @@ for(const file of ['docker-compose-security.yml','docker-compose-performance.yml
   });
 }
 
-test('a known-expired cookie uses local resume without automatically revoking the session',()=>{
-  const response=middleware(request('/',token(1)));
+test('a known-expired cookie uses local resume without automatically revoking the session',async ()=>{
+  const response=await middleware(request('/',token(1)));
   assert.equal(response.status,307);
   assert.equal(new URL(response.headers.get('location')).pathname,'/api/auth/resume');
   assert.equal(response.headers.get('cache-control'),'no-store');
@@ -62,8 +63,8 @@ test('a known-expired cookie uses local resume without automatically revoking th
 });
 
 for(const [method,status] of [['HEAD',307],['POST',401]]){
-  test(`anonymous page ${method} responds with ${status}, never forwards a mutation`,()=>{
-    const response=middleware(request('/',undefined,method));
+  test(`anonymous page ${method} responds with ${status}, never forwards a mutation`,async ()=>{
+    const response=await middleware(request('/',undefined,method));
     assert.equal(response.status,status);
     assert.equal(response.headers.get('cache-control'),'no-store');
   });
@@ -71,7 +72,7 @@ for(const [method,status] of [['HEAD',307],['POST',401]]){
 
 for(const path of ['/dashboard/bootstrap','/health','/check_apis']){
   test(`anonymous data ${path} receives JSON401, not a cross-origin redirect`,async()=>{
-    const response=middleware(request(path));
+    const response=await middleware(request(path));
     assert.equal(response.status,401);
     assert.equal(response.headers.get('location'),null);
     assert.equal(response.headers.get('cache-control'),'no-store');
@@ -80,33 +81,34 @@ for(const path of ['/dashboard/bootstrap','/health','/check_apis']){
   });
 }
 
-test('a rejected data mutation is not redirected or replayed',()=>{
-  const response=middleware(request('/dashboard/bootstrap',token(1),'POST'));
+test('a rejected data mutation is not redirected or replayed',async ()=>{
+  const response=await middleware(request('/dashboard/bootstrap',token(1),'POST'));
   assert.equal(response.status,401);assert.equal(response.headers.get('location'),null);
 });
 
 for(const value of ['', 'javascript:alert(1)', 'https://user:pass@dashboard.test.example/']){
-  test(`unavailable or unsafe public frontend ${JSON.stringify(value)} fails closed`,()=>{
+  test(`unavailable or unsafe public frontend ${JSON.stringify(value)} fails closed`,async ()=>{
     process.env.MAIRIE360_FRONT_URL=value;
-    const response=middleware(request());
+    const response=await middleware(request());
     assert.equal(response.status,503);assert.equal(response.headers.get('location'),null);
     assert.equal(response.headers.get('cache-control'),'no-store');
   });
 }
 
-test('a finite unexpired JWT preserves the nonce CSP without pretending signature validation',()=>{
-  const response=middleware(request('/',token(4102444800)));
+test('MAIR-1293 an unexpired JWT signed by the authentication service keeps the nonce CSP; a forged one resumes',async ()=>{
+  const response=await middleware(request('/',token(4102444800)));
   assert.equal(response.status,200);
   const nonce=response.headers.get('x-middleware-request-x-nonce');assert.ok(nonce);
   assert.match(response.headers.get('content-security-policy'),new RegExp(`nonce-${nonce}`));
-  assert.equal(middleware(request('/','opaque-session-token')).status,307);
+  assert.equal((await middleware(request('/','opaque-session-token'))).status,307);
+  assert.equal((await middleware(request('/',forgedSessionJwt({exp:4102444800})))).status,307);
 });
 
-for(const pathname of ['/openapi.json','/swagger.json'])test(`metadata ${pathname} is unavailable without a BFF request`,()=>{
-  const response=middleware(request(pathname));assert.equal(response.status,404);assert.equal(response.headers.get('location'),null);
+for(const pathname of ['/openapi.json','/swagger.json'])test(`metadata ${pathname} is unavailable without a BFF request`,async ()=>{
+  const response=await middleware(request(pathname));assert.equal(response.status,404);assert.equal(response.headers.get('location'),null);
 });
 
-test('metadata JSON paths are explicitly covered despite their file extension',()=>{
+test('metadata JSON paths are explicitly covered despite their file extension',async ()=>{
   assert.ok(config.matcher.includes('/openapi.json'));assert.ok(config.matcher.includes('/swagger.json'));
 });
 
@@ -156,9 +158,9 @@ test('a missing Login URL yields an actionable refusal and permits a corrected e
 });
 
 for (const cookie of [undefined, token(1)]) {
-  test(`missing/expired access on a protected document requests owner recovery without exposing its API-scoped refresh`, () => {
+  test(`missing/expired access on a protected document requests owner recovery without exposing its API-scoped refresh`, async () => {
     process.env.MAIRIE360_FRONT_URL = 'https://dashboard.test.example/';
-    const response = middleware(request('/?project=retained&task=42', cookie));
+    const response = await middleware(request('/?project=retained&task=42', cookie));
     assert.equal(response.status, 307);
     const destination = new URL(response.headers.get('location'));
     assert.equal(destination.origin, 'https://dashboard.test.example');
@@ -169,10 +171,10 @@ for (const cookie of [undefined, token(1)]) {
   });
 }
 
-test('page guard preserves refresh credentials for the owner and never tries a GET renewal itself', () => {
+test('page guard preserves refresh credentials for the owner and never tries a GET renewal itself', async () => {
   process.env.MAIRIE360_FRONT_URL = 'https://dashboard.test.example/';
   global.fetch = () => assert.fail('document guard never performs renewal or revocation');
-  const response = middleware(new NextRequest('https://dashboard.test.example/', { headers: { cookie: 'refreshToken=disposable-cookie-only-on-api' } }));
+  const response = await middleware(new NextRequest('https://dashboard.test.example/', { headers: { cookie: 'refreshToken=disposable-cookie-only-on-api' } }));
   assert.equal(response.status, 307);
   assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(new URL(response.headers.get('location')).pathname, '/api/auth/resume');

@@ -40,17 +40,18 @@ export const IndicatorCard = ({ label, value, icon, caption, gauge, linkLabel, a
     >
       <span className="flex w-full items-center justify-between gap-2">
         <BodySmall as="span" tone="muted">{label}</BodySmall>
-        {/* MAIR-1257 (artifact `.metric .accent`): 28 px chip. */}
+        {/* MAIR-1257 (artifact `.metric .accent`): 28 px chip. MAIR-1382: the link line weighs 550, as `.metric .go`. */}
         <IconChip icon={icon} tone="module" color="training" size="s" />
       </span>
       <Metric as="span" tone={alert ? 'danger' : 'default'}>{value}</Metric>
       {caption ? <Caption as="span" tone="muted">{caption}</Caption> : null}
       {percent !== undefined ? (
         <span aria-hidden="true" data-gauge={percent} className="block h-1.5 w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)]">
-          <span className="block h-full rounded-full bg-[var(--mairie-action-background)]" style={{ width: `${percent}%` }} />
+          {/* A whole percentage: the lib stylesheet carries every `w-[0%]`…`w-[100%]` (the CSP refuses style attributes). */}
+          <span className={`block h-full rounded-full bg-[var(--mairie-action-background)] w-[${percent}%]`} />
         </span>
       ) : null}
-      <span className="mt-auto inline-flex items-center gap-1 pt-1.5 text-sm font-medium text-[var(--mairie-accent)]" data-indicator-link>
+      <span className="mt-auto inline-flex items-center gap-1 pt-1.5 text-[length:var(--mairie-text-s)] font-[550] text-[var(--mairie-accent)]" data-indicator-link>
         {linkLabel}
         <Icon icon={ArrowRight} size="xs" />
       </span>

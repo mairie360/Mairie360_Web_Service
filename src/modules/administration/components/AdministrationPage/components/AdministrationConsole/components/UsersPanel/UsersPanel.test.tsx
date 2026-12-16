@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { UsersPanel } from './UsersPanel';
+import { UsersPanel, USERS_UNAVAILABLE } from './UsersPanel';
 import { lastLoginLabel } from './users-model';
 import { userRow } from '@tests/component/administration/users-fixtures';
 
@@ -56,13 +56,41 @@ describe('UsersPanel', () => {
     expect(runAction).toHaveBeenCalledWith('reactivate-user-2', 'Compte réactivé', expect.any(Function));
   });
 
-  it('MAIR-904 offers « Effacer les filtres » when nothing matches', async () => {
+  it('MAIR-904 / MAIR-1383 offers « Réinitialiser les filtres » when nothing matches, without the table header', async () => {
     const clearFilters = vi.fn();
     list.current = baseList([], { filtered: true, clearFilters });
     render(<UsersPanel roles={[]} busyAction={null} runAction={vi.fn(async () => true)} onTotalChange={vi.fn()} currentUserId={1} />);
-    expect(screen.getByText('Aucun utilisateur ne correspond')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Aucun utilisateur ne correspond' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }));
     expect(clearFilters).toHaveBeenCalled();
+  });
+
+  it('MAIR-1383 a failed read without rows hides the search and the filters and says the accounts are unavailable', async () => {
+    const loadUsers = vi.fn();
+    list.current = baseList([], { usersError: 'Le service d’administration est momentanément indisponible. Réessayez plus tard.', loadUsers });
+    render(<UsersPanel roles={[]} busyAction={null} runAction={vi.fn(async () => true)} onTotalChange={vi.fn()} currentUserId={1} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Impossible de charger les utilisateurs' })).toBeTruthy();
+    expect(screen.getByText(USERS_UNAVAILABLE)).toBeTruthy();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nouvel utilisateur' })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
+    expect(loadUsers).toHaveBeenCalled();
+  });
+
+  it('MAIR-1383 keeps a specific reason (an expired session) as the description of the failed read', () => {
+    list.current = baseList([], { usersError: 'Authentification requise. Reconnectez-vous au portail Mairie360.' });
+    render(<UsersPanel roles={[]} busyAction={null} runAction={vi.fn(async () => true)} onTotalChange={vi.fn()} currentUserId={1} />);
+    expect(screen.getByText('Authentification requise. Reconnectez-vous au portail Mairie360.')).toBeTruthy();
+  });
+
+  it('MAIR-1383 the cross of the search field empties the search', async () => {
+    const clearSearch = vi.fn();
+    list.current = baseList(undefined, { searchInput: 'Chlo', clearSearch });
+    render(<UsersPanel roles={[]} busyAction={null} runAction={vi.fn(async () => true)} onTotalChange={vi.fn()} currentUserId={1} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
+    expect(clearSearch).toHaveBeenCalled();
   });
 
   // MAIR-1259 (design-match): the list reads « 2 juil. 2026 » like the artifact; the user record keeps the time.
@@ -74,7 +102,7 @@ describe('UsersPanel', () => {
     expect(lastLoginLabel({ last_login_at: null })).toBe('Jamais');
   });
 
-  it('MAIR-923 creates an account, attaches its service and waits for the list readback', async () => {
+  it('MAIR-923 / MAIR-1383 creates an account, attaches its service and its role and waits for the list readback', async () => {
     list.current = baseList();
     const current = list.current as { confirmMutation: () => void; loadUsers: () => void };
     render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
@@ -86,9 +114,12 @@ describe('UsersPanel', () => {
     await userEvent.type(within(modal).getByLabelText(/^Mot de passe temporaire/), 'Temp0raire!2026');
     await waitFor(() => expect(within(modal).getByRole('option', { name: 'Urbanisme' })).toBeTruthy());
     await userEvent.selectOptions(within(modal).getByLabelText(/^Service/), '4');
+    await userEvent.selectOptions(within(modal).getByLabelText(/^Rôle/), '9');
     await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
-    expect(api.createUser).toHaveBeenCalledWith(expect.objectContaining({ first_name: ' Denis ', last_name: 'Petit', email: 'denis@mairie.test', phone_number: null }));
+    // No phone at the creation (artifact): the body carries the identity and the password only.
+    expect(api.createUser).toHaveBeenCalledWith({ first_name: ' Denis ', last_name: 'Petit', email: 'denis@mairie.test', password: 'Temp0raire!2026' });
     expect(api.setUserService).toHaveBeenCalledWith(12, 4);
+    expect(api.addRoleToUser).toHaveBeenCalledWith(12, 9);
     expect(runWrite).toHaveBeenCalledWith('create-user', 'Compte créé : Denis Petit', expect.any(Function), current.loadUsers);
     expect(current.confirmMutation).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nouvel utilisateur' })).toBeNull());

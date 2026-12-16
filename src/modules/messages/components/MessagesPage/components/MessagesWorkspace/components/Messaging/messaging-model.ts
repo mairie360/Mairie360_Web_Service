@@ -139,8 +139,8 @@ export const unreadMessageIds = (messages: MessagingMessage[], unreadCount: numb
   return incoming.slice(-count).map((message) => String(message.id));
 };
 
-/** « 1 nouveau message » / « N nouveaux messages ». */
-export const newMessagesLabel = (count: number) => (count === 1 ? '1 nouveau message' : `${count} nouveaux messages`);
+/** « 1 message non lu » / « N messages non lus », the text of the unread pill (MAIR-1381, artifact `.unread-pop`). */
+export const newMessagesLabel = (count: number) => (count === 1 ? '1 message non lu' : `${count} messages non lus`);
 
 /** MAIR-1162: « Envoyé » under my last confirmed message (the server messages are confirmed sends). */
 export const withSentStatus = (messages: MessagingMessage[]): MessagingMessage[] => {

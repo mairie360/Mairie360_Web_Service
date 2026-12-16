@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { trainingTimeResponse } from '@tests/support/elearning/elearning-fixtures';
 import { LearnerMetrics, type ElearningTrainingTime } from './LearnerMetrics';
 
-const metrics = { inProgress: 2, mandatoryToFinish: 3, nextDeadline: '30 novembre 2026', completed: 4, completedInYear: 1, year: 2026, available: 9 };
+const metrics = { inProgress: 2, mandatoryToFinish: 3, nextDeadline: '30 nov.', nextDeadlineSoon: false, completed: 4, completedInYear: 1, completedInMonth: 1, year: 2026, available: 9 };
 const trainingTime = trainingTimeResponse(2026) as ElearningTrainingTime;
 
 describe('LearnerMetrics', () => {
@@ -15,7 +15,8 @@ describe('LearnerMetrics', () => {
     const onSelect = vi.fn();
     render(<LearnerMetrics metrics={metrics} active={{ status: 'all', requirement: 'all' }} onSelect={onSelect} trainingTime={trainingTime} trainingTimeState="default" />);
     expect(screen.getByRole('heading', { name: 'Mon suivi' })).toBeVisible();
-    expect(screen.getByText('Prochaine échéance : 30 novembre 2026')).toBeVisible();
+    expect(screen.getByText('Prochaine échéance : 30 nov.')).toBeVisible();
+    expect(screen.getByText('dont 1 ce mois-ci')).toBeVisible();
     expect(screen.getByRole('button', { name: /Terminées en 2026\s*1/ })).toBeVisible();
     expect(screen.getByText('objectif annuel : 10 h')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: /Obligatoires à terminer\s*3/ }));
@@ -60,5 +61,12 @@ describe('LearnerMetrics', () => {
     render(<LearnerMetrics metrics={{ ...metrics, inProgress: 0, nextDeadline: undefined }} active={{ status: 'all', requirement: 'all' }} onSelect={vi.fn()} />);
     expect(screen.getByText('aucune formation commencée')).toBeVisible();
     expect(screen.getByText('aucune échéance à venir')).toBeVisible();
+  });
+
+  it('MAIR-1382 puts the next deadline forward only when it is close', () => {
+    const { rerender } = render(<LearnerMetrics metrics={metrics} active={{ status: 'all', requirement: 'all' }} onSelect={vi.fn()} />);
+    expect(screen.queryByText('30 nov.', { selector: 'strong' })).not.toBeInTheDocument();
+    rerender(<LearnerMetrics metrics={{ ...metrics, nextDeadlineSoon: true }} active={{ status: 'all', requirement: 'all' }} onSelect={vi.fn()} />);
+    expect(screen.getByText('30 nov.', { selector: 'strong' })).toHaveClass('font-semibold');
   });
 });

@@ -50,14 +50,13 @@ export const projectStatusBadge = {
   done: 'done',
 } as const satisfies Record<Project['status'], Status>;
 
-/** MAIR-1134: tone of the StatusPill heading a lib `KanbanColumn` of that status. */
-export const projectColumnTone = {
-  todo: 'neutral',
-  'in-progress': 'info',
-  review: 'warning',
-  'on-hold': 'warning',
-  done: 'success',
-} as const satisfies Record<Project['status'], StatusPillTone>;
+/**
+ * MAIR-1134: tone of the StatusPill heading a lib `KanbanColumn` of that status. MAIR-1379: the tone of the lib status
+ * itself, as in the artifact (« En cours » teal, « En revue » navy), so a column and its cards' pills never differ.
+ */
+export const projectColumnTone = Object.fromEntries(
+  (Object.keys(projectStatusBadge) as Project['status'][]).map((status) => [status, statuses[projectStatusBadge[status]].tone]),
+) as Record<Project['status'], StatusPillTone>;
 
 /** Order of the Kanban columns in the artifact: À faire, En cours, En revue, Terminé, Suspendu. */
 export const PROJECT_COLUMN_ORDER: readonly Project['status'][] = ['todo', 'in-progress', 'review', 'done', 'on-hold'];
@@ -79,11 +78,16 @@ export function instanceToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: getInstanceTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** MAIR-829: « En retard » — the due date is past in the instance time zone and the project is not done. */
-export function isProjectOverdue(project: Pick<Project, 'dueDate' | 'status'>, now = new Date()) {
+/**
+ * MAIR-829: « En retard » — the due date is past in the instance time zone and the project is not done. `now` is a
+ * moment, or the instance day (`YYYY-MM-DD`) of `useInstanceToday`; `null` (day not known yet: server render and
+ * hydration, MAIR-1423) is never late.
+ */
+export function isProjectOverdue(project: Pick<Project, 'dueDate' | 'status'>, now: Date | string | null = new Date()) {
+  if (now === null) return false;
   // An absent or impossible date (« Sans échéance », « Échéance invalide ») is never late.
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(project.dueDate) && formatProjectDate(project.dueDate) !== 'Échéance invalide';
-  return project.status !== 'done' && valid && project.dueDate < instanceToday(now);
+  return project.status !== 'done' && valid && project.dueDate < (typeof now === 'string' ? now : instanceToday(now));
 }
 
 const ALL_PROJECT_STATUSES: Project['status'][] = ['todo', 'in-progress', 'review', 'on-hold', 'done'];

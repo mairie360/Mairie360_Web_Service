@@ -12,47 +12,47 @@ export const referenceKindLabels: Record<MessagingBusinessReference['kind'], str
 
 export interface BubbleReferencesProps {
   references: MessagingBusinessReference[];
+  /** Kept for the callers: the links are the same on both sides since they left the bubble (MAIR-1381). */
   outgoing: boolean;
   onReferenceClick?: (reference: MessagingBusinessReference) => void;
 }
 
+/**
+ * MAIR-1381 (artifact `.ref`): a white 26 px chip under the bubble, « Tâche · <titre> » in one text, the icons in the
+ * accent colour and the « ouvrir » arrow at the end of every openable link.
+ */
+const referenceClassName = 'inline-flex h-[26px] max-w-full items-center gap-[6px] rounded-[6px] border border-[var(--mairie-border)] bg-[var(--mairie-surface)] px-[10px] text-xs font-semibold text-[var(--mairie-text)] no-underline transition-colors';
+const actionableClassName = 'hover:border-[var(--mairie-accent)] hover:bg-[var(--mairie-accent-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]';
+
 /** Linked projects, tasks and events: a link when they have an address, a button when clickable. */
-export const BubbleReferences = ({ references, outgoing, onReferenceClick }: BubbleReferencesProps) => {
+export const BubbleReferences = ({ references, onReferenceClick }: BubbleReferencesProps) => {
   if (references.length === 0) return null;
-  const referenceClassName = joinClasses(
-    'inline-flex max-w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition',
-    outgoing
-      ? 'border-[var(--mairie-message-own-border)] bg-[var(--mairie-surface)]/60 text-[var(--mairie-message-own-on)]'
-      : 'border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] text-[var(--mairie-teal-text)]'
-  );
-  const actionableReferenceClassName = joinClasses(
-    referenceClassName,
-    outgoing ? 'hover:bg-[var(--mairie-surface)]' : 'hover:bg-[var(--mairie-accent-surface)]'
-  );
-  const content = (reference: MessagingBusinessReference, actionable: boolean) => (
+  // A button opens something in place: its title is underlined, as the artifact does for `button.ref`.
+  const content = (reference: MessagingBusinessReference, actionable: boolean, button = false) => (
     <>
-      <BusinessReferenceIcon reference={reference} size="xs" className="shrink-0" />
-      <span className="shrink-0 font-normal">{referenceKindLabels[reference.kind]} ·</span>{' '}
-      <span className={joinClasses('min-w-0 truncate', actionable && 'underline underline-offset-2')}>{reference.title}</span>
-      {actionable && <Icon icon={ArrowUpRight} size="xs" className="shrink-0" />}
+      <BusinessReferenceIcon reference={reference} size="xs" className="shrink-0 text-[var(--mairie-accent)]" />
+      <span className="min-w-0 truncate" data-reference-text="">
+        {referenceKindLabels[reference.kind]} · <span className={joinClasses(button && 'underline underline-offset-2')}>{reference.title}</span>
+      </span>
+      {actionable && <Icon icon={ArrowUpRight} size="xs" className={joinClasses('shrink-0', button ? 'text-[var(--mairie-muted)]' : 'text-[var(--mairie-accent)]')} />}
     </>
   );
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-[6px]" data-message-references="">
       {references.map((reference) =>
         reference.href ? (
           <a
             key={reference.id}
             href={reference.href}
-            className={actionableReferenceClassName}
+            className={joinClasses(referenceClassName, actionableClassName)}
             onClick={onReferenceClick ? () => onReferenceClick(reference) : undefined}
           >
             {content(reference, true)}
           </a>
         ) : onReferenceClick ? (
-          <button key={reference.id} type="button" className={actionableReferenceClassName} onClick={() => onReferenceClick(reference)}>
-            {content(reference, true)}
+          <button key={reference.id} type="button" className={joinClasses(referenceClassName, actionableClassName)} onClick={() => onReferenceClick(reference)}>
+            {content(reference, true, true)}
           </button>
         ) : (
           <span key={reference.id} className={referenceClassName}>{content(reference, false)}</span>

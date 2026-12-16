@@ -29,18 +29,34 @@ export function parseBudgetInput(value: string): number | null | undefined {
   return Number(units) * 100 + Number(decimals.padEnd(2, '0'));
 }
 
-/** MAIR-846 (C4) « Budget engagé »: the committed amount on the voted one. */
+/**
+ * MAIR-1379 (artifact): an amount of a tile or of « Informations », to the thousand from 1 000 € (« 312 k€ »), else
+ * as `formatBudget` (« 850 € »).
+ */
+export function formatBudgetShort(cents: number) {
+  const euros = cents / 100;
+  return Math.abs(euros) >= 1000 ? `${Math.round(euros / 1000).toLocaleString('fr-FR')} k€` : formatBudget(cents);
+}
+
+/** Share of the voted budget already committed, in whole percents; `null` without a positive voted budget. */
+export function budgetShare(voted: number | null, committed: number | null) {
+  return voted !== null && committed !== null && voted > 0 ? Math.round((committed / voted) * 100) : null;
+}
+
+/**
+ * MAIR-846 (C4) « Budget engagé »: the committed amount on the voted one. MAIR-1379 (artifact): « 312 k€ », then
+ * « sur 480 k€ votés · 65 % »; an overspend keeps the down trend.
+ */
 export function budgetMetric({ budgetVoted, budgetCommitted }: { budgetVoted?: number | null; budgetCommitted?: number | null }) {
   const voted = budgetVoted ?? null;
   const committed = budgetCommitted ?? null;
   if (voted === null && committed === null) return { value: '—', detail: 'Budget non renseigné' };
-  if (voted === null) return { value: formatBudget(committed ?? 0), detail: 'Budget voté non renseigné' };
-  if (committed === null) return { value: '—', detail: `Sur ${formatBudget(voted)} votés` };
-  const share = voted > 0 ? Math.round((committed / voted) * 100) : null;
-  const over = committed > voted;
+  if (voted === null) return { value: formatBudgetShort(committed ?? 0), detail: 'Budget voté non renseigné' };
+  if (committed === null) return { value: '—', detail: `sur ${formatBudgetShort(voted)} votés` };
+  const share = budgetShare(voted, committed);
   return {
-    value: formatBudget(committed),
-    detail: `${over ? 'Dépasse les' : 'Sur'} ${formatBudget(voted)} votés${share === null ? '' : ` (${share} %)`}`,
-    over,
+    value: formatBudgetShort(committed),
+    detail: `sur ${formatBudgetShort(voted)} votés${share === null ? '' : ` · ${share} %`}`,
+    over: committed > voted,
   };
 }
