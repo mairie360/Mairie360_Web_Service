@@ -46,13 +46,14 @@ async function readCapped(request: Request, limit: number): Promise<string> {
   // Over the cap: nothing more is kept; the rest is read and dropped so that the 413 reaches the client.
   const drain = async (): Promise<never> => {
     chunks.length = 0;
-    while (size <= CSP_REPORT_DRAIN_BYTES) {
-      const { done, value } = await reader.read();
-      if (done) throw new BodyTooLarge();
-      size += value.byteLength;
+    if (size > CSP_REPORT_DRAIN_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new BodyTooLarge();
     }
-    await reader.cancel().catch(() => undefined);
-    throw new BodyTooLarge();
+    const { done, value } = await reader.read();
+    if (done) throw new BodyTooLarge();
+    size += value.byteLength;
+    return drain();
   };
   await next();
   const body = new Uint8Array(size);
