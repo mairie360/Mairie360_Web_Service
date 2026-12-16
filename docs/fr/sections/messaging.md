@@ -115,11 +115,16 @@ est ajoutée à la liste.
 - Message à propos d’un projet : la page projet du front Projets pointe vers `/?context=project-<n>`. La page lit le titre du projet auprès de BFF_Message (`GET /link-suggestions`, les objets que l’agent peut lire ; jamais dans l’URL), affiche le bandeau « Message contextuel » (« Ouvrir », « Retirer ») et ouvre « Nouveau message » avec « Message lié au projet « <titre> » ». Fermer la fenêtre permet d’écrire dans une conversation existante. Le projet part comme lien métier (`links`) du premier message, sur `POST /direct-messages` ou dans la conversation, puis le bandeau disparaît ; « Retirer » l’enlève avant (toast « Contexte retiré »). Un projet que l’agent ne peut pas lire, ou une lecture en échec, ouvre la page sans contexte avec le toast « Le projet lié n’est pas accessible ».
 - Recherche globale (en-tête partagé) : le champ de l'en-tête du shell de la lib cherche dans tous les modules via `GET /search` de BFF_Message (même origine, relayé par le proxy du contrat avec la session ; `createBffSearchSource` de la lib) et liste les résultats par module (« Agents », « Projets », « Calendrier », « Messagerie », « E-learning »), avec les modules qui n'ont pas répondu. Un résultat ouvre la page de son module. Un résultat de la messagerie pointe vers `/?conversation=<n>` (conversation) ou `/?conversation=<n>&message=<m>` (message) : les numéros deviennent les identifiants publics de la page (`conversation-<n>`, `message-<m>`), la conversation s'ouvre comme tout lien `?conversation=`, puis le fil défile jusqu'au message et le surligne un instant, comme un résultat de « Rechercher dans la conversation ». Un message absent de la page chargée du fil (messages plus anciens) laisse la conversation ouverte à sa place habituelle ; une conversation inconnue ou interdite affiche « La conversation demandée est introuvable ou inaccessible. ». Le paramètre `message` est retiré une fois utilisé et quand l'agent choisit une autre conversation.
 
-Les pièces jointes ne sont pas encore disponibles (MAIR-512) : le BFF répond 503 à
-l’upload et refuse tout identifiant de pièce jointe. Le composer partagé affiche
-toujours « Joindre un fichier », mais un brouillon contenant des fichiers est refusé
-localement en français avant tout appel réseau ; le même texte sans ses fichiers
-s’envoie normalement. Les mentions proposent les contacts et les conversations de
+Pièces jointes : « Joindre un fichier » ajoute des fichiers au brouillon (10 au plus,
+25 Mo chacun : PDF, images, documents bureautiques, texte, CSV, ZIP ; tout autre type
+est refusé en français avant tout appel réseau). À l’envoi, chaque fichier est signé
+par le BFF pour la conversation (`POST /conversations/{id}/attachments`), envoyé par le
+navigateur au stockage objet (`PUT` présigné, sans le cookie de session), puis le
+message nomme les fichiers dans `attachmentIds` ; un message peut ne porter que des
+fichiers. Un transfert en échec n’envoie aucun message. Un fichier d’un message se
+télécharge via `GET /conversations/{id}/attachments/{attachmentId}` (une URL de courte
+durée, lue sans le cookie) et s’enregistre sous son nom ; seuls les membres le peuvent.
+Les mentions proposent les contacts et les conversations de
 groupe ; seules les mentions d’utilisateurs sont transmises au BFF, les mentions de
 groupe restent mises en évidence dans le texte. Un refus du BFF à l’envoi, au
 message direct ou à la création de groupe est expliqué en français champ par champ
@@ -309,7 +314,7 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   le fil en douceur jusqu'à lui (sans animation si le mouvement est réduit) et le met en évidence deux secondes ;
   « Écrire » d'une personne ouvre la conversation directe avec elle, ou « Nouveau message » vers elle. Chargement,
   erreur (avec « Réessayer ») et aucun résultat sont des `DataState` de la lib. L'onglet fichiers reste vide tant que
-  le BFF ne stocke pas de pièce jointe.
+  le BFF ne recherche pas les fichiers.
 - **Membres d'un groupe (MAIR-1165).** L'en-tête d'un groupe affiche un `AvatarGroup` de la lib « N membres, gérer
   les membres » (aussi « Gérer les membres » dans « Plus d'actions »), qui ouvre le `Drawer` de la lib « Membres du
   groupe » (`GET /conversations/{id}/members`, lu à l'ouverture du panneau puis quand la taille du groupe change).

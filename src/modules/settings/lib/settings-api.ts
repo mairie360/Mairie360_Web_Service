@@ -81,8 +81,11 @@ export async function loadPasskeys() {
   return (await bffSettings.getSettingsPasskeys()).data;
 }
 
-export async function passkeyOptions() {
-  return (await bffSettings.postSettingsPasskeysOptions()).data;
+/** The proof asked before a passkey is added: a session alone never starts one. */
+export type PasskeyProof = { current_password: string } | { code: string };
+
+export async function passkeyOptions(proof: PasskeyProof) {
+  return (await bffSettings.postSettingsPasskeysOptions(proof)).data;
 }
 
 export async function registerPasskey(body: SettingsPasskeyRegister) {

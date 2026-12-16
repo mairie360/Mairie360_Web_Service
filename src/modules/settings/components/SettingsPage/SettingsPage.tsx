@@ -90,7 +90,7 @@ export default function SettingsPage({ initialData, commune }: { initialData?: B
                     alertsToggle={<LoginAlertsSection enabled={data.notifications?.login_alerts} disabled={reading || data.sources.notifications === "unavailable"}
                       onSaved={(notifications) => setData((current) => current ? { ...current, notifications } : current)}
                       onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />} />}
-                  securityContent={<PasskeysSection onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />}
+                  securityContent={<PasskeysSection twoFactorEnabled={twoFactorEnabled} onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />}
                   sessionsContent={<SessionsSection data={data}
                     onSessions={(sessions, history) => setData((current) => current ? { ...current, sessions, session_history: history, sources: { ...current.sources, sessions: "available", session_history: "available" } } : current)}
                     onNotify={(message) => setNotice({ message, tone: "success" })} onFailure={(message) => setNotice({ message, tone: "error" })} />} />

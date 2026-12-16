@@ -36,6 +36,8 @@ const ELEARNING_OPERATIONS = [
   'GET /elearning/admin/agents',
   'POST /elearning/admin/courses/{courseId}/learners',
   'DELETE /elearning/admin/courses/{courseId}/learners/{userId}',
+  // The presigned upload of a new PDF or video.
+  'POST /elearning/admin/uploads',
 ];
 
 const operations = (contract) => Object.entries(contract.document.paths)

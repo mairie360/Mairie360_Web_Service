@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "0.0.0-dev-8abf149"
+    "version": "2.0.0-dev.31"
   },
   "paths": {
     "/health": {
@@ -73,6 +73,16 @@
                 "schema": {
                   "$ref": "#/components/schemas/PasskeyRegisterOptionsResponse"
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
               }
             }
           }
@@ -3124,32 +3134,6 @@
         }
       }
     },
-    "/attachments": {
-      "post": {
-        "operationId": "postAttachments",
-        "parameters": [],
-        "responses": {
-          "2XX": {
-            "description": "Succès (seul statut typé par orval)",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PostAttachmentsBody"
-              }
-            }
-          }
-        }
-      }
-    },
     "/messaging/bootstrap": {
       "get": {
         "operationId": "getMessagingBootstrap",
@@ -3679,6 +3663,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetConversationsConversationIdMentionSuggestions200"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversationId}/attachments": {
+      "post": {
+        "operationId": "postConversationsConversationIdAttachments",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedAttachment"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignAttachmentBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversationId}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "getConversationsConversationIdAttachmentsAttachmentId",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDownload"
                 }
               }
             }
@@ -4267,6 +4332,34 @@
                 "schema": {
                   "$ref": "#/components/schemas/DeleteElearningAdminCoursesCourseIdLearnersUserId200"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/elearning/admin/uploads": {
+      "post": {
+        "operationId": "postElearningAdminUploads",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUpload"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUploadBody"
               }
             }
           }
@@ -5033,6 +5126,16 @@
               }
             }
           }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
         }
       }
     },
@@ -5165,6 +5268,34 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SessionLogoutView"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/exchange": {
+      "post": {
+        "operationId": "postAuthExchange",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionExchangeView"
               }
             }
           }
@@ -6801,6 +6932,86 @@
           "lastReminderAt"
         ]
       },
+      "AdminUpload": {
+        "type": "object",
+        "properties": {
+          "uploadKey": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/AdminUploadMethod"
+          },
+          "headers": {
+            "$ref": "#/components/schemas/AdminUploadHeaders"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fileName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadKey",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds",
+          "fileName"
+        ]
+      },
+      "AdminUploadBody": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/AdminUploadBodyType"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "type",
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "AdminUploadBodyType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "video"
+        ]
+      },
+      "AdminUploadHeaders": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "AdminUploadMethod": {
+        "type": "string",
+        "enum": [
+          "PUT"
+        ]
+      },
       "AdminUserCreateBody": {
         "type": "object",
         "properties": {
@@ -7847,6 +8058,39 @@
           "done"
         ]
       },
+      "AttachmentDownload": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^attachment-\\d+$"
+          },
+          "url": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "fileName",
+          "contentType",
+          "size",
+          "expiresInSeconds"
+        ]
+      },
       "AttachmentDtoSchema": {
         "type": "object",
         "properties": {
@@ -7864,14 +8108,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "BadgeVariant": {
@@ -10041,6 +10284,9 @@
           },
           "required": {
             "type": "boolean"
+          },
+          "uploadKey": {
+            "type": "string"
           }
         },
         "required": [
@@ -11600,14 +11846,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "DeleteConversationsConversationIdMembersUserId200SystemMessageDirection": {
@@ -11935,14 +12180,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "DeleteConversationsConversationIdMessagesMessageId200MessageDirection": {
@@ -12357,14 +12601,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "DeleteMessageResponseMessageDirection": {
@@ -12755,14 +12998,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "EditMessageResponseMessageDirection": {
@@ -15785,14 +16027,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "GetConversationsConversationId200MessagesItemDirection": {
@@ -16354,14 +16595,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "GetConversationsConversationIdMessages200MessagesItemDirection": {
@@ -18493,14 +18733,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "GetMessagingBootstrap200MessagesItemDirection": {
@@ -20680,14 +20919,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "MembersChangeResponseSystemMessageDirection": {
@@ -21139,14 +21377,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "MessageDtoSchemaDirection": {
@@ -21633,14 +21870,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "MessagesResponseMessagesItemDirection": {
@@ -22148,14 +22384,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "MessagingBootstrapResponseMessagesItemDirection": {
@@ -22615,14 +22850,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "NewDirectMessageResponseMessageDirection": {
@@ -22917,6 +23151,27 @@
           "last_used_at"
         ]
       },
+      "PasskeyReverification": {
+        "allOf": [
+          {},
+          {
+            "type": "object",
+            "properties": {
+              "current_password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              }
+            },
+            "required": []
+          }
+        ]
+      },
       "PatchConversationsConversationIdMessagesMessageId200": {
         "type": "object",
         "properties": {
@@ -23046,14 +23301,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "PatchConversationsConversationIdMessagesMessageId200MessageDirection": {
@@ -25837,24 +26091,6 @@
           "avatarUrl"
         ]
       },
-      "PostAttachmentsBody": {
-        "type": "object",
-        "properties": {
-          "files": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Blob"
-              },
-              {
-                "$ref": "#/components/schemas/File"
-              }
-            ]
-          }
-        },
-        "required": [
-          "files"
-        ]
-      },
       "PostConversationsConversationIdMembers200": {
         "type": "object",
         "properties": {
@@ -26019,14 +26255,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "PostConversationsConversationIdMembers200SystemMessageDirection": {
@@ -26440,14 +26675,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "PostConversationsConversationIdMessages201MessageDirection": {
@@ -26651,7 +26885,7 @@
         "properties": {
           "content": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 5000,
             "pattern": "^[^<>]*$"
           },
@@ -26996,14 +27230,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "PostDirectMessages201MessageDirection": {
@@ -32850,7 +33083,7 @@
         "properties": {
           "content": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 5000,
             "pattern": "^[^<>]*$"
           },
@@ -33111,14 +33344,13 @@
           },
           "type": {
             "type": "string"
-          },
-          "url": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "size",
+          "type"
         ]
       },
       "SendMessageResponseMessageDirection": {
@@ -33376,6 +33608,19 @@
           "agents",
           "participants",
           "participationRate"
+        ]
+      },
+      "SessionExchangeView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "SessionLogoutView": {
@@ -34359,6 +34604,71 @@
         "required": [
           "enabled",
           "backup_codes_remaining"
+        ]
+      },
+      "SignAttachmentBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 26214400
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "SignedAttachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^attachment-\\d+$"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/SignedAttachmentMethod"
+          },
+          "headers": {
+            "$ref": "#/components/schemas/SignedAttachmentHeaders"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds"
+        ]
+      },
+      "SignedAttachmentHeaders": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "SignedAttachmentMethod": {
+        "type": "string",
+        "enum": [
+          "PUT"
         ]
       },
       "StatCard": {
@@ -35358,58 +35668,6 @@
           "todo",
           "in-progress",
           "done"
-        ]
-      },
-      "UploadAttachmentBody": {
-        "type": "object",
-        "properties": {
-          "files": {
-            "$ref": "#/components/schemas/Blob"
-          }
-        },
-        "required": [
-          "files"
-        ]
-      },
-      "UploadAttachmentResponse": {
-        "type": "object",
-        "properties": {
-          "attachments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UploadAttachmentResponseAttachmentsItem"
-            }
-          }
-        },
-        "required": [
-          "attachments"
-        ]
-      },
-      "UploadAttachmentResponseAttachmentsItem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": [
-              "string",
-              "number"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "size": {
-            "type": "number"
-          },
-          "type": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
         ]
       },
       "UserIdParams": {

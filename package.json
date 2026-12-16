@@ -24,7 +24,7 @@
     "e2e": "npm --prefix e2e test"
   },
   "dependencies": {
-    "@mairie360/bff-mairie360-openapi": "0.0.0-dev-8abf149",
+    "@mairie360/bff-mairie360-openapi": "2.0.0-dev.31",
     "@mairie360/lib-components": "3.0.2",
     "axios": "1.22.0",
     "lucide-react": "1.88.0",

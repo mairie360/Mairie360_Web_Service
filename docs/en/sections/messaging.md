@@ -115,10 +115,15 @@ an error; only the server-created conversation is added to the list.
 - Message about a project: the project page of the Projects front links to `/?context=project-<n>`. The page reads the project title from BFF_Message (`GET /link-suggestions`, the objects the agent may read; never from the URL), shows the « Message contextuel » bar (« Ouvrir », « Retirer ») and opens « Nouveau message » with « Message lié au projet « <titre> » ». Closing the modal lets the agent write in an existing conversation instead. The project is sent as the business link (`links`) of the first message, on `POST /direct-messages` or on the conversation, then the bar goes away; « Retirer » drops it before (toast « Contexte retiré »). A project the agent may not read, or a failed read, opens the page without a context with the toast « Le projet lié n’est pas accessible ».
 - Global search (shared header): the header field of the lib shell searches every module through BFF_Message `GET /search` (same-origin, relayed by the contract proxy with the session; `createBffSearchSource` of the lib) and lists the results by module (« Agents », « Projets », « Calendrier », « Messagerie », « E-learning »), with the modules that did not answer. A result opens its module's page. A messaging result links to `/?conversation=<n>` (conversation) or `/?conversation=<n>&message=<m>` (message): the numbers become the page's public ids (`conversation-<n>`, `message-<m>`), the conversation opens like any `?conversation=` link, then the thread scrolls to the message and highlights it for a moment, as a result of « Rechercher dans la conversation » does. A message that is not in the loaded page of the thread (older messages) leaves the conversation open at its usual place; an unknown or forbidden conversation shows « La conversation demandée est introuvable ou inaccessible. ». The `message` parameter is dropped once used and when the agent picks another conversation.
 
-Attachments are not available yet (MAIR-512): the BFF answers 503 to the upload
-and refuses any attachment id. The shared composer still shows "Joindre un fichier",
-but a draft carrying files is refused locally in French before any network call;
-sending the same text without its files works. Mentions offer contacts and group
+Attachments: « Joindre un fichier » adds files to the draft (at most 10, 25 MB each:
+PDF, images, office documents, text, CSV, ZIP; anything else is refused in French
+before any network call). On send, each file is signed by the BFF for the
+conversation (`POST /conversations/{id}/attachments`), sent by the browser to the
+object storage (presigned `PUT`, without the session cookie), then the message names
+the files in `attachmentIds`; a message may carry only files. A failed transfer sends
+no message. A file of a message is downloaded through
+`GET /conversations/{id}/attachments/{attachmentId}` (a short-lived URL, read without
+the cookie) and saved under its name; only members can. Mentions offer contacts and group
 conversations; only user mentions are transmitted to the BFF, group mentions stay
 highlighted in the text. A BFF refusal of a send, a direct message or a group
 creation is explained in French per refused field (markup `<` `>`, length,
@@ -296,7 +301,7 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   next page. Choosing a message closes the panel, scrolls the thread smoothly to it (instantly under reduced motion)
   and highlights it for two seconds; « Écrire » of a person opens the direct conversation with them, or « Nouveau
   message » to them. Loading, error (with « Réessayer ») and no result are lib `DataState`s. The files tab stays empty
-  while the BFF stores no attachment.
+  until the BFF searches the files.
 - **Group members (MAIR-1165).** The header of a group shows a lib `AvatarGroup` « N membres, gérer les membres »
   (also « Gérer les membres » in « Plus d'actions »), which opens the lib `Drawer` « Membres du groupe »
   (`GET /conversations/{id}/members`, read when the panel opens and again when the size of the group changes). Every

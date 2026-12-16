@@ -19,6 +19,23 @@ const { BffRequestError, messageClient } = requireSrc('clients/messageClient.ts'
 const agentToken = tokenFor(users.agent.id);
 const upstream = () => messageBff.requests.map((call) => `${call.method} ${call.url.pathname}`);
 
+/**
+ * Runs `run` with a stand-in of the object storage at `origin` (the one origin the page reaches beside its own:
+ * CSP connect-src); answers the requests it recorded.
+ */
+async function withStorage(origin, answer, run) {
+  const runtimeFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(String(input), 'https://front.invalid');
+    if (url.origin !== origin) return runtimeFetch(input, init);
+    requests.push({ url: url.href, init });
+    return answer();
+  };
+  try { await run(); } finally { globalThis.fetch = runtimeFetch; }
+  return requests;
+}
+
 before(async () => {
   await messageBff.start();
   delete process.env.MAIRIE360_BFF_URL;
@@ -155,14 +172,38 @@ const clientScenarios = {
     assert.deepEqual(Object.fromEntries(call.url.searchParams), { q: 'permis', type: 'messages', limit: '20', offset: '0' });
   },
   async uploadAttachments() {
-    const body = { attachments: [{ id: 'stored-1', name: 'agenda.txt', size: 6, type: 'text/plain' }] };
-    messageBff.on('post', '/attachments', { status: 201, body });
+    // MAIR-1321: the BFF signs each file for the conversation, then the browser PUTs it to the storage.
+    const STORAGE = 'https://storage.mairie.test';
+    messageBff.on('post', '/conversations/{conversationId}/attachments', ({ body }) => ({ status: 201, body: {
+      id: 'attachment-31', uploadUrl: `${STORAGE}/messages/4/0b6c?X-Amz-Signature=s`, method: 'PUT',
+      headers: { 'Content-Type': body.contentType }, expiresInSeconds: 900,
+    } }));
     const file = new File(['agenda'], 'agenda.txt', { type: 'text/plain' });
-    assert.deepEqual(await messageClient.uploadAttachments([file]), body);
-    const [call] = messageBff.calls('/attachments', 'post');
-    assert.match(call.headers['content-type'], /^multipart\/form-data; boundary=/);
-    assert.match(call.rawBody.toString('utf8'), /name="files"; filename="agenda\.txt"/);
-    assert.match(call.rawBody.toString('utf8'), /agenda/);
+    const puts = await withStorage(STORAGE, () => new Response(null, { status: 200 }), async () => {
+      assert.deepEqual(await messageClient.uploadAttachments('conversation-4', [file]), { attachments: [{ id: 'attachment-31', name: 'agenda.txt' }] });
+    });
+    const [call] = messageBff.calls('/conversations/{conversationId}/attachments', 'post');
+    assert.equal(call.pathParams.conversationId, 'conversation-4');
+    assert.deepEqual(call.body, { fileName: 'agenda.txt', contentType: 'text/plain', sizeBytes: 6 });
+    assert.equal(puts.length, 1);
+    assert.equal(puts[0].url, `${STORAGE}/messages/4/0b6c?X-Amz-Signature=s`);
+    assert.deepEqual([puts[0].init.method, puts[0].init.credentials, puts[0].init.body], ['PUT', 'omit', file]);
+    assert.deepEqual([...new Headers(puts[0].init.headers)], [['content-type', 'text/plain']]);
+  },
+  async downloadAttachment() {
+    const STORAGE = 'https://storage.mairie.test';
+    messageBff.on('get', '/conversations/{conversationId}/attachments/{attachmentId}', { body: {
+      id: 'attachment-31', url: `${STORAGE}/messages/4/0b6c?download`, fileName: 'Compte rendu été.pdf', contentType: 'application/pdf', size: 8, expiresInSeconds: 900,
+    } });
+    const signal = new AbortController().signal;
+    let file;
+    const gets = await withStorage(STORAGE, () => new Response('%PDF-1.4', { status: 200 }), async () => {
+      file = await messageClient.downloadAttachment('conversation-4', 'attachment-31', signal);
+    });
+    assert.equal(file.fileName, 'Compte rendu été.pdf');
+    assert.equal(await file.blob.text(), '%PDF-1.4');
+    assert.deepEqual(messageBff.calls('/conversations/{conversationId}/attachments/{attachmentId}')[0].pathParams, { conversationId: 'conversation-4', attachmentId: 'attachment-31' });
+    assert.deepEqual(gets.map(({ url, init }) => [url, init.method ?? 'GET', init.credentials]), [[`${STORAGE}/messages/4/0b6c?download`, 'GET', 'omit']]);
   },
   async acknowledgeVisibleMessages() {
     const body = { conversationId: 'conversation-4', unreadCount: 2 };
@@ -280,7 +321,7 @@ describe('same-origin proxy only forwards operations declared by the BFF_Message
   const concrete = (template) => template.replace(/\{[^}]+\}/g, 'conversation-1');
   // The contract of the single BFF also declares the operations of the other sections: this suite replays the
   // ones the messaging calls.
-  const MESSAGING = /^[A-Z]+ \/(attachments|business-references|contacts|conversations|direct-messages|groups|link-suggestions|messaging|search|ws)(\/|$)/;
+  const MESSAGING = /^[A-Z]+ \/(business-references|contacts|conversations|direct-messages|groups|link-suggestions|messaging|search|ws)(\/|$)/;
   const messagingOperations = () => contract.operations().filter((operation) => MESSAGING.test(operation));
 
   /** Requête minimale conforme au contrat (paramètres query requis et corps), construite par `contract.sample`. */
@@ -293,10 +334,6 @@ describe('same-origin proxy only forwards operations declared by the BFF_Message
     let init = {};
     if (content['application/json']) {
       init = { body: JSON.stringify(contract.sample(content['application/json'].schema, 'request')), headers: { 'Content-Type': 'application/json' } };
-    } else if (content['multipart/form-data']) {
-      const form = new FormData();
-      form.append('files', new Blob(['%PDF-1.4'], { type: 'application/pdf' }), 'note.pdf');
-      init = { body: form };
     }
     return { url: `${concrete(template)}${query.size ? `?${query}` : ''}`, init: { method, ...init } };
   };
@@ -324,15 +361,6 @@ describe('same-origin proxy only forwards operations declared by the BFF_Message
     messageBff.on('get', '/contacts', { body: { contacts: [] } });
     await fetch('/contacts?search=sophie&limit=5');
     assert.equal(messageBff.calls('/contacts')[0].url.search, '?search=sophie&limit=5');
-  });
-
-  test('multipart uploads are relayed byte for byte', async () => {
-    messageBff.on('post', '/attachments', { status: 201, body: contract.sample(contract.responseSchema(contract.match('POST', '/attachments'), 201).schema, 'reply') });
-    const { url, init } = sampleRequest('POST', '/attachments');
-    assert.equal((await fetch(url, init)).status, 201);
-    const [upload] = messageBff.calls('/attachments');
-    assert.match(upload.headers['content-type'], /^multipart\/form-data; boundary=/);
-    assert.match(upload.rawBody.toString('utf8'), /filename="note.pdf"[\s\S]*%PDF-1\.4/);
   });
 
   test('undeclared methods are rejected with 405 before any network call', async () => {

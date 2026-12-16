@@ -3,13 +3,13 @@ import type {
   GetContacts200,
   GetMessagingMe200,
   PostConversationsConversationIdMessagesBody,
-  UploadAttachmentResponse,
   PostDirectMessagesBody,
   PostGroupsBody,
   PostConversationsConversationIdReadBody,
   GetConversationsConversationIdSearchParams,
   PatchConversationsConversationIdMessagesMessageIdBody,
 } from "@mairie360/bff-mairie360-openapi/model";
+import { getSignedObject, putSignedObject } from "@/lib/object-storage";
 import { bffMessage } from "../lib/bff-client";
 
 // Types of the published contract of the single BFF (@mairie360/bff-mairie360-openapi, pinned in package.json).
@@ -17,7 +17,11 @@ import { bffMessage } from "../lib/bff-client";
 
 export type MessageId = string | number;
 
-export type { UploadAttachmentResponse };
+/** A file of a draft once the storage received it: its id is what `attachmentIds` names. */
+export interface UploadedAttachment {
+  id: string;
+  name: string;
+}
 
 export type CurrentUserDto = GetMessagingMe200["currentUser"];
 
@@ -120,9 +124,13 @@ export const messageClient = {
     return (await bffMessage.getConversationsConversationIdSearch(encodeId(conversationId), params, { signal })).data;
   },
 
-  async uploadAttachments(files: File[]) {
-    // The generated operation uploads one file per call (multipart part `files`); the replies are merged.
-    const results: UploadAttachmentResponse["attachments"][] = [];
+  /**
+   * Sends the files of a draft: for each one, the BFF signs a `PUT` of the object storage for this conversation,
+   * then the browser sends the file there (without the session cookie). Answers the ids to name in
+   * `attachmentIds`, in the order of `files`.
+   */
+  async uploadAttachments(conversationId: MessageId, files: File[], signal?: AbortSignal) {
+    const results: UploadedAttachment[] = [];
     let next = 0;
     let failed = false;
     // Independent uploads overlap within three workers. Keep selection order
@@ -130,14 +138,30 @@ export const messageClient = {
     const uploadNext = async (): Promise<void> => {
       if (failed || next >= files.length) return;
       const index = next++;
+      const file = files[index];
       try {
-        const { data } = await bffMessage.postAttachments({ files: files[index] });
-        results[index] = (data as UploadAttachmentResponse).attachments;
+        const { data } = await bffMessage.postConversationsConversationIdAttachments(
+          encodeId(conversationId),
+          { fileName: file.name, contentType: file.type, sizeBytes: file.size },
+          { signal },
+        );
+        await putSignedObject(data, file, signal);
+        results[index] = { id: data.id, name: file.name };
       } catch (error) { failed = true; throw error; }
       return uploadNext();
     };
     await Promise.all(Array.from({ length: Math.min(3, files.length) }, uploadNext));
-    return { attachments: results.flat() } as UploadAttachmentResponse;
+    return { attachments: results };
+  },
+
+  /** A file of a message: the BFF hands a short-lived URL of the object storage, read without the session cookie. */
+  async downloadAttachment(conversationId: MessageId, attachmentId: MessageId, signal: AbortSignal) {
+    const { data } = await bffMessage.getConversationsConversationIdAttachmentsAttachmentId(
+      encodeId(conversationId),
+      encodeId(attachmentId),
+      { signal },
+    );
+    return { blob: await getSignedObject(data.url, signal), fileName: data.fileName };
   },
 
   async sendMessage(conversationId: MessageId, payload: PostConversationsConversationIdMessagesBody) {

@@ -39,6 +39,8 @@ export type ElearningProfileResponse = Schemas["ElearningProfileResponse"];
 export type ElearningCourse = Schemas["ElearningCourse"];
 export type CompleteContentBody = Schemas["CompleteContentBody"];
 export type AdminCourseBody = Schemas["AdminCourseCreateBody"];
+export type AdminUploadBody = Schemas["AdminUploadBody"];
+export type AdminUpload = Schemas["AdminUpload"];
 export type TrainingTimeResponse = Schemas["TrainingTimeResponse"];
 export type AdminStatsResponse = Schemas["AdminStatsResponse"];
 export type RatingSubmitResponse = Schemas["RatingSubmitResponse"];
@@ -111,6 +113,11 @@ export async function createCourse(course: AdminCourseBody) {
 
 export async function updateCourse(course: AdminCourseBody & { id: string }) {
   return (await bffElearning.patchElearningAdminCoursesCourseId(pathSegment(course.id, "courseId"), course)).data;
+}
+
+/** The presigned URL a new PDF or video is sent to, and the `uploadKey` the content then names (administrators). */
+export async function signCourseFileUpload(body: AdminUploadBody, init?: RequestInit) {
+  return withSignal(init, (options) => bffElearning.postElearningAdminUploads(body, options));
 }
 
 export async function deleteCourse(courseId: string) {
