@@ -421,3 +421,14 @@ L'artefact est la référence visuelle de la section ; ces points remplacent les
   sans en-tête ni zone de saisie. Une connexion temps réel perdue affiche la pastille d'avertissement « Réception
   automatique retardée » et « Réessayer la réception » au-dessus de la carte. Le champ de saisie fait 44 px, texte de
   16 px et bordure de contrôle.
+
+## Présence et service (MAIR-1483)
+
+Un agent est « en ligne » tant que l'application est ouverte sur une page quelconque : `src/lib/use-presence-socket.ts`,
+monté par `AppFrame`, garde le WebSocket `/ws` ouvert hors de la messagerie, et prend le relais sur `/messagerie` quand
+l'onglet reste masqué plus de 61 s. La session fermée est renouvelée par une lecture avant la reconnexion ; une
+connexion refusée n'est retentée qu'au retour du focus ou du réseau.
+
+Une conversation directe affiche le service et la présence du contact fournis par le BFF. La présence ne produit aucun
+signal : la messagerie ouverte relit la liste toutes les 30 s. Un départ peut mettre jusqu'à environ une minute à
+apparaître (45 s d'expiration côté API, plus la relecture). Les fiches des autres agents n'affichent aucune présence.

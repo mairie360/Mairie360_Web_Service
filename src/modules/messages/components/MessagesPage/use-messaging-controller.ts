@@ -47,6 +47,8 @@ const MESSAGE_REFRESH_INTERVAL_MS = 2_000;
 const pageIsVisible = () => typeof document === "undefined" || !document.hidden;
 /** A hidden tab keeps its WebSocket this long before closing it (contract: Message_API `docs/en/realtime-websocket.md`). */
 const HIDDEN_SOCKET_GRACE_MS = 60_000;
+/** Presence raises no signal: with an open socket, the list is read again this often to follow who is online. */
+export const PRESENCE_REFRESH_MS = 30_000;
 const requiresPageNavigation = (error: unknown) => error instanceof BffNavigationRequiredError ||
   (error instanceof BffRequestError && error.status === 401);
 const hasServerId = (id: unknown): id is MessageId =>
@@ -492,6 +494,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
     const receiveFocus = () => { if (streamingSupported) receiveVisibility(); else triggerRefresh(); };
     // A fallen-back socket keeps trying when the network comes back.
     const receiveOnline = () => { if (socketMode && !streamConnected && !socketEvictedRef.current && pageIsVisible()) startStream(); };
+    const presenceTimer = window.setInterval(() => { if (streamConnected) receiveEvent(); }, PRESENCE_REFRESH_MS);
     window.addEventListener("focus", receiveFocus);
     window.addEventListener("online", receiveOnline);
     document.addEventListener("visibilitychange", receiveVisibility);
@@ -502,6 +505,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       if (bootstrapWaitTimer !== undefined) window.clearTimeout(bootstrapWaitTimer);
       if (hiddenTimer !== undefined) window.clearTimeout(hiddenTimer);
       window.clearInterval(timer);
+      window.clearInterval(presenceTimer);
       window.removeEventListener("focus", receiveFocus);
       window.removeEventListener("online", receiveOnline);
       document.removeEventListener("visibilitychange", receiveVisibility);
