@@ -85,6 +85,8 @@ export async function receiveNotifications({
   const url = notificationSocketUrl(location);
   let failures = 0;
   let sessionChecked = false;
+  // Sequential on purpose: one socket at a time, each attempt waits for the previous one to close and for its delay.
+  /* eslint-disable no-await-in-loop */
   while (!signal.aborted) {
     const { opened, code } = await connectOnce(url, signal, open, { onOpen: onConnected, onEvent });
     if (signal.aborted) return 'aborted';
@@ -100,5 +102,6 @@ export async function receiveNotifications({
     if (failures >= NOTIFICATION_SOCKET_MAX_FAILURES) return 'unavailable';
     try { await wait(notificationReconnectDelay(failures - 1, random), signal); } catch { return 'aborted'; }
   }
+  /* eslint-enable no-await-in-loop */
   return 'aborted';
 }
