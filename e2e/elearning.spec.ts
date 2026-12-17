@@ -46,14 +46,16 @@ test.describe('enrolled agent', () => {
     await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
   });
 
-  test('MAIR-1433 offers no written review form once the course is completed', async ({ page }) => {
-    // Written reviews are served by neither the BFF nor the API: no field and no button that always fail.
+  test('MAIR-1433 publishes a written review of the completed course and reads it back', async ({ page }) => {
     await page.goto(`/e-learning?play=${COURSE_ID}`);
     await expect(page.getByRole('heading', { level: 1, name: COURSE })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
-    await expect(page.getByRole('textbox', { name: 'Avis écrit' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Publier mon avis' })).toHaveCount(0);
-    await expect(page.getByText('Les avis écrits ne sont pas encore disponibles.')).toHaveCount(0);
+    const published = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith(`/courses/${COURSE_ID}/reviews`));
+    await page.getByRole('textbox', { name: 'Avis écrit' }).fill('Formation claire et utile.');
+    await page.getByRole('button', { name: 'Publier mon avis' }).click();
+    expect((await published).ok()).toBeTruthy();
+    await expect(page.getByText('Votre avis a été enregistré.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Avis écrits sur la formation' })).toContainText('Formation claire et utile.');
   });
 });
 

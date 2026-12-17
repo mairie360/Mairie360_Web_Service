@@ -34,7 +34,9 @@ The module follows the V2 mock-up and only uses components of `@mairie360/lib-co
 - **Feedback**: every action shows a toast (success, failure, information); read errors stay above the catalogue with « Réessayer ».
 - **Links**: only `https://` links (domain shown, new tab) and paths of this site are offered; the form only accepts absolute `https://` addresses.
 
-Limits: written reviews and un-ticking a completed content are not served by the training service.
+Written reviews (MAIR-1433): the end screen reads and publishes them through `GET` / `POST /elearning/courses/{courseId}/reviews` of the BFF (enrolled agents read, an agent who completed the course publishes, a new review replaces the previous one).
+
+Limits: un-ticking a completed content is not served by the training service.
 
 ## Alignment with the « Front unique » artifact (MAIR-1382)
 

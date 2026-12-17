@@ -677,6 +677,16 @@
       }
     }
   },
+  "/elearning/courses/{courseId}/reviews": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
   "/elearning/courses/{courseId}/start": {
     "post": {}
   },

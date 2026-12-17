@@ -27,10 +27,12 @@ before(async () => {
 });
 after(async () => { await bff.stop(); for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : process.env[key] = value; });
 // E-learning V2 reads the page makes once it knows the role (training time, administrator indicators): not bootstraps.
-const SIDE_PATHS = new Set(['/elearning/training-time', '/elearning/admin/stats']);
+// MAIR-1433: the written reviews of the course screen are another side read.
+const SIDE_PATHS = new Set(['/elearning/training-time', '/elearning/admin/stats', '/elearning/courses/{courseId}/reviews']);
 const frontCalls = () => runtime.frontCalls.filter(call => !SIDE_PATHS.has(call.pathname));
 const catalogRequests = () => bff.requests.filter(request => !SIDE_PATHS.has(request.template));
 beforeEach(() => {
+  bff.on('get', '/elearning/courses/{courseId}/reviews', { body: { reviews: [] } });
   bff.on('get', '/elearning/training-time', ({ url }) => ({ body: fixtures.trainingTimeResponse(Number(url.searchParams.get('year')) || undefined) }));
   bff.on('get', '/elearning/admin/stats', { body: fixtures.adminStatsResponse() });
   access = fixtures.accessToken(); process.env.MAIRIE360_FRONT_URL = FRONT_ORIGIN; process.env.BFF_MAIRIE360_BASE_URL = bff.url; process.env.LOGIN_FRONT_URL = 'https://login.mairie.test/'; });
@@ -108,7 +110,7 @@ test('only schema-owned DTO fields cross the server boundary at every nested lev
   assert.doesNotMatch(JSON.stringify(element.props), /private|accessToken|password|cookie/);
 });
 
-test('foreground client refresh keeps the course screen and refuses an incoherent replacement', async () => {
+test('foreground client refresh preserves the initial reader draft and refuses an incoherent replacement', async () => {
   const course = fixtures.course(); course.details.completed = true; course.details.progress = 100;
   course.details.chapters = course.details.chapters.map(chapter => ({ ...chapter, completed: true, contents: chapter.contents.map(content => ({ ...content, completed: true })) }));
   const first = fixtures.catalogResponse([course]);
@@ -122,19 +124,20 @@ test('foreground client refresh keeps the course screen and refuses an incoheren
   runtime.accessToken = access; runtime.install();
   view = mount(element);
   await view.click('Terminer');
-  // MAIR-1433: written reviews are not served, so the end screen holds no review field.
-  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea').length, 0);
+  await view.fire((_props, _text, tag) => tag === 'textarea', 'onChange', { target: { value: 'Brouillon conservé après retour au premier plan.' } });
   assert.equal(catalogRequests().length, 1);
   const updated = structuredClone(first); updated.catalog.courses[0].title = 'Formation actualisée';
   bff.on('get', '/elearning/catalog', { body: updated });
   events.dispatchEvent(new Event('focus'));
   await view.waitFor(() => view.props('CoursePlayer').course.title === 'Formation actualisée');
+  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea')[0].props.value, 'Brouillon conservé après retour au premier plan.');
   bff.on('get', '/elearning/catalog', { body: { catalog: { courses: [] } }, outOfContract: true });
   events.dispatchEvent(new Event('focus'));
   // The refusal is reported in the catalogue; the course screen keeps the last coherent data.
   await view.waitFor(() => catalogRequests().length === 3);
   await view.settle();
   assert.equal(view.props('CoursePlayer').course.title, 'Formation actualisée');
+  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea')[0].props.value, 'Brouillon conservé après retour au premier plan.');
 });
 
 test('the compact projection keeps the fields and the required lists of the published catalog schema', () => {
