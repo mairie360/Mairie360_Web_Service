@@ -108,7 +108,7 @@ test('only schema-owned DTO fields cross the server boundary at every nested lev
   assert.doesNotMatch(JSON.stringify(element.props), /private|accessToken|password|cookie/);
 });
 
-test('foreground client refresh preserves the initial reader draft and refuses an incoherent replacement', async () => {
+test('foreground client refresh keeps the course screen and refuses an incoherent replacement', async () => {
   const course = fixtures.course(); course.details.completed = true; course.details.progress = 100;
   course.details.chapters = course.details.chapters.map(chapter => ({ ...chapter, completed: true, contents: chapter.contents.map(content => ({ ...content, completed: true })) }));
   const first = fixtures.catalogResponse([course]);
@@ -122,20 +122,19 @@ test('foreground client refresh preserves the initial reader draft and refuses a
   runtime.accessToken = access; runtime.install();
   view = mount(element);
   await view.click('Terminer');
-  await view.fire((_props, _text, tag) => tag === 'textarea', 'onChange', { target: { value: 'Brouillon conservé après retour au premier plan.' } });
+  // MAIR-1433: written reviews are not served, so the end screen holds no review field.
+  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea').length, 0);
   assert.equal(catalogRequests().length, 1);
   const updated = structuredClone(first); updated.catalog.courses[0].title = 'Formation actualisée';
   bff.on('get', '/elearning/catalog', { body: updated });
   events.dispatchEvent(new Event('focus'));
   await view.waitFor(() => view.props('CoursePlayer').course.title === 'Formation actualisée');
-  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea')[0].props.value, 'Brouillon conservé après retour au premier plan.');
   bff.on('get', '/elearning/catalog', { body: { catalog: { courses: [] } }, outOfContract: true });
   events.dispatchEvent(new Event('focus'));
   // The refusal is reported in the catalogue; the course screen keeps the last coherent data.
   await view.waitFor(() => catalogRequests().length === 3);
   await view.settle();
   assert.equal(view.props('CoursePlayer').course.title, 'Formation actualisée');
-  assert.equal(view.hostElements((_props, _text, tag) => tag === 'textarea')[0].props.value, 'Brouillon conservé après retour au premier plan.');
 });
 
 test('the compact projection keeps the fields and the required lists of the published catalog schema', () => {
