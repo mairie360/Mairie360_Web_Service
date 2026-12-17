@@ -96,6 +96,12 @@ describe('toDashboardModuleData', () => {
     assert.deepEqual(statuses, ['todo', 'in-progress', 'review', 'done']);
   });
 
+  test('MAIR-1403 a suspended project (`on-hold`, like the projects module) is shown « En pause » (`paused`)', () => {
+    // Built without `valid()`: the pinned contract package predates `on-hold` (BFF MAIR-1403); use `valid` after the bump.
+    const view = toDashboardModuleData(bootstrapResponse({ projects: [{ id: 'p', title: 'Suspendu', progress: 10, status: 'on-hold', dueDate: '2027-01-15' }] }));
+    assert.equal(view.projects[0].status, 'paused');
+  });
+
   test('flags unavailable sources without inventing records', () => {
     const view = toDashboardModuleData(valid({
       projects: [], tasks: [], events: [],
