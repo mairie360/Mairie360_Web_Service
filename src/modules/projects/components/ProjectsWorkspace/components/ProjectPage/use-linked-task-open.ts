@@ -6,13 +6,13 @@ import type { ProjectTask } from '@/modules/projects/types/project';
  * is among the project's tasks (the controller already refused a task the project does not hold). Leaving the task
  * page does not reopen it.
  */
-export function useLinkedTaskOpen(linkedTaskId: string | null | undefined, tasks: ProjectTask[], open: (taskId: string) => void) {
+export function useLinkedTaskOpen(linkedTaskId: string | null | undefined, tasks: ProjectTask[], open: (taskId: string) => void, archivedTask?: ProjectTask | null) {
   const openedRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!linkedTaskId || openedRef.current === linkedTaskId) return;
-    if (!tasks.some((task) => task.id === linkedTaskId)) return;
+    if (!tasks.some((task) => task.id === linkedTaskId) && archivedTask?.id !== linkedTaskId) return;
     openedRef.current = linkedTaskId;
     open(linkedTaskId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` only sets state
-  }, [linkedTaskId, tasks]);
+  }, [linkedTaskId, tasks, archivedTask]);
 }

@@ -40,6 +40,7 @@ export interface ProjectTasksTabProps {
   taskWriteErrors?: ReadonlyMap<string, string>;
   mutationPending: boolean;
   highlightTaskId?: string | null;
+  linkedArchivedTask?: ProjectTask | null;
   highlightedTaskRef?: React.Ref<HTMLElement>;
   /** Resolves `true` once the BFF confirmed the new status (the controller shows the toast either way). */
   onMoveTask: (task: ProjectTask, status: TaskColumnStatus) => Promise<boolean>;
@@ -59,7 +60,7 @@ export interface ProjectTasksTabProps {
  */
 export function ProjectTasksTab({
   project, tasks, filters, taskForm, collaboration, statusOptions, priorityOptions, memberOptions, labelOptions, unavailableColumns,
-  pendingTaskIds, unverifiedTaskIds, taskWriteErrors, mutationPending, highlightTaskId, highlightedTaskRef, onMoveTask, onDeleteTask, creationNotice,
+  pendingTaskIds, unverifiedTaskIds, taskWriteErrors, mutationPending, highlightTaskId, linkedArchivedTask, highlightedTaskRef, onMoveTask, onDeleteTask, creationNotice,
   viewedTaskId = null, onViewTask,
 }: ProjectTasksTabProps) {
   const [view, setView] = React.useState<TaskView>('board');
@@ -97,7 +98,7 @@ export function ProjectTasksTab({
     completedHeadingRef.current?.focus();
   };
   const boardViewed = viewedTaskId ? board.boardTasks.find((item) => item.task.id === viewedTaskId) ?? null : null;
-  const completedViewed = viewedTaskId && !boardViewed ? completed.tasks.find((task) => task.id === viewedTaskId) : undefined;
+  const completedViewed = viewedTaskId && !boardViewed ? completed.tasks.find((task) => task.id === viewedTaskId) ?? (linkedArchivedTask?.id === viewedTaskId ? linkedArchivedTask : undefined) : undefined;
   const viewed = boardViewed ?? (completedViewed ? { task: completedViewed, column: 'done' as const, archived: true, moving: false } : null);
   const loads = React.useMemo(() => assigneeLoads(tasks), [tasks]);
 
