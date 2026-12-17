@@ -5,6 +5,10 @@ const { administrationDom } = require('./support/administration/administration-d
 // list reads asserted here are the others.
 const isActiveCount = request => request.url.searchParams.get('account_status') === 'active' && request.url.searchParams.get('page_size') === '1';
 const pageReads = dom => dom.bff.calls('/admin/users', 'GET').filter(request => !isActiveCount(request));
+// MAIR-1383: the roles table counts the members of each role with a one-row read; when it lands depends on how many
+// renders the shell does first (the header bell reads its badge, MAIR-1399), so the users page reads leave it out.
+const isRoleCount = request => request.url.searchParams.get('page_size') === '1' && request.url.searchParams.has('role_id');
+const usersPageReads = dom => pageReads(dom).filter(request => !isRoleCount(request));
 const bob = { id: 7, first_name: 'Bob', last_name: 'Martin', email: 'bob@mairie.test', phone_number: null, status: 'active', is_archived: false, roles: [], account_status: 'active', active_sessions: 0, last_login_at: null, two_factor: { methods: [], last_verified_at: null } };
 const page = users => ({ users, page: 1, page_size: 6, total: users.length, total_pages: users.length ? 1 : 0 });
 function configure(bff) { bff.on('get', '/admin/users', { body: page([bob]) }).on('get', '/admin/services', { body: { services: [] } }); }
@@ -95,7 +99,7 @@ test('the first Users visit after a confirmed role mutation reads the current ro
     bff.on('get', '/admin/users', { body: page([{ ...bob, roles: [{ id: 4, name: deletedRole.name }] }]) });
     bff.on('get', '/admin/roles', { body: { roles: [deletedRole] } });
   } });
-  assert.equal(pageReads(dom).length, 1);
+  assert.equal(usersPageReads(dom).length, 1);
   dom.bff.on('delete', '/admin/roles/{roleId}', { status: 204 });
   // F17: the deletion first counts the holders of the role (one more users read), then asks.
   await dom.click(dom.button('Supprimer Rôle temporaire'));
@@ -109,9 +113,8 @@ test('the first Users visit after a confirmed role mutation reads the current ro
   assert.ok(!dom.document.querySelector('tbody').textContent.includes('Rôle temporaire'));
   // MAIR-1383: the roles table also counts the members of each role with the same one-row read as the deletion
   // check; those counts are not reads of the users page.
-  const roleCounts = pageReads(dom).filter(request => request.url.searchParams.get('page_size') === '1' && request.url.searchParams.has('role_id'));
-  assert.equal(roleCounts.length >= 1, true, 'the deletion counted the holders of the role');
-  assert.equal(pageReads(dom).length - roleCounts.length, 2);
+  assert.equal(pageReads(dom).filter(isRoleCount).length >= 1, true, 'the deletion counted the holders of the role');
+  assert.equal(usersPageReads(dom).length, 2);
 });
 
 for (const foreground of [false, true]) test(`an initial Roles tab never reuses its hidden users snapshot on the first Users visit${foreground ? ' after foreground recovery' : ''}`, async t => {
