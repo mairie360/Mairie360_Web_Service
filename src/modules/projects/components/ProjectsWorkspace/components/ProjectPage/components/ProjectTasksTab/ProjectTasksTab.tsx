@@ -86,7 +86,11 @@ export function ProjectTasksTab({
   // closed project, whose tasks are all there) and opened read-only like the archived ones the board still shows.
   const closed = isProjectReadOnly(project);
   const [completedOpen, setCompletedOpen] = React.useState(closed);
-  const completed = useArchivedTasks(project.id, completedOpen, project);
+  // MAIR-1404: the filters apply to the completed tasks too; « Terminé » opens them, another status leaves them out.
+  const completedForced = filters.status === 'done';
+  const completedListed = !filters.status || completedForced;
+  const completed = useArchivedTasks(project.id, completedOpen || completedForced, project);
+  const completedShown = completed.tasks.filter((task) => filters.matches(task, 'done'));
   const completedHeadingRef = React.useRef<HTMLButtonElement>(null);
   const showCompleted = () => {
     setCompletedOpen(true);
@@ -193,12 +197,13 @@ export function ProjectTasksTab({
       )}
       </div>
 
-      {project.tasks.archived > 0 && (
+      {project.tasks.archived > 0 && completedListed && (
         <CompletedTasks
           count={project.tasks.archived}
-          open={completedOpen}
+          open={completedOpen || completedForced}
           onToggle={() => setCompletedOpen((value) => !value)}
-          tasks={completed.tasks}
+          filtered={filters.active}
+          tasks={completedShown}
           loading={completed.loading}
           error={completed.error}
           onRetry={completed.retry}
