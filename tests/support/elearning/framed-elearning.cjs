@@ -1,3 +1,4 @@
+const { inertNotifications } = require('../inert-notifications.cjs');
 require('./load-typescript.cjs');
 
 const COURSE_ROUTE = '/e-learning/lecture';
@@ -12,7 +13,7 @@ function framedElearning(router, moduleProps = {}) {
   const { ElearningModule } = require('../../../src/modules/elearning/components/ElearningModule/index.ts');
   const { AppFrame } = require('../../../src/components/AppFrame/index.ts');
   return function FramedElearning(props) {
-    return React.createElement(AppFrame, null, React.createElement(ElearningModule, { ...moduleProps, ...props, focus: router.pathname === COURSE_ROUTE }));
+    return React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(ElearningModule, { ...moduleProps, ...props, focus: router.pathname === COURSE_ROUTE }));
   };
 }
 

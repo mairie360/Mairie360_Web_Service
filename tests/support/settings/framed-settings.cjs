@@ -1,3 +1,4 @@
+const { inertNotifications } = require('../inert-notifications.cjs');
 const { requireSrc } = require('./load-ts.cjs');
 
 /**
@@ -9,7 +10,7 @@ function framedSettings() {
   const Section = requireSrc('components/SettingsPage/index.ts').default;
   const { AppFrame } = requireSrc('components/AppFrame/index.ts');
   return function FramedSettings(props) {
-    return React.createElement(AppFrame, null, React.createElement(Section, props));
+    return React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(Section, props));
   };
 }
 

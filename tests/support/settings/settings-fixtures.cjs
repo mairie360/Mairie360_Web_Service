@@ -34,7 +34,7 @@ function general(overrides = {}) {
 
 /** SettingsNotifications (BFF_Settings). */
 function notifications(overrides = {}) {
-  return { email: true, push: false, desktop: true, messages: true, projects: true, calendar: false, system_updates: true, login_alerts: false, ...overrides };
+  return { email: true, push: false, desktop: true, messages: true, projects: true, calendar: false, system_updates: true, login_alerts: false, training: true, email_frequency: 'daily', ...overrides };
 }
 
 /** SettingsBootstrap (BFF_Settings). `sources` is merged key by key so a test can override one source only. */

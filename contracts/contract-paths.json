@@ -677,6 +677,16 @@
       }
     }
   },
+  "/elearning/courses/{courseId}/reviews": {
+    "get": {},
+    "post": {
+      "requestBody": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
   "/elearning/courses/{courseId}/start": {
     "post": {}
   },
@@ -832,5 +842,18 @@
         }
       }
     }
+  },
+  "/notifications": {
+    "get": {},
+    "delete": {}
+  },
+  "/notifications/unread-count": {
+    "get": {}
+  },
+  "/notifications/{notificationId}": {
+    "delete": {}
+  },
+  "/notifications/ws": {
+    "get": {}
   }
 }

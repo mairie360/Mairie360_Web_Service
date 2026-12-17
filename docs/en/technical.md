@@ -57,6 +57,27 @@ flowchart LR
 - The account of the header is read once per document from `GET /me`; the commune comes from `COMMUNE_NAME`. A section completes them from its own data while the shell has none (the dashboard hands the account, the commune and the unread messages of its bootstrap).
 - Code of one section lives under `src/modules/<section>/`; what every section shares lives in `src/lib/` and `src/components/`.
 
+## Header bell (MAIR-1399, epic MAIR-1392)
+
+The bell of the header is the same on every screen and belongs to the shell (`AppFrame`), not to a section:
+
+- **Badge**: read at once on `GET /notifications/unread-count`, then kept by the stream `GET /notifications/ws` (two
+  frames: `NOTIFICATION` with the new notification and the count, `UNREAD_COUNT` after a consumption). The browser
+  opens the stream on this origin; `server.cjs` relays it to the single BFF like the messaging `/ws` (`Origin`, session
+  cookie, `Authorization: Bearer` only, same caps). The stream carries no history: every connection reads the badge
+  again. After a `4008` (a sixth socket evicted it) or five failed connections the badge is read every minute.
+- **Panel**: a click on the bell opens the lib `NotificationList` (drawer, grouped by day), which reads
+  `GET /notifications` (the 50 newest). The sentence and the link of a row come from the BFF (`label`, `href`); a
+  link that is not a page of this origin is dropped (the row stays, without link).
+- **Consuming**: a notification is unread until it is consumed, and consuming deletes it. Opening a row consumes it
+  and opens its exact object (message, task, day of the event, course, sessions) with the client router; « Marquer
+  comme lu » consumes one, « Tout marquer comme lu » all of them (`DELETE /notifications/{id}`, `DELETE
+  /notifications`). A refused consumption reads the badge and the list again.
+- Not on the course screen (`/e-learning/lecture`, focus route). The messaging no longer keeps mention alerts of its
+  own: a mention is a notification like the others.
+- E-mails: the business API e-mails each notification, or a digest every hour or every day (Paramètres >
+  Notifications, « Fréquence des e-mails »; nothing with « Notifications par e-mail » off).
+
 ## Architecture and request handling
 
 Next.js 15.5.25, React 19 and TypeScript application using the App Router. The browser calls same-origin routes; the Next.js server forwards data to **Mairie360_BFF**.
@@ -271,6 +292,13 @@ MAIR-602) and blocks the release when a journey fails or when the folder is miss
 start the stack with `docker compose -f docker-compose-e2e.yml up -d mairie360-front` and run
 `E2E_BASE_URL=http://localhost:5000 npm run e2e` (after `npm run e2e:install`); tear it down with
 `docker compose -f docker-compose-e2e.yml down -v` before a new run.
+
+The bell journeys (`e2e/notifications.spec.ts`, MAIR-1400) play the five kinds of notification on the real stack:
+a mention reaching the bell of an open page through the stream (F51), an assigned task, an event invitation, a
+training reminder and a sign-in alert, each opened from the panel onto its exact object, plus « Tout marquer comme
+lu ». They use accounts 60 and 61 of `e2e/seed/notifications.sql` (loaded after `init-test.sql`) and read the e-mails
+the business API sent in the journal of the stack's fake Resend (`fake-resend`, WireMock, `E2E_FAKE_RESEND_URL`); the
+mailer and the sign-in alerts run every two seconds there.
 
 ## Troubleshooting
 

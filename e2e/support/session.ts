@@ -38,7 +38,7 @@ function signingKey() {
 }
 
 /** Seeded users of init-test.sql, by what they may do in this front. */
-export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider' | 'learner' | 'trainer', SeededUser> = {
+export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider' | 'learner' | 'trainer' | 'notified' | 'watched', SeededUser> = {
   /** Admin: owns the project the journeys create, and its task. */
   manager: { id: process.env.E2E_MANAGER_USER_ID ?? '2', role: 'Admin' },
   /** User: is not a member of that project and is not assigned its task. */
@@ -53,6 +53,10 @@ export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outs
   learner: { id: process.env.E2E_OUTSIDER_USER_ID ?? '4', role: 'User' },
   /** E-learning, "Admin Formation": administrator, enrols agents in courses. */
   trainer: { id: process.env.E2E_TRAINER_USER_ID ?? '5', role: 'Admin' },
+  /** Bell journeys (MAIR-1400), "Nora Cloche" of e2e/seed/notifications.sql: receives every kind of notification. */
+  notified: { id: '60', role: 'User' },
+  /** Bell journeys, "Léo Veille": one of its sessions was used from another device (sign-in alert). */
+  watched: { id: '61', role: 'User' },
 };
 
 function base64url(value: string | Buffer) {

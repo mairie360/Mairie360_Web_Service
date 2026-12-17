@@ -7,7 +7,7 @@ const http = require('node:http');
 const SHUTDOWN_DEADLINE_MS = 10_000;
 
 /**
- * Starts Next behind our own HTTP server and owns every upgrade: `relay` gets the first say (the messaging `/ws`),
+ * Starts Next behind our own HTTP server and owns every upgrade: `relay` gets the first say (`/ws`, `/notifications/ws`),
  * anything else goes to Next's router (the dev server's hot reload).
  *
  * Next's request handler attaches its router's `upgrade` listener to the server of the first request it serves,

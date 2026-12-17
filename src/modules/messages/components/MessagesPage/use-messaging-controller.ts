@@ -27,7 +27,6 @@ import { buildMessageMentionOptions, presentMessageAuthors } from '../../lib/mes
 import { isSessionRecoveryPending, navigateToLogin } from '../../lib/logout';
 import type { MessageStreamState } from '../../lib/message-stream';
 import { receiveMessageSocket, socketSupported } from '../../lib/message-socket';
-import { useMentionNotifications } from './use-mention-notifications';
 import { readPageUrlState } from '@/lib/page-url-state';
 import { messagingUrlSchema, messagingUrlTarget } from '../../lib/messaging-page-query';
 import { CONTEXT_REMOVED, CONTEXT_UNAVAILABLE, withContextLink, type MessagingFeedback } from '../../lib/messaging-context';
@@ -111,8 +110,6 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
   const bootstrapLifecycleRef = useRef({ mounted: false, generation: 0, pending: false });
   const readPendingRef = useRef<symbol | null>(null);
   const confirmedMessagesRef = useRef(messages);
-  const { mentionNotifications, receiveMention, markConversationRead } =
-    useMentionNotifications(conversations, String(currentUser?.id ?? ''), { ready: !loading, openConversationId: activeConversationId });
   const confirmedIdsRef = useRef(confirmedConversationIds);
   useLayoutEffect(() => { confirmedIdsRef.current = confirmedConversationIds; }, [confirmedConversationIds]);
   useLayoutEffect(() => { confirmedMessagesRef.current = messages; }, [messages]);
@@ -436,16 +433,8 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
             setStreamState(state);
             if (streamConnected) receiveEvent(); // Catch up on what was missed while disconnected.
           },
-          onEvent: event => {
-            // The agent reading the mentioned conversation sees the message there: no alert for it. A thread still
-            // being opened, or not confirmed, is not read yet.
-            if (event.type === 'MENTIONED') {
-              const reading = pageIsVisible() && selectionLoadingRef.current === null &&
-                confirmedIdsRef.current.has(String(activeConversationRef.current));
-              receiveMention(event, reading ? activeConversationRef.current : undefined);
-            }
-            receiveEvent();
-          },
+          // A mention only refreshes the conversation: its alert is a notification of the shared bell (MAIR-1399).
+          onEvent: () => receiveEvent(),
           checkSession: () => messageClient.getCurrentUser(),
           onAuthenticationError: async error => { if (!disposed && pageIsVisible()) await recoverSessionNavigation(error); },
         }).then(outcome => { if (outcome === 'evicted' && !signal.aborted) socketEvictedRef.current = true; })
@@ -500,7 +489,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       window.removeEventListener("online", receiveOnline);
       document.removeEventListener("visibilitychange", receiveVisibility);
     };
-  }, [realtimeAccount, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry, receiveMention]);
+  }, [realtimeAccount, loading, recoverSessionNavigation, confirmThread, loadBootstrap, streamRetry]);
 
   const beginMutation = () => {
     setFeedback(null);
@@ -1121,8 +1110,6 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
     revealMessageId,
     messageRevealed,
     loadConversationMessages,
-    mentionNotifications,
-    markConversationRead,
     loadContacts,
     handleSendMessage,
     hasConfirmedMessages,

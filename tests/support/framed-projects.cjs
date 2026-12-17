@@ -1,3 +1,4 @@
+const { inertNotifications } = require('./inert-notifications.cjs');
 const { requireTs } = require('./typescript.cjs');
 
 /**
@@ -9,7 +10,7 @@ function framedProjects() {
   const ProjectsClient = requireTs('src/app/projets/projects-client.tsx').default;
   const { AppFrame } = requireTs('src/components/AppFrame/index.ts');
   return function FramedProjects(props) {
-    return React.createElement(AppFrame, null, React.createElement(ProjectsClient, props));
+    return React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(ProjectsClient, props));
   };
 }
 

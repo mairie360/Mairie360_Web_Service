@@ -1,3 +1,4 @@
+const { inertNotifications } = require('../inert-notifications.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -83,7 +84,7 @@ async function messagesDom(t, { unavailable = false } = {}) {
   require.cache[navigation].exports = { ...require.cache[navigation].exports, usePathname: () => '/messagerie', useRouter: () => ({ push() {}, replace() {}, refresh() {} }) };
   const Section = requireSrc('components/MessagesPage/MessagesPage.tsx').default;
   const { AppFrame } = requireSrc('components/AppFrame/index.ts');
-  const Page = () => React.createElement(AppFrame, null, React.createElement(Section));
+  const Page = () => React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(Section));
   reactRoot = createRoot(dom.window.document.getElementById('root'));
   await React.act(async () => reactRoot.render(React.createElement(require('@mairie360/lib-components/react').InstanceProvider, { role: 'Admin', timeZone: 'UTC' }, React.createElement(Page))));
   async function waitFor(predicate) {

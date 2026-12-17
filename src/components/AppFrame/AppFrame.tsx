@@ -9,6 +9,8 @@ import { forgetLegacyStoredJwt } from "@/lib/legacy-jwt-storage";
 import { getActiveFrontHrefs } from "@/lib/navigation";
 import { sectionLinkRoute } from "@/lib/section-navigation";
 import { isFocusPath, sectionForPath } from "@/lib/sections";
+import { bffNotificationPort, useNotifications, type NotificationPort } from "@/lib/notifications/use-notifications";
+import { NotificationPanel } from "./components/NotificationPanel";
 import { FrameContext, type FrameSlot } from "./frame-context";
 
 /**
@@ -55,6 +57,8 @@ export interface AppFrameProps {
    * navigation of every section only offers those. Unknown (no list in the session), every entry is offered.
    */
   modules?: readonly string[];
+  /** The notifications of the bell (MAIR-1399): the single BFF by default, a fake in the tests. */
+  notifications?: NotificationPort;
   children: ReactNode;
 }
 
@@ -63,7 +67,7 @@ export interface AppFrameProps {
  * navigation, global search and sign-out. The active entry and the shell class follow the route, and a
  * destination inside this front goes through the client router, so the shell stays in place between sections.
  */
-export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
+export function AppFrame({ user, commune, modules, notifications, children }: AppFrameProps) {
   const pathname = usePathname();
   const router = useRouter();
   const section = sectionForPath(pathname);
@@ -71,6 +75,16 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
   const [logoutError, setLogoutError] = useState("");
   const setSlot = useCallback((next: FrameSlot | null) => setSlotState(next), []);
   const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
+  // The bell of every screen (MAIR-1399), kept by the stream of the single BFF; not on a focused task.
+  const focused = isFocusPath(pathname);
+  const bell = useNotifications(notifications ?? bffNotificationPort, { enabled: !focused });
+  const { closePanel } = bell;
+  // Opening a notification opens its exact object through the client router; the lib list has already marked it
+  // read (`onMarkRead`), which consumes it.
+  const openNotification = useCallback((href: string) => {
+    closePanel();
+    router.push(href);
+  }, [closePanel, router]);
   // The former fronts kept a copy of the session JWT in localStorage: wipe it once, whatever section opens first.
   useEffect(() => forgetLegacyStoredJwt(), []);
   // A link of a section to another one (a project of the dashboard, a course of the calendar…) is opened by the
@@ -86,7 +100,7 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
     return () => document.removeEventListener("click", openSectionLink);
   }, [router]);
   // A focused task (the course screen of the e-learning) is its own page: no header, no navigation, its own main area.
-  if (isFocusPath(pathname)) return <FrameContext.Provider value={context}>{children}</FrameContext.Provider>;
+  if (focused) return <FrameContext.Provider value={context}>{children}</FrameContext.Provider>;
   return (
     <AccessibleShell
       className={section.shellClassName}
@@ -98,12 +112,12 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
       sidebarProps={{ items: frameSidebarItems(slot?.unreadMessages) }}
       // Results open in their section, built by the lib from `hrefs`.
       searchSource={frameSearchSource}
-      // A section with a search of its own drives it from the header field.
-      // A section with alerts of its own counts them on the header bell and opens its own panel.
-      headerProps={slot?.search || slot?.notifications ? {
-        ...(slot.search ? { searchScopeLabel: slot.search.scopeLabel, ...(slot.search.label ? { searchLabel: slot.search.label } : {}), ...(slot.search.placeholder ? { searchPlaceholder: slot.search.placeholder } : {}), searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : {}),
-        ...(slot.notifications ? { notificationCount: slot.notifications.count, onNotificationsClick: slot.notifications.onOpen } : {}),
-      } : undefined}
+      // A section with a search of its own drives it from the header field; the bell is the same on every screen.
+      headerProps={{
+        ...(slot?.search ? { searchScopeLabel: slot.search.scopeLabel, ...(slot.search.label ? { searchLabel: slot.search.label } : {}), ...(slot.search.placeholder ? { searchPlaceholder: slot.search.placeholder } : {}), searchValue: slot.search.value, onSearchChange: slot.search.onChange, onSearch: slot.search.onSearch } : {}),
+        notificationCount: bell.count,
+        onNotificationsClick: bell.openPanel,
+      }}
       // A full-height section (the messaging) fills the main area and scrolls its own panels.
       mainLayout={section.mainLayout}
       onNavigate={(href) => router.push(href)}
@@ -111,6 +125,8 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
       onLogout={slot?.onLogout ?? (() => logoutAndRedirect().catch(() => setLogoutError(LOGOUT_FAILED)))}
     >
       <FrameContext.Provider value={context}>{children}</FrameContext.Provider>
+      <NotificationPanel open={bell.open} items={bell.items} state={bell.state} onClose={bell.closePanel}
+        onOpenItem={openNotification} onConsume={(ids) => void bell.consume(ids)} onConsumeAll={() => void bell.consumeAll()} onRetry={bell.retry} />
     </AccessibleShell>
   );
 }

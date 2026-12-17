@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "2.0.0-dev.31"
+    "version": "0.0.0-pr-96-101c3ae"
   },
   "paths": {
     "/health": {
@@ -4718,6 +4718,68 @@
         }
       }
     },
+    "/elearning/courses/{courseId}/reviews": {
+      "get": {
+        "operationId": "getElearningCoursesCourseIdReviews",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetElearningCoursesCourseIdReviews200"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postElearningCoursesCourseIdReviews",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostElearningCoursesCourseIdReviews200"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostElearningCoursesCourseIdReviewsBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/elearning/courses/{courseId}/start": {
       "post": {
         "operationId": "postElearningCoursesCourseIdStart",
@@ -5296,6 +5358,107 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SessionExchangeView"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNotifications",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)"
+          }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "operationId": "getNotificationsUnreadCount",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationUnreadCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/{notificationId}": {
+      "delete": {
+        "operationId": "deleteNotificationsNotificationId",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)"
+          }
+        }
+      }
+    },
+    "/notifications/ws": {
+      "get": {
+        "operationId": "getNotificationsWs",
+        "parameters": [],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -18150,6 +18313,49 @@
           "url"
         ]
       },
+      "GetElearningCoursesCourseIdReviews200": {
+        "type": "object",
+        "properties": {
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetElearningCoursesCourseIdReviews200ReviewsItem"
+            }
+          }
+        },
+        "required": [
+          "reviews"
+        ]
+      },
+      "GetElearningCoursesCourseIdReviews200ReviewsItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "rating",
+          "comment",
+          "updatedAt"
+        ]
+      },
       "GetElearningProfile200": {
         "type": "object",
         "properties": {
@@ -18994,6 +19200,21 @@
           "id",
           "name"
         ]
+      },
+      "GetNotificationsParams": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "before": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": []
       },
       "GetProjectGroups200": {
         "type": "object",
@@ -23055,7 +23276,135 @@
           "member_left"
         ]
       },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotificationActor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "label",
+          "href",
+          "actor",
+          "createdAt"
+        ]
+      },
+      "NotificationActor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore"
+        ]
+      },
+      "NotificationRealtimeEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/NotificationRealtimeEventType"
+          },
+          "notification": {
+            "$ref": "#/components/schemas/Notification"
+          },
+          "unreadCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "unreadCount"
+        ]
+      },
+      "NotificationRealtimeEventType": {
+        "type": "string",
+        "enum": [
+          "NOTIFICATION",
+          "UNREAD_COUNT"
+        ]
+      },
       "NotificationSummary": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unreadCount"
+        ]
+      },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "mention",
+          "task_assigned",
+          "event_invited",
+          "training_reminder",
+          "login_alert"
+        ]
+      },
+      "NotificationUnreadCount": {
         "type": "object",
         "properties": {
           "unreadCount": {
@@ -28369,6 +28718,54 @@
         },
         "required": [
           "rating"
+        ]
+      },
+      "PostElearningCoursesCourseIdReviews200": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "rating",
+          "comment",
+          "updatedAt"
+        ]
+      },
+      "PostElearningCoursesCourseIdReviewsBody": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "rating",
+          "comment"
         ]
       },
       "PostElearningCoursesCourseIdStart200": {
@@ -34180,6 +34577,15 @@
               "boolean",
               "null"
             ]
+          },
+          "training": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "email_frequency": {
+            "$ref": "#/components/schemas/SettingsNotificationsEmailFrequency"
           }
         },
         "required": [
@@ -34190,7 +34596,21 @@
           "projects",
           "calendar",
           "system_updates",
-          "login_alerts"
+          "login_alerts",
+          "training",
+          "email_frequency"
+        ]
+      },
+      "SettingsNotificationsEmailFrequency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "immediate",
+          "hourly",
+          "daily",
+          null
         ]
       },
       "SettingsNotificationsPatch": {
@@ -34243,9 +34663,30 @@
               "boolean",
               "null"
             ]
+          },
+          "training": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "email_frequency": {
+            "$ref": "#/components/schemas/SettingsNotificationsPatchEmailFrequency"
           }
         },
         "required": []
+      },
+      "SettingsNotificationsPatchEmailFrequency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "immediate",
+          "hourly",
+          "daily",
+          null
+        ]
       },
       "SettingsPasskey": {
         "type": "object",

@@ -1,3 +1,4 @@
+const { inertNotifications } = require('../inert-notifications.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -81,7 +82,7 @@ async function calendarDom(t, { initial, strict = false } = {}) {
   stubModule('next/navigation', { ...require('next/navigation'), usePathname: () => '/calendrier', useRouter: () => ({ push() {}, replace() {}, refresh() {} }) });
   const Section = loadTs('components/CalendarPage/CalendarPage').default;
   const { AppFrame } = loadTs('components/AppFrame/index');
-  const Page = (props) => React.createElement(AppFrame, null, React.createElement(Section, props));
+  const Page = (props) => React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(Section, props));
   reactRoot = createRoot(dom.window.document.getElementById('root'));
   const {InstanceProvider}=require('@mairie360/lib-components/react');
   const {jwtDisplayRole}=require('@mairie360/lib-components/shared');

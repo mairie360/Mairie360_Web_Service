@@ -5,8 +5,9 @@ Notes fonctionnelles de la messagerie, reprises du front messagerie. Dans le fro
 - la section est servie sur `/messagerie` (un lien vers une conversation est `/messagerie?conversation=<id>`, un
   résultat de recherche ajoute `&message=<id>`, une autre section l'ouvre avec `?context=project-<n>`) ;
 - la coque est celle du layout racine : la section lui transmet seulement le total des non-lus (compteur de
-  « Messagerie »), les alertes de mention de la cloche de l'en-tête et sa déconnexion, et demande la mise en page
-  pleine hauteur (`mainLayout="fill"`) ;
+  « Messagerie ») et sa déconnexion, et demande la mise en page pleine hauteur (`mainLayout="fill"`) ; une mention
+  parvient à l'agent par la cloche de l'en-tête de la coque, sur tous les écrans (MAIR-1399, voir
+  `docs/fr/technical.md`) ;
 - l'agent de la messagerie est lu sur `GET /messaging/me` (`GET /me` du BFF unique est la session Core) ;
 - toutes les opérations passent par le proxy de contrat partagé, `/business-references` compris (pas de route explicite) ;
 - le WebSocket `/ws` est relayé vers le BFF unique par le serveur Node qui entoure Next (`server.cjs`).
@@ -340,18 +341,12 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   projet ou son jour est inconnu). Le tag d'une personne est un bouton souligné qui ouvre sa fiche (nom, service, présence, « (vous) »
   pour l'agent lui-même) ; « Écrire » y ouvre la conversation directe avec elle, ou « Nouveau message » à son nom s'il
   n'y en a pas encore. `@tout le monde` et les groupes ne sont pas cliquables, donc pas soulignés.
-- **Alertes de mention.** Quand un collègue mentionne l'agent (par son nom, `@everyone` ou un groupe), la cloche du
-  bandeau la compte (« Notifications, 1 non lues ») et son panneau (`NotificationCenter` de la lib) affiche
-  « Mention dans « <conversation> » » avec « <personne> vous a mentionné(e). » (l'auteur, lu une fois dans la
-  conversation ; « Un message vous mentionne. » en attendant ou si cette lecture échoue). « Ouvrir » ouvre la conversation dans la page (`?conversation=<id>`, sans
-  rechargement) et marque l'alerte lue, comme ouvrir la conversation depuis la liste ou « Marquer comme lu ». Une
-  mention donne une seule alerte, bien qu'elle arrive avec le signal du message ; aucune n'est créée pour la
-  conversation que l'agent lit. Les alertes vivent en mémoire de la page pour le compte connecté : un autre compte
-  qui se connecte les oublie. Le socket ne vit que sur cette page : à son ouverture, les mentions envoyées entre-temps
-  sont retrouvées (MAIR-1421 F51) en lisant une fois les messages non lus des cinq dernières conversations qui en ont
-  (pas celle ouverte) ; ceux qui nomment l'agent ou « tout le monde » deviennent des alertes, datées par leur message.
-  Une mention de groupe n'est pas retrouvée (la page ne connaît pas les groupes de l'agent) ; rien n'est stocké dans
-  le navigateur.
+- **Mentions (MAIR-1399).** Une mention (par le nom, `@everyone` ou un groupe) est une notification de l'API métier :
+  la cloche de l'en-tête de chaque écran la compte, son panneau affiche « <personne> vous a mentionné dans une
+  conversation » et un clic ouvre le message dans cette section (`?conversation=<id>&message=<id>`) et la consomme.
+  La section ne garde plus d'alerte à elle (les alertes en mémoire de MAIR-1182 et leur récupération de MAIR-1421 ont
+  disparu) : la cloche est lue sur le BFF unique, donc une mention envoyée pendant que l'agent était ailleurs y est
+  aussi.
 - **Actions d'un message et réponse (MAIR-1167).** Survoler une bulle, lui donner le focus clavier (chaque bulle qui a
   des actions est focalisable) ou un appui long sur écran tactile affiche `MessageActionsToolbar` (`IconButton` de la
   lib avec leur `ToolTip`) : « Réagir », « Répondre », et sur mes messages « Modifier » et « Supprimer ». « Répondre »
