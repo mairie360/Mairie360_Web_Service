@@ -421,8 +421,7 @@ test('a task deep link makes the selected BFF task visible and identifiable', as
   await renderLoadedPage();
   await view.waitFor(() => view.find('ProjectPage').length === 1 && view.props('ProjectPage').highlightTaskId === 'task-2');
 
-  assert.match(view.html, /data-linked-task="task-2"/);
-  assert.match(view.html, /aria-current="true"/);
+  assert.match(view.html, /id="task-page-title-task-2"/);
   assert.equal(bffProject.calls('/projects/{projectId}', 'get').length, 1);
 });
 
@@ -435,7 +434,7 @@ test('mair_1197 a messaging link with bare ids opens the project and its task th
   const reads = bffProject.calls('/projects/{projectId}', 'get');
   assert.equal(reads.length, 1);
   assert.equal(reads[0].pathParams.projectId, 'project-1');
-  assert.match(view.html, /data-linked-task="task-2"/);
+  assert.match(view.html, /id="task-page-title-task-2"/);
   assert.doesNotMatch(view.text(), /Lien de projet invalide|La tâche demandée est introuvable/);
 });
 

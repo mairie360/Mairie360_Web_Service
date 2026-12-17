@@ -148,6 +148,17 @@ export function ProjectPage({
     showTab('tasks');
     setViewedTaskId(taskId);
   };
+  // MAIR-1402 (F19, F52): a link `?project=…&task=…` opens the page of that task, once per linked task (the
+  // controller already refused a task the project does not hold). Leaving the page does not reopen it.
+  const openedLinkedTaskRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!highlightTaskId || openedLinkedTaskRef.current === highlightTaskId) return;
+    if (!tasks.some((task) => task.id === highlightTaskId)) return;
+    openedLinkedTaskRef.current = highlightTaskId;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot opening of the linked task
+    viewTask(highlightTaskId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `viewTask` only sets state
+  }, [highlightTaskId, tasks]);
   // The ref stays out of the `taskForm` object so the compiler lint does not read it as a ref access during render.
   const { noticeRef: taskNoticeRef, ...taskForm } = useDetailTaskForm({ project, lockRef, memberOptions, defaultTaskAssigneeId, readCurrentTaskAssignee, taskCreationState, onPreserveTaskDraft, pendingTaskIds, unverifiedTaskIds, dynamicStatuses, onAddTask, onUpdateTask });
   const filters = useTaskFilters({ tasks });
