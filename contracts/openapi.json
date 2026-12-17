@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "2.0.0-dev.31"
+    "version": "2.0.0-dev.34"
   },
   "paths": {
     "/health": {
@@ -4712,6 +4712,68 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PostElearningCoursesCourseIdRatingBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/elearning/courses/{courseId}/reviews": {
+      "get": {
+        "operationId": "getElearningCoursesCourseIdReviews",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetElearningCoursesCourseIdReviews200"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postElearningCoursesCourseIdReviews",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostElearningCoursesCourseIdReviews200"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostElearningCoursesCourseIdReviewsBody"
               }
             }
           }
@@ -18150,6 +18212,49 @@
           "url"
         ]
       },
+      "GetElearningCoursesCourseIdReviews200": {
+        "type": "object",
+        "properties": {
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetElearningCoursesCourseIdReviews200ReviewsItem"
+            }
+          }
+        },
+        "required": [
+          "reviews"
+        ]
+      },
+      "GetElearningCoursesCourseIdReviews200ReviewsItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "rating",
+          "comment",
+          "updatedAt"
+        ]
+      },
       "GetElearningProfile200": {
         "type": "object",
         "properties": {
@@ -28369,6 +28474,54 @@
         },
         "required": [
           "rating"
+        ]
+      },
+      "PostElearningCoursesCourseIdReviews200": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "rating",
+          "comment",
+          "updatedAt"
+        ]
+      },
+      "PostElearningCoursesCourseIdReviewsBody": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "rating",
+          "comment"
         ]
       },
       "PostElearningCoursesCourseIdStart200": {

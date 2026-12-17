@@ -1,4 +1,4 @@
-import { getContentFile } from '../../lib/elearning-api';
+import { getContentFile, listCourseReviews, publishCourseReview } from '../../lib/elearning-api';
 
 // Frontend ports; the published BFF DTOs and operations stay untouched.
 export interface WrittenReview { id: string; author: string; rating: number; comment: string; updatedAt: string }
@@ -14,8 +14,11 @@ export interface LearnerFeaturePort {
 }
 export const pendingLearnerPort: LearnerFeaturePort = {};
 
-/** What the pinned BFF serves: the signed URL of a stored file (`GET …/contents/{contentId}/file`). */
+/** What the pinned BFF serves: the written reviews and the signed URL of a stored file (`GET …/contents/{contentId}/file`). */
 export const elearningLearnerPort: LearnerFeaturePort = {
+  // MAIR-1433: written reviews, served by `GET` / `POST /elearning/courses/{courseId}/reviews`.
+  listReviews: async (courseId, signal) => (await listCourseReviews(courseId, { signal })).reviews,
+  saveReview: (courseId, draft) => publishCourseReview(courseId, draft),
   downloadResource: ({ courseId, chapterId, contentId }, signal) => getContentFile(courseId, chapterId, contentId, { signal }),
 };
 
