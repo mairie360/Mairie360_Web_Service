@@ -28,11 +28,14 @@ export function CourseReviewPanel({ courseId, completed, draft, onDraftChange, p
     return () => { alive.current = false; controller.abort(); };
   }, [courseId, port]);
 
+  // MAIR-1433: written reviews are neither stored by the BFF nor by the API yet. While the port serves neither
+  // reading nor writing them, the panel is not shown (the numeric rating stays on the catalog, `courseRating`).
+  if (!port.listReviews && !port.saveReview) return null;
   // MAIR-928: the written reviews in a lib Card, the note on the lib Rating, no colour of its own.
   return <Card aria-label="Avis écrits sur la formation" className="flex flex-col gap-3 p-5">
     <SectionTitle as="h3">Avis des participants</SectionTitle>
     {readState === 'loading' ? <Skeleton label="Chargement des avis…" className="!h-24" /> : readState === 'unavailable' ? <Body>Les avis écrits ne sont pas encore disponibles.</Body> : reviews.length ? <ul className="flex flex-col gap-3">{reviews.map(review => <li key={review.id} className="border-b border-[var(--mairie-border)] pb-3 [overflow-wrap:anywhere]"><strong>{review.author} · {review.rating}/5</strong><p className="whitespace-pre-wrap">{review.comment}</p></li>)}</ul> : <DataState state="empty" size="s" title="Aucun avis à afficher." description={null} />}
-    <form className="flex flex-col gap-3" onSubmit={async event => {
+    {port.saveReview ? <form className="flex flex-col gap-3" onSubmit={async event => {
       event.preventDefault(); if (pending.current || !completed) return; setError(''); setStatus('');
       const invalid = validateReview(draft); if (invalid) { setError(invalid); return; }
       if (!port.saveReview) { setError('La publication des avis écrits n’est pas encore disponible. Votre brouillon est conservé ; aucun avis n’a été publié.'); return; }
@@ -52,6 +55,6 @@ export function CourseReviewPanel({ courseId, completed, draft, onDraftChange, p
       <TextArea label="Avis écrit" rows={4} maxLength={5000} value={draft.comment} disabled={busy || !completed} onChange={event => onDraftChange({ ...draft, comment: event.target.value })} />
       <Help>Brouillon conservé pendant cette visite, séparément de la note numérique.</Help>
       <div><Button type="submit" label={busy ? 'Publication…' : 'Publier mon avis'} loading={busy} disabled={busy || !completed} /></div>
-    </form>{error ? <ErrorText role="alert">{error}</ErrorText> : null}{status ? <Toast message={status} variant="success" onClose={() => setStatus('')} /> : null}
+    </form> : null}{error ? <ErrorText role="alert">{error}</ErrorText> : null}{status ? <Toast message={status} variant="success" onClose={() => setStatus('')} /> : null}
   </Card>;
 }

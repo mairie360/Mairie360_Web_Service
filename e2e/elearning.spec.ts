@@ -45,6 +45,16 @@ test.describe('enrolled agent', () => {
     expect((await completed).ok()).toBeTruthy();
     await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
   });
+
+  test('MAIR-1433 offers no written review form once the course is completed', async ({ page }) => {
+    // Written reviews are served by neither the BFF nor the API: no field and no button that always fail.
+    await page.goto(`/e-learning?play=${COURSE_ID}`);
+    await expect(page.getByRole('heading', { level: 1, name: COURSE })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
+    await expect(page.getByRole('textbox', { name: 'Avis écrit' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Publier mon avis' })).toHaveCount(0);
+    await expect(page.getByText('Les avis écrits ne sont pas encore disponibles.')).toHaveCount(0);
+  });
 });
 
 test.describe('agent not enrolled', () => {
