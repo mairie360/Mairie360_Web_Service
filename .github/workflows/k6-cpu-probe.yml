@@ -1,0 +1,52 @@
+# Temporary probe (not for main): the k6 gate of the messaging section on the published image of
+# main, with the CPU used by every container of the stack read from the cgroups every 2 s.
+name: k6 CPU probe (temporary)
+on:
+  push:
+    branches: [claude/k6-cpu-probe-1797497202]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  probe:
+    name: k6 messages with the CPU of every container
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_MODULES: messages
+      UPSTREAM_TAG: dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Image under test (main's dev image) and runner
+        run: |
+          digest=$(docker buildx imagetools inspect ghcr.io/mairie360/mairie360-front:dev --format '{{json .Manifest}}' | jq -r .digest)
+          echo "TARGET_IMAGE=ghcr.io/mairie360/mairie360-front@$digest" >> "$GITHUB_ENV"
+          { echo "Image under test: ghcr.io/mairie360/mairie360-front@$digest"; echo; echo "CPUs: $(nproc)"; lscpu | grep -E 'Model name' ; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: k6 messages, CPU sampled
+        timeout-minutes: 20
+        run: |
+          set +e
+          python3 .github/k6-cpu-probe/cpu_watch.py sample "$RUNNER_TEMP/cpu.csv" &
+          watcher=$!
+          ./performance_test.sh
+          status=$?
+          kill -TERM "$watcher"; wait "$watcher"
+          python3 .github/k6-cpu-probe/cpu_watch.py report "$RUNNER_TEMP/cpu.csv" "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/cpu.csv" "$RUNNER_TEMP/cpu.csv.json" .
+          echo "k6 exit status: $status" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: k6-cpu-probe
+          path: |
+            cpu.csv
+            cpu.csv.json
