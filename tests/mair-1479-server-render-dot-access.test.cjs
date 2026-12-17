@@ -33,7 +33,7 @@ function resolveModule(from, specifier) {
   return lib ? path.join(root, 'node_modules/@mairie360/lib-components/dist', `${lib[1]}.js`) : null;
 }
 
-/** Value imports and re-exports of a module: the target file and the local names it binds. */
+/** Value imports and re-exports of a module: the target file and, per binding, its imported and local names. */
 function links(source, file) {
   return source.statements.flatMap((statement) => {
     if (!(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) return [];
@@ -43,8 +43,8 @@ function links(source, file) {
     const clause = statement.importClause;
     if (clause?.isTypeOnly) return [];
     const bindings = clause?.namedBindings;
-    const named = bindings && ts.isNamedImports(bindings) ? bindings.elements.filter((element) => !element.isTypeOnly).map((element) => element.name.text) : [];
-    return [{ target, names: [...(clause?.name ? [clause.name.text] : []), ...named] }];
+    const named = bindings && ts.isNamedImports(bindings) ? bindings.elements.filter((element) => !element.isTypeOnly).map((element) => ({ imported: (element.propertyName ?? element.name).text, local: element.name.text })) : [];
+    return [{ target, names: [...(clause?.name ? [{ imported: 'default', local: clause.name.text }] : []), ...named] }];
   });
 }
 
@@ -57,18 +57,20 @@ function bindsClient(file, name, seen = new Set()) {
   return source.statements.some((statement) => {
     if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier || statement.isTypeOnly) return false;
     const clause = statement.exportClause;
-    if (clause && ts.isNamedExports(clause) && !clause.elements.some((element) => element.name.text === name)) return false;
+    const renamed = clause && ts.isNamedExports(clause) ? clause.elements.find((element) => element.name.text === name) : undefined;
+    if (clause && ts.isNamedExports(clause) && !renamed) return false;
+    const source = (renamed?.propertyName ?? renamed?.name)?.text ?? name;
     const target = resolveModule(file, statement.moduleSpecifier.text);
     if (!target) return false;
     const exported = parse(read(target), target);
-    const declares = clause || new RegExp(`\\b${name}\\b`).test(exported.text) || exported.statements.some(ts.isExportDeclaration);
-    return Boolean(declares) && bindsClient(target, name, seen);
+    const declares = clause || new RegExp(`\\b${source}\\b`).test(exported.text) || exported.statements.some(ts.isExportDeclaration);
+    return Boolean(declares) && bindsClient(target, source, seen);
   });
 }
 
 function dottedClientNames(text, file) {
   const source = parse(text, file);
-  const client = new Set(links(source, file).flatMap(({ target, names }) => names.filter((name) => bindsClient(target, name))));
+  const client = new Set(links(source, file).flatMap(({ target, names }) => names.filter(({ imported }) => bindsClient(target, imported)).map(({ local }) => local)));
   const found = [];
   const visit = (node) => {
     if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && client.has(node.expression.text)) found.push(node.getText(source));
@@ -104,4 +106,12 @@ test('MAIR-1479 the guard sees the dotted component of the calendar skeleton wit
   const file = path.join(root, 'src/modules/calendar/components/CalendarPage/components/CalendarLoadingSkeleton/CalendarLoadingSkeleton.tsx');
   assert.equal(isClient(parse(read(file), file)), true);
   assert.deepEqual(dottedClientNames(read(file).replace(/^'use client';\s*/, ''), file), ['Skeleton.TextBlock']);
+});
+
+test('MAIR-1479 an alias or a barrel does not hide the client component', () => {
+  const file = path.join(root, 'src/app/calendrier/loading.tsx');
+  const alias = "import { Skeleton as Bone } from '@mairie360/lib-components/primitives';\nexport const a = <Bone.TextBlock />;";
+  assert.deepEqual(dottedClientNames(alias, file), ['Bone.TextBlock']);
+  const barrel = "import { CalendarHeader as Head } from '@/modules/calendar/components/CalendarPage/components/CalendarHeader';\nexport const a = <Head.Title />;";
+  assert.deepEqual(dottedClientNames(barrel, file), ['Head.Title']);
 });
