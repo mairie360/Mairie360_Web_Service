@@ -648,7 +648,7 @@ describe("Projects page", () => {
     expect(screen.getByRole("radiogroup", { name: "Vue des projets" })).toBeTruthy();
   });
 
-  it("opens the requested BFF-backed project and highlights its task", async () => {
+  it("opens the requested BFF-backed project and the page of its task (MAIR-1402)", async () => {
     const project = fixtures.projectListItem();
     const task = fixtures.projectTask();
     vi.mocked(getProjectsPage).mockResolvedValue(fixtures.projectsPage([project]));
@@ -661,11 +661,9 @@ describe("Projects page", () => {
     expect(await screen.findByRole("heading", { name: project.title, level: 1 })).toBeTruthy();
     expect(getProjectDetails).toHaveBeenCalledExactlyOnceWith(project.id);
     expect(screen.getByRole("tab", { name: /^Tâches/ }).getAttribute("aria-selected")).toBe("true");
-    expect(container.querySelector(`[data-linked-task="${task.id}"]`)).toBeTruthy();
-    expect(within(screen.getByRole("tabpanel")).getByText(task.title)).toBeTruthy();
-    await waitFor(() => {
-      expect(document.activeElement).toBe(container.querySelector(`[data-linked-task="${task.id}"]`));
-    });
+    // MAIR-1402: the link opens the page of the task itself, not only the highlighted card.
+    expect(await screen.findByRole("heading", { level: 2, name: task.title })).toBeTruthy();
+    expect(container.querySelector(`#task-page-title-${task.id}`)).toBeTruthy();
   });
 
   it("opens a project as an addressable page, follows the browser history and returns the focus to the opener (MAIR-846)", async () => {

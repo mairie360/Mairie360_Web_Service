@@ -139,6 +139,18 @@ describe('catalog actions against the contract-driven BFF E-learning', () => {
     });
   }
 
+  test('MAIR-1405 F54: a chapter completed before the previous ones (409) says so and confirms nothing', async () => {
+    const initial = f.catalogResponse();
+    const response = f.contentCompleteResponse();
+    const { state, actions } = catalogState(initial);
+    const path = '/elearning/courses/{courseId}/contents/{contentId}/complete';
+    bffElearning.on('post', path, errorReply(409, 'CONFLICT', 'Complete the previous chapters first.'));
+    assert.equal(await actions.completeContent('4', response.chapter.id, response.content.id), false);
+    assert.equal(state.catalogResponse, initial);
+    assert.equal(state.mutationError, 'Terminez d’abord les chapitres précédents avant de valider celui-ci.');
+    assert.deepEqual(operations(), [`POST ${path}`]);
+  });
+
   test('a rejected completion receipt permits a deliberate coherent confirmation, then GET-only recovery', async () => {
     const { state, actions } = catalogState(f.catalogResponse());
     const response = f.contentCompleteResponse();

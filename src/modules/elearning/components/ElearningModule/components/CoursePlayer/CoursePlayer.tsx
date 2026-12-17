@@ -64,6 +64,8 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
   // The confirmed completion of the service counts too: a chapter without required contents can still be done.
   // Only the service's own progress: the rounded value the chapters imply reads 100 % with one content of 200 left.
   const completed = summary.completed || isCourseCompleted(course.details?.completed, course.details?.progress ?? course.progress, chapters);
+  // MAIR-1405 (F54): the service completes a chapter only once the previous ones are completed.
+  const locked = chapters.slice(0, index).some(previous => !previous.completed);
   const remaining = chapter ? getChapterContents(chapter).filter(item => !item.completed && isRequiredContent(item)) : [];
 
   React.useEffect(() => {
@@ -205,6 +207,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
     <div role="region" aria-label="Actions du chapitre" className="flex w-full flex-wrap items-center gap-2.5 px-4 py-3">
       <Button variant="outline" tone="neutral" icon={ArrowLeft} label="Précédent" disabled={index === 0 || busy} onClick={() => setCurrentId(chapters[index - 1]?.id)} />
       <span className="flex-1" />
+      {locked && !chapter.completed && <Text role="status" className="text-sm text-[var(--mairie-text-muted)]">Terminez d’abord les chapitres précédents pour valider celui-ci.</Text>}
       {chapter.completed ? (
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill dot tone="success" label="Chapitre terminé" />
@@ -213,7 +216,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
           ) : null}
         </div>
       ) : (
-        <Button icon={Check} label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || remaining.length === 0} onClick={completeChapter} />
+        <Button icon={Check} label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || locked || remaining.length === 0} onClick={completeChapter} />
       )}
       {last ? (
         <Button variant={chapter.completed ? 'solid' : 'outline'} tone={chapter.completed ? 'primary' : 'neutral'} icon={Flag} iconPosition="end"
@@ -241,7 +244,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
         downloadingId={downloadingId}
         onDownload={onContentDownload ? download : undefined}
         onComplete={onContentComplete ? completeContentItem : undefined}
-        canCompleteContent={canCompleteContent ? content => canCompleteContent(course, content) : undefined}
+        canCompleteContent={canCompleteContent || locked ? content => !locked && (canCompleteContent?.(course, content) ?? true) : undefined}
       />
     </AppShell>
   );

@@ -55,6 +55,8 @@ import { saveFile } from './save-file';
 
 /** Set when the agent leaves the course screen: the catalog page confirms the saved progress once. */
 const LEFT_COURSE_KEY = 'mairie360.elearning.left-course';
+/** Set once the service confirmed a completed chapter; only then does leaving the course say the progress is saved. */
+const SAVED_PROGRESS_KEY = 'mairie360.elearning.progress-saved';
 
 export function ElearningModule({
   learnerPort = elearningLearnerPort,
@@ -166,13 +168,18 @@ export function ElearningModule({
     setRequestedCourseId(null);
   };
 
-  const handleContentComplete = (
+  const handleContentComplete = async (
     course: CatalogCourse,
     payload: ContentCompletePayload,
   ) => {
     // `completed: false` un-ticks a content ticked by mistake: the BFF marks its whole chapter as not completed.
     const completed = payload.content.completed ?? true;
-    return actions.completeContent(course.id, payload.chapter.id, payload.content.id, completed);
+    const saved = await actions.completeContent(course.id, payload.chapter.id, payload.content.id, completed);
+    // MAIR-1405 (F54): « Progression enregistrée » is only shown for a progress the service confirmed.
+    if (saved && completed) {
+      try { window.sessionStorage.setItem(SAVED_PROGRESS_KEY, '1'); } catch { /* No storage: the confirmation is skipped. */ }
+    }
+    return saved;
   };
 
   const catalog = catalogResponse?.catalog;
@@ -209,7 +216,10 @@ export function ElearningModule({
   const leaveCourse = () => {
     resourceDownload.abort();
     // The catalog is another page: it shows the confirmation when it opens.
-    try { window.sessionStorage.setItem(LEFT_COURSE_KEY, '1'); } catch { /* No storage: the confirmation is skipped. */ }
+    try {
+      if (window.sessionStorage.getItem(SAVED_PROGRESS_KEY) === '1') window.sessionStorage.setItem(LEFT_COURSE_KEY, '1');
+      window.sessionStorage.removeItem(SAVED_PROGRESS_KEY);
+    } catch { /* No storage: the confirmation is skipped. */ }
     router.push(catalogHref(screenSearch));
   };
   useEffect(() => {
