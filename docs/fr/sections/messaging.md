@@ -63,6 +63,12 @@ rédaction accessibles, sans simuler notification, identité ou donnée métier.
 
 - Liste de conversations, messages actifs et recherche de contacts, avec rafraîchissement lorsque l’onglet est visible.
 - Envoi direct, réponse dans une conversation, création de groupe et suppression.
+- Les messages d'un même auteur, écrits le même jour à 10 minutes d'écart au plus, forment un bloc : avatar, nom et
+  heure une seule fois.
+- Un nouveau message n'est suivi que si le fil est déjà en bas ; sinon la position est conservée et la pastille des
+  non-lus apparaît. Votre propre envoi ramène toujours en bas.
+- Le champ de saisie se vide à l'envoi et garde le focus ; un envoi refusé ou en échec rend le texte.
+- L'ouverture d'un fil n'affiche plus de bandeau de chargement ; l'attente reste annoncée aux lecteurs d'écran.
 
 Le bootstrap en attente ou refusé n'est pas une liste vide. Les écritures ne sont
 disponibles qu'après confirmation ; Réessayer est explicite et single-flight,

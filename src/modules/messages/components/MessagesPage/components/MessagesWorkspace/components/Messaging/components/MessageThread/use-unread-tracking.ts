@@ -30,6 +30,8 @@ export interface UnreadTracking {
  * - The count of the pill decreases as unread messages come into view.
  * - The conversation is marked read (`onRead`) when the agent reaches the end of the thread (wheel, touch, keyboard,
  *   pointer or the pill), or at once when the thread does not scroll.
+ * - A new message is followed only when the thread was already at its end; otherwise the position is kept and the
+ *   pill counts it. My own send (a new pending bubble) always goes to the end.
  */
 export function useUnreadTracking(
   region: React.RefObject<HTMLDivElement | null>,
@@ -37,6 +39,8 @@ export function useUnreadTracking(
   messageIds: string[],
   unreadIds: string[],
   onRead?: () => void,
+  incomingIds: ReadonlySet<string> = new Set(),
+  pendingCount = 0,
 ): UnreadTracking {
   const [separatorBeforeId, setSeparatorBeforeId] = React.useState<string | null>(null);
   const [seen, setSeen] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -44,6 +48,13 @@ export function useUnreadTracking(
   const openedKey = React.useRef<string | null>(null);
   const agentScroll = React.useRef(false);
   const readFor = React.useRef<string | null>(null);
+  // Where the thread was before the last render: a new message has already grown it when the effect runs.
+  const atBottomRef = React.useRef(false);
+  const followed = React.useRef(false);
+  const knownIds = React.useRef<ReadonlySet<string>>(new Set());
+  const knownPending = React.useRef(pendingCount);
+  const [arrived, setArrived] = React.useState<string[]>([]);
+  const idsKey = messageIds.join(',');
   const onReadRef = React.useRef(onRead);
   React.useLayoutEffect(() => { onReadRef.current = onRead; });
   const unreadKey = unreadIds.join(',');
@@ -68,11 +79,12 @@ export function useUnreadTracking(
   const update = React.useCallback(() => {
     const { bottom, visible } = measure();
     setAtBottom(bottom);
+    atBottomRef.current = bottom;
     if (visible.length) setSeen((current) => {
       const missing = visible.filter((id) => !current.has(id));
       return missing.length ? new Set([...current, ...missing]) : current;
     });
-    if (bottom && agentScroll.current) markRead();
+    if (bottom && (agentScroll.current || followed.current)) markRead();
   }, [measure, markRead]);
 
   // Opening a conversation: separator on the first unread message, programmatic placement (never a read).
@@ -82,6 +94,10 @@ export function useUnreadTracking(
     openedKey.current = conversationKey;
     agentScroll.current = false;
     readFor.current = null;
+    followed.current = false;
+    knownIds.current = new Set(messageIds);
+    knownPending.current = pendingCount;
+    setArrived([]);
     setSeen(new Set());
     const first = unreadIds[0] ?? null;
     setSeparatorBeforeId(first);
@@ -96,14 +112,35 @@ export function useUnreadTracking(
     // screen behind the list, is not).
     if (element.clientHeight > 0 && element.scrollHeight <= element.clientHeight + BOTTOM_TOLERANCE && first) markRead();
     update();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the opening reads the ids and the pending count
   }, [region, conversationKey, messageIds.length, unreadIds, markRead, update]);
 
   React.useEffect(() => {
     if (!conversationKey) openedKey.current = null;
   }, [conversationKey]);
 
-  // New messages or a new unread set: measure again (a programmatic change never reads).
-  React.useLayoutEffect(() => { update(); }, [messageIds.length, unreadKey, update]);
+  // New messages or a new unread set: follow the end of the thread if it was there, then measure again.
+  React.useLayoutEffect(() => {
+    const element = region.current;
+    if (element && conversationKey && openedKey.current === conversationKey) {
+      const last = messageIds.reduce((found, id, index) => (knownIds.current.has(id) ? index : found), -1);
+      const added = messageIds.slice(last + 1);
+      const sent = pendingCount > knownPending.current;
+      knownIds.current = new Set([...knownIds.current, ...messageIds]);
+      knownPending.current = pendingCount;
+      if (sent || (added.length > 0 && atBottomRef.current)) {
+        // Followed in front of the agent: it counts as read, unlike the placement at opening.
+        if (element.clientHeight > 0 && element.ownerDocument.visibilityState === 'visible') followed.current = true;
+        scrollRegion(element, element.scrollHeight, 'auto');
+      } else {
+        followed.current = false;
+        const missed = added.filter((id) => incomingIds.has(id));
+        if (missed.length) setArrived((current) => [...current, ...missed]);
+      }
+    }
+    update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `idsKey` and `pendingCount` are the events
+  }, [idsKey, pendingCount, unreadKey, update]);
 
   React.useEffect(() => {
     const element = region.current;
@@ -127,6 +164,6 @@ export function useUnreadTracking(
     update();
   };
 
-  const remaining = unreadIds.filter((id) => !seen.has(id)).length;
+  const remaining = [...new Set([...unreadIds, ...arrived])].filter((id) => !seen.has(id) && messageIds.includes(id)).length;
   return { separatorBeforeId, remaining, pillVisible: remaining > 0 && !atBottom, scrollToEnd };
 }

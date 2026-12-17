@@ -67,6 +67,8 @@ export interface MessagingConversation {
 }
 
 export interface MessagingMessage {
+  /** Follows a message of the same author closely: the thread shows them as one block. */
+  grouped?: boolean;
   id: MessagingContactId;
   conversationId?: MessagingContactId;
   content: React.ReactNode;

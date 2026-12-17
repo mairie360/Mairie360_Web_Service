@@ -80,6 +80,11 @@ export const MessagingComposer = ({
     };
   }, []);
   const currentValue = value ?? internalValue;
+  // The text of the field once a send answers, which may have been typed while it was pending.
+  const valueRef = React.useRef(currentValue);
+  React.useLayoutEffect(() => { valueRef.current = currentValue; });
+  // The failed text given back in front of a newer one, if any.
+  const mergedRef = React.useRef<string | null>(null);
   const isBusy = disabled || isSending;
   const canSend = (currentValue.trim().length > 0 || attachments.length > 0) && !isBusy && !!onSendMessage;
   // MAIR-1166: the tag being typed and its suggestions (combobox of the text field).
@@ -98,6 +103,7 @@ export const MessagingComposer = ({
   };
 
   const updateValue = (nextValue: string) => {
+    valueRef.current = nextValue;
     if (value === undefined) {
       setInternalValue(nextValue);
     }
@@ -121,12 +127,25 @@ export const MessagingComposer = ({
     onValueChange?.('');
   };
 
+  /** A confirmed send: its files and tags go, what was typed since stays. */
+  const clearSent = () => {
+    if (!mountedRef.current) return;
+    ownedUrlsRef.current.forEach(revokeDraftUrl);
+    ownedUrlsRef.current.clear();
+    setAttachments([]);
+    setMentions((current) => current.filter((mention) => valueRef.current.includes(`@${mention.name}`)));
+    setBusinessLinks((current) => current.filter((reference) => valueRef.current.includes(`#${reference.title}`)));
+  };
+
   // MAIR-1162: the bubble delivered this draft; a draft changed since then is kept (MAIR-370).
   const releasedToken = React.useRef(releaseDraft?.token);
   React.useEffect(() => {
     if (!releaseDraft || releaseDraft.token === releasedToken.current) return;
     releasedToken.current = releaseDraft.token;
-    if (!sendingRef.current && (currentValue.trim() || 'Pièce jointe') === releaseDraft.content) clearDraft();
+    if (sendingRef.current) return;
+    if ((currentValue.trim() || 'Pièce jointe') === releaseDraft.content) clearDraft();
+    // A failed text given back before what was typed meanwhile: only the delivered part leaves.
+    else if (mergedRef.current === releaseDraft.content && currentValue.startsWith(`${releaseDraft.content} `)) updateValue(currentValue.slice(releaseDraft.content.length + 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new release token is an event
   }, [releaseDraft]);
 
@@ -140,17 +159,26 @@ export const MessagingComposer = ({
     const messageBusinessLinks = businessLinks.filter((reference) => currentValue.includes(`#${reference.title}`));
 
     sendingRef.current = true;
+    // Back to the text field (a click on « Envoyer » took the focus), ready for the next message.
+    textInputRef.current?.focus();
     try {
       const result = onSendMessage(nextMessage, attachments, messageMentions, messageBusinessLinks);
       if (result instanceof Promise) {
         setIsSending(true);
+        // The field empties at once (artifact `send`), ready for the next message.
+        updateValue('');
+        // The consumer owns error presentation; the text comes back for a retry, before what was typed meanwhile.
+        const giveBack = () => {
+          if (!mountedRef.current || !currentValue.trim()) return;
+          mergedRef.current = valueRef.current ? currentValue.trim() : null;
+          updateValue(valueRef.current ? `${currentValue.trim()} ${valueRef.current}` : currentValue);
+        };
         void result
           .then((confirmed) => {
-            if (confirmed !== false) clearDraft();
+            if (confirmed === false) giveBack();
+            else clearSent();
           })
-          .catch(() => {
-            // The consumer owns error presentation; keep the draft for retry.
-          })
+          .catch(giveBack)
           .finally(() => {
             sendingRef.current = false;
             if (mountedRef.current) setIsSending(false);
@@ -209,7 +237,7 @@ export const MessagingComposer = ({
 
   // The chosen tag is frozen: it is followed by a space and what is typed next is plain text.
   const selectOption = (option: TagOption) => {
-    if (isBusy || !suggestions.match) return;
+    if (disabled || !suggestions.match) return;
     const { mention, reference } = option;
     if (mention) {
       updateValue(insertTag(currentValue, suggestions.match, mention.name));
@@ -274,7 +302,8 @@ export const MessagingComposer = ({
           aria-activedescendant={suggestions.open ? suggestionOptionId(listId, suggestions.activeIndex) : undefined}
           value={currentValue}
           placeholder={placeholder}
-          disabled={isBusy || !onSendMessage}
+          // Never disabled by a pending send: a disabled field loses the focus.
+          disabled={disabled || !onSendMessage}
           // MAIR-1381 (artifact `.composer .control`): 44 px, 16 px text, the control border of the charter.
           className="h-[44px] w-full rounded-[8px] border border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] px-[12px] text-base text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-background)]"
           onChange={handleChange}
@@ -285,7 +314,7 @@ export const MessagingComposer = ({
             id={listId}
             options={suggestions.options}
             activeIndex={suggestions.activeIndex}
-            disabled={isBusy}
+            disabled={disabled}
             onSelect={selectOption}
             onActiveChange={suggestions.setActiveIndex}
           />
