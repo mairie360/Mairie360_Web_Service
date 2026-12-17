@@ -31,7 +31,7 @@ export type RoleModule = (typeof ROLE_MODULES)[number];
 /** Names of the modules of the shared navigation (MAIR-916), in its order. */
 export const MODULE_LABELS: Record<RoleModule, string> = {
   dashboard: "Tableau de bord", projects: "Projets", calendar: "Calendrier", messages: "Messagerie",
-  training: "Formation", admin: "Administration", settings: "Paramètres",
+  training: "E-learning", admin: "Administration", settings: "Paramètres",
 };
 /** MAIR-923: a colour of the charter palette for a group card. */
 export type GroupColor = (typeof GROUP_COLORS)[number];

@@ -3,7 +3,7 @@
 import React from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight } from 'lucide-react';
 
-import { formatProjectDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 import type { ProjectTask } from '@/modules/projects/types/project';
 
 export interface CompletedTasksProps {
@@ -31,7 +31,7 @@ const linkClass = 'rounded-sm text-sm font-medium text-[var(--mairie-accent)] un
 /** « Terminée le 12/12/2026 »: the last change of an archived task is its completion. */
 function completedOn(task: ProjectTask) {
   const day = (task.updatedAt ?? '').slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Terminée le ${formatProjectDate(day)}` : 'Terminée';
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Terminée le ${formatProjectDueDate(day)}` : 'Terminée';
 }
 
 /**

@@ -8,14 +8,16 @@ describe('ProjectSideFields', () => {
   it('reports the dates and people', () => {
     const onChange = vi.fn();
     render(<ProjectSideFields form={createProjectFormState()} statusOptions={statusOptions} priorityOptions={priorityOptions} responsibleOptions={[{ label: 'Choisir un responsable', value: '' }, ...memberOptions]} memberOptions={memberOptions} labelOptions={[]} onChange={onChange} />);
-    fireEvent.change(document.getElementById('project-due-date'), { target: { value: '2026-12-01' } });
+    // MAIR-1479: the lib DatePicker, its first shortcut is today.
+    fireEvent.click(document.getElementById('project-due-date'));
+    fireEvent.click(screen.getByRole('button', { name: 'Aujourd’hui' }));
     fireEvent.change(document.getElementById('project-responsible'), { target: { value: 'user-3' } });
-    expect(onChange.mock.calls.map(([patch]) => patch)).toEqual([{ dueDate: '2026-12-01' }, { responsible: 'user-3' }]);
+    expect(onChange.mock.calls.map(([patch]) => patch)).toEqual([{ dueDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }, { responsible: 'user-3' }]);
   });
 
   it('MAIR-1136: lays the fields out in the C16 rows, without progress nor task counts', () => {
     render(<ProjectSideFields form={createProjectFormState()} statusOptions={statusOptions} priorityOptions={priorityOptions} responsibleOptions={memberOptions} memberOptions={memberOptions} labelOptions={[]} onChange={vi.fn()} />);
-    const ids = [...document.querySelectorAll('select[id], input[id]')].map((field) => field.id).filter((id) => id.startsWith('project-'));
+    const ids = [...document.querySelectorAll('select[id], input[id], button[id]')].map((field) => field.id).filter((id) => id.startsWith('project-'));
     expect(ids.slice(0, 5)).toEqual(['project-group', 'project-due-date', 'project-responsible', 'project-priority', 'project-status']);
     expect(screen.getByText('Tous les membres du groupe verront le projet.')).toBeTruthy();
     expect(screen.queryByText('Terminées')).toBeNull();
@@ -60,7 +62,7 @@ describe('ProjectSideFields', () => {
   it('MAIR-1136: shows one step at a time', () => {
     const props = { form: createProjectFormState(), statusOptions, priorityOptions, responsibleOptions: memberOptions, memberOptions, labelOptions: [], onChange: vi.fn() };
     const { rerender } = render(<ProjectSideFields part="essential" {...props} />);
-    const shown = () => [...document.querySelectorAll('select[id], input[id]')].map((field) => field.id).filter((id) => id.startsWith('project-'));
+    const shown = () => [...document.querySelectorAll('select[id], input[id], button[id]')].map((field) => field.id).filter((id) => id.startsWith('project-'));
     expect(shown()).toEqual(['project-group', 'project-due-date']);
     rerender(<ProjectSideFields part="organisation" {...props} />);
     expect(shown().slice(0, 3)).toEqual(['project-responsible', 'project-priority', 'project-status']);

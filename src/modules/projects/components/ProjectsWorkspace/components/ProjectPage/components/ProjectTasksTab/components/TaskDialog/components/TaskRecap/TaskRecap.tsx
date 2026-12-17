@@ -1,6 +1,6 @@
 import { Checkbox, DescriptionList, TagList } from '@mairie360/lib-components/primitives';
 import type { FilterOption, TaskFormState } from '@/modules/projects/lib/projectPageState';
-import { formatProjectDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 
 export interface TaskRecapProps {
   form: TaskFormState;
@@ -27,8 +27,8 @@ export const TaskRecap = ({ form, memberOptions, priorityOptions, statusValue, s
             ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{form.description}</span>
             : <span className="text-[var(--mairie-muted)]">Non renseignée</span>,
         },
-        { label: 'Début', value: form.startDate ? formatProjectDate(form.startDate) : '—' },
-        { label: 'Échéance', value: form.dueDate ? formatProjectDate(form.dueDate) : '—' },
+        { label: 'Début', value: form.startDate ? formatProjectDueDate(form.startDate) : '—' },
+        { label: 'Échéance', value: form.dueDate ? formatProjectDueDate(form.dueDate) : '—' },
         { label: 'Étiquettes', value: form.labels.length ? <TagList label="Étiquettes de la tâche" items={form.labels} size="s" /> : '—' },
         { label: 'Assignée à', value: form.assignees.length ? form.assignees.map((value) => labelOf(memberOptions, value)).join(', ') : '—' },
         { label: 'Priorité', value: labelOf(priorityOptions, form.priority) },

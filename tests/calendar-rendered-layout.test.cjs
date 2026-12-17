@@ -42,7 +42,8 @@ test('real month and week grids retain bounded tracks; month titles stay on one 
         assert.equal(dom.style(title).whiteSpace, 'normal', 'a week title wraps instead of being cut to one letter');
       }
     }
-    if (view === 'Semaine') assert.ok(grid.querySelector('[role="button"] > .calendar-event-title'), 'week events use the two-line title');
+    // MAIR-1479: an event of an hour at most has one line of title, a longer one two.
+    if (view === 'Semaine') assert.ok(titles.some((title) => title.matches('.calendar-event-title, .truncate')), 'week events keep their title');
   }
 });
 
@@ -56,7 +57,8 @@ test('real upcoming panel keeps scroll and padding styles on its prepared region
   assert.equal(region.getAttribute('tabindex'), '0');
   assert.equal(dom.style(region).overflowY, 'auto');
   assert.equal(dom.style(dom.document.documentElement).fontSize, '16px');
-  assert.equal(dom.style(region).paddingInline, '20px'); // 1.25rem
+  // MAIR-1479: the panel's own padding is enough, a second one broke the hours onto two lines.
+  assert.equal(dom.style(region).scrollbarGutter || 'auto', 'auto');
   assert.equal(dom.style(region).flexGrow, '0'); assert.equal(dom.style(region).flexShrink, '1');
   assert.equal(dom.style(region).flexBasis, 'auto');
 });
@@ -87,8 +89,8 @@ test('real page marks today after bootstrap, keeps selection independent and rea
   assert.deepEqual(today().map((button) => button.getAttribute('aria-label')), ['Sélectionner le 9 Octobre 2026']);
   assert.equal(dom.style(today()[0]).borderTopWidth, '2px');
   assert.equal(dom.style(today()[0]).borderTopStyle, 'solid');
-  // MAIR-905: Today cell — the number sits on an accent pill.
-  assert.match(dom.style(today()[0].querySelector('.calendar-day-number')).backgroundColor, /var\(--mairie-accent\)|rgb\(45, 120, 108\)/);
+  // MAIR-905, MAIR-1479: Today cell — the number sits on a pill in the action colour, as in the artifact.
+  assert.match(dom.style(today()[0].querySelector('.calendar-day-number')).backgroundColor, /var\(--mairie-action-background\)|rgb\(138, 208, 196\)/);
   assert.equal(dom.style(today()[0]).borderTopColor, 'rgb(45, 120, 108)' /* lib 1.2.0+ accent */);
   assert.equal(dom.style(dom.document.documentElement).getPropertyValue('--mairie-accent').trim(), '#2d786c');
   const other = dom.button('Sélectionner le 8 Octobre 2026');

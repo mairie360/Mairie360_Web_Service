@@ -43,7 +43,7 @@ export const IndicatorCard = ({ label, value, icon, caption, gauge, linkLabel, a
         {/* MAIR-1257 (artifact `.metric .accent`): 28 px chip. MAIR-1382: the link line weighs 550, as `.metric .go`. */}
         <IconChip icon={icon} tone="module" color="training" size="s" />
       </span>
-      <Metric as="span" tone={alert ? 'danger' : 'default'}>{value}</Metric>
+      <Metric as="span" className="!text-[length:1.75rem] !leading-[2.625rem]" tone={alert ? 'danger' : 'default'}>{value}</Metric>
       {caption ? <Caption as="span" tone="muted">{caption}</Caption> : null}
       {percent !== undefined ? (
         <span aria-hidden="true" data-gauge={percent} className="block h-1.5 w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)]">

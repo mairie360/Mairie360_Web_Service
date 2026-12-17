@@ -3,6 +3,7 @@ import { Sun } from "lucide-react";
 import { useRef, useState } from 'react';
 import { Panel, SelectField, Slider } from '@mairie360/lib-components/primitives';
 import type { SettingsAppearance } from '@mairie360/bff-mairie360-openapi/model';
+import { AppearancePreview } from './components/AppearancePreview';
 import { choices, defaults, FONT_SIZE, listValue } from '../../preferences';
 
 export interface AppearancePreferencesProps {
@@ -17,7 +18,7 @@ export const FONT_SIZE_SCALE = ['Petit', 'Normal', 'Grand'] as const;
 /**
  * « Affichage » of the Apparence tab (MAIR-912; MAIR-1384, artifact): text size, font and density save at once, with a
  * toast. The theme is not offered: the page is always light (MAIR-851). A refused value goes back to the confirmed one.
- * The artifact's « Aperçu en direct » card waits for its rule to be decided (MAIR-1384).
+ * « Aperçu en direct » follows the slider before its value is saved.
  */
 export const AppearancePreferences = ({ values, disabled, save }: AppearancePreferencesProps) => {
   const confirmedSize = values.font_size ?? defaults.font_size;
@@ -34,7 +35,8 @@ export const AppearancePreferences = ({ values, disabled, save }: AppearancePref
       .finally(() => { sending.current = null; setSize(null); });
   };
   const keep = (promise: Promise<unknown>) => { void promise.catch(() => undefined); };
-  return <Panel icon={Sun} title="Affichage" description="Les réglages s’appliquent à tous les modules." className="settings-appearance" divider>
+  return <div className="settings-appearance-grid">
+  <Panel icon={Sun} title="Affichage" description="Les réglages s’appliquent à tous les modules." className="settings-appearance" divider>
     <div className="settings-appearance-fields">
       <Slider id="settings-font-size" label="Taille de police" min={FONT_SIZE.min} max={FONT_SIZE.max} step={1} disabled={disabled}
         value={Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, shownSize))} format={(value) => `${value} px`}
@@ -49,5 +51,7 @@ export const AppearancePreferences = ({ values, disabled, save }: AppearancePref
           onChange={(value) => keep(save({ density: value }, 'Densité enregistrée'))} />
       </div>
     </div>
-  </Panel>;
+  </Panel>
+  <AppearancePreview fontSize={shownSize} />
+  </div>;
 };

@@ -20,14 +20,13 @@ describe('MessagesBootstrapState', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  // MAIR-1381 (artifact « error »): « Messagerie indisponible », « …Réessayez dans un instant. », « Réessayer »; the
-  // reason of the refusal is a discreet line, no red banner.
-  it('MAIR-1381 shows the unavailable state, the reason in a discreet alert line, and a working « Réessayer »', async () => {
+  // MAIR-1381 (artifact « error »): « Messagerie indisponible », « …Réessayez dans un instant. », « Réessayer »; no red banner.
+  // MAIR-1479: the BFF's own message, technical and in English, is not shown.
+  it('MAIR-1381 shows the unavailable state as an alert, and a working « Réessayer »', async () => {
     const onRetry = vi.fn();
-    const { container } = render(<MessagesBootstrapState loading={false} error="La messagerie est en maintenance" onRetry={onRetry} />);
+    const { container } = render(<MessagesBootstrapState loading={false} onRetry={onRetry} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Messagerie indisponible' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Les conversations n’ont pas pu être chargées. Réessayez dans un instant.');
-    expect(screen.getByRole('alert')).toHaveTextContent('La messagerie est en maintenance');
+    expect(screen.getByRole('alert')).toHaveTextContent('Les conversations n’ont pas pu être chargées. Réessayez dans un instant.');
     expect(container.querySelector('[data-m360-component~="ErrorAlert"]')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -35,7 +34,7 @@ describe('MessagesBootstrapState', () => {
   });
 
   it('MAIR-847 hard-codes no colour', () => {
-    const { container } = render(<MessagesBootstrapState loading={false} error="Refus" onRetry={() => {}} />);
+    const { container } = render(<MessagesBootstrapState loading={false} onRetry={() => {}} />);
     expect(container.innerHTML).not.toMatch(/bg-white|bg-gray-|text-white|#[0-9a-f]{3,6}/i);
   });
 });

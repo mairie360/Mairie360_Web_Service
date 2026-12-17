@@ -56,7 +56,7 @@ test('MAIR-1254 the filter bar has no label above its fields and an « Échéanc
   assert.match(text, /Échéance/);
   assert.doesNotMatch(text, /Échéance avant|Rechercher des projets/);
   assert.equal(view.hostElements((props, _text, tag) => tag === 'input' && props.type === 'date').length, 0, 'no native date input');
-  const due = view.hostElements((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance');
+  const due = view.hostElements((props, _text, tag) => tag === 'button' && props['aria-label'] === 'Échéance' && props['aria-haspopup'] === 'menu');
   assert.equal(due.length, 1);
   // The visible search label is screen-reader only: nothing is printed above the field.
   assert.match(view.html, /<span class="sr-only">Rechercher un projet<\/span>/);
@@ -125,7 +125,7 @@ test('MAIR-1254 business journey: a created project is found in « À faire » w
   // Filtered by its status: the BFF is asked for `todo` only and the card stays on the board.
   bffProject.on('get', '/projects-page', { body: f.projectsPage([created]) });
   const reads = pageCalls().length;
-  await view.fire((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Tous les statuts', 'onChange', { target: { value: 'todo' } });
+  await view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Tous les statuts').props.onChange('todo'));
   await view.waitFor(() => pageCalls().length > reads && !view.props('ProjectPagination').pending);
   assert.equal(pageCalls().at(-1).status, 'todo');
   assert.deepEqual(view.props('KanbanBoard').projects.map((project) => project.id), ['project-16']);
@@ -149,8 +149,8 @@ test('MAIR-1254 a restored link with custom due bounds shows them in « Échéan
   harness.location.search = '?dueBefore=2099-12-31';
   await renderPage();
   assert.equal(pageCalls()[0].dueBefore, '2099-12-31');
-  const due = view.hostElements((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance')[0];
-  assert.equal(due.props.value, 'custom');
+  const due = view.hostElements((props) => props['aria-label'] === 'Échéance : Jusqu’au 31/12/2099');
+  assert.equal(due.length, 1);
   assert.match(view.text(), /Jusqu’au 31\/12\/2099/);
   assert.match(view.text(), /Effacer/, 'the active filter can be cleared');
 });

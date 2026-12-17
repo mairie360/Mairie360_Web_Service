@@ -373,34 +373,34 @@ test('a project deep link loads the authorized detail even when absent from the 
   assert.equal(view.props('ProjectPage').highlightTaskId, null);
 });
 
-// MAIR-1254: project cards (Kanban, grid) read the artifact's long date; the table and the sheet keep dd/mm/yyyy.
-for (const [dueDate, expected, card] of [
-  ['', 'Sans échéance', 'Sans échéance'],
-  ['   ', 'Sans échéance', 'Sans échéance'],
-  ['incorrect', 'Échéance invalide', 'Échéance invalide'],
-  ['2026-02-29', 'Échéance invalide', 'Échéance invalide'],
-  ['2024-02-29T00:00:00.000Z', '29/02/2024', '29 févr. 2024'],
+// MAIR-1254, MAIR-1479: every view, the project sheet and the task editor write a deadline the same way.
+for (const [dueDate, shown] of [
+  ['', 'Sans échéance'],
+  ['   ', 'Sans échéance'],
+  ['incorrect', 'Échéance invalide'],
+  ['2026-02-29', 'Échéance invalide'],
+  ['2024-02-29T00:00:00.000Z', '29 févr. 2024'],
 ]) {
   test(`deadline presentation across real project views and task editors: ${JSON.stringify(dueDate)}`, async () => {
     const project = fixtures.projectListItem({ dueDate });
     const task = fixtures.projectTask({ dueDate });
     bffProject.on('get', '/projects/{projectId}', { body: fixtures.projectDetails(project, [task]) });
     await renderLoadedPage(fixtures.projectsPage([project]));
-    assert.ok(view.text().includes(card));
+    assert.ok(view.text().includes(shown));
 
     for (const [value, component] of [['grid', 'GridView'], ['table', 'TableView'], ['kanban', 'KanbanBoard']]) {
       const count = pageCalls().length;
       await view.act(() => view.props('SegmentedControl').onChange(value));
       await view.waitFor(() => pageCalls().length === count + 1 && view.find(component).length === 1);
-      // MAIR-833: the table shows « En retard » instead of a past due date (Figma F1 1.2).
-      const late = value === 'table' && dueDate.startsWith('2024-');
-      assert.ok(view.text().includes(late ? 'En retard' : value === 'table' ? expected : card));
+      // MAIR-1379: the table writes the date like the cards (« En retard » comes beside it once the day is known). The
+      // former assertion found « En retard » among the options of the « Échéance » filter.
+      assert.ok(view.text().includes(shown), value);
       assert.doesNotMatch(view.text(), /undefined|Invalid Date/);
     }
 
     await view.act(() => view.props('KanbanBoard').onProjectOpen(view.props('KanbanBoard').projects[0]));
     await view.waitFor(() => view.find('ProjectPage').length === 1);
-    assert.ok(view.text().includes(expected));
+    assert.ok(view.text().includes(shown));
     assert.doesNotMatch(view.text(), /undefined|Invalid Date/);
     assert.equal(view.props('ProjectPage').tasks[0].dueDate,
       dueDate.includes('T') ? dueDate.slice(0, 10) : dueDate);
@@ -408,7 +408,7 @@ for (const [dueDate, expected, card] of [
 
     await view.act(() => view.props('ProjectsWorkspace').openEditProject(project));
     await view.waitFor(() => view.find('CreateProjectModal').length === 1 && view.find('ProjectTasksEditor').length === 1);
-    assert.ok(view.text().includes(expected));
+    assert.ok(view.text().includes(shown));
     assert.doesNotMatch(view.text(), /undefined|Invalid Date/);
     assert.equal(bffProject.requests.filter((request) => request.method.toLowerCase() !== 'get').length, 0,
       'formatting and opening views must never write a replacement deadline');
@@ -568,7 +568,7 @@ test('nested task deadline ownership reaches the actual project-create payload w
     responsible: fixtures.people.marie.id,
   }));
   for (const value of ['0002-11-18', '0020-11-18', '0202-11-18', '2026-11-18']) {
-    await view.fire(props => props.id === 'project-due-date', 'onChange', { target: { value } });
+    await view.act(() => view.find('DatePicker').find(({ props }) => props.id === 'project-due-date').props.onChange(value));
   }
   assert.equal(view.hostElements(props => props.id === 'project-form-task-due-date')[0].props.value, '2026-11-18');
   const addDraft = async title => {
@@ -580,7 +580,7 @@ test('nested task deadline ownership reaches the actual project-create payload w
   await addDraft('Échéance choisie');
   await view.fire(props => props.id === 'project-form-task-due-date', 'onChange', { target: { value: '' } });
   await addDraft('Sans échéance volontaire');
-  await view.fire(props => props.id === 'project-due-date', 'onChange', { target: { value: '2027-01-01' } });
+  await view.act(() => view.find('DatePicker').find(({ props }) => props.id === 'project-due-date').props.onChange('2027-01-01'));
   assert.equal(view.hostElements(props => props.id === 'project-form-task-due-date')[0].props.value, '');
   const draft = view.props('CreateProjectModal').form;
   assert.deepEqual(draft.taskItems.map(task => task.dueDate), ['2026-11-18', '2026-10-21', '']);
@@ -744,7 +744,7 @@ test('each changed project filter resets to page one while retaining all other q
     () => view.props('ProjectFiltersBar').onSearchChange('Projet'),
     () => view.props('ProjectFiltersBar').onStatusChange('in-progress'),
     () => view.props('ProjectFiltersBar').onPriorityChange('high'),
-    () => view.fire((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance', 'onChange', { target: { value: 'later' } }),
+    () => view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Échéance').props.onChange('later')),
   ];
   for (const change of controls) {
     await view.click(props => props['aria-label'] === 'Suivant');
@@ -895,17 +895,17 @@ test('search, filters and the grid view reload the page with the declared query 
   await view.waitFor(() => pageCalls().length === 2);
   assert.equal(pageCalls()[1].q, 'éclairage');
 
-  // MAIR-828: the lib FilterSelect is a native select; its "no filter" value maps back to the BFF `all`.
-  await view.fire((props, text, tag) => tag === 'select' && props['aria-label'] === 'Tous les statuts', 'onChange', { target: { value: 'in-progress' } });
+  // MAIR-828: the lib FilterSelect is a menu (MAIR-1479); its "no filter" value maps back to the BFF `all`.
+  await view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Tous les statuts').props.onChange('in-progress'));
   await view.waitFor(() => pageCalls().length === 3);
   assert.equal(pageCalls()[2].status, 'in-progress');
 
   // MAIR-1254: « Échéance » is a menu of ranges sent as the declared `dueBefore` / `dueAfter` bounds.
-  await view.fire((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance', 'onChange', { target: { value: 'overdue' } });
+  await view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Échéance').props.onChange('overdue'));
   await view.waitFor(() => pageCalls().length === 4);
   assert.equal(pageCalls()[3].dueBefore, projectDueBounds('overdue').dueBefore);
   assert.equal(pageCalls()[3].dueAfter, undefined);
-  assert.equal(view.hostElements((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance')[0].props.value, 'overdue');
+  assert.equal(view.hostElements((props) => props['aria-label'] === 'Échéance : En retard').length, 1);
 
   await view.act(() => view.props('SegmentedControl').onChange('grid'));
   await view.waitFor(() => pageCalls().length === 5 && view.find('GridView').length === 1);

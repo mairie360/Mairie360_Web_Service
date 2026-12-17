@@ -31,7 +31,7 @@ import { useMentionNotifications } from './use-mention-notifications';
 import { readPageUrlState } from '@/lib/page-url-state';
 import { messagingUrlSchema, messagingUrlTarget } from '../../lib/messaging-page-query';
 import { CONTEXT_REMOVED, CONTEXT_UNAVAILABLE, withContextLink, type MessagingFeedback } from '../../lib/messaging-context';
-import { readInitialMessagingPage, MESSAGES_INITIAL_UNAVAILABLE, type InitialMessagingPage } from '../../lib/messaging-bootstrap-receipt';
+import { readInitialMessagingPage, type InitialMessagingPage } from '../../lib/messaging-bootstrap-receipt';
 import { usePageUrlState } from '@/lib/use-page-url-state';
 
 type MessagingProps = ComponentProps<typeof Messaging>;
@@ -92,7 +92,6 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
   const [businessReferences, setBusinessReferences] =
     useState<MessagingBusinessReference[]>([]);
   const [loading, setLoading] = useState(!initialReceipt);
-  const [bootstrapError, setBootstrapError] = useState<string | null>(initial?.status === 'unavailable' ? initial.message : initial && !initialReceipt ? MESSAGES_INITIAL_UNAVAILABLE : null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MessagingFeedback | null>(null);
   // The project the page was opened about (`?context=project-<n>`): linked to the next message sent, then dropped.
@@ -100,7 +99,7 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
   const [newMessageRequest, setNewMessageRequest] = useState(0);
   const handledContextRef = useRef('');
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [showConversationList, setShowConversationList] = useState(initialSelected === '');
+  const [showConversationList, setShowConversationList] = useState(initialSelected === '' || !initialReceipt?.thread);
   const [deletingConversation, setDeletingConversation] = useState(false);
   const activeConversationRef = useRef<MessagingContactId>(initialSelected);
   const revisionRef = useRef(0);
@@ -232,7 +231,8 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       ]));
       activeConversationRef.current = selectedId;
       setActiveConversationId(selectedId);
-      setShowConversationList(selectedId === "");
+      // On a narrow screen the section opens on its list; a link to a conversation opens that one.
+      setShowConversationList(selectedId === "" || !requestedConversationId);
 
       // Load contacts independently so the recipient menu does not depend
       // on the modal opening timing or on the conversation list.
@@ -244,13 +244,8 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       } catch {
         // Bootstrap contacts remain available as a fallback.
       }
-    } catch (loadError) {
-      if (!isCurrent()) return;
-      setBootstrapError(
-        loadError instanceof Error
-          ? loadError.message
-          : "La messagerie est indisponible.",
-      );
+    } catch {
+      // The page stays on « Messagerie indisponible » with its « Réessayer ».
     } finally {
       if (isCurrent()) {
         lifecycle.pending = false;
@@ -263,7 +258,6 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
     const lifecycle = bootstrapLifecycleRef.current;
     if (!lifecycle.mounted || lifecycle.pending) return;
     setLoading(true);
-    setBootstrapError(null);
     setError(null);
     void loadBootstrap();
   };
@@ -1097,7 +1091,6 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
     handleAttach,
     loading,
     currentUser,
-    bootstrapError,
     retryBootstrap,
     deletingConversation,
     error,

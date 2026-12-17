@@ -255,7 +255,7 @@ test('retry keeps every active filter and accepts a genuinely empty successful r
     view.props('ProjectFiltersBar').onPriorityChange('high');
     view.props('SegmentedControl').onChange('grid');
   });
-  await view.fire((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance', 'onChange', { target: { value: 'overdue' } });
+  await view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Échéance').props.onChange('overdue'));
   await view.waitFor(() => pageCalls().length === 2);
   failPage();
   await view.act(() => view.props('ProjectFiltersBar').onSearchChange('éclairage public'));

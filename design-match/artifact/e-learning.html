@@ -830,7 +830,7 @@ function tileHTML(c, i) {
 }
 function catalogBody() {
   if (S.catalog === 'loading') return `<div class="tiles" role="status" aria-label="Chargement des formations">${'<div class="skel skel-tile"></div>'.repeat(6)}</div>`;
-  if (S.catalog === 'error') return `<div class="alert warning" role="status">${I('triangle-alert')}<div><strong>Le service de formation est momentanément indisponible.</strong>Réessayez dans quelques instants.</div></div><section class="panel">${dataState('error', 'Les formations n’ont pas pu être chargées.', 'Le catalogue ne répond pas. Vos progressions sont conservées.', btn('Réessayer', { icon: 'rotate-ccw', attrs: 'data-act="retry"' }))}</section>`;
+  if (S.catalog === 'error') return `<div class="alert warning" role="status">${I('triangle-alert')}<div><strong>Le service de formation est momentanément indisponible.</strong>Réessayez dans quelques instants.</div></div><section class="panel">${dataState('error', 'Les formations n’ont pas pu être chargées.', 'Le catalogue ne répond pas. Vos progressions sont conservées.', btn('Réessayer', { t: 'secondary', icon: 'refresh-cw', attrs: 'data-act="retry"' }))}</section>`;
   if (S.catalog === 'empty') return `<section class="panel">${dataState('empty', 'Aucune formation disponible pour l’instant.', S.role === 'admin' ? 'Créez la première formation de la commune.' : 'Les formations publiées par votre mairie apparaîtront ici.', S.role === 'admin' ? btn('Nouvelle formation', { icon: 'plus', attrs: 'data-act="new"' }) : '')}</section>`;
   const q = S.q.trim().toLowerCase();
   const list = COURSES.filter(c => (!q || (c.t + ' ' + c.cat).toLowerCase().includes(q)) && matchSt(c));

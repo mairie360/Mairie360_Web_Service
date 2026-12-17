@@ -12,13 +12,13 @@ import { MessagesReceptionDelayed } from './components/MessagesReceptionDelayed'
 import { FeedbackToast } from './components/FeedbackToast';
 import type { useMessagingController } from '../../use-messaging-controller';
 import { useHydrated } from './use-hydrated';
+import { useNarrowScreen } from './use-narrow-screen';
 
 type MessagesWorkspaceProps = ReturnType<typeof useMessagingController>;
 
 export function MessagesWorkspace({
   loading,
   currentUser,
-  bootstrapError,
   retryBootstrap,
   deletingConversation,
   error,
@@ -68,6 +68,7 @@ export function MessagesWorkspace({
   toggleConversationList,
 }: MessagesWorkspaceProps) {
   const hydrated = useHydrated();
+  const threadHidden = useNarrowScreen() && showConversationList;
   return (
     <ToastProvider regionLabel="Notifications de la messagerie" placement="bottom-end">
     <MessagingShell
@@ -83,7 +84,7 @@ export function MessagesWorkspace({
           `data-hydrated` marks for the automated journeys (RGAA states, e2e) that click right away. */}
       <div className="messages-module-stack" data-hydrated={hydrated ? "true" : undefined}>
         {loading || !currentUser ? (
-          <MessagesBootstrapState loading={loading} error={bootstrapError} onRetry={retryBootstrap} />
+          <MessagesBootstrapState loading={loading} onRetry={retryBootstrap} />
         ) : (
           <>
             <MessagesReceptionDelayed state={streamState} onRetry={retryReception} />
@@ -121,6 +122,7 @@ export function MessagesWorkspace({
                 // loading text of a thread being opened is passed.
                 emptyStateLabel={activeConversationId === "" || hasConfirmedThread ? undefined : threadPlaceholder}
                 aria-busy={selectionPending}
+                threadHidden={threadHidden}
                 onConversationSelect={(conversation) => {
                   markConversationRead(conversation.id);
                   void loadConversationMessages(conversation.id);

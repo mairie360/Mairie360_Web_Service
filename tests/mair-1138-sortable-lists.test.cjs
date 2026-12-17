@@ -37,7 +37,7 @@ afterEach(() => {
   assert.deepEqual(harness.violations(), []);
 });
 
-const sortHeader = (label) => (props, text, tag) => tag === 'button' && text === label && typeof props.onClick === 'function';
+const sortHeader = (label) => (props, text, tag) => tag === 'button' && props['aria-haspopup'] === undefined && text === label && typeof props.onClick === 'function';
 const ariaSort = (label) => new RegExp(`<th[^>]*aria-sort="([a-z]+)"[^>]*><button[^>]*><span[^>]*>${label}<`).exec(view.html)?.[1];
 
 test('MAIR-1138 helper: empty values last in both directions, numbers and French text compared', () => {
