@@ -135,6 +135,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Origine publique de ce front : gardes same-origin, lectures côté serveur et URL de chaque section. |
 | `ELEARNING_STORAGE_ORIGIN` | — | Origine du stockage objet des fichiers des formations (par ex. `https://mairie360-elearning.s3.fr-par.scw.cloud`). Ajoutée au `connect-src` de la CSP à chaque requête pour que le navigateur d’un administrateur envoie (`PUT`) un PDF ou une vidéo à l’URL présignée donnée par le BFF (`POST /elearning/admin/uploads`) ; non définie, la CSP bloque l’envoi. |
 | `COMMUNE_NAME` | — | Commune nommée par l'en-tête partagé ; masquée si absente. |
+| `FEATURE_FLAGS` | `*` dans toutes les stacks locales et de test | Drapeaux de fonctionnalité de l'instance (MAIR-1463), lus par le serveur à chaque requête : noms séparés par des virgules, ou `*` pour toutes. Absente ou vide, toute fonctionnalité est désactivée. Jamais une variable `NEXT_PUBLIC_*` : l'image est promue sans reconstruction. |
 | `LOGIN_FRONT_URL` | — | Origine Login validée à l’exécution : la page de connexion vers laquelle est envoyé un agent anonyme, refusé ou déconnecté. Ce front ne l’appelle jamais. |
 | `COOKIE_DOMAIN` | .mairie.example | Domaine parent de l’instance. Il ne porte plus les cookies de session, qui sont limités à l’hôte (`__Host-accessToken`, `__Secure-refreshToken` en production, noms simples en dehors : les noms suivent `NODE_ENV`, donc `npm run start` en HTTP utilise déjà les noms préfixés) : ce front les pose lui-même quand Login lui passe la session avec un code à usage unique (`GET /api/auth/handoff`), quand il la renouvelle ou la termine. Il porte encore la préférence de la barre latérale et, en production, permet d’expirer les cookies partagés que posaient les anciens fronts sur ce domaine. |
 | `TRUST_INGRESS_IP_HEADERS` | non défini | `true` transmet les en-têtes `X-Forwarded-For` / `X-Real-IP` de l’ingress avec le renouvellement et la fin de session, pour que l’API d’authentification limite chaque agent et non le BFF. À n’activer que derrière un ingress qui maîtrise ces en-têtes ; l’API d’authentification doit lister le BFF dans `TRUSTED_PROXIES`. |
@@ -143,6 +144,15 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements expliciteme
 | `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Anciennes URL des fronts : elles ne décident plus de la destination d’une section, qui est toujours sa route sur cette origine (`MAIRIE360_FRONT_URL`). |
 
 Dans un conteneur, `localhost` désigne le conteneur lui-même. Utiliser le nom DNS du service BFF sur le réseau Docker, ou une adresse d’hôte accessible. Les fichiers Compose incluent parfois d’autres services et des paramètres hérités; vérifier les URL et ports effectifs avant de les employer.
+
+## Drapeaux de fonctionnalité (MAIR-1463)
+
+Une fonctionnalité est livrée désactivée tant que la recette ne l'a pas validée (épopée MAIR-1457). Les drapeaux de l'instance viennent de `FEATURE_FLAGS`, que le chart Helm de Deploiment injecte dans chaque front (`*` en dev et en staging, la liste validée en prod) ; les stacks docker compose de ce dépôt fixent `*`. Un nom de drapeau est en minuscules kebab-case, nommé d'après la fonctionnalité (`project-budget`), jamais un numéro de ticket, et déclaré dans `features.yaml` de Deploiment ; une entrée invalide est ignorée avec un avertissement, un nom qu'aucun code ne vérifie n'active rien.
+
+- `src/lib/feature-flags.ts` : `parseFeatureFlags`, `readFeatureFlags` (l'environnement du serveur, à chaque requête), `isFeatureEnabled`, et la forme sérialisable `{ all, names }`.
+- Le layout racine lit les drapeaux côté serveur et les transmet à `FeatureFlagsProvider` (`src/components/FeatureFlagsProvider`, avec `useFeature(name)`).
+- Un bouton, une entrée de menu ou un bloc : l'envelopper dans `<Feature name="…">` (`src/components/Feature`, `fallback` facultatif). Une fonctionnalité désactivée ne laisse rien dans le DOM ; envelopper tout le `li` ou la région, pour ne laisser ni élément de liste ni repère vide.
+- Une page : appeler `requireFeature('…')` (`src/lib/require-feature.ts`) en premier dans son composant serveur : un accès direct répond la 404 de Next. Les routes BFF d'une fonctionnalité désactivée répondent déjà 404 côté BFF.
 
 ## Routes et contrat de données
 
