@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 
 import { Skeleton } from '@mairie360/lib-components/primitives';

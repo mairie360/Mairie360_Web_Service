@@ -21,6 +21,16 @@ async function openEvent(page: Page) {
 
 test.describe.configure({ mode: 'serial' });
 
+test('MAIR-1479 the calendar is rendered by the server, without a failed boundary', async ({ context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  const response = await context.request.get('/calendrier');
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  // Next marks a boundary whose server render threw with its error digest, and leaves the page to the browser.
+  expect(html).not.toContain('data-dgst');
+  expect(html).toContain('Calendrier &amp; Événements');
+});
+
 test('an administrator creates an event and invites an agent', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   await page.goto('/calendrier');
