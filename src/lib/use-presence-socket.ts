@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { messageClient } from "@/modules/messages/clients/messageClient";
 import { receiveMessageSocket, socketSupported } from "@/modules/messages/lib/message-socket";
@@ -19,6 +19,8 @@ export const HIDDEN_TAKEOVER_MS = 61_000;
  */
 export function usePresenceSocket(signedIn: boolean, pathname: string) {
   const [hidden, setHidden] = useState(false);
+  // A socket evicted by a 6th connection stays closed for the rest of the session, across effect restarts.
+  const evicted = useRef(false);
   useEffect(() => {
     let timer: number | undefined;
     const read = () => {
@@ -33,10 +35,11 @@ export function usePresenceSocket(signedIn: boolean, pathname: string) {
       document.removeEventListener("visibilitychange", read);
     };
   }, []);
+  useEffect(() => { if (!signedIn) evicted.current = false; }, [signedIn]);
   const onMessaging = pathname === MESSAGING_PATH || pathname.startsWith(`${MESSAGING_PATH}/`);
   const wanted = signedIn && (!onMessaging || hidden);
   useEffect(() => {
-    if (!wanted || !socketSupported(window)) return undefined;
+    if (!wanted || evicted.current || !socketSupported(window)) return undefined;
     const controller = new AbortController();
     let gaveUp = false;
     const connect = () => {
@@ -47,7 +50,10 @@ export function usePresenceSocket(signedIn: boolean, pathname: string) {
         onState: () => undefined,
         onAuthenticationError: () => undefined,
         checkSession: () => messageClient.getCurrentUser(),
-      }).then((outcome) => { gaveUp = outcome === "unavailable" || outcome === "authentication"; });
+      }).then((outcome) => {
+        if (outcome === "evicted") evicted.current = true;
+        gaveUp = outcome === "unavailable" || outcome === "authentication";
+      });
     };
     const retry = () => { if (gaveUp) connect(); };
     window.addEventListener("focus", retry);

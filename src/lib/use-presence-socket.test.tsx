@@ -64,11 +64,15 @@ describe("usePresenceSocket", () => {
     expect(openSockets()).toHaveLength(1);
   });
 
-  it("opens nothing without a session, and does not reconnect once evicted", () => {
+  it("opens nothing without a session, and does not reconnect once evicted", async () => {
     renderHook(() => usePresenceSocket(false, "/projets"));
     expect(sockets).toHaveLength(0);
-    renderHook(() => usePresenceSocket(true, "/projets"));
-    act(() => { sockets[0].close(4008); });
+    const { rerender } = renderHook(({ path }) => usePresenceSocket(true, path), { initialProps: { path: "/projets" } });
+    await act(async () => { sockets[0].close(4008); await Promise.resolve(); });
+    expect(sockets).toHaveLength(1);
+    // Leaving and coming back to a page that wants the socket does not evict another connection again.
+    rerender({ path: "/messagerie" });
+    rerender({ path: "/calendrier" });
     expect(sockets).toHaveLength(1);
   });
 });
