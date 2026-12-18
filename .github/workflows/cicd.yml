@@ -51,11 +51,11 @@ jobs:
       contents: write
       packages: write
       id-token: write
-    uses: mairie360/CICD/.github/workflows/frontend-cicd.yml@d526a89ac62fdd73abf5912fc293bec1fb3ec9d4 # v6.3.1
+    uses: mairie360/CICD/.github/workflows/frontend-cicd.yml@403459018327b918e939c4a151b3845f550ef7eb # v6.5.0
     with:
       package_name: "mairie360-front"
       node_version: "24.22.1"
-      cicd_version: "d526a89ac62fdd73abf5912fc293bec1fb3ec9d4" # v6.3.1
+      cicd_version: "403459018327b918e939c4a151b3845f550ef7eb" # v6.5.0
       # Integration, ZAP and k6 gates on every push to main.
       main_gates: true
       # MAIR-1388: the front against the frames of the artifact copy (design-match/), informative until MAIR-1376.
