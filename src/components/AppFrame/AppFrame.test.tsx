@@ -34,13 +34,18 @@ beforeEach(() => { vi.mocked(frontUrl).mockImplementation((key) => fronts[key]);
 describe('AppFrame', () => {
   it('MAIR-1483 keeps the agent online once a section confirms the account the root read missed', async () => {
     const opened: string[] = [];
-    class FakeSocket { onopen = null; onmessage = null; onerror = null; onclose = null; constructor(url: string) { opened.push(url); } close() {} }
+    let closed = 0;
+    class FakeSocket { onopen = null; onmessage = null; onerror = null; onclose = null; constructor(url: string) { opened.push(url); } close() { closed += 1; } }
     vi.stubGlobal('WebSocket', FakeSocket);
     try {
       const { rerender } = render(<AppFrame><Section /></AppFrame>);
       expect(opened).toHaveLength(0);
       rerender(<AppFrame><Section slot={{ user: { name: 'Claire Martin' } }} /></AppFrame>);
       await waitFor(() => expect(opened).toHaveLength(1));
+      // A section that has no account of its own (its read failed) does not close the socket.
+      rerender(<AppFrame><Section slot={{}} /></AppFrame>);
+      expect(opened).toHaveLength(1);
+      expect(closed).toBe(0);
     } finally { vi.unstubAllGlobals(); }
   });
 

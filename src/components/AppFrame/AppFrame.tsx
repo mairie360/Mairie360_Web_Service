@@ -74,7 +74,11 @@ export function AppFrame({ user, commune, modules, children }: AppFrameProps) {
   const context = useMemo(() => ({ logoutError, setSlot }), [logoutError, setSlot]);
   // The former fronts kept a copy of the session JWT in localStorage: wipe it once, whatever section opens first.
   useEffect(() => forgetLegacyStoredJwt(), []);
-  usePresenceSocket(Boolean(user ?? slot?.user), pathname);
+  // The account is confirmed once the root read or a section knows it: a later section that has no account yet
+  // (its own read failed) does not end the session, so the presence socket stays open.
+  const [accountConfirmed, setAccountConfirmed] = useState(false);
+  if (!accountConfirmed && Boolean(user ?? slot?.user)) setAccountConfirmed(true);
+  usePresenceSocket(accountConfirmed, pathname);
   // A link of a section to another one (a project of the dashboard, a course of the calendar…) is opened by the
   // client router like the navigation entries, so the shell stays in place instead of reloading the document.
   useEffect(() => {
