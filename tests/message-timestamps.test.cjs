@@ -119,3 +119,12 @@ test('MAIR-1381 within the last week the list and the separators name the weekda
   // A date ahead of the clock is never named after a weekday.
   assert.match(formatMessageDay('2026-12-05T09:05:00Z', now), /déc/);
 });
+
+test('MAIR-1481 groups the messages of one author written within 10 minutes on the same day', () => {
+  const at = (sentAt, authorId = 'a') => ({ id: sentAt + authorId, authorId, direction: 'incoming', sentAt });
+  const grouped = presentMessageTimestamps([
+    at('2026-09-26T08:00:00Z'), at('2026-09-26T08:10:00Z'), at('2026-09-26T08:21:00Z'),
+    at('2026-09-26T08:22:00Z', 'b'), at('2026-09-26T23:58:00Z'), at('2026-09-27T00:01:00Z'),
+  ]).map((message) => message.grouped === true);
+  assert.deepEqual(grouped, [false, true, false, false, false, false]);
+});

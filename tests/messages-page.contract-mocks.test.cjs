@@ -647,7 +647,8 @@ test('failed or unregistered file uploads never send a message with a local atta
   await view.waitFor((html) => html.includes('La session n’a pas pu être renouvelée.'));
   assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'post').length, 1);
   assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'post').length, 0);
-  assert.equal(revokePreview.mock.callCount(), 0);
+  // Only this draft's preview: the delayed revocation of an earlier download may fire meanwhile.
+  assert.equal(revokePreview.mock.calls.filter(call => call.arguments[0] === attachment.url).length, 0);
 });
 
 test('MAIR-1321 a file the storage refuses is never attached: no message is sent', async () => {
@@ -1995,7 +1996,7 @@ test('MAIR-370: an unrelated successful receipt must not erase the active compos
   }));
   await view.fire((props, _text, tag) => tag === 'form' && props.role !== 'search', 'onSubmit', { preventDefault() {} });
   await view.waitFor(() => messageBff.calls('/conversations/{conversationId}/messages', 'POST').length === 1 &&
-    view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0]?.props.disabled === false);
+    view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0]?.props.value === draft);
   assert.equal(view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0].props.value, draft,
     'an HTTP201 for another conversation must not confirm or clear this draft');
   assert.deepEqual(view.props('Messaging').conversations, initial);
@@ -2015,13 +2016,15 @@ test('MAIR-370: a retry verifies the original receipt by GET and never posts it 
   await view.fire(props => String(props.placeholder).startsWith('Écrire un message'), 'onChange', { target: { value: 'Brouillon confirmé après lecture' } });
   messageBff.on('post', sendPath, unrelatedReceipt());
   await submitComposer();
-  await view.waitFor(() => draftInput().disabled === false && view.text().includes('L’envoi reste à confirmer'));
+  // The field empties at once; the text comes back when the send is not confirmed.
+  await view.waitFor(() => draftInput().value === 'Brouillon confirmé après lecture' && view.text().includes('L’envoi reste à confirmer'));
   const confirmed = message(99, 4, 'Brouillon confirmé après lecture');
   messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
     conversation: conversation(4, 'Équipe communication'), messages: [message(1, 4, 'Bonjour à tous', users.sophie), confirmed],
   } }));
   await submitComposer();
-  await view.waitFor(() => draftInput().value === '');
+  // The field empties at once: wait for the verified message itself.
+  await view.waitFor(() => view.props('Messaging').messages.some(item => item.id === confirmed.id) && draftInput().value === '');
   assert.equal(messageBff.calls(sendPath, 'POST').length, 1);
   assert.equal(view.props('Messaging').messages.filter(item => item.id === confirmed.id).length, 1);
   assert.doesNotMatch(view.text(), /L’envoi reste à confirmer|Fil étranger/);

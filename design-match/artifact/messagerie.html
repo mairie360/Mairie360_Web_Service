@@ -675,6 +675,10 @@ body { overflow: hidden; }
 .msg .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .msg.me .col { align-items: flex-end; }
 .msg .meta { font-size: .75rem; color: var(--mairie-muted); }
+/* MAIR-1481 : messages d’un même auteur à 10 min au plus : un bloc, avatar, nom et heure une seule fois. */
+.msg.grouped { margin-top: -10px; }
+.msg.grouped > .avatar { visibility: hidden; height: 0; }
+.msg.grouped:not(.keep-meta) .col > .meta { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .msg .meta strong { color: var(--mairie-text); font-weight: 600; margin-right: 6px; }
 .bubble { padding: 10px 14px; border-radius: 12px; background: var(--mairie-surface); border: 1px solid var(--mairie-border); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 /* PROPOSÉ (lib 2.1) : jetons des bulles de l'agent connecté. Blanc cassé #efebe2 / ardoise #383f51 */
@@ -928,6 +932,7 @@ a.ref { text-decoration: none; color: var(--mairie-text); }
     <span class="lbl">Scénarios</span>
     <div class="scen">
       <button type="button" class="btn outline neutral s-xs" data-scen="ready">Normal</button>
+      <button type="button" class="btn outline neutral s-xs" data-scen="incoming">Message reçu</button>
       <button type="button" class="btn outline neutral s-xs" data-scen="loading">Chargement</button>
       <button type="button" class="btn outline neutral s-xs" data-scen="error">Indisponible</button>
       <button type="button" class="btn outline neutral s-xs" data-scen="delayed">Réception retardée</button>
@@ -1143,6 +1148,7 @@ function renderThread() {
   // Les c.unread derniers messages reçus sont non lus : on repère le premier pour poser le séparateur.
   let firstUnread = null; const unreadIds = [];
   if (c.unread) { let n = c.unread; for (let i = c.msgs.length - 1; i >= 0 && n; i--) if (c.msgs[i].from !== ME) { firstUnread = c.msgs[i].id; unreadIds.push(c.msgs[i].id); n--; } }
+  c.sepBefore = firstUnread;
   const membersBtn = c.type === 'group' ? `<span class="tt"><button type="button" class="btn ghost neutral s-s members-btn" data-act="members" aria-label="Gérer les membres, ${c.members.length + 1} membres"><span class="avatar-stack">${[ME, ...c.members].slice(0, 3).map(p => `<span class="avatar s-xs" style="--av:${P[p].c}" aria-hidden="true">${P[p].ini}</span>`).join('')}</span><span>${c.members.length + 1}</span></button><span class="tt-bubble" role="tooltip">Gérer les membres</span></span>` : '';
   th.innerHTML = `
     <div class="th-head">
@@ -1231,9 +1237,16 @@ function readConv() {
   renderList(); renderNav(); icons();
 }
 function toBottom() { const body = $('#th-body'); if (!body) return; body.dataset.follow = '1'; body.scrollTo({ top: body.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); setTimeout(() => { if ($('#th-body') === body) readConv(); }, 1400); }
+/* MAIR-1481 : même auteur, même jour, 10 min au plus ; « Nouveaux messages » ouvre un nouveau bloc. */
+const minutes = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+function isGrouped(c, x) {
+  const prev = c.msgs[c.msgs.indexOf(x) - 1];
+  return !!prev && !prev.sys && !x.sys && c.sepBefore !== x.id && prev.from === x.from && prev.day === x.day && minutes(x.h) - minutes(prev.h) <= 10;
+}
 function msgHTML(c, x) {
   const me = x.from === ME; const p = P[x.from];
-  if (x.deleted) return `<div class="msg ${me ? 'me' : ''}" id="${x.id}">${me ? '' : `<span class="avatar s-s" style="--av:${p.c}" aria-hidden="true">${p.ini}</span>`}<div class="col"><span class="meta">${me ? '' : `<strong>${esc(p.nom)}</strong>`}${x.h}</span><div class="bubble deleted">${I('ban', 'ic-14')}${me ? 'Vous avez supprimé ce message.' : 'Ce message a été supprimé.'}</div></div></div>`;
+  const grouped = isGrouped(c, x) ? 'grouped' : '';
+  if (x.deleted) return `<div class="msg ${me ? 'me' : ''} ${grouped}" id="${x.id}">${me ? '' : `<span class="avatar s-s" style="--av:${p.c}" aria-hidden="true">${p.ini}</span>`}<div class="col"><span class="meta">${me ? '' : `<strong>${esc(p.nom)}</strong>`}${x.h}</span><div class="bubble deleted">${I('ban', 'ic-14')}${me ? 'Vous avez supprimé ce message.' : 'Ce message a été supprimé.'}</div></div></div>`;
   const orig = x.replyTo && c.msgs.find(y => y.id === x.replyTo);
   const quote = orig ? `<button type="button" class="quote" data-act="jump" data-id="${orig.id}" aria-label="Voir le message d’origine de ${orig.from === ME ? 'vous' : esc(P[orig.from].nom)}">${I('corner-up-left', 'ic-14')}<span><strong>${orig.from === ME ? 'Vous' : esc(P[orig.from].nom)}</strong> ${orig.deleted ? 'Message supprimé' : esc(excerpt(orig))}</span></button>` : '';
   const actions = x.failed || x.sending || x.editing ? '' : `<div class="msg-actions" role="toolbar" aria-label="Actions sur le message">${ibtn('smile-plus', 'Réagir', { s: 'xs', attrs: `data-act="react-pick" data-id="${x.id}" aria-haspopup="true"` })}${ibtn('reply', 'Répondre', { s: 'xs', attrs: `data-act="reply" data-id="${x.id}"` })}${me ? ibtn('pencil', 'Modifier', { s: 'xs', attrs: `data-act="edit-msg" data-id="${x.id}"` }) + ibtn('trash-2', 'Supprimer', { s: 'xs', cls: 'danger-tt', attrs: `data-act="del-msg" data-id="${x.id}"` }) : ''}</div>`;
@@ -1241,7 +1254,7 @@ function msgHTML(c, x) {
   const files = x.files.map(f => `<div class="att"><span class="ficon">${I(fileIcon(f.n), 'ic-18')}</span><span class="fname"><strong>${esc(f.n)}</strong><span>${f.s}</span></span>${ibtn('download', 'Télécharger ' + esc(f.n), { s: 's', attrs: `data-act="download" data-n="${esc(f.n)}"` })}</div>`).join('');
   const refs = x.refs.map(r => `<a class="ref" href="${refHref(r)}" data-link aria-label="Ouvrir ${r.kind.toLowerCase()} : ${esc(r.label)}">${I(r.icon, 'ic-14')}${r.kind} · <span class="ref-label">${esc(r.label)}</span>${I('arrow-up-right', 'ic-14')}</a>`).join('');
   const status = x.failed ? `<span class="st st-fail">${I('circle-alert', 'ic-14')}Non envoyé</span>` : x.sending ? `<span class="st st-sending"><span class="spin-s" aria-hidden="true"></span>Envoi en cours…</span>` : x.justSent ? `<span class="st st-ok"><svg class="ic ic-14 check-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Envoyé</span>` : '';
-  return `<div class="msg ${me ? 'me' : ''} ${x.failed ? 'failed' : ''} ${x.sending ? 'sending' : ''} ${x.justSent ? 'sent' : ''} ${x.shake ? 'shake-x' : ''}" id="${x.id}">${me ? '' : `<span class="avatar s-s" style="--av:${p.c}" aria-hidden="true">${p.ini}</span>`}<div class="col"><span class="meta">${me ? '' : `<strong>${esc(p.nom)}</strong>`}${x.h}${x.edited ? ' · modifié' : ''}${status ? ' · ' + status : ''}</span>${quote}${bubble}${reactionsHTML(x)}${refs ? `<div class="row" style="gap:6px">${refs}</div>` : ''}${files}${x.failed ? btn('Réessayer l’envoi', { v: 'ghost', t: 'primary', s: 's', icon: 'refresh-cw', cls: 'retry-btn', attrs: `data-act="resend" data-id="${x.id}"` }) : ''}</div></div>`;
+  return `<div class="msg ${me ? 'me' : ''} ${grouped} ${x.edited || x.failed || x.sending || x.justSent ? 'keep-meta' : ''} ${x.failed ? 'failed' : ''} ${x.sending ? 'sending' : ''} ${x.justSent ? 'sent' : ''} ${x.shake ? 'shake-x' : ''}" id="${x.id}">${me ? '' : `<span class="avatar s-s" style="--av:${p.c}" aria-hidden="true">${p.ini}</span>`}<div class="col"><span class="meta">${me ? '' : `<strong>${esc(p.nom)}</strong>`}${x.h}${x.edited ? ' · modifié' : ''}${status ? ' · ' + status : ''}</span>${quote}${bubble}${reactionsHTML(x)}${refs ? `<div class="row" style="gap:6px">${refs}</div>` : ''}${files}${x.failed ? btn('Réessayer l’envoi', { v: 'ghost', t: 'primary', s: 's', icon: 'refresh-cw', cls: 'retry-btn', attrs: `data-act="resend" data-id="${x.id}"` }) : ''}</div></div>`;
 }
 
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '✅'];
@@ -1326,6 +1339,7 @@ function resend(id) {
     setTimeout(() => {
       delete x.sending;
       if (S.failNext) { S.failNext = false; x.failed = true; x.shake = true; redrawMsg(c, x); toast('error', 'Le message n’a toujours pas pu être envoyé', 'Votre texte est conservé ; réessayez dans un instant.'); setTimeout(() => { delete x.shake; }, 500); return; }
+      const field = $('#draft'); if (field && field.value.trim() === x.text) { field.value = ''; S.draft.text = ''; $('#send-btn').disabled = true; }
       x.justSent = true; S.alerts = []; $('#alerts') && ($('#alerts').innerHTML = ''); redrawMsg(c, x); renderList();
       setTimeout(() => { delete x.justSent; }, 2600);
     }, 1300);
@@ -1366,7 +1380,21 @@ function send() {
   if (!msg.failed) S.ctx = null;
   c.msgs.push(msg); c.unread = 0; S.draft = { text: '', files: [] };
   S.order = [S.sel, ...S.order.filter(x => x !== S.sel)];
+  // MAIR-1481 : le champ se vide et garde le focus ; après un échec, le texte y revient.
+  if (msg.failed) S.draft.text = text;
   render();
+  $('#draft')?.focus();
+}
+/* MAIR-1481 : le fil ne suit un message reçu que s’il était déjà en bas ; sinon la pastille le compte. */
+function receive() {
+  const c = S.convs[S.sel]; if (!c || S.screen !== 'ready') return;
+  const body = $('#th-body'); const atBottom = !!body && body.scrollHeight - body.scrollTop - body.clientHeight <= 4;
+  const from = c.type === 'group' ? c.members[0] : c.with;
+  c.msgs.push(m(from, 'Aujourd’hui', new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), 'Message reçu pendant la démonstration.'));
+  S.draft.text = $('#draft')?.value ?? S.draft.text;
+  if (!atBottom) { c.unread = (c.unread || 0) + 1; keepScroll(renderThread); renderList(); renderNav(); icons(); return; }
+  c.unread = 0; renderThread(); renderList();
+  const next = $('#th-body'); next.style.scrollBehavior = 'auto'; next.scrollTop = next.scrollHeight; next.style.scrollBehavior = '';
 }
 function markRead() { const c = S.convs[S.sel]; if (!c || !c.unread) return; c.unread = 0; render(); toast('success', 'Messages marqués comme lus', ''); }
 
@@ -1531,6 +1559,7 @@ $$('[data-scen]').forEach(b => b.onclick = () => {
   if (k === 'error') S.screen = 'error';
   if (k === 'delayed') { S.screen = 'ready'; S.reception = 'delayed'; }
   if (k === 'sendfail') { S.screen = 'ready'; S.failNext = true; toast('info', 'Scénario activé', 'Le prochain envoi (message, fenêtre ou groupe) ou la prochaine suppression de conversation échouera.'); }
+  if (k === 'incoming') { toast('info', 'Message dans 3 secondes', 'Restez en bas du fil ou remontez pour comparer.'); setTimeout(receive, 3000); return; }
   if (k === 'none') { S.screen = 'ready'; S.convs = {}; S.order = []; S.sel = null; }
   // Message depuis un projet : arrivée par « Envoyer un message » du menu « … » d’un projet (?context=project-<id>).
   if (k === 'fromproject') { S.screen = 'ready'; S.ctx = REFS[0]; render(); newMessageModal(); return; }

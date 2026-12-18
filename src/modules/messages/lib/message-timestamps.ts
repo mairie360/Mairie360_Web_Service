@@ -100,14 +100,29 @@ export function presentConversationTimestamps(conversations: MessagingConversati
   }));
 }
 
+/** Longest silence after which the same author's next message shows its author and time again. */
+export const MESSAGE_GROUP_WINDOW_MS = 10 * 60_000;
+
+/** Whether `message` continues the block of `previous`: same author, same day, written within the window. */
+function continuesGroup(previous: MessagingMessage | undefined, message: MessagingMessage, now: Date): boolean {
+  if (!previous || previous.kind === "system" || message.kind === "system") return false;
+  if (previous.direction !== message.direction || previous.authorId !== message.authorId ||
+      previous.authorName !== message.authorName) return false;
+  const before = parseMessageInstant(previous.sentAt);
+  const after = parseMessageInstant(message.sentAt);
+  return !!before && !!after && after.getTime() - before.getTime() <= MESSAGE_GROUP_WINDOW_MS &&
+    formatMessageDay(previous.sentAt, now) === formatMessageDay(message.sentAt, now);
+}
+
 /** The time next to the author, and the day the thread separators group the messages by. */
 export function presentMessageTimestamps(messages: MessagingMessage[], now: Date = new Date()) {
-  return messages.map((message) => {
+  return messages.map((message, index) => {
     const dayLabel = formatMessageDay(message.sentAt, now);
     return {
       ...message,
       sentAt: formatMessageTime(message.sentAt),
       ...(dayLabel ? { dayLabel } : {}),
+      ...(continuesGroup(messages[index - 1], message, now) ? { grouped: true } : {}),
     };
   });
 }

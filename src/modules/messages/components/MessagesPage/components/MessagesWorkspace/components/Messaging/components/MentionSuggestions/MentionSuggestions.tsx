@@ -42,6 +42,18 @@ const OptionIcon = ({ option }: { option: TagOption }) => {
 export const MentionSuggestions = ({
   id, options, activeIndex, disabled = false, placement = 'top', onSelect, onActiveChange,
 }: MentionSuggestionsProps) => {
+  const listRef = React.useRef<HTMLDivElement>(null);
+  // The list scrolls to the option reached with ↑ ↓; `scrollIntoView` would also move the thread and the page.
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    const option = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !option) return;
+    if (activeIndex === 0) list.scrollTop = 0;
+    else if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+    }
+  }, [activeIndex, options.length]);
   if (options.length === 0) return null;
   const sections = options.reduce<Array<{ name: string; items: Array<{ option: TagOption; index: number }> }>>((list, option, index) => {
     const section = list.find(item => item.name === option.section) ?? list[list.push({ name: option.section, items: [] }) - 1];
@@ -51,6 +63,7 @@ export const MentionSuggestions = ({
 
   return (
     <div
+      ref={listRef}
       id={id}
       role="listbox"
       aria-label={options[0].reference ? 'Éléments à lier' : 'Personnes et groupes à mentionner'}

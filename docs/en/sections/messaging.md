@@ -58,6 +58,11 @@ controls; they do not add simulated notifications, identity or business data.
 
 - Conversation list, active messages and contact search, with refresh while the tab is visible.
 - Direct messages, conversation replies, group creation and deletion.
+- Messages of one author written the same day, at most 10 minutes apart, form a block: avatar, name and time once.
+- A new message is followed only when the thread is already at its end; otherwise the position is kept and the
+  unread pill appears. Your own send always goes to the end.
+- The text field empties on send and keeps the focus; a refused or failed send gives the text back.
+- Opening a thread shows no loading banner; the wait is still announced to screen readers.
 
 Initial pending or refused bootstrap is not an empty conversation list. Write
 controls become available only after confirmation; an explicit, single-flight
