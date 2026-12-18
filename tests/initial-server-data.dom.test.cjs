@@ -53,7 +53,9 @@ test('a confirmed SSR receipt survives real React StrictMode effect replay witho
   // One page read and one « N actifs » read, both by the server render: StrictMode replays neither.
   assert.equal(pageReads(dom).length, 1, '/admin/users');
   assert.equal(dom.bff.calls('/admin/users', 'GET').filter(isActiveCount).length, 1, '/admin/users?account_status=active');
-  assert.equal(dom.front.browserCalls.length, 0);
+  // The roles table's one-row member counts (MAIR-1383) may land from the browser; when depends on how many renders
+  // the shell does first (MAIR-1399), so they are left out. Anything else would be a duplicate bootstrap read.
+  assert.deepEqual(dom.front.browserCalls.filter(call => !/[?&]role_id=/.test(call.target)), []);
 });
 test('returning to Users after a confirmed deletion never resurrects the original SSR row', async t => {
   const dom = await administrationDom(t, { serverPage: true, configure, expected: 'Bob Martin' });
