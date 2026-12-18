@@ -472,7 +472,9 @@ describe('Messaging components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
     expect(onSendMessage).toHaveBeenCalledTimes(1);
-    expect(input).toBeDisabled();
+    expect(input).toBeEnabled();
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
     expect(screen.getByText('retry.pdf')).toBeInTheDocument();
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     expect(onSendMessage).toHaveBeenCalledTimes(1);
@@ -481,11 +483,12 @@ describe('Messaging components', () => {
     expect(input).toHaveValue('@Marie #Projet mairie ');
     expect(screen.getByText('retry.pdf')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
-    await waitFor(() => expect(input).toHaveValue(''));
+    // The field empties at once: the files leave only once the send is confirmed.
+    await waitFor(() => expect(screen.queryByText('retry.pdf')).not.toBeInTheDocument());
+    expect(input).toHaveValue('');
     expect(onSendMessage.mock.calls[1]).toEqual(onSendMessage.mock.calls[0]);
     expect(onSendMessage.mock.calls[1][2]).toEqual([expect.objectContaining({ id: 'marie' })]);
     expect(onSendMessage.mock.calls[1][3]).toEqual([expect.objectContaining({ id: 'project-1' })]);
-    expect(screen.queryByText('retry.pdf')).not.toBeInTheDocument();
   });
 
   it('keeps the composer draft when an asynchronous sender rejects', async () => {
@@ -1044,11 +1047,11 @@ describe('Messaging mentions and links (MAIR-1166)', () => {
     const onSuggestLinks = vi.fn(() => Promise.resolve([{ id: 'event-5', title: 'Conseil du 12', kind: 'event' as const, description: 'Événement' }]));
     const onSendMessage = vi.fn(() => true);
     render(<Messaging conversations={[group]} activeConversationId="g1" onSendMessage={onSendMessage} onSuggestMentions={onSuggestMentions} onSuggestLinks={onSuggestLinks} />);
-    const input = screen.getByRole('combobox', { name: 'Écrire un message' });
+    const input = screen.getByRole('textbox', { name: 'Écrire un message' });
     fireEvent.change(input, { target: { value: 'Bonjour @' } });
     expect(await screen.findByRole('option', { name: /@tout le monde/ })).toHaveAttribute('aria-selected', 'true');
     expect(onSuggestMentions).toHaveBeenCalledWith(group, '', expect.any(AbortSignal));
-    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).toHaveAttribute('aria-controls');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: /@Sophie Leroy/ }).id);
@@ -1085,9 +1088,9 @@ describe('Messaging reply (MAIR-1167)', () => {
     expect(bubble).toHaveAttribute('tabindex', '0');
     fireEvent.click(actionsOf('m1').getByRole('button', { name: 'Répondre' }));
     expect(screen.getByText('Réponse à Sophie Leroy')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Écrire un message' })).toHaveFocus());
-    fireEvent.change(screen.getByRole('combobox', { name: 'Écrire un message' }), { target: { value: 'Merci !' } });
-    fireEvent.submit(screen.getByRole('combobox', { name: 'Écrire un message' }).closest('form')!);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Écrire un message' })).toHaveFocus());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Écrire un message' }), { target: { value: 'Merci !' } });
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Écrire un message' }).closest('form')!);
     await waitFor(() => expect(onSendMessage).toHaveBeenCalledWith(expect.objectContaining({ content: 'Merci !', replyTo: 'm1' })));
     await waitFor(() => expect(screen.queryByText('Réponse à Sophie Leroy')).toBeNull());
   });
@@ -1347,5 +1350,33 @@ describe('Messaging group header before the members are read (MAIR-1253)', () =>
     const group = { id: 'g1', name: 'Conseil', kind: 'group' as const };
     render(<Messaging conversations={[group]} messages={thread} activeConversationId="g1" currentUserId="user-2" onLoadMembers={vi.fn(() => new Promise<MessagingMembers>(() => {}))} />);
     expect(screen.queryByRole('button', { name: /membres, gérer les membres/ })).toBeNull();
+  });
+});
+
+describe('MAIR-1481 composer while a send is pending', () => {
+  const field = () => screen.getByPlaceholderText(/^Écrire un message/);
+
+  it('takes the next message without a click and keeps it once the send is confirmed', async () => {
+    let confirm!: (value: boolean) => void;
+    const pending = new Promise<boolean>((resolve) => { confirm = resolve; });
+    render(<MessagingComposer onSendMessage={() => pending} />);
+    fireEvent.change(field(), { target: { value: 'Premier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    expect(field()).toHaveFocus();
+    fireEvent.change(field(), { target: { value: 'Second' } });
+    await act(async () => { confirm(true); await pending; });
+    expect(field()).toHaveValue('Second');
+    expect(field()).toHaveFocus();
+  });
+
+  it('gives a failed text back before what was typed meanwhile', async () => {
+    let confirm!: (value: boolean) => void;
+    const pending = new Promise<boolean>((resolve) => { confirm = resolve; });
+    render(<MessagingComposer onSendMessage={() => pending} />);
+    fireEvent.change(field(), { target: { value: 'Premier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    fireEvent.change(field(), { target: { value: 'Second' } });
+    await act(async () => { confirm(false); await pending; });
+    expect(field()).toHaveValue('Premier Second');
   });
 });

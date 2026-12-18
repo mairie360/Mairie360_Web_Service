@@ -4,7 +4,7 @@ import React from 'react';
 import { Avatar, PriorityPill, StatusPill } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
 
-import { formatProjectDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 import type { ProjectTask } from '@/modules/projects/types/project';
 import type { TaskColumnStatus } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-detail-task-form';
 import { taskAssignees } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-task-filters';
@@ -70,7 +70,7 @@ export function TaskCard({ task, column, columns, overdue, archived = false, pen
       <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[var(--mairie-muted)]">
         <CalendarDays aria-hidden className="h-3.5 w-3.5" strokeWidth={1.8} />
         <span className="sr-only">Échéance :</span>
-        {formatProjectDate(task.dueDate)}
+        {formatProjectDueDate(task.dueDate)}
       </p>
       {pending && <p role="status" className="mt-2 text-xs text-[var(--mairie-muted)]">Enregistrement…</p>}
       {writeError && <p role="alert" className="mt-2 text-xs text-[var(--mairie-error-text)] [overflow-wrap:anywhere]">{writeError}</p>}

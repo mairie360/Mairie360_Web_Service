@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -30,4 +30,24 @@ it('MAIR-1166 shows the `#` suggestions with their kind and detail, and nothing 
   expect(screen.getByRole('option', { name: /#Médiathèque/ })).toHaveTextContent('Projet · Projet');
   rerender(<MentionSuggestions id="l" options={[]} activeIndex={-1} onSelect={vi.fn()} onActiveChange={vi.fn()} />);
   expect(screen.queryByRole('listbox')).toBeNull();
+});
+
+describe('MAIR-1481 MentionSuggestions keyboard follow', () => {
+  it('scrolls the list to the option reached with the arrows', () => {
+    const options = ['a', 'b', 'c'].map((id) => ({ key: id, section: 'Personnes', mention: { id, name: id } }));
+    const props = { id: 'list', options, onSelect: () => undefined, onActiveChange: () => undefined };
+    const { rerender } = render(<MentionSuggestions {...props} activeIndex={0} />);
+    const list = screen.getByRole('listbox');
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 100 });
+    screen.getAllByRole('option').forEach((option, index) => {
+      Object.defineProperty(option, 'offsetTop', { configurable: true, value: index * 60 });
+      Object.defineProperty(option, 'offsetHeight', { configurable: true, value: 60 });
+    });
+    rerender(<MentionSuggestions {...props} activeIndex={2} />);
+    expect(list.scrollTop).toBe(80);
+    rerender(<MentionSuggestions {...props} activeIndex={1} />);
+    expect(list.scrollTop).toBe(60);
+    rerender(<MentionSuggestions {...props} activeIndex={0} />);
+    expect(list.scrollTop).toBe(0);
+  });
 });

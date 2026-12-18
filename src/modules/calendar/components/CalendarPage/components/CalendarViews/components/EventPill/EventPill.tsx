@@ -19,11 +19,13 @@ interface EventPillProps {
   inline?: boolean;
   /** MAIR-1123 (week view): the title on two lines at most, then the time range. */
   compact?: boolean;
+  /** Week view, with `compact`: a short event has room for one line of title above its time. */
+  short?: boolean;
   /** Month cells: the start time under the title instead of the time range. */
   startOnly?: boolean;
 }
 
-export const EventPill = ({ event, onClick, className, cssProperties = {}, showTime = true, inline = false, compact = false, startOnly = false }: EventPillProps) => {
+export const EventPill = ({ event, onClick, className, cssProperties = {}, showTime = true, inline = false, compact = false, short = false, startOnly = false }: EventPillProps) => {
   const geometry = useCssProperties<HTMLDivElement>(cssProperties);
   const timeLabel = showTime ? (startOnly ? event.startTime || null : getEventTimeLabel(event)) : null;
   const startLabel = showTime && inline ? event.startTime || null : null;
@@ -71,7 +73,7 @@ export const EventPill = ({ event, onClick, className, cssProperties = {}, showT
       ref={geometry}
       {...clickableProps}
     >
-      <div className={joinClasses('min-w-0 text-left font-semibold', compact ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
+      <div className={joinClasses('min-w-0 text-left font-semibold', compact && !short ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
         {startLabel && <span className="calendar-event-time mr-1 font-semibold tabular-nums">{startLabel}</span>}
         {privateEvent && <Icon icon={Lock} size="xs" className="calendar-event-private mr-1 inline-block align-[-1px]" />}
         {startLabel

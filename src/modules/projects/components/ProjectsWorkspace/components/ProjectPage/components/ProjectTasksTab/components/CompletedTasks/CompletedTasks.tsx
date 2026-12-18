@@ -3,7 +3,7 @@
 import React from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight } from 'lucide-react';
 
-import { formatProjectDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 import type { ProjectTask } from '@/modules/projects/types/project';
 
 export interface CompletedTasksProps {
@@ -23,6 +23,8 @@ export interface CompletedTasksProps {
   onOpenTask: (task: ProjectTask) => void;
   /** The project is closed: its tasks can only be read. */
   closed?: boolean;
+  /** A filter of the tasks is active: an empty list says no completed task matches it. */
+  filtered?: boolean;
   headingRef?: React.Ref<HTMLButtonElement>;
 }
 
@@ -31,7 +33,7 @@ const linkClass = 'rounded-sm text-sm font-medium text-[var(--mairie-accent)] un
 /** « Terminée le 12/12/2026 »: the last change of an archived task is its completion. */
 function completedOn(task: ProjectTask) {
   const day = (task.updatedAt ?? '').slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Terminée le ${formatProjectDate(day)}` : 'Terminée';
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Terminée le ${formatProjectDueDate(day)}` : 'Terminée';
 }
 
 /**
@@ -40,7 +42,7 @@ function completedOn(task: ProjectTask) {
  * and opens each one read-only — in a closed project too, whose banner says the tasks stay readable.
  */
 export function CompletedTasks({
-  count, open, onToggle, tasks, loading, error, onRetry, hasNextPage, loadingMore, moreError, onLoadMore, onOpenTask, closed = false, headingRef,
+  count, open, onToggle, tasks, loading, error, onRetry, hasNextPage, loadingMore, moreError, onLoadMore, onOpenTask, closed = false, filtered = false, headingRef,
 }: CompletedTasksProps) {
   const listId = React.useId();
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -63,7 +65,7 @@ export function CompletedTasks({
             <button type="button" className={linkClass} onClick={onRetry}>Réessayer</button>
           </div>
         ) : tasks.length === 0 ? (
-          <p className="text-sm text-[var(--mairie-text-muted)]">Aucune tâche terminée à afficher.</p>
+          <p className="text-sm text-[var(--mairie-text-muted)]">{filtered ? 'Aucune tâche terminée ne correspond aux filtres.' : 'Aucune tâche terminée à afficher.'}</p>
         ) : (
           <ul aria-label="Liste des tâches terminées" className="divide-y divide-[var(--mairie-border)]">
             {tasks.map((task) => (

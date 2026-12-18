@@ -10,6 +10,7 @@ test('the server projection preserves contracted scalar values and excludes nest
  const result=selectDashboardBootstrap(body);assert.deepEqual(result,legacy(bootstrap()));assert.doesNotMatch(JSON.stringify(result),/never-serialize/);
  const minimal=bootstrap();minimal.events=[{id:'event',title:'Untimed',date:'2026-10-16'}];minimal.metrics.totalProjects=null;assert.deepEqual(selectDashboardBootstrap(minimal),legacy(minimal));
 });
+test('MAIR-1403 accepts a project on hold (`on-hold`), as the BFF now sends it',()=>{const body=bootstrap();body.projects[0].status='on-hold';assert.equal(isUsableBootstrap(body),true);});
 for(const[name,modify]of[
  ['missing identity',v=>delete v.userFirstName],['null list',v=>v.projects=null],['unknown availability',v=>v.sources.calendar='pending'],['null sources',v=>v.sources=null],
  ['null project',v=>v.projects=[null]],['unconfirmed project name',v=>v.projects[0].title=42],['nonfinite progress',v=>v.projects[0].progress=Infinity],['unknown status',v=>v.projects[0].status='unverified'],

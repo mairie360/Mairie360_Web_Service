@@ -50,8 +50,8 @@
    round button itself (artifact `.tgrid .h.today button`). */
 .calendar-grid-viewport button[aria-current="date"] .calendar-day-number,
 .calendar-grid-viewport button.calendar-day-number[aria-current="date"] {
-  background-color: var(--mairie-accent);
-  color: var(--mairie-on-module);
+  background-color: var(--mairie-action-background);
+  color: var(--mairie-on-action);
 }
 
 .calendar-grid-viewport button[aria-current="date"]:focus-visible {
@@ -108,10 +108,8 @@
 .calendar-sidebar > .calendar-upcoming-panel > div {
   min-height: 0;
   flex: 0 1 auto;
-  padding-inline: 1.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 
 .calendar-sidebar > .calendar-upcoming-panel > div:focus-visible {
@@ -179,8 +177,19 @@
     padding-inline: 0.15rem;
   }
 
-  .calendar-month-grid [role="button"] > div + div {
-    display: none;
+  /* A phone cell has no room for a text: the event is a bar of its colour, still named and opened by a tap. */
+  .calendar-month-grid .calendar-event {
+    height: 0.5rem;
+    padding: 0;
+    align-self: start;
+  }
+
+  .calendar-month-grid .calendar-event > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

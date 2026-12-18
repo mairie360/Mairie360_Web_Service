@@ -4,7 +4,7 @@ import { Avatar, PriorityPill, StatusBadge } from '@mairie360/lib-components/pri
 
 import { CalendarDays, CheckSquare2, Square } from 'lucide-react';
 import type { ProjectTask } from '@/modules/projects/types/project';
-import { formatProjectDate, projectStatusBadge } from '../../../../project-card-meta';
+import { formatProjectDueDate, projectStatusBadge } from '../../../../project-card-meta';
 import { TaskEditButton } from '../../../TaskEditButton';
 
 export function DraftTaskRow({ task, onToggle, onEdit }: { task: ProjectTask; onToggle: () => void; onEdit: () => void }) {
@@ -40,7 +40,7 @@ export function DraftTaskRow({ task, onToggle, onEdit }: { task: ProjectTask; on
           </span>
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.8} />
-            {formatProjectDate(task.dueDate)}
+            {formatProjectDueDate(task.dueDate)}
           </span>
           {task.labels.map((label) => (
             <span

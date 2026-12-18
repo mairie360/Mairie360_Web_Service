@@ -57,7 +57,7 @@ export function ProjectsWorkspace({
   newProjectCatalogueReadError,
   verifyProjectReceipt,
   retryProjectDetails,
-  linkedTaskId,
+  linkedTaskId, linkedArchivedTask,
   viewMode,
   setViewMode,
   statusFilter,
@@ -249,7 +249,7 @@ export function ProjectsWorkspace({
                   workflowRole={projectsPage?.access.role}
                   readCurrentTaskAssignee={readCurrentTaskAssignee}
                   tasks={selectedProjectTasks}
-                  highlightTaskId={linkedTaskId}
+                  highlightTaskId={linkedTaskId} linkedArchivedTask={linkedArchivedTask}
                   memberOptions={memberOptions}
                   labelOptions={labelOptions}
                   groupOptions={groupOptions}

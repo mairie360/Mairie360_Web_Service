@@ -18,7 +18,6 @@ type MessagesWorkspaceProps = ReturnType<typeof useMessagingController>;
 export function MessagesWorkspace({
   loading,
   currentUser,
-  bootstrapError,
   retryBootstrap,
   deletingConversation,
   error,
@@ -32,6 +31,7 @@ export function MessagesWorkspace({
   threadPlaceholder,
   activeConversationId,
   showConversationList,
+  threadHidden,
   displayedConversations,
   contacts,
   displayedMessages,
@@ -76,7 +76,7 @@ export function MessagesWorkspace({
           `data-hydrated` marks for the automated journeys (RGAA states, e2e) that click right away. */}
       <div className="messages-module-stack" data-hydrated={hydrated ? "true" : undefined}>
         {loading || !currentUser ? (
-          <MessagesBootstrapState loading={loading} error={bootstrapError} onRetry={retryBootstrap} />
+          <MessagesBootstrapState loading={loading} onRetry={retryBootstrap} />
         ) : (
           <>
             <MessagesReceptionDelayed state={streamState} onRetry={retryReception} />
@@ -114,6 +114,7 @@ export function MessagesWorkspace({
                 // loading text of a thread being opened is passed.
                 emptyStateLabel={activeConversationId === "" || hasConfirmedThread ? undefined : threadPlaceholder}
                 aria-busy={selectionPending}
+                threadHidden={threadHidden}
                 onConversationSelect={(conversation) => void loadConversationMessages(conversation.id)}
                 onNewMessageClick={() => void loadContacts()}
                 onCreateGroupClick={() => void loadContacts()}

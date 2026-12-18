@@ -51,6 +51,7 @@ import { authSessionFromAccess, logoutAndReload } from '../../lib/auth-session';
 import { parseProjectDeepLink, writeProjectLocation } from '../../lib/projectDeepLink';
 import { isProjectPaginationValid } from '../../lib/projectPagination';
 import { applyTaskConfirmations, reconcileTaskConfirmations, taskConfirmationsAfter, type TaskConfirmation } from '../../lib/projectTaskConfirmations';
+import { findArchivedTask } from '../../lib/findArchivedTask';
 import { assertProjectDetailsIdentity, NewTaskReceiptVerificationRequiredError, ProjectTaskVerificationRequiredError, TASK_VERIFICATION_MESSAGE } from '../../lib/projectTaskVerification';
 import type { TaskCreationState } from './components/TaskCreationNotice';
 import type { Feedback } from './components/FeedbackToast';
@@ -131,6 +132,8 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
   const [projects, setProjects] = useState<Project[]>(initialReceipt?.data.projects ?? []);
   const [selectedProjectDetails, setSelectedProjectDetails] = useState<SelectedProjectDetails | null>(null);
   const [linkedTaskId, setLinkedTaskId] = useState<string | null>(null);
+  // MAIR-1404: the linked task when it is a completed (archived) one, which the project detail does not list.
+  const [linkedArchivedTask, setLinkedArchivedTask] = useState<ProjectTask | null>(null);
   // Each opening owns a distinct lifetime, even when reopening the same ID.
   const detailSelectionRef = useRef<DetailSelection | null>(null);
   const taskConfirmationsRef = useRef(new Map<string, TaskConfirmations>());
@@ -671,6 +674,7 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
     const selection = { projectId, readRevision: 0 };
     detailSelectionRef.current = selection;
     setLinkedTaskId(null);
+    setLinkedArchivedTask(null);
     detailRetryRef.current = null;
     setDetailRefreshError('');
     setDetailRefreshPending(false);
@@ -683,6 +687,7 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
     detailSelectionRef.current = null;
     setSelectedProjectDetails(null);
     setLinkedTaskId(null);
+    setLinkedArchivedTask(null);
     detailRetryRef.current = null;
     setDetailRefreshError('');
     setDetailRefreshPending(false);
@@ -771,14 +776,21 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
     const selection = beginDetailSelection(target.projectId);
     const revision = ++selection.readRevision;
     const isCurrent = () => active && detailSelectionRef.current === selection && selection.readRevision === revision;
-    void readCurrentProjectDetails(target.projectId, isCurrent).then((details) => {
+    void readCurrentProjectDetails(target.projectId, isCurrent).then(async (details) => {
       if (!details || !isCurrent()) return;
+      let archived: ProjectTask | null = null;
       if (target.taskId && !details.taskItems.some((task: { id: string }) => task.id === target.taskId)) {
-        setAlert({ type: 'error', message: 'La tâche demandée est introuvable dans ce projet.' });
-        return;
+        // MAIR-1404: not among the active tasks, it may be a completed one.
+        archived = await findArchivedTask(target.projectId, target.taskId).catch(() => null);
+        if (!isCurrent()) return;
+        if (!archived) {
+          setAlert({ type: 'error', message: 'La tâche demandée est introuvable dans ce projet.' });
+          return;
+        }
       }
       setSelectedProjectDetails(details);
       setLinkedTaskId(target.taskId);
+      setLinkedArchivedTask(archived);
     }).catch((error) => {
       if (active && detailSelectionRef.current === selection && selection.readRevision === revision) {
         // MAIR-1421: a project the caller may not see, or a deleted one, says so above the list, and the address
@@ -1708,6 +1720,7 @@ export function useProjectsController({ currentAgentSource, initial, workflowPor
     verifyProjectReceipt,
     retryProjectDetails,
     linkedTaskId,
+    linkedArchivedTask,
     viewMode,
     setViewMode: changeViewMode,
     statusFilter,

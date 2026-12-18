@@ -41,30 +41,26 @@ function pageProps() {
 
 // MAIR-846: the project is a page; a linked task (`?project=…&task=…`) opens « Tâches » and is centred once.
 describe("Project page linked task", () => {
-  it("opens the tasks tab, centres and focuses the linked task once", () => {
-    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  it("opens the tasks tab and the page of the linked task (MAIR-1402 F19, F52)", () => {
     render(<ProjectPage {...pageProps()} />);
     expect(screen.getByRole("tab", { name: /^Tâches/ }).getAttribute("aria-selected")).toBe("true");
-    const task = document.querySelector('[data-linked-task="task-1"]');
-    expect(task.getAttribute("aria-current")).toBe("true");
-    expect(scrollIntoView).toHaveBeenCalledOnce();
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
-    expect(document.activeElement).toBe(task);
-    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(screen.getByRole("heading", { level: 2, name: "Relevé des candélabres" }).id).toBe("task-page-title-task-1");
+    expect(document.querySelector("[data-linked-task]")).toBeNull();
   });
 
-  it("waits for the linked task to arrive and does not jump back on unrelated task refreshes", () => {
+  it("waits for the linked task to arrive, opens it once and does not reopen it after Back", async () => {
     const props = pageProps();
     const { rerender } = render(<ProjectPage {...props} tasks={[]} />);
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.querySelector("#task-page-title-task-1")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
 
     rerender(<ProjectPage {...props} />);
-    expect(scrollIntoView).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(document.querySelector("[data-linked-task]"));
+    expect(document.querySelector("#task-page-title-task-1")).not.toBeNull();
 
+    await userEvent.click(screen.getByRole("button", { name: /retour|tâches/i }));
+    expect(document.querySelector("#task-page-title-task-1")).toBeNull();
     rerender(<ProjectPage {...props} tasks={props.tasks.map(task => ({ ...task }))} />);
-    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(document.querySelector("#task-page-title-task-1")).toBeNull();
   });
 
   it("opens an ordinary project on its overview with the focus on its title", () => {

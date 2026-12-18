@@ -77,7 +77,7 @@ test('MAIR-1225 a reply quotes its message at once, then « Message supprimé »
   const original = page.locator('[data-messaging-message-id]').filter({ hasText: message }).first();
   await original.hover();
   await original.getByRole('button', { name: 'Répondre' }).click();
-  await page.getByRole('combobox', { name: 'Écrire un message' }).fill(reply);
+  await page.getByRole('textbox', { name: 'Écrire un message' }).fill(reply);
   const sent = page.waitForResponse((r) => r.request().method() === 'POST' && /\/messages$/.test(new URL(r.url()).pathname));
   await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
   expect((await sent).status()).toBe(201);
@@ -114,7 +114,7 @@ test('an agent outside the conversation does not see it', async ({ page, context
   await expect(page.getByText('Commencez à échanger')).toBeVisible();
   await expect(page.getByText(message)).toHaveCount(0);
   // MAIR-1381 (artifact): the empty messaging has no composer and starts the first conversation from its own actions.
-  await expect(page.getByRole('combobox', { name: 'Écrire un message' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Écrire un message' })).toHaveCount(0);
   const dialog = page.getByRole('dialog', { name: 'Nouveau message' });
   await expect(async () => {
     await page.getByRole('main').getByRole('button', { name: 'Nouveau message' }).click({ timeout: 1_000 });

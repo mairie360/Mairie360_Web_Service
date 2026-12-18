@@ -2,6 +2,7 @@ import { getInstanceTimeZone } from '@mairie360/lib-components/shared';
 import type { ComponentProps } from 'react';
 import type { DashboardModule } from '../components/DashboardModule';
 import type { DashboardBootstrap } from '@mairie360/bff-mairie360-openapi/model';
+import type { DashboardProjectStatus } from '../components/dashboard-types';
 
 // Passage de la réponse /dashboard/bootstrap (contrat BFF_Dashboard) aux props de DashboardModule.
 // Fonctions pures, sans DOM : testées dans tests/dashboard-view.test.cjs.
@@ -92,6 +93,12 @@ export function formatTrainingDue(value: string, now: Date | null = new Date()):
 /** Rows shown per tile so the dashboard fits the screen without scrolling (MAIR-907). */
 export const DASHBOARD_TILE_ROWS = 3;
 
+function dashboardProjectStatus(status: string): DashboardProjectStatus {
+  if (status === 'done') return 'completed';
+  if (status === 'on-hold') return 'paused';
+  return status as DashboardProjectStatus;
+}
+
 export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null = new Date()) {
   const events = data.events.flatMap((event) => {
     const date = isoDate(event.date);
@@ -116,7 +123,9 @@ export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null
       name: project.title,
       progress: project.progress,
       // MAIR-1421 F20: each status of the BFF keeps its own pill (« À faire » was shown « En cours »).
-      status: project.status === 'done' ? 'completed' as const : project.status,
+      // MAIR-1403: a suspended project is `on-hold` like in the projects module, shown « En pause » (`paused`). The pinned
+      // contract package only lists the statuses of the BFF before MAIR-1403: read it as a string until the bump.
+      status: dashboardProjectStatus(project.status),
       // MAIR-1421 F20: the BFF sends the project's own deadline (`YYYY-MM-DD`, shown with the date-only rule), or ""
       // when the project has none: « Sans échéance », like a task, rather than an empty label.
       dueDate: project.dueDate.trim() ? formatDueDate(project.dueDate) : 'Sans échéance',

@@ -7,10 +7,12 @@ const React = require('react');
 const { CourseReviewPanel } = require('../src/modules/elearning/components/ElearningModule/components/CourseReviewPanel/index.ts');
 let view;
 afterEach(() => { view?.unmount(); view=null; });
-test('a written review draft is retained without misusing the published numeric-rating operation', async () => {
+test('MAIR-1433: no written review form is offered while the review port serves nothing', async () => {
   view=mount(React.createElement(CourseReviewPanel,{ courseId:'c1',completed:true,draft:{ rating:4,comment:'Avis saisi' },onDraftChange:() => {} }));
-  await view.settle(); await view.fire((props,text,tag) => tag==='form','onSubmit');
-  assert.match(view.text(),/aucun avis n’a été publié/); assert.match(view.html,/Avis saisi/); assert.doesNotMatch(view.text(),/Votre avis a été enregistré/);
+  await view.settle();
+  assert.equal(view.hostElements((props,text,tag) => tag==='form').length,0);
+  assert.equal(view.hostElements((props,text,tag) => tag==='textarea').length,0);
+  assert.doesNotMatch(view.text(),/Publier mon avis|pas encore disponibles/);
 });
 test('written review displays an attributed receipt only after the future bridge confirms it', async () => {
   let submitted;

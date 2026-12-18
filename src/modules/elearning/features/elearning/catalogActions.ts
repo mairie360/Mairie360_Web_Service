@@ -230,7 +230,13 @@ export function createCatalogActions(
     ) =>
       runLearnerAction(`complete:${JSON.stringify([courseId, chapterId, contentId, completed])}`, () =>
         mutateThenReload(async () => {
-          const response = await completeCourseContent(courseId, contentId, { chapterId, completed });
+          const response = await completeCourseContent(courseId, contentId, { chapterId, completed }).catch((error: unknown) => {
+            // MAIR-1405: the service completes a chapter only once the previous ones are completed (409).
+            if (error instanceof BffRequestError && error.status === 409) {
+              throw new LearnerNotConfirmedError("Terminez d’abord les chapitres précédents avant de valider celui-ci.");
+            }
+            throw error;
+          });
           // The published receipt repeats both target identities and its final
           // content state. A 2xx alone must not tick another learner resource.
           if (!confirmsContent(response, chapterId, contentId, completed)) {

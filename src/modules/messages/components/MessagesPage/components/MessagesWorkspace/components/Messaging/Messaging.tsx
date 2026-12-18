@@ -66,6 +66,8 @@ export interface MessagingProps extends React.HTMLAttributes<HTMLElement> {
   onNewMessageSend?: (payload: NewMessagePayload) => MessagingSendResult;
   onCreateGroup?: (payload: CreateGroupPayload) => MessagingSendResult;
   onConversationDelete?: (conversation: MessagingConversation) => void;
+  /** The thread is off screen behind the list (narrow screen): it is opened, and may be read, once shown. */
+  threadHidden?: boolean;
   onReadVisibleMessages?: (conversation: MessagingConversation, lastVisibleMessage: MessagingMessage | null) => MessagingSendResult;
   onAttachmentDownload?: (attachment: MessagingAttachment, message: MessagingMessage) => Promise<void>;
   onAttach?: (files: File[], attachments: MessagingAttachment[]) => void;
@@ -144,6 +146,7 @@ export const Messaging = ({
   onNewMessageSend,
   onCreateGroup,
   onConversationDelete,
+  threadHidden = false,
   onReadVisibleMessages,
   onAttach,
   onAttachmentDownload,
@@ -461,7 +464,7 @@ export const Messaging = ({
           businessReferenceOptions={businessReferences}
           onAttachmentDownload={onAttachmentDownload}
           onBusinessReferenceClick={onBusinessReferenceClick}
-          conversationKey={activeConversation ? String(activeConversation.id) : null}
+          conversationKey={activeConversation && !threadHidden ? String(activeConversation.id) : null}
           unreadIds={activeUnreadIds}
           onRead={onReadVisibleMessages && activeConversation ? () => void readVisibleMessages(activeConversation) : undefined}
           pendingMessages={pendingMessages}

@@ -102,6 +102,8 @@ export const MessagingMessageBubble = ({
   const outgoing = message.direction === 'outgoing';
   const author = outgoing ? undefined : message.authorName?.trim() || undefined;
   const businessReferences = uniqueBusinessReferences(message);
+  // A grouped message repeats neither avatar nor author and time on screen; screen readers still get them.
+  const grouped = message.grouped === true;
 
   // One download at a time per message; a failure is shown inside the bubble.
   const download = async (attachment: MessagingAttachment) => {
@@ -125,22 +127,26 @@ export const MessagingMessageBubble = ({
       onPointerUp={hasActions ? stopPress : undefined}
       onPointerLeave={hasActions ? stopPress : undefined}
       onBlur={hasActions ? event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setActionsOpen(false); } : undefined}
-      className={joinClasses('group/bubble relative flex w-full gap-2.5 rounded-md data-[revealed]:bg-[var(--mairie-accent-surface)] motion-safe:transition-colors', outgoing && 'flex-row-reverse', className)}
+      className={joinClasses('group/bubble relative flex w-full gap-2.5 rounded-md data-[revealed]:bg-[var(--mairie-accent-surface)] motion-safe:transition-colors', grouped && '-mt-[10px]', outgoing && 'flex-row-reverse', className)}
       {...props}
     >
       {/* The author of a received message: avatar on the left, name before the time. Mine only show the time. */}
-      {author && (
-        <Avatar alt={author} aria-hidden size="s" className="mt-0.5" data-message-avatar="" />
+      {author && (grouped
+        // Same width as the avatar, no height: the bubbles of a block stay aligned.
+        ? <span aria-hidden="true" className="flex h-0 shrink-0 overflow-hidden" data-message-avatar-spacer=""><Avatar alt="" size="s" className="invisible" /></span>
+        : <Avatar alt={author} aria-hidden size="s" className="mt-0.5" data-message-avatar="" />
       )}
       {/* MAIR-1381 (artifact `.msg .col`): 4 px between the time, the bubble, the reactions, the links and the files. */}
       <div className={joinClasses('flex min-w-0 flex-1 flex-col gap-[4px]', outgoing ? 'items-end' : 'items-start')}>
         {(message.sentAt || author) && (
           <span
             data-bubble-time=""
-            className={joinClasses('text-xs leading-5 text-[var(--mairie-muted)]', outgoing && 'self-end text-right')}
+            className={grouped && !message.editedAt
+              ? 'sr-only'
+              : joinClasses('text-xs leading-5 text-[var(--mairie-muted)]', outgoing && 'self-end text-right')}
           >
             {author && (
-              <span className="mr-1.5 font-semibold text-[var(--mairie-text)]" data-message-author={message.authorId === undefined ? '' : String(message.authorId)}>
+              <span className={grouped ? 'sr-only' : 'mr-1.5 font-semibold text-[var(--mairie-text)]'} data-message-author={message.authorId === undefined ? '' : String(message.authorId)}>
                 {author}
               </span>
             )}

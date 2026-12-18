@@ -652,7 +652,7 @@ const DEFAULTS={
   secu:{twofa:true,alerts:true},
   notif:{email:true,push:true,messages:true,taches:true,agenda:true,systeme:false},
   appa:{fontSize:"1rem",font:'geist',density:'normal'},
-  gen:{langue:'fr',tz:'Europe/Paris',date:'dd/mm/yyyy',home:'dashboard',autosave:true}
+  gen:{langue:'fr',tz:'Europe/Paris',date:'dd/mm/yyyy',home:'dashboard',autosave:true,autoOpen:false}
 };
 const KEY='mairie360-settings-sim4';
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)return Object.assign(structuredClone(DEFAULTS),v);}catch(e){}return structuredClone(DEFAULTS);}
@@ -780,7 +780,7 @@ V.apparence=()=>{const a=state.appa;return `<div class="stack eq">${section('Aff
 V.general=()=>{const g=drafts.gen;return `<div class="stack eq"><form id="f-gen" novalidate>${section('Langue et région','Langue de l’interface, heure et format des dates.',`<div class="grid">${selectField('langue','Langue',g.langue,[['fr','Français'],['en','English'],['es','Español']])}${selectField('tz','Fuseau horaire',g.tz,[['Europe/Paris','Europe/Paris (UTC+01:00)'],['Indian/Reunion','Indian/Reunion (UTC+04:00)'],['America/Cayenne','America/Cayenne (UTC−03:00)'],['Pacific/Noumea','Pacific/Noumea (UTC+11:00)']])}</div>
    ${selectField('date','Format de date',g.date,[['dd/mm/yyyy','JJ/MM/AAAA'],['yyyy-mm-dd','AAAA-MM-JJ'],['d mmmm yyyy','1 novembre 2026']])}
    ${formActions('gen')}`,'','globe')}</form>
-  ${section('Préférences','Ce qui s’ouvre et s’enregistre pour vous.',`${selectField('home','Page d’accueil',state.gen.home,[['dashboard','Tableau de bord'],['projects','Projets'],['messages','Messagerie'],['calendar','Calendrier']],'Page affichée après la connexion.')}<div class="toggles">${switchRow('autosave','Sauvegarde automatique','Enregistrer les brouillons toutes les 30 secondes.',state.gen.autosave,'clock')}</div>`,'','settings')}</div>`;};
+  ${section('Préférences','Ce qui s’ouvre et s’enregistre pour vous.',`${selectField('home','Page d’accueil',state.gen.home,[['dashboard','Tableau de bord'],['projects','Projets'],['messages','Messagerie'],['calendar','Calendrier']],'Page affichée après la connexion.')}<div class="toggles">${switchRow('autosave','Sauvegarde automatique','Enregistrer les brouillons toutes les 30 secondes.',state.gen.autosave,'clock')}${switchRow('autoOpen','Ouvrir automatiquement les notifications','Le centre de notifications s’ouvre quand une nouvelle notification arrive.',state.gen.autoOpen===true,'bell')}</div>`,'','settings')}</div>`;};
 const fmtNow=()=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date());
 const pillOf=s=>`<span class="pill ${s.st==='Active'?'success':s.st==='Expired'?'neutral':'danger'}">${s.st==='Active'?'Active':s.st==='Expired'?'Expirée':'Révoquée'}</span>`;
 let sessView='active';

@@ -66,24 +66,56 @@ const project = (id, title, status, priority, progress, dueDate, total, complete
   myRole: 'manager', budgetVoted: 12000000, budgetCommitted: 7800000,
   tasks: { total, completed, active: total - completed, archived: 0 }, permissions: allowed,
 });
+const people = Object.fromEntries([[1, 'Claire Martin'], [4, 'Marie Dubois'], [5, 'Jean Dupont'], [6, 'Sophie Leroy'], [7, 'Pierre Martin'], [8, 'Léa Bernard']].map(([id, name]) => [name.split(' ')[0].toLowerCase() + id, person(id, name)]));
+const { claire1, marie4, jean5, sophie6, pierre7, 'léa8': lea8 } = people;
+/** The six projects of the artifact, with its keys (PRJ-12 is `project-12`). */
+const artifactProject = (number, title, description, labels, team, ...rest) => ({
+  ...project(`project-${number}`, title, ...rest), description, labels, responsible: team[0], assignees: team,
+  members: team.map((member, index) => ({ ...member, role: index === 0 ? 'manager' : 'contributor' })),
+});
 const projects = [
-  project('p-1', 'Rénovation de la mairie', 'in-progress', 'high', 65, '2026-12-15T00:00:00.000Z', 12, 8),
-  project('p-2', 'Plan local d’urbanisme', 'in-progress', 'medium', 80, '2027-03-30T00:00:00.000Z', 10, 8),
-  project('p-5', 'Réfection de la voirie', 'review', 'medium', 90, '2026-12-20T00:00:00.000Z', 6, 5),
-  project('p-3', 'Application citoyenne', 'done', 'low', 100, '2026-09-01T00:00:00.000Z', 9, 9),
-  project('p-4', 'Festival d’été 2027', 'todo', 'low', 0, '2027-06-01T00:00:00.000Z', 4, 0),
+  artifactProject(14, 'Plan local d’urbanisme', 'Révision du PLU avec concertation publique.', ['Urbanisme', 'Concertation'], [pierre7, sophie6], 'todo', 'medium', 0, '2027-03-30T00:00:00.000Z', 6, 0),
+  artifactProject(12, 'Rénovation de la mairie', 'Travaux de rénovation énergétique du bâtiment principal.', ['Bâtiments', 'Environnement'], [marie4, jean5, claire1], 'in-progress', 'high', 67, '2026-12-15T00:00:00.000Z', 9, 6),
+  artifactProject(15, 'Festival d’été 2027', 'Programmation, logistique et communication.', ['Culture'], [jean5, lea8], 'in-progress', 'medium', 30, '2027-06-01T00:00:00.000Z', 10, 3),
+  artifactProject(11, 'Application citoyenne', 'Portail de démarches en ligne pour les habitants.', ['Numérique'], [sophie6, claire1], 'review', 'low', 90, '2026-11-01T00:00:00.000Z', 10, 9),
+  artifactProject(9, 'Éclairage public LED', 'Remplacement des 420 points lumineux.', ['Voirie', 'Environnement'], [marie4, pierre7], 'done', 'low', 100, '2026-09-01T00:00:00.000Z', 5, 5),
+  artifactProject(8, 'Réfection de la place du marché', 'Nouveaux revêtements et mobilier urbain, en attente de financement.', ['Voirie', 'Budget'], [pierre7], 'on-hold', 'medium', 33, '2026-10-15T00:00:00.000Z', 6, 2),
 ];
+const taskOf = (number, title, status, priority, dueDate, responsible) => ({
+  id: `task-${number}`, title, description: '', status, statusLabel: STATUS[status], responsible, assignees: [responsible], priority, priorityLabel: PRIORITY[priority],
+  labels: [], dueDate: `${dueDate}T00:00:00.000Z`, startDate: null, completed: status === 'done', createdAt: '2026-09-03T08:00:00.000Z',
+  permissions: { canView: true, canEdit: true, canDelete: true, canUpdateStatus: true, canComment: true },
+});
+/** The sheet of « Rénovation de la mairie » (frames `projets/détail…`). */
+const projectSheet = {
+  project: {
+    ...projects[1], members: projects[1].members.map(member => ({ ...member, load: { tasksOpen: 1, tasksTotal: 3 } })), budgetVoted: 48000000, budgetCommitted: 31200000, group: { id: 'group-1', name: 'Bâtiments' },
+    milestones: [
+      { id: 'milestone-1', title: 'Validation du programme en conseil municipal', dueDate: '2026-09-24', reached: true },
+      { id: 'milestone-2', title: 'Attribution du marché de travaux', dueDate: '2026-11-20', reached: false },
+      { id: 'milestone-3', title: 'Réception des travaux', dueDate: '2026-12-15', reached: false },
+    ],
+    milestonesTotal: 3,
+  },
+  taskItems: [
+    taskOf(1, 'Consulter les riverains', 'todo', 'low', '2026-12-04', jean5), taskOf(2, 'Réception des travaux', 'todo', 'medium', '2026-12-15', claire1),
+    taskOf(3, 'Lancer l’appel d’offres', 'in-progress', 'medium', '2026-11-22', marie4),
+    taskOf(4, 'Rédiger le cahier des charges', 'done', 'high', '2026-09-14', marie4), taskOf(5, 'Audit énergétique', 'done', 'high', '2026-09-26', jean5),
+    taskOf(6, 'Validation du budget', 'done', 'medium', '2026-10-07', claire1), taskOf(7, 'Choix du maître d’œuvre', 'done', 'medium', '2026-10-19', marie4),
+    taskOf(8, 'Demande de subvention DSIL', 'done', 'low', '2026-10-30', jean5), taskOf(9, 'Planning des travaux', 'done', 'low', '2026-11-11', claire1),
+  ],
+};
 const column = status => {
   const ids = projects.filter(item => item.status === status).map(item => item.id);
   return { status, label: STATUS[status], projectIds: ids, count: ids.length };
 };
 const projectsPage = {
   access: { role: 'Admin', scope: 'all', canCreateProject: true, canManageProjects: true, canManageTasks: true, canUpdateAssignedTaskStatus: true, canCommentTasks: true, user: { id: 'user-1', name: 'Claire Martin' } },
-  page: { title: 'Projets', subtitle: 'Suivez l’avancement des projets de la commune.', defaultView: 'kanban', views: [{ value: 'kanban', label: 'Kanban' }, { value: 'table', label: 'Tableau' }, { value: 'grid', label: 'Grille' }] },
+  page: { title: 'Projets', subtitle: 'Pilotez les projets de votre mairie', defaultView: 'kanban', views: [{ value: 'kanban', label: 'Kanban' }, { value: 'table', label: 'Tableau' }, { value: 'grid', label: 'Grille' }] },
   filters: { search: null, status: 'all', priority: 'all', statuses: [{ label: 'Tous les statuts', value: 'all' }, ...Object.entries(STATUS).map(([value, label]) => ({ label, value }))], priorities: [{ label: 'Toutes les priorités', value: 'all' }, ...Object.entries(PRIORITY).map(([value, label]) => ({ label, value }))] },
-  options: { members: [claire, julien, sophie].map(item => ({ label: item.name, value: item.id, name: item.name, avatarUrl: null })), labels: [{ label: 'mairie', value: 'mairie' }] },
-  summary: { totalProjects: projects.length, projectsByStatus: { 'in-progress': 2, review: 1, done: 1, todo: 1 }, projectsByPriority: { high: 1, medium: 2, low: 2 } },
-  kanban: { columns: ['todo', 'in-progress', 'review', 'done'].map(column) },
+  options: { members: Object.values(people).map(item => ({ label: item.name, value: item.id, name: item.name, avatarUrl: null })), labels: [{ label: 'mairie', value: 'mairie' }] },
+  summary: { totalProjects: projects.length, projectsByStatus: { 'in-progress': 2, review: 1, done: 1, todo: 1, 'on-hold': 1 }, projectsByPriority: { high: 1, medium: 3, low: 2 } },
+  kanban: { columns: ['todo', 'in-progress', 'review', 'done', 'on-hold'].map(column) },
   projects,
   pagination: { page: 1, limit: 50, total: projects.length, hasNextPage: false },
 };
@@ -136,25 +168,37 @@ const messaging = {
   ],
 };
 
-const course = (id, title, statusValue, progress, mandatory) => ({
-  id, title, description: `${title} : formation proposée aux agents de la commune.`, instructor: 'Centre de formation',
-  rating: 4.5, ratingCount: 12, duration: '2 h', durationSeconds: 7200, chapters: 5, learners: 24, category: 'Accueil',
-  level: 'beginner', mandatory, source: 'internal', statusValue, progress,
-  titleBadge: mandatory ? { label: 'Obligatoire', variant: 'mandatory' } : undefined,
-  levelBadge: { label: 'Débutant', variant: 'beginner' },
-  statusBadge: { label: { 'not-started': 'À faire', 'in-progress': 'En cours', completed: 'Terminée' }[statusValue], variant: { 'not-started': 'notStarted', 'in-progress': 'inProgress', completed: 'completed' }[statusValue] },
-});
+const LEVELS = { beginner: 'Débutant', intermediate: 'Intermédiaire' };
+const PROGRESS = { 'not-started': ['Non commencée', 'notStarted'], 'in-progress': ['En cours', 'inProgress'], completed: ['Terminée', 'completed'] };
+const course = (id, title, category, mandatory, duration, minutes, level, chapterTitles, statusValue, progress, dates = {}) => {
+  const done = Math.round((chapterTitles.length * progress) / 100);
+  const chapters = chapterTitles.map((chapter, index) => ({
+    id: `${id}-${index + 1}`, title: chapter, duration: '25 min', durationSeconds: 1500, completed: index < done,
+    contents: [{ id: `${id}-${index + 1}-1`, title: chapter, type: 'video', durationSeconds: 1500, completed: index < done }],
+  }));
+  const text = { title, description: `${title}.`, instructor: 'Jean Dupont, DSI mutualisée', duration, rating: 4.7, progress };
+  return {
+    id, ...text, ratingCount: 96, durationSeconds: minutes * 60, chapters: chapters.length, learners: 24, category, level, mandatory, source: 'internal', statusValue,
+    titleBadge: mandatory ? { label: 'Obligatoire', variant: 'mandatory' } : undefined, levelBadge: { label: LEVELS[level], variant: level },
+    statusBadge: { label: PROGRESS[statusValue][0], variant: PROGRESS[statusValue][1] }, ...dates, details: { ...text, chapters },
+  };
+};
+const steps = count => Array.from({ length: count }, (_, index) => `Chapitre ${index + 1}`);
+// The artifact's frames show the page of an agent who follows courses, not the management view.
 const elearning = {
-  user: { id: '1', name: 'Claire Martin', initials: 'CM', email: 'claire.martin@saint-andre.fr', isAdmin: true, role: 'Admin' },
+  user: { id: '1', name: 'Claire Martin', initials: 'CM', email: 'claire.martin@saint-andre.fr', isAdmin: false, role: 'User' },
   notifications: { unreadCount: 0 },
   catalog: {
-    title: 'E-learning', subtitle: 'Formez-vous à votre rythme.', certificationCount: 1, emptyLabel: 'Aucune formation ne correspond à votre recherche.',
+    title: 'E-learning', subtitle: 'Développez vos compétences à votre rythme.', certificationCount: 1, emptyLabel: 'Aucune formation ne correspond à votre recherche.',
     statuses: [{ label: 'Toutes', value: 'all' }, { label: 'À faire', value: 'not-started' }, { label: 'En cours', value: 'in-progress' }, { label: 'Terminées', value: 'completed' }],
     courses: [
-      course('c-1', 'Accueil du public en situation de handicap', 'in-progress', 60, true),
-      course('c-2', 'RGPD : les bons réflexes en mairie', 'in-progress', 25, true),
-      course('c-3', 'Prise en main de Mairie360', 'completed', 100, false),
-      course('c-4', 'Marchés publics : les bases', 'not-started', 0, false),
+      course('1', 'Accueil des nouveaux agents', 'Intégration', true, '2 h 30', 150, 'beginner', steps(5), 'not-started', 0, { deadline: '2026-12-15' }),
+      course('2', 'Cybersécurité au quotidien', 'Numérique', true, '2 h', 120, 'beginner', ['Pourquoi protéger les données', 'Mots de passe et coffre-fort', 'Reconnaître un hameçonnage', 'Signaler un incident', 'Quiz final'], 'in-progress', 40, { deadline: '2026-11-30', startedAt: '2026-11-04T09:00:00.000Z', lastActivityAt: '2026-12-06T10:00:00.000Z' }),
+      course('3', 'Accueil du public et gestion des conflits', 'Relation usagers', true, '1 h 50', 110, 'intermediate', steps(5), 'completed', 100, { completedAt: '2026-11-08T10:00:00.000Z' }),
+      course('4', 'Rédiger un arrêté municipal conforme, des visas jusqu’à la publication', 'Juridique', false, '1 h 45', 105, 'intermediate', steps(4), 'not-started', 0),
+      course('5', 'Utiliser le module Projets', 'Outils Mairie360', false, '45 min', 45, 'beginner', steps(4), 'in-progress', 25, { lastActivityAt: '2026-11-25T10:00:00.000Z' }),
+      course('6', 'RGPD : protéger les données des administrés', 'Juridique', true, '1 h 15', 75, 'beginner', steps(4), 'not-started', 0, { deadline: '2027-01-31' }),
+      course('7', 'Prendre en main Mairie360 : tableau de bord et navigation', 'Outils Mairie360', false, '30 min', 30, 'beginner', steps(3), 'not-started', 0),
     ].map(item => JSON.parse(JSON.stringify(item))),
   },
 };
@@ -207,6 +251,7 @@ export const scenarios = {
       'GET /session/me': me,
       'GET /dashboard/bootstrap': dashboard,
       'GET /projects-page': projectsPage,
+      'GET /projects/{projectId}': projectSheet,
       'GET /calendar/bootstrap': calendar,
       'GET /messaging/bootstrap': messaging,
       'GET /messaging/me': { currentUser: currentAgent },

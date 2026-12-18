@@ -104,7 +104,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* ===== Texte ===== */
 /* Titre de page en retrait par rapport au nom de la mairie (barre du haut) */
-.t-page{font-size:1.5rem;font-weight:650;letter-spacing:-.015em;line-height:1.3}
+.t-page{font-size:1.75rem;font-weight:650;letter-spacing:-.015em;line-height:1.3}
 .t-panel{font-size:1.125rem;font-weight:600}
 .t-small{font-size:.875rem}
 .t-caption{font-size:.75rem;color:var(--mairie-muted)}
@@ -643,12 +643,12 @@ function pageHeader(){
    <div class="actions"><button class="btn outline" data-act="refresh" ${S.loading?'disabled':''}>${ic('refresh','s'+(S.loading?' spin':''))}${S.loading?'Actualisation…':'Actualiser'}</button></div></div>`;
 }
 function metrics(){
-  const actUsers=S.users.filter(u=>u.status==='active').length;
-  const m=[['users','Utilisateurs',S.users.length,`${actUsers} actifs`,'users','up'],['shield','Rôles',S.roles.length,'Modèles d’accès','roles',''],['grid','Groupes',S.groups.length,`${S.groups.reduce((a,g)=>a+g.members.length,0)} affectations`,'groups','']];
+  const qn=S.q.trim().toLowerCase(), found=S.users.filter(u=>!qn||(fullName(u)+' '+u.email+' '+u.service).toLowerCase().includes(qn)), actUsers=found.filter(u=>u.status==='active').length;
+  const m=[['users','Utilisateurs',found.length,`${actUsers} actifs`,'users','up'],['shield','Rôles',S.roles.length,'Modèles d’accès','roles',''],['grid','Groupes',S.groups.length,`${S.groups.reduce((a,g)=>a+g.members.length,0)} affectations`,'groups','']];
   return `<div class="metrics m-stagger">${m.map(([i,l,v,t,tab,tr],k)=>`<button class="card metric interactive" style="--i:${k}" data-act="tab" data-v="${tab}" aria-label="${l} : ${v}. Ouvrir l’onglet ${l}"><div class="head"><span>${l}</span><span class="accent">${ic(i,'s')}</span></div><span class="t-metric" ${S.loading?'':`data-count="${v}"`}>${S.loading?'<span class="skel" style="display:block;width:64px;height:30px"></span>':v}</span><span class="trend ${tr}">${tr?ic('up','xs'):''}${t}</span></button>`).join('')}</div>`;
 }
 function tabs(){
-  const t=[['users','Utilisateurs','users',S.users.length],['roles','Rôles','shield',S.roles.length],['groups','Groupes','grid',S.groups.length],['security','Sécurité','lock',null]];
+  const t=[['users','Utilisateurs','users',S.users.filter(u=>(fullName(u)+' '+u.email+' '+u.service).toLowerCase().includes(S.q.trim().toLowerCase())).length],['roles','Rôles','shield',S.roles.length],['groups','Groupes','grid',S.groups.length],['security','Sécurité','lock',null]];
   return `<div class="tabs" role="tablist" id="admtabs"><span class="ind"></span>${t.map(([k,l,i,n])=>`<button class="tab" role="tab" data-act="tab" data-v="${k}" aria-selected="${S.tab===k}">${ic(i,'s')}${l}${n==null?'':`<span class="n">${S.bootData?'<span class="skel" style="display:inline-block;width:14px;height:10px;vertical-align:middle"></span>':n}</span>`}</button>`).join('')}</div>`;
 }
 let lastInd=null;
@@ -672,7 +672,7 @@ function paginationHTML(pages){
   return `<nav class="pagination" aria-label="Pagination"><button data-act="page" data-v="-1" ${S.page<=1?'disabled':''} aria-label="Page précédente">${ic('chevL','s')}</button>${nums.map(p=>`<button data-act="goPage" data-v="${p}" ${p===S.page?'aria-current="page"':''} aria-label="Page ${p}">${p}</button>`).join('')}<button data-act="page" data-v="1" ${S.page>=pages?'disabled':''} aria-label="Page suivante">${ic('chevR','s')}</button></nav>`;
 }
 function usersTab(){
-  if(S.usersFail) return `<section class="panel">${dataState('error','Impossible de charger les utilisateurs','Le service des comptes ne répond pas. Les données affichées ne sont pas à jour ; réessayez dans un instant.',`<button class="btn outline" data-act="retryUsers">${ic('refresh','s')}Réessayer</button>`)}</section>`;
+  if(S.usersFail) return `<section class="panel">${dataState('error','Impossible de charger les utilisateurs','Le service des comptes ne répond pas. Les données affichées ne sont pas à jour ; réessayez dans un instant.',`<button class="btn solid secondary" data-act="retryUsers">${ic('refresh','s')}Réessayer</button>`)}</section>`;
   const list=filteredUsers(); const pages=Math.max(1,Math.ceil(list.length/S.perPage)); if(S.page>pages)S.page=pages;
   const slice=list.slice((S.page-1)*S.perPage,S.page*S.perPage);
   const roleLabel=S.fRole?roleById(+S.fRole).name:'tous'; const statusLabel=S.fStatus?STATUS[S.fStatus][1]:'tous';
@@ -744,7 +744,7 @@ function securityTab(){
    ${agents.map(u=>{const t=S.tfa[u.id]||null;return `<tr><td><div class="uid"><span class="avatar lg ${avc(u.id)}" aria-hidden="true">${initials(fullName(u))}</span><div><b>${esc(fullName(u))}${u.id===S.me?'<span class="you">Vous</span>':''}</b><small>${esc(u.email)}</small></div></div></td><td>${esc(roleById(u.role).name)}</td><td>${tfaBadge(t)}</td><td class="num">${t?t[1]:'—'}</td><td class="end">${t&&u.id!==S.me?`<button class="btn outline s" data-act="tfaReset" data-v="${u.id}">${ic('refresh','s')}Réinitialiser</button>`:''}</td></tr>`;}).join('')}
    </tbody></table></div></section>`;
   let ab;
-  if(S.alertsMode==='fail') ab=dataState('error','Alertes indisponibles','Le service de sécurité ne répond pas. Réessayez dans un instant.',`<button class="btn outline" data-act="alertsRetry">${ic('refresh','s')}Réessayer</button>`);
+  if(S.alertsMode==='fail') ab=dataState('error','Alertes indisponibles','Le service de sécurité ne répond pas. Réessayez dans un instant.',`<button class="btn solid secondary" data-act="alertsRetry">${ic('refresh','s')}Réessayer</button>`);
   else if(S.alertsMode==='none'||!S.alerts.length) ab=dataState('done','Aucune alerte ces 30 derniers jours.','Les tentatives d’utilisation d’une session volée apparaîtront ici.');
   else ab=`<div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Agent</th><th>Niveau</th><th>Appareil et adresse IP</th><th class="end">Actions</th></tr></thead><tbody>${S.alerts.map(a=>{const u=userById(a.user);return `<tr><td class="num">${a.date}</td><td><div class="uid"><span class="avatar lg ${avc(u.id)}" aria-hidden="true">${initials(fullName(u))}</span><div><b>${esc(fullName(u))}</b><small>${esc(u.email)}</small></div></div></td><td>${pill(a.level.includes('certaine')?'danger':'warning',a.level)}</td><td>${esc(a.dev)}</td><td class="end"><button class="btn outline s" data-act="openLog" data-v="${u.id}">${ic('clock','s')}Voir le journal</button></td></tr>`;}).join('')}</tbody></table></div>`;
   const alerts=`<section class="panel"><div class="panel-head"><div><h2 class="t-panel">Alertes de sécurité récentes</h2><p>Tentatives d’utilisation d’une session volée, sur les 30 derniers jours. Chaque alerte a aussi été envoyée par e-mail à l’agent et aux administrateurs.</p></div></div>${S.alertsMode==='list'&&S.alerts.length?ab:`<div class="panel-body">${ab}</div>`}</section>`;

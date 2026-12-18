@@ -31,7 +31,7 @@ export function errorReply(status: number, code: string, message: string): MockR
 }
 
 /** Reads the page makes on its own once the catalogue is loaded (training time, administrator indicators). */
-export const SIDE_READS = new Set(['GET /elearning/training-time', 'GET /elearning/admin/stats']);
+export const SIDE_READS = new Set(['GET /elearning/training-time', 'GET /elearning/admin/stats', 'GET /elearning/courses/{courseId}/reviews']);
 
 export type MockedFront = {
   bffElearning: ContractMockServer;
@@ -72,6 +72,8 @@ export function useMockedFront({ before, after, beforeEach, afterEach }: NodeTes
     // A test that is about them mocks them again; SIDE_READS lets the others leave them out of their call lists.
     bffElearning.on('GET', '/elearning/training-time', ({ url }) => ({ body: trainingTimeResponse(Number(url.searchParams.get('year')) || undefined) }));
     bffElearning.on('GET', '/elearning/admin/stats', { body: adminStatsResponse() });
+    // MAIR-1433: the written reviews of the end screen, none by default.
+    bffElearning.on('GET', '/elearning/courses/{courseId}/reviews', { body: { reviews: [] } });
     fakeWindow = installWindow();
     setBrowserFrontUrls({ ELEARNING_FRONT_URL: FRONT_ORIGIN, LOGIN_FRONT_URL: 'https://login.mairie.test/' });
   });

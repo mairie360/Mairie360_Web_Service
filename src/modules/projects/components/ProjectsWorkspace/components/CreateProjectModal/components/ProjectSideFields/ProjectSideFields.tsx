@@ -1,5 +1,5 @@
 import React from 'react';
-import { DateField, MultiSelect, SelectField, TextField } from '@mairie360/lib-components/primitives';
+import { DatePicker, MultiSelect, SelectField, TextField } from '@mairie360/lib-components/primitives';
 import { NO_MARKUP_HINT, NO_MARKUP_PATTERN } from '@/modules/projects/lib/text-constraints';
 import type { FilterOption, ProjectFormState } from '@/modules/projects/lib/projectPageState';
 import type { Project } from '@/modules/projects/types/project';
@@ -83,7 +83,7 @@ export const ProjectSideFields = ({ form, statusOptions, priorityOptions, respon
             error={errors.groupId || groupsError || undefined}
             onChange={(groupId) => onChange({ groupId })}
           />
-          <DateField id="project-due-date" label="Échéance" value={form.dueDate} required error={errors.dueDate} onChange={(event) => onChange({ dueDate: event.target.value })} />
+          <DatePicker id="project-due-date" label="Échéance" value={form.dueDate || null} required error={errors.dueDate} onChange={(dueDate) => onChange({ dueDate: dueDate ?? '' })} />
         </div>
       )}
       {part !== 'essential' && (

@@ -22,9 +22,22 @@ it('MAIR-1421 closes the `#` suggestions once a reference is chosen, so that Ent
   await waitFor(() => expect(input).toHaveValue('Voir #Conseil municipal '));
   await new Promise((resolve) => setTimeout(resolve, 250));
   expect(screen.queryByRole('listbox')).toBeNull();
-  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-controls');
   await user.keyboard('{Enter}');
   await waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(1));
   expect(onSendMessage.mock.calls[0][0]).toBe('Voir #Conseil municipal');
   expect(onSendMessage.mock.calls[0][3]).toEqual([expect.objectContaining({ id: 'project-12' })]);
+});
+
+it('MAIR-1479 writes on several lines: Maj + Entrée starts a line, Entrée sends the whole text', async () => {
+  const user = userEvent.setup();
+  const onSendMessage = vi.fn().mockResolvedValue(true);
+  render(<MessagingComposer onSendMessage={onSendMessage} />);
+  const input = screen.getByRole('textbox', { name: 'Écrire un message' });
+  await user.type(input, 'Bonjour,{Shift>}{Enter}{/Shift}le devis est prêt.');
+  expect(input).toHaveValue('Bonjour,\nle devis est prêt.');
+  expect(onSendMessage).not.toHaveBeenCalled();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(1));
+  expect(onSendMessage.mock.calls[0][0]).toBe('Bonjour,\nle devis est prêt.');
 });

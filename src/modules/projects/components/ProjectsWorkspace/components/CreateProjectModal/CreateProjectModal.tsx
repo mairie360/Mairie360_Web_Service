@@ -155,7 +155,9 @@ export function CreateProjectModal({
     if (typeof document === 'undefined' || typeof HTMLElement === 'undefined') return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overlay = overlayRef.current;
-    dialogRef.current?.focus();
+    // The work starts on « Titre »; the dialog itself when that field cannot take the focus (a write in progress).
+    const title = document.getElementById(PROJECT_FIELD_IDS.title);
+    if (title && !title.matches(':disabled')) title.focus(); else dialogRef.current?.focus();
     return () => {
       if (opener?.isConnected && (overlay?.contains(document.activeElement) || document.activeElement === document.body)) {
         opener.focus();

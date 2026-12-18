@@ -59,6 +59,11 @@ controls; they do not add simulated notifications, identity or business data.
 
 - Conversation list, active messages and contact search, with refresh while the tab is visible.
 - Direct messages, conversation replies, group creation and deletion.
+- Messages of one author written the same day, at most 10 minutes apart, form a block: avatar, name and time once.
+- A new message is followed only when the thread is already at its end; otherwise the position is kept and the
+  unread pill appears. Your own send always goes to the end.
+- The text field empties on send and keeps the focus; a refused or failed send gives the text back.
+- Opening a thread shows no loading banner; the wait is still announced to screen readers.
 
 Initial pending or refused bootstrap is not an empty conversation list. Write
 controls become available only after confirmation; an explicit, single-flight
@@ -114,6 +119,9 @@ an error; only the server-created conversation is added to the list.
 - Conversation and message timestamps displayed in French (day/month and hour:minute), using the browser timezone. Missing or unrecognized values are preserved without invented dates; message content is unchanged.
 - Load project, task and event references, refreshing suggestions when returning to the visible tab. Temporary failures retain the last successful list; an access refusal clears it.
 - Message about a project: the project page of the Projects front links to `/?context=project-<n>`. The page reads the project title from BFF_Message (`GET /link-suggestions`, the objects the agent may read; never from the URL), shows the « Message contextuel » bar (« Ouvrir », « Retirer ») and opens « Nouveau message » with « Message lié au projet « <titre> » ». Closing the modal lets the agent write in an existing conversation instead. The project is sent as the business link (`links`) of the first message, on `POST /direct-messages` or on the conversation, then the bar goes away; « Retirer » drops it before (toast « Contexte retiré »). A project the agent may not read, or a failed read, opens the page without a context with the toast « Le projet lié n’est pas accessible ».
+- Writing a message: a multi-line field, Enter sends, Shift + Enter starts a new line.
+- Narrow screen: the section opens on the conversation list, or on the thread when the address names a conversation (`?conversation=`); a hidden thread is never marked as read.
+- First load refused: « Messagerie indisponible » and « Réessayer »; the BFF's technical message is not shown.
 - Global search (shared header): the header field of the lib shell searches every module through BFF_Message `GET /search` (same-origin, relayed by the contract proxy with the session; `createBffSearchSource` of the lib) and lists the results by module (« Agents », « Projets », « Calendrier », « Messagerie », « E-learning »), with the modules that did not answer. A result opens its module's page. A messaging result links to `/?conversation=<n>` (conversation) or `/?conversation=<n>&message=<m>` (message): the numbers become the page's public ids (`conversation-<n>`, `message-<m>`), the conversation opens like any `?conversation=` link, then the thread scrolls to the message and highlights it for a moment, as a result of « Rechercher dans la conversation » does. A message that is not in the loaded page of the thread (older messages) leaves the conversation open at its usual place; an unknown or forbidden conversation shows « La conversation demandée est introuvable ou inaccessible. ». The `message` parameter is dropped once used and when the agent picks another conversation.
 
 Attachments: « Joindre un fichier » adds files to the draft (at most 10, 25 MB each:

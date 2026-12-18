@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "0.0.0-pr-96-101c3ae"
+    "version": "2.0.0-dev.42"
   },
   "paths": {
     "/health": {
@@ -11655,6 +11655,7 @@
           "todo",
           "in-progress",
           "review",
+          "on-hold",
           "done"
         ]
       },

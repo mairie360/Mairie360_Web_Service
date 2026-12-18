@@ -83,23 +83,24 @@ test('actual pane switch changes list state while independent scroll regions and
   }
   const controls = [...dom.document.querySelectorAll('.messages-module > div:nth-child(2) > :not(.flex-1)')];
   assert.ok(controls.length); for (const control of controls) assert.equal(dom.style(control).flexShrink, '0');
-  const button = dom.button('Voir les conversations'); assert.equal(button.getAttribute('aria-pressed'), 'false');
-  await dom.click(button); assert.equal(button.getAttribute('aria-pressed'), 'true'); assert.ok(dom.document.querySelector('.messages-list-open'));
-  await dom.click(dom.button('Retour à la conversation')); assert.equal(dom.document.querySelector('.messages-list-open'), null);
+  // MAIR-1479: the list is first on a narrow screen.
+  const button = dom.button('Retour à la conversation'); assert.equal(button.getAttribute('aria-pressed'), 'true'); assert.ok(dom.document.querySelector('.messages-list-open'));
+  await dom.click(button); assert.equal(button.getAttribute('aria-pressed'), 'false'); assert.equal(dom.document.querySelector('.messages-list-open'), null);
+  await dom.click(dom.button('Voir les conversations')); assert.ok(dom.document.querySelector('.messages-list-open'));
   assert.ok(dom.upstream.requests.every((request) => request.method === 'GET'), 'Presentation actions do not write or automatically acknowledge messages');
   // CSS media policies and native compiled panes remain separate from JSDOM.
 });
 
-test('MAIR-847 / MAIR-1381 actual unavailable bootstrap is a centred lib Card with the reason and an explicit retry', async (t) => {
+test('MAIR-847 / MAIR-1381 actual unavailable bootstrap is a centred lib Card with an explicit retry', async (t) => {
   const dom = await messagesDom(t, { unavailable: true });
   const card = dom.document.querySelector('[data-m360-component~="Card"][aria-labelledby="messages-bootstrap-title"]');
   assert.ok(card, 'the state is a lib Card');
-  // MAIR-1381 (artifact « error »): no red banner, the reason is a discreet alert line.
+  // MAIR-1381 (artifact « error »): no red banner; MAIR-1479: the BFF's own message is not shown.
   assert.equal(card.querySelector('[data-m360-component~="ErrorAlert"]'), null);
   const error = card.querySelector('[role="alert"]');
-  assert.ok(error); assert.ok(error.textContent.includes('Lecture initiale refusée'));
+  assert.ok(error); assert.ok(!card.textContent.includes('Lecture initiale refusée'));
   assert.equal(card.querySelector('h1').textContent, 'Messagerie indisponible');
-  assert.equal(card.querySelector('[role="status"]').textContent, 'Les conversations n’ont pas pu être chargées. Réessayez dans un instant.');
+  assert.equal(error.textContent, 'Les conversations n’ont pas pu être chargées. Réessayez dans un instant.');
   assert.doesNotMatch(card.outerHTML, /bg-white|bg-gray-|messages-error/);
   assert.ok(dom.button('Réessayer'));
   assert.equal(dom.document.querySelector('.messages-module'), null);

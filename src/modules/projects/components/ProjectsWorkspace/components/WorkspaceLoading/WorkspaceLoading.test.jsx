@@ -15,7 +15,7 @@ describe('WorkspaceLoading', () => {
     expect(screen.getByRole('button', { name: 'Paramètres' }).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Nouveau projet' })).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Rechercher un projet' }).disabled).toBe(true);
-    for (const name of ['Tous les statuts', 'Toutes les priorités', 'Échéance']) expect(screen.getByRole('combobox', { name }).disabled).toBe(true);
+    for (const name of ['Tous les statuts', 'Toutes les priorités', 'Échéance']) expect(screen.getByRole('button', { name }).disabled).toBe(true);
     expect(screen.getAllByRole('radio').map((radio) => radio.textContent.trim())).toEqual(['Kanban', 'Tableau', 'Grille']);
     expect(container.querySelector('[data-projects-loading-columns]').children.length).toBe(5);
     // The status is read by assistive technology only: the artifact shows no loading text.

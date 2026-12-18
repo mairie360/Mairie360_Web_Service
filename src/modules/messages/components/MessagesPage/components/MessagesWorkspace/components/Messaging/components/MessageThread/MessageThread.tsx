@@ -120,7 +120,12 @@ export const MessageThread = React.forwardRef<HTMLDivElement, MessageThreadProps
     else if (ref) ref.current = node;
   }, [ref]);
   const messageIds = React.useMemo(() => messages.map((message) => String(message.id)), [messages]);
-  const tracking = useUnreadTracking(region, hasConversation ? conversationKey : null, messageIds, unreadIds, onRead);
+  const incomingIds = React.useMemo(() => new Set(messages
+    .filter((message) => message.direction !== 'outgoing' && message.kind !== 'system' && !message.deleted)
+    .map((message) => String(message.id))), [messages]);
+  const tracking = useUnreadTracking(
+    region, hasConversation ? conversationKey : null, messageIds, unreadIds, onRead, incomingIds, pendingMessages.length,
+  );
 
   return (
     // The tags are rendered in the message content by the page; one listener here opens the card of any of them.
@@ -151,7 +156,8 @@ export const MessageThread = React.forwardRef<HTMLDivElement, MessageThreadProps
                 <SystemNote message={message} currentUserId={currentUserId} data-messaging-message-id={String(message.id)} />
               ) : <MessagingMessageBubble
                 onAttachmentDownload={onAttachmentDownload}
-                message={withQuote(message)}
+                // « Nouveaux messages » opens a new block.
+                message={{ ...withQuote(message), grouped: message.grouped && tracking.separatorBeforeId !== String(message.id) }}
                 data-messaging-message-id={String(message.id)}
                 mentionOptions={mentionOptions}
                 businessReferenceOptions={businessReferenceOptions}

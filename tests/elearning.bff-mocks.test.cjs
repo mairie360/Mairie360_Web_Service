@@ -6,7 +6,7 @@ const f = require('./support/elearning/elearning-fixtures.ts');
 const { errorReply, useMockedFront } = require('./support/elearning/mocked-front.ts');
 const { createCatalogActions, replaceCatalogCourse, toContractCourse } = require('../src/modules/elearning/features/elearning/catalogActions.ts');
 const { loadProfile } = require('../src/modules/elearning/features/elearning/profileActions.ts');
-const { pathSegment } = require('../src/modules/elearning/lib/elearning-api.ts');
+const { pathSegment, listCourseReviews, publishCourseReview } = require('../src/modules/elearning/lib/elearning-api.ts');
 const { logout } = require('../src/modules/elearning/lib/auth-session.ts');
 
 // Les actions du catalogue et les anciens helpers de profil sont
@@ -33,6 +33,8 @@ const CONSUMED = [
   'POST /elearning/courses/{courseId}/start',
   'POST /elearning/courses/{courseId}/contents/{contentId}/complete',
   'POST /elearning/courses/{courseId}/rating',
+  'GET /elearning/courses/{courseId}/reviews',
+  'POST /elearning/courses/{courseId}/reviews',
   'POST /elearning/admin/courses',
   'PATCH /elearning/admin/courses/{courseId}',
   'DELETE /elearning/admin/courses/{courseId}',
@@ -138,6 +140,18 @@ describe('catalog actions against the contract-driven BFF E-learning', () => {
       assert.deepEqual(operations(), [`POST ${path}`]);
     });
   }
+
+  test('MAIR-1405 F54: a chapter completed before the previous ones (409) says so and confirms nothing', async () => {
+    const initial = f.catalogResponse();
+    const response = f.contentCompleteResponse();
+    const { state, actions } = catalogState(initial);
+    const path = '/elearning/courses/{courseId}/contents/{contentId}/complete';
+    bffElearning.on('post', path, errorReply(409, 'CONFLICT', 'Complete the previous chapters first.'));
+    assert.equal(await actions.completeContent('4', response.chapter.id, response.content.id), false);
+    assert.equal(state.catalogResponse, initial);
+    assert.equal(state.mutationError, 'Terminez d’abord les chapitres précédents avant de valider celui-ci.');
+    assert.deepEqual(operations(), [`POST ${path}`]);
+  });
 
   test('a rejected completion receipt permits a deliberate coherent confirmation, then GET-only recovery', async () => {
     const { state, actions } = catalogState(f.catalogResponse());
@@ -1115,6 +1129,18 @@ describe('A 401 whose redirect to Login cannot start is told to the agent', () =
 
 // The global search of the shared header calls the same-origin `GET /search`, which the contract proxy
 // forwards to BFF_Elearning with the session; the library source parses the answer.
+describe('MAIR-1433 written reviews through the contract proxy', () => {
+  const review = { id: '2', author: 'Claire Martin', rating: 4, comment: 'Formation claire et utile.', updatedAt: '2026-12-11T10:00:00Z' };
+
+  test('the reviews of a course are read, and a review is published with its rating and its comment', async () => {
+    bffElearning.on('get', '/elearning/courses/{courseId}/reviews', { body: { reviews: [review] } });
+    bffElearning.on('post', '/elearning/courses/{courseId}/reviews', { body: review });
+    assert.deepEqual(await listCourseReviews('4'), { reviews: [review] });
+    assert.deepEqual(await publishCourseReview('4', { rating: 4, comment: 'Formation claire et utile.' }), review);
+    assert.deepEqual(bffElearning.requests.filter((request) => request.method === 'POST').map((request) => request.body), [{ rating: 4, comment: 'Formation claire et utile.' }]);
+  });
+});
+
 describe('MAIR-1230 global search of the shared header through the contract proxy', () => {
   const { createBffSearchSource } = require('@mairie360/lib-components/shell');
   const answer = {

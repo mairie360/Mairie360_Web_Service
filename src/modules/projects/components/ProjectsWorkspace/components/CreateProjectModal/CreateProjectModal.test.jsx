@@ -39,13 +39,19 @@ describe('CreateProjectModal V2 (MAIR-836)', () => {
     expect(document.activeElement.id).toBe('project-title');
   });
 
+  it('MAIR-1479 opens on « Titre », ready to type', () => {
+    open(createProjectFormState());
+    expect(document.activeElement.id).toBe('project-title');
+  });
+
   it('focuses the first field in error in the dialog order and clears a corrected message', async () => {
     const form = { ...createProjectFormState(), title: 'Rénovation du gymnase', groupId: 'group-1', responsible: 'user-1' };
     const { onChange } = open(form);
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(document.activeElement.id).toBe('project-due-date');
     expect(screen.queryByText('Le titre est obligatoire.')).toBeNull();
-    fireEvent.change(document.getElementById('project-due-date'), { target: { value: '2027-06-30' } });
+    await userEvent.click(document.getElementById('project-due-date'));
+    await userEvent.click(screen.getByRole('button', { name: 'Aujourd’hui' }));
     expect(onChange).toHaveBeenCalled();
     expect(screen.queryByText('La date d’échéance est obligatoire.')).toBeNull();
   });

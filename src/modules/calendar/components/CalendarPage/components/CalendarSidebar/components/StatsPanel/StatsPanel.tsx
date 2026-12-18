@@ -28,7 +28,7 @@ const statsDescription = (stats: StatsPanelProps['stats'], state: StatsPanelProp
 
 export const StatsPanel = ({ stats, state = 'default', className = '', ...props }: StatsPanelProps) => (
   <Panel title="Statistiques" description={statsDescription(stats, state)}
-    className={className} state={state === 'unavailable' ? 'unavailable' : 'default'}
+    className={className} divider state={state === 'unavailable' ? 'unavailable' : 'default'}
     stateProps={{ title: 'Statistiques indisponibles', description: 'Les chiffres du mois reviendront dès que le service répondra.' }} {...props}>
     {/* The Panel loading state would insert its own status, the page announces the load once. */}
     {state === 'loading' ? <CalendarLoadingSkeleton padding="none" /> : (

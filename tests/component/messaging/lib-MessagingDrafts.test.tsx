@@ -12,7 +12,7 @@ const conversations = [
 ];
 const mention = { id: 'agent', name: 'Agent', kind: 'direct' as const };
 const reference = { id: 'project', title: 'Projet', kind: 'project' as const };
-const input = () => screen.getAllByRole('combobox').find(element => element.getAttribute('placeholder')?.startsWith('Écrire un message'))!;
+const input = () => screen.getAllByRole('textbox').find(element => element.getAttribute('placeholder')?.startsWith('Écrire un message'))!;
 const edit = (value: string) => fireEvent.change(input(), { target: { value } });
 const select = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
 const visibleComposer = () => input().closest('form')!;
@@ -79,7 +79,7 @@ describe('Messaging conversation drafts', () => {
     expect(send.mock.calls[0][0].conversationId).toBe(4);
   });
 
-  it('keeps pending state on A while B can submit independently', async () => {
+  it('empties A at once and lets B submit while the send of A is pending', async () => {
     let resolve!: (value: boolean) => void;
     const pending = new Promise<boolean>(yes => { resolve = yes; });
     const send = vi.fn().mockReturnValueOnce(pending).mockReturnValue(true);
@@ -91,8 +91,10 @@ describe('Messaging conversation drafts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
     expect(send.mock.calls.map(call => call[0].conversationId)).toEqual([4, 5]);
     select('Fil A');
-    expect(input()).toHaveValue('Message A');
-    expect(input()).toBeDisabled();
+    // The field empties at once and stays usable; a second send of this thread waits for the first one.
+    expect(input()).toHaveValue('');
+    expect(input()).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
     await act(async () => { resolve(true); await pending; });
     expect(input()).toHaveValue('');
     expect(input()).toBeEnabled();
@@ -109,7 +111,7 @@ describe('Messaging conversation drafts', () => {
     expect(input()).toHaveValue('');
     expect(container.querySelectorAll('form')).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Envoyer' })).toHaveLength(1);
-    expect(container.querySelector('[hidden] input[type="text"]')).toBeDisabled();
+    expect(container.querySelector('[hidden] textarea')).toBeDisabled();
   });
 
   it('drops removed conversations and releases their attachment URLs', () => {
@@ -147,14 +149,16 @@ describe('Messaging conversation drafts', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('freezes already-open emoji and mention actions until the send settles', async () => {
+  it('closes mention suggestions with the sent text and freezes emoji until the send settles', async () => {
     let resolve!: (value: boolean) => void;
     const pending = new Promise<boolean>(yes => { resolve = yes; });
     render(<Messaging {...props} onSendMessage={() => pending} />);
     edit('@Ag');
     fireEvent.click(screen.getByRole('button', { name: 'Insérer un emoji' }));
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
-    expect(screen.getByRole('option', { name: /@Agent/ })).toBeDisabled();
+    // The sent text left the field, so its suggestions closed with it.
+    expect(input()).toHaveValue('');
+    expect(screen.queryByRole('option', { name: /@Agent/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Insérer un emoji' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Ajouter 👍' })).toBeDisabled();
     await act(async () => { resolve(false); await pending; });
@@ -162,7 +166,7 @@ describe('Messaging conversation drafts', () => {
     expect(screen.getByRole('option', { name: /@Agent/ })).toBeEnabled();
   });
 
-  it('freezes attachment removal and business suggestions without losing a refused draft', async () => {
+  it('freezes attachments while sending and gives a refused draft and its suggestions back', async () => {
     let resolve!: (value: boolean) => void;
     const pending = new Promise<boolean>(yes => { resolve = yes; });
     const send = vi.fn(() => pending);
@@ -170,7 +174,8 @@ describe('Messaging conversation drafts', () => {
     edit('#Pr');
     attach();
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
-    expect(screen.getByRole('option', { name: /#Projet/ })).toBeDisabled();
+    expect(input()).toHaveValue('');
+    expect(screen.queryByRole('option', { name: /#Projet/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Retirer draft.txt' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Joindre un fichier' })).toBeDisabled();
     select('Fil B');
@@ -200,8 +205,8 @@ describe('Messaging conversation drafts', () => {
     expect(input()).toHaveValue('');
     expect(revoke.mock.calls).toEqual([['blob:draft-2']]);
     select('Fil A');
-    expect(input()).toHaveValue('Pending A');
-    expect(input()).toBeDisabled();
+    expect(input()).toHaveValue('');
+    expect(input()).toBeEnabled();
     await act(async () => { resolveA(false); await pendingA; });
     expect(input()).toHaveValue('Pending A');
     expect(input()).toBeEnabled();

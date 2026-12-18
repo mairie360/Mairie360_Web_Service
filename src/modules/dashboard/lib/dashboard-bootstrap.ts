@@ -73,7 +73,7 @@ export function isUsableBootstrap(value: unknown): value is DashboardBootstrap {
   return value.projects.every(project => isRecord(project) &&
     ["id", "title", "dueDate"].every(key => typeof project[key] === "string") &&
     typeof project.progress === "number" && Number.isFinite(project.progress) &&
-    ["todo", "in-progress", "review", "done"].some(status => project.status === status)) &&
+    ["todo", "in-progress", "review", "on-hold", "done"].some(status => project.status === status)) &&
     value.tasks.every(task => isRecord(task) &&
       ["id", "projectId", "title", "dueDate"].every(key => typeof task[key] === "string") &&
       ["low", "medium", "high"].some(priority => task.priority === priority)) &&

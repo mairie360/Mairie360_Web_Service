@@ -212,3 +212,67 @@ describe('MAIR-1225 quotes', () => {
   });
 });
 
+
+describe('MAIR-1481 MessageThread follows new messages', () => {
+  const say = (id: string, direction: 'incoming' | 'outgoing' = 'incoming') => ({ id, content: `Message ${id}`, direction });
+  const base = { hasConversation: true, conversationKey: 'c1', mentionOptions: [], businessReferenceOptions: [] };
+  const saved = ['scrollHeight', 'clientHeight'].map((name) => [name, Object.getOwnPropertyDescriptor(Element.prototype, name)!] as const);
+
+  // jsdom has no layout: a 300 px region over 100 px messages.
+  const layout = () => {
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const region = this.closest('.overflow-y-auto') as HTMLElement;
+      if (region === this) return { top: 0, bottom: 300 } as DOMRect;
+      const top = [...region.querySelectorAll('[data-messaging-message-id]')].indexOf(this) * 100 - region.scrollTop;
+      return { top, bottom: top + 90 } as DOMRect;
+    };
+    Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get() { return this.querySelectorAll('[data-messaging-message-id]').length * 100; } });
+    Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get() { return 300; } });
+  };
+  afterEach(() => {
+    delete (HTMLElement.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect;
+    saved.forEach(([name, descriptor]) => Object.defineProperty(Element.prototype, name, descriptor));
+  });
+
+  const open = () => {
+    layout();
+    const ref = React.createRef<HTMLDivElement>();
+    const messages = ['1', '2', '3', '4', '5'].map((id) => say(id));
+    const view = render(<MessageThread ref={ref} {...base} messages={messages} />);
+    const region = ref.current!;
+    region.scrollTo = ((options: ScrollToOptions) => { region.scrollTop = Math.min(options.top!, region.scrollHeight - 300); }) as typeof region.scrollTo;
+    const scrollTo = (top: number) => { region.scrollTop = top; fireEvent.scroll(region); };
+    return { ...view, ref, messages, region, scrollTo };
+  };
+
+  it('stays at the end when it was there, without any pill', () => {
+    const { rerender, ref, messages, region, scrollTo } = open();
+    scrollTo(200);
+    rerender(<MessageThread ref={ref} {...base} messages={[...messages, say('6')]} />);
+    expect(region.scrollTop).toBe(300);
+    expect(screen.queryByRole('button', { name: /aller aux derniers messages/ })).toBeNull();
+  });
+
+  it('keeps the position and counts the new message in the pill when the agent reads higher', () => {
+    const { rerender, ref, messages, region, scrollTo } = open();
+    scrollTo(0);
+    rerender(<MessageThread ref={ref} {...base} messages={[...messages, say('6')]} />);
+    expect(region.scrollTop).toBe(0);
+    expect(screen.getByRole('button', { name: '1 message non lu, aller aux derniers messages' })).toBeInTheDocument();
+  });
+
+  it('goes to the end for my own send, even from higher up', () => {
+    const { rerender, ref, messages, region, scrollTo } = open();
+    scrollTo(0);
+    region.scrollTo = vi.fn() as typeof region.scrollTo;
+    rerender(<MessageThread ref={ref} {...base} messages={messages} pendingMessages={[{ ...say('send-1', 'outgoing'), id: 'send-1' }]} />);
+    expect(region.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: region.scrollHeight }));
+  });
+
+  it('repeats neither avatar nor visible author in a block, and « Nouveaux messages » opens a new block', () => {
+    const from = (id: string, grouped: boolean) => ({ ...say(id), authorName: 'Claire Martin', sentAt: '14:05', grouped });
+    const { container } = render(<MessageThread {...base} unreadIds={['3']} messages={[from('1', false), from('2', true), from('3', true)]} />);
+    expect(container.querySelectorAll('[data-message-avatar]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-bubble-time].sr-only')).toHaveLength(1);
+  });
+});

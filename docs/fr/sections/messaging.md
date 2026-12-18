@@ -64,6 +64,12 @@ rédaction accessibles, sans simuler notification, identité ou donnée métier.
 
 - Liste de conversations, messages actifs et recherche de contacts, avec rafraîchissement lorsque l’onglet est visible.
 - Envoi direct, réponse dans une conversation, création de groupe et suppression.
+- Les messages d'un même auteur, écrits le même jour à 10 minutes d'écart au plus, forment un bloc : avatar, nom et
+  heure une seule fois.
+- Un nouveau message n'est suivi que si le fil est déjà en bas ; sinon la position est conservée et la pastille des
+  non-lus apparaît. Votre propre envoi ramène toujours en bas.
+- Le champ de saisie se vide à l'envoi et garde le focus ; un envoi refusé ou en échec rend le texte.
+- L'ouverture d'un fil n'affiche plus de bandeau de chargement ; l'attente reste annoncée aux lecteurs d'écran.
 
 Le bootstrap en attente ou refusé n'est pas une liste vide. Les écritures ne sont
 disponibles qu'après confirmation ; Réessayer est explicite et single-flight,
@@ -114,6 +120,9 @@ est ajoutée à la liste.
 - Dates des conversations et des messages affichées en français (jour/mois et heure:minute), dans le fuseau du navigateur. Les valeurs absentes ou non reconnues sont conservées sans date inventée ; le contenu des messages reste intact.
 - Chargement des références projets, tâches et événements, avec actualisation des suggestions au retour dans l’onglet visible. Une panne temporaire conserve la dernière liste reçue ; un refus d’accès la vide.
 - Message à propos d’un projet : la page projet du front Projets pointe vers `/?context=project-<n>`. La page lit le titre du projet auprès de BFF_Message (`GET /link-suggestions`, les objets que l’agent peut lire ; jamais dans l’URL), affiche le bandeau « Message contextuel » (« Ouvrir », « Retirer ») et ouvre « Nouveau message » avec « Message lié au projet « <titre> » ». Fermer la fenêtre permet d’écrire dans une conversation existante. Le projet part comme lien métier (`links`) du premier message, sur `POST /direct-messages` ou dans la conversation, puis le bandeau disparaît ; « Retirer » l’enlève avant (toast « Contexte retiré »). Un projet que l’agent ne peut pas lire, ou une lecture en échec, ouvre la page sans contexte avec le toast « Le projet lié n’est pas accessible ».
+- Saisie d'un message : champ sur plusieurs lignes, Entrée envoie, Maj + Entrée va à la ligne.
+- Écran étroit : la section s'ouvre sur la liste des conversations, ou sur le fil quand l'adresse nomme une conversation (`?conversation=`) ; un fil masqué n'est jamais marqué comme lu.
+- Premier chargement refusé : « Messagerie indisponible » et « Réessayer » ; le message technique du BFF n'est pas affiché.
 - Recherche globale (en-tête partagé) : le champ de l'en-tête du shell de la lib cherche dans tous les modules via `GET /search` de BFF_Message (même origine, relayé par le proxy du contrat avec la session ; `createBffSearchSource` de la lib) et liste les résultats par module (« Agents », « Projets », « Calendrier », « Messagerie », « E-learning »), avec les modules qui n'ont pas répondu. Un résultat ouvre la page de son module. Un résultat de la messagerie pointe vers `/?conversation=<n>` (conversation) ou `/?conversation=<n>&message=<m>` (message) : les numéros deviennent les identifiants publics de la page (`conversation-<n>`, `message-<m>`), la conversation s'ouvre comme tout lien `?conversation=`, puis le fil défile jusqu'au message et le surligne un instant, comme un résultat de « Rechercher dans la conversation ». Un message absent de la page chargée du fil (messages plus anciens) laisse la conversation ouverte à sa place habituelle ; une conversation inconnue ou interdite affiche « La conversation demandée est introuvable ou inaccessible. ». Le paramètre `message` est retiré une fois utilisé et quand l'agent choisit une autre conversation.
 
 Pièces jointes : « Joindre un fichier » ajoute des fichiers au brouillon (10 au plus,

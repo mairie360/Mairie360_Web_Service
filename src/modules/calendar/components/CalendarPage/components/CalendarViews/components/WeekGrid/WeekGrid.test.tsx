@@ -32,7 +32,9 @@ it('MAIR-1123: overlapping meetings show one readable event at full width and a 
   const user = userEvent.setup(); const onShowDay = vi.fn(); const onEventClick = vi.fn();
   const { container } = render(<WeekGrid currentDate="2026-10-15" hours={['08:00', '09:00', '10:00', '11:00', '12:00']} events={overlapping} onShowDay={onShowDay} onEventClick={onEventClick} />);
   const shown = screen.getByText('Conseil municipal extraordinaire');
-  expect(shown).toHaveClass('calendar-event-title', 'line-clamp-2');
+  // MAIR-1479: an hour has room for one line of title above the time, which used to be cut.
+  expect(shown).toHaveClass('truncate');
+  expect(shown).not.toHaveClass('line-clamp-2');
   expect(shown.parentElement).toHaveStyle({ left: '3px', right: '3px' });
   expect(shown.parentElement?.style.width).toBe('');
   // MAIR-1222 (B5): the time range, not only the start.
@@ -116,4 +118,9 @@ it('MAIR-1380 the week sits in a scrolling grid opened at 08:00, its head sticky
   expect(grid).toHaveClass('max-h-[640px]', 'overflow-auto');
   expect(grid.scrollTop).toBe(48);
   expect(container.querySelector('.calendar-time-grid-head')).toHaveClass('sticky', 'top-0');
+});
+
+it('MAIR-1479 gives a title two lines once the event lasts more than an hour', () => {
+  render(<WeekGrid currentDate="2026-10-15" hours={['09:00', '10:00', '11:00']} events={[{ id: 'l', title: 'Commission urbanisme', date: '2026-10-15', startTime: '09:00', endTime: '10:30' }]} />);
+  expect(screen.getByText('Commission urbanisme')).toHaveClass('calendar-event-title', 'line-clamp-2');
 });

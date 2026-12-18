@@ -4,18 +4,16 @@ import { Card, Icon, RetryButton, Spinner, Text, icons } from "@mairie360/lib-co
 
 type MessagesBootstrapStateProps = {
   loading: boolean;
-  /** Message of the refused first read; only shown once loading is over. */
-  error?: string | null;
   onRetry: () => void;
 };
 
 /**
  * Loading / unavailable state of the messaging start (MAIR-847). MAIR-1381 (artifact `render`, screens « loading » and
  * « error »): one card filling the height of the section, its content centred: the loading indicator or the red
- * pictogram, the title, one sentence, and « Réessayer » once loading failed. The reason the BFF gave stays readable
- * in a discreet line announced as an alert.
+ * pictogram, the title, one sentence, and « Réessayer » once loading failed. The reason the BFF gave is
+ * technical and in English: it is not shown.
  */
-export function MessagesBootstrapState({ loading, error, onRetry }: MessagesBootstrapStateProps) {
+export function MessagesBootstrapState({ loading, onRetry }: MessagesBootstrapStateProps) {
   return (
     <Card
       aria-labelledby="messages-bootstrap-title"
@@ -24,16 +22,15 @@ export function MessagesBootstrapState({ loading, error, onRetry }: MessagesBoot
     >
       {loading
         ? <Spinner size="l" />
-        : <span aria-hidden="true" className="text-[var(--mairie-error-text)]"><Icon icon={icons['circle-alert']} size="xl" /></span>}
+        : <span aria-hidden="true" className="text-[var(--mairie-error-text)]"><Icon icon={icons['circle-alert']} size="xl" strokeWidth={1.1} className="!size-16 fill-[var(--mairie-error-surface)]" /></span>}
       <Text as="h1" size="m" weight="semibold" id="messages-bootstrap-title">
         {loading ? "Chargement de la messagerie" : "Messagerie indisponible"}
       </Text>
-      <Text as="p" size="s" tone="muted" role="status" className="max-w-[32ch]">
+      <Text as="p" size="s" tone="muted" role={loading ? "status" : "alert"} className="max-w-[32ch]">
         {loading
           ? "Les conversations sont en cours de chargement."
           : "Les conversations n’ont pas pu être chargées. Réessayez dans un instant."}
       </Text>
-      {!loading && error ? <Text as="p" size="xs" tone="muted" role="alert" data-bootstrap-error="">{error}</Text> : null}
       {!loading && <div className="mt-[2px]"><RetryButton onClick={onRetry} /></div>}
     </Card>
   );

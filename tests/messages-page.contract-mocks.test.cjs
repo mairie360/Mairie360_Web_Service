@@ -647,7 +647,8 @@ test('failed or unregistered file uploads never send a message with a local atta
   await view.waitFor((html) => html.includes('La session n’a pas pu être renouvelée.'));
   assert.equal(messageBff.calls('/conversations/{conversationId}/attachments', 'post').length, 1);
   assert.equal(messageBff.calls('/conversations/{conversationId}/messages', 'post').length, 0);
-  assert.equal(revokePreview.mock.callCount(), 0);
+  // Only this draft's preview: the delayed revocation of an earlier download may fire meanwhile.
+  assert.equal(revokePreview.mock.calls.filter(call => call.arguments[0] === attachment.url).length, 0);
 });
 
 test('MAIR-1321 a file the storage refuses is never attached: no message is sent', async () => {
@@ -866,12 +867,14 @@ test('the first pass withholds messaging controls until bootstrap, contacts and 
 test('narrow screens can switch to the conversation list and return to the selected thread', async () => {
   await renderLoadedPage();
 
-  assert.match(view.html, /Voir les conversations/);
-  assert.doesNotMatch(view.html, /messages-list-open/);
-
-  await view.act(() => view.props('MobileConversationSwitch').onToggle());
+  // MAIR-1479: without a conversation in the address, the section opens on its list.
   assert.match(view.html, /messages-list-open/);
   assert.match(view.html, /Retour à la conversation/);
+
+  await view.act(() => view.props('MobileConversationSwitch').onToggle());
+  assert.match(view.html, /Voir les conversations/);
+  assert.doesNotMatch(view.html, /messages-list-open/);
+  await view.act(() => view.props('MobileConversationSwitch').onToggle());
 
   await view.act(() => view.props('Messaging').onConversationSelect(conversation(4, 'Équipe communication')));
   await view.waitFor(() => !view.html.includes('messages-list-open'));
@@ -948,10 +951,12 @@ test('a bootstrap failure is unavailable, not an empty result, and has explicit 
 
   const html = await view.waitFor((current) => withoutToastRegions(current).includes('role="alert"'));
 
-  // MAIR-847 / MAIR-1381: the refused start is a lib Card; its reason is a discreet alert line (no red banner).
+  // MAIR-847 / MAIR-1381: the refused start is a lib Card; an alert line says so (no red banner).
   const alert = withoutToastRegions(html).match(/<p[^>]*role="alert"[^>]*>[\s\S]*?<\/p>/)?.[0];
   assert.ok(alert, 'the bootstrap error is announced as an alert');
-  assert.match(alert, /La messagerie est en maintenance/);
+  // MAIR-1479: the BFF's own message, technical and in English, stays out of the page.
+  assert.match(alert, /Les conversations n’ont pas pu être chargées/);
+  assert.doesNotMatch(html, /La messagerie est en maintenance/);
   assert.match(html, /<section\b[^>]*data-m360-component="Card"[^>]*>|<section\b[^>]*aria-labelledby="messages-bootstrap-title"/);
   assert.doesNotMatch(html, /messages-error|bg-gray-900/);
   assert.equal(view.find('Messaging').length, 0);
@@ -966,9 +971,9 @@ test('explicit bootstrap retries survive another refusal then use real returned 
   browser.setHidden(true);
   messageBff.on('get', '/messaging/bootstrap', { status: 503, body: apiError('UNAVAILABLE', 'Lecture refusée'), outOfContract: true });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Lecture refusée'));
+  await view.waitFor(html => html.includes('Messagerie indisponible'));
   await view.click('Réessayer');
-  await view.waitFor(html => html.includes('Lecture refusée') && html.includes('Réessayer'));
+  await view.waitFor(html => html.includes('Messagerie indisponible') && html.includes('Réessayer'));
   assert.equal(messageBff.calls('/messaging/bootstrap').length, 2);
   assert.equal(view.find('Messaging').length, 0);
   messageBff.on('get', '/messaging/bootstrap', { body: bootstrap() });
@@ -986,7 +991,7 @@ test('a pending bootstrap retry rejects repeated callbacks before and after rend
   browser.setHidden(true);
   messageBff.on('get', '/messaging/bootstrap', { status: 503, body: apiError('UNAVAILABLE', 'Lecture refusée'), outOfContract: true });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Lecture refusée'));
+  await view.waitFor(html => html.includes('Messagerie indisponible'));
   const retry = view.hostElements((props, text, tag) => tag === 'button' && text === 'Réessayer')[0].props.onClick;
   let release;
   const gate = new Promise(resolve => { release = resolve; });
@@ -1032,7 +1037,7 @@ test('retry retains the requested authorized thread and bootstrap contacts when 
   browser.window.location.search = '?conversation=conversation-5';
   messageBff.on('get', '/messaging/bootstrap', { status: 503, body: apiError('UNAVAILABLE', 'Lecture refusée'), outOfContract: true });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Lecture refusée'));
+  await view.waitFor(html => html.includes('Messagerie indisponible'));
   messageBff.on('get', '/messaging/bootstrap', { body: bootstrap() });
   messageBff.on('get', '/contacts', { status: 401, body: apiError('UNAUTHORIZED', 'Contacts refusés'), outOfContract: true });
   messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
@@ -1396,7 +1401,7 @@ test('two-second ticks do not overlap a slow active-thread refresh', async () =>
 
 test('two-second refresh preserves an unsent composer draft and official unread counts', async () => {
   await renderLoadedPage();
-  await view.fire((props, text, tag) => tag === 'input' && String(props.placeholder).startsWith('Écrire un message'),
+  await view.fire((props, text, tag) => tag === 'textarea' && String(props.placeholder).startsWith('Écrire un message'),
     'onChange', { target: { value: 'Brouillon conservé pendant la réception' } });
   messageBff.on('get', '/conversations', { body: { conversations: [
     conversation(4, 'Équipe communication', { unreadCount: 3 }),
@@ -1407,7 +1412,7 @@ test('two-second refresh preserves an unsent composer draft and official unread 
   } }));
   browser.tickIntervals(2_000);
   await view.waitFor(() => view.props('Messaging').messages.some(item => item.id === 'message-13'));
-  assert.equal(view.hostElements((props, text, tag) => tag === 'input' &&
+  assert.equal(view.hostElements((props, text, tag) => tag === 'textarea' &&
     String(props.placeholder).startsWith('Écrire un message'))[0].props.value, 'Brouillon conservé pendant la réception');
   assert.equal(view.props('Messaging').conversations[0].unreadCount, 3);
   assert.equal(messageBff.calls('/conversations/{conversationId}/read').length, 0);
@@ -1710,7 +1715,7 @@ test('composed bootstrap recovery starts two-second reception and immediately re
   browser.setHidden(true);
   messageBff.on('get', '/messaging/bootstrap', { status: 503, body: apiError('UNAVAILABLE', 'Lecture initiale refusée'), outOfContract: true });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Lecture initiale refusée'));
+  await view.waitFor(html => html.includes('Messagerie indisponible'));
   assert.equal(view.find('Messaging').length, 0);
   const recovered = { ...bootstrap(), conversations: [], messages: [], activeConversationId: '' };
   messageBff.on('get', '/messaging/bootstrap', { body: recovered });
@@ -1746,7 +1751,7 @@ test('composed recovery skips cadence ticks through pending deletion and fallbac
   browser.setHidden(true);
   messageBff.on('get', '/messaging/bootstrap', { status: 503, body: apiError('UNAVAILABLE', 'Lecture initiale refusée'), outOfContract: true });
   view = mount(React.createElement(Page));
-  await view.waitFor(html => html.includes('Lecture initiale refusée'));
+  await view.waitFor(html => html.includes('Messagerie indisponible'));
   messageBff.on('get', '/messaging/bootstrap', { body: bootstrap() });
   await view.click('Réessayer');
   await view.waitFor(() => view.find('Messaging').length > 0);
@@ -1991,7 +1996,7 @@ test('MAIR-370: an unrelated successful receipt must not erase the active compos
   }));
   await view.fire((props, _text, tag) => tag === 'form' && props.role !== 'search', 'onSubmit', { preventDefault() {} });
   await view.waitFor(() => messageBff.calls('/conversations/{conversationId}/messages', 'POST').length === 1 &&
-    view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0]?.props.disabled === false);
+    view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0]?.props.value === draft);
   assert.equal(view.hostElements(props => String(props.placeholder).startsWith('Écrire un message'))[0].props.value, draft,
     'an HTTP201 for another conversation must not confirm or clear this draft');
   assert.deepEqual(view.props('Messaging').conversations, initial);
@@ -2011,13 +2016,15 @@ test('MAIR-370: a retry verifies the original receipt by GET and never posts it 
   await view.fire(props => String(props.placeholder).startsWith('Écrire un message'), 'onChange', { target: { value: 'Brouillon confirmé après lecture' } });
   messageBff.on('post', sendPath, unrelatedReceipt());
   await submitComposer();
-  await view.waitFor(() => draftInput().disabled === false && view.text().includes('L’envoi reste à confirmer'));
+  // The field empties at once; the text comes back when the send is not confirmed.
+  await view.waitFor(() => draftInput().value === 'Brouillon confirmé après lecture' && view.text().includes('L’envoi reste à confirmer'));
   const confirmed = message(99, 4, 'Brouillon confirmé après lecture');
   messageBff.on('get', '/conversations/{conversationId}/messages', swappedModel({ body: {
     conversation: conversation(4, 'Équipe communication'), messages: [message(1, 4, 'Bonjour à tous', users.sophie), confirmed],
   } }));
   await submitComposer();
-  await view.waitFor(() => draftInput().value === '');
+  // The field empties at once: wait for the verified message itself.
+  await view.waitFor(() => view.props('Messaging').messages.some(item => item.id === confirmed.id) && draftInput().value === '');
   assert.equal(messageBff.calls(sendPath, 'POST').length, 1);
   assert.equal(view.props('Messaging').messages.filter(item => item.id === confirmed.id).length, 1);
   assert.doesNotMatch(view.text(), /L’envoi reste à confirmer|Fil étranger/);

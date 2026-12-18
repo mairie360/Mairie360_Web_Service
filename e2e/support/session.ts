@@ -84,3 +84,37 @@ export function cookieHeader(user: SeededUser) {
 export async function signInAs(context: BrowserContext, baseURL: string, user: SeededUser) {
   await context.addCookies([sessionCookie(baseURL, ACCESS_TOKEN_COOKIE, mintAccessToken(user))]);
 }
+
+const AUTH_API_URL = process.env.E2E_AUTH_API_URL ?? 'http://localhost:3007';
+
+export interface RealSession {
+  /** The JWT the authentication API signed, from its `Authorization` response header. */
+  accessToken: string;
+  /** The opaque refresh token of the session, from the body. */
+  refreshToken: string;
+}
+
+/**
+ * Signs a seeded account in on the real authentication API (password sign-in, `first_connect` cleared in
+ * init-test.sql), like Login does: the session exists in Postgres and Redis, so it can be renewed and revoked.
+ */
+export async function signInOnAuthApi(
+  request: import('@playwright/test').APIRequestContext,
+  email: string,
+  password = 'password_template',
+): Promise<RealSession> {
+  const response = await request.post(`${AUTH_API_URL}/api/v1/auth/login`, {
+    data: { email, password, device_info: 'e2e session' },
+  });
+  if (response.status() !== 200) throw new Error(`Sign-in on the authentication API answered ${response.status()}.`);
+  const accessToken = (response.headers()['authorization'] ?? '').replace(/^Bearer\s+/i, '');
+  const { refresh_token: refreshToken } = await response.json();
+  if (!accessToken || typeof refreshToken !== 'string') throw new Error('The authentication API opened no session.');
+  return { accessToken, refreshToken };
+}
+
+/** Ends a session on the authentication API (revokes its refresh token and publishes the revocation). */
+export async function revokeOnAuthApi(request: import('@playwright/test').APIRequestContext, session: RealSession) {
+  const response = await request.post(`${AUTH_API_URL}/api/v1/auth/logout`, { data: { refresh_token: session.refreshToken } });
+  if (response.status() >= 300) throw new Error(`Revocation on the authentication API answered ${response.status()}.`);
+}

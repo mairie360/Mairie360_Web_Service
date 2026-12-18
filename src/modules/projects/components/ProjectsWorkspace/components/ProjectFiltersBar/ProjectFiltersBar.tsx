@@ -59,8 +59,7 @@ export interface ProjectFiltersBarProps {
 function LibFilter({ label, value, options, disabled, onChange }: { label: string; value: string; options: FilterOption[]; disabled?: boolean; onChange: (value: string) => void }) {
   return (
     <FilterSelect
-      // MAIR-1379: the artifact's status and priority filters have no leading icon.
-      icon={false}
+      mode="menu"
       disabled={disabled}
       label={label}
       value={value === ALL ? '' : value}
@@ -100,6 +99,7 @@ export const ProjectFiltersBar = ({
           <LibFilter label="Tous les statuts" value={status} options={statusOptions} disabled={disabled} onChange={onStatusChange} />
           <LibFilter label="Toutes les priorités" value={priority} options={priorityOptions} disabled={disabled} onChange={onPriorityChange} />
           <FilterSelect
+            mode="menu"
             disabled={disabled}
             label="Échéance"
             allLabel="Toutes les échéances"

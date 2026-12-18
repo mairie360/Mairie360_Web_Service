@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { cookieHeader, signInAs, users } from './support/session';
 
 // Critical journeys of the projects section (MAIR-603, `/projets` of the single front), on the real stack of docker-compose-e2e.yml:
@@ -15,6 +15,14 @@ const editedTaskTitle = `Tâche E2E ${stamp} (modifiée)`;
 
 function dueDateInputValue(daysFromNow: number) {
   return new Date(Date.now() + daysFromNow * 24 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/** Picks a day in the lib DatePicker of `id`: opens it and moves to the month of the day. */
+async function pickDate(dialog: Locator, id: string, iso: string) {
+  await dialog.locator(`#${id}`).click();
+  const day = dialog.locator(`[data-calendar-cell="day"][data-iso="${iso}"]:not([data-outside])`);
+  for (let month = 0; month < 12 && !(await day.isVisible()); month += 1) await dialog.getByRole('button', { name: 'Mois suivant' }).click();
+  await day.click();
 }
 
 // MAIR-846: a project opens as a page (`?project=<id>`) on « Vue d’ensemble »; its tasks are in the « Tâches » tab.
@@ -43,7 +51,7 @@ test.describe('project manager', () => {
     // MAIR-836: the description is optional in the V2 dialog.
     await dialog.getByLabel('Description', { exact: true }).fill('Projet créé par le parcours de bout en bout.');
     // The task composer of a later step also has an « Échéance » field: target the project's own one.
-    await dialog.locator('#project-due-date').fill(dueDateInputValue(30));
+    await pickDate(dialog, 'project-due-date', dueDateInputValue(30));
     // MAIR-1136: the creation goes step by step; « Suivant » moves to « Organisation ».
     await dialog.getByRole('button', { name: 'Suivant', exact: true }).click();
     // MAIR-1379 (artifact): « Étape n sur 4 » is shown beside the step name (hidden from screen readers, the step

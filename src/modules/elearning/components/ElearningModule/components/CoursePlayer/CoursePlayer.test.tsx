@@ -134,4 +134,20 @@ describe('CoursePlayer', () => {
     expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Marquer comme non terminé' })).toBeNull();
   });
+  it('MAIR-1405 F54: a chapter cannot be validated while a previous one is not done', async () => {
+    const onContentComplete = vi.fn();
+    const outOfOrder = course();
+    outOfOrder.details.chapters[0].contents[0].completed = false;
+    renderPlayer({ course: outOfOrder, onContentComplete });
+    // The player opens at the first chapter to do; go on to the second one.
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
+    expect(screen.getByText('Terminez d’abord les chapitres précédents pour valider celui-ci.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Marquer comme terminé' })).toBeDisabled();
+    expect(onContentComplete).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+    expect(screen.queryByText('Terminez d’abord les chapitres précédents pour valider celui-ci.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Marquer comme terminé' })).toBeEnabled();
+  });
 });

@@ -16,14 +16,17 @@ describe('MessagesNotices', () => {
     expect(container.children).toHaveLength(1);
   });
 
-  it('MAIR-1225 RGAA 7.5 writes the pending operations as info Alerts into the live region mounted before them', () => {
+  it('MAIR-1225 RGAA 7.5 writes the pending operations into the live region mounted before them', () => {
     const { rerender } = render(<MessagesNotices {...base} />);
     const region = screen.getByRole('status');
     rerender(<MessagesNotices {...base} deletingConversation pendingText="Ouverture de la conversation…" />);
     // Same region node: it existed before its text, so the text is announced.
     expect(screen.getByRole('status')).toBe(region);
     const alerts = [...region.querySelectorAll('[data-m360-component~="Alert"]')];
-    expect(alerts.map((node) => node.textContent)).toEqual(['Suppression de la conversation en cours…', 'Ouverture de la conversation…']);
+    expect(alerts.map((node) => node.textContent)).toEqual(['Suppression de la conversation en cours…']);
+    // MAIR UX: opening a thread raises no banner, its text is only announced.
+    expect(screen.getByText('Ouverture de la conversation…')).toHaveClass('sr-only');
+    expect(region).toContainElement(screen.getByText('Ouverture de la conversation…'));
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
