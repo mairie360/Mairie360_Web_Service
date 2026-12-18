@@ -60,6 +60,6 @@ export function parseNotificationFrame(data: unknown): NotificationRealtimeEvent
   if (frame.type !== 'NOTIFICATION') return null;
   const notification = frame.notification as Partial<Notification> | undefined;
   if (!notification || typeof notification.id !== 'number' || typeof notification.label !== 'string'
-    || typeof notification.createdAt !== 'string' || !(notification.type && notification.type in notificationCategory)) return null;
+    || typeof notification.createdAt !== 'string' || typeof notification.type !== 'string' || !Object.hasOwn(notificationCategory, notification.type)) return null;
   return { type: 'NOTIFICATION', unreadCount: frame.unreadCount, notification: notification as Notification };
 }

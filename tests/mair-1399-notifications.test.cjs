@@ -53,6 +53,8 @@ test('MAIR-1399 only the two frames of the contract are acted on, and only when 
     'not json', '[]', 'null', 42, '{"type":"UNREAD_COUNT"}', '{"type":"UNREAD_COUNT","unreadCount":-1}', '{"type":"UNREAD_COUNT","unreadCount":1.5}',
     '{"type":"OTHER","unreadCount":1}', '{"type":"NOTIFICATION","unreadCount":1}',
     JSON.stringify({ type: 'NOTIFICATION', unreadCount: 1, notification: notification({ type: 'unknown' }) }),
+    JSON.stringify({ type: 'NOTIFICATION', unreadCount: 1, notification: notification({ type: 'toString' }) }),
+    JSON.stringify({ type: 'NOTIFICATION', unreadCount: 1, notification: notification({ type: { toString: null } }) }),
     JSON.stringify({ type: 'NOTIFICATION', unreadCount: 1, notification: notification({ id: '7' }) }),
     JSON.stringify({ type: 'NOTIFICATION', unreadCount: 1, notification: notification({ label: 'x'.repeat(5000) }) }),
   ]) assert.equal(parseNotificationFrame(data), null, String(data).slice(0, 80));

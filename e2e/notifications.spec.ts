@@ -85,6 +85,10 @@ async function expectEmail(playwright: { request: { newContext: (options: object
 
 test('mair_1400 F51 a mention reaches the dashboard bell at once, stays after a reload, opens the message and is e-mailed', async ({ page, context, baseURL, playwright }) => {
   const run = stamp();
+  // A retry starts from an empty inbox: the seed runs once per stack, an earlier attempt may have left unread ones.
+  const inbox = await api(playwright, users.notified);
+  await inbox.delete('/api/v1/notifications/');
+  await inbox.dispose();
   // B (Nora) is on the dashboard when A (the manager) mentions her.
   await signInAs(context, baseURL!, users.notified);
   await openShell(page, '/');
@@ -103,6 +107,10 @@ test('mair_1400 F51 a mention reaches the dashboard bell at once, stays after a 
   await expect(bell(page)).toHaveAccessibleName(/^Notifications, 1 non lue/);
   expect(await listed(page, users.notified, link)).toHaveLength(1);
 
+  // E-mailed at once (immediate is the default frequency), with the link to the same message. Before the click:
+  // consuming a notification deletes it, and the mailer only sends the rows that still exist.
+  await expectEmail(playwright, 'notification-mention', NORA_EMAIL, `conversation=${chat.id}`);
+
   // A click opens the conversation on the message, and consumes the notification.
   await openNotification(page, 'Perf Tester vous a mentionné dans une conversation', link);
   await expect(page.getByText(content).first()).toBeVisible();
@@ -110,8 +118,6 @@ test('mair_1400 F51 a mention reaches the dashboard bell at once, stays after a 
   await page.reload();
   await expect(bell(page)).toHaveAccessibleName('Notifications');
   expect(await listed(page, users.notified, link)).toHaveLength(0);
-  // E-mailed at once (immediate is the default frequency), with the link to the same message.
-  await expectEmail(playwright, 'notification-mention', NORA_EMAIL, `conversation=${chat.id}`);
 });
 
 test('mair_1400 an assigned task notifies its assignee and opens the task in its project', async ({ page, context, baseURL, playwright }) => {
@@ -126,10 +132,10 @@ test('mair_1400 an assigned task notifies its assignee and opens the task in its
 
   await signInAs(context, baseURL!, users.notified);
   await openShell(page);
+  await expectEmail(playwright, 'notification-task-assigned', NORA_EMAIL, taskName);
   await openNotification(page, `Perf Tester vous a assigné la tâche « ${taskName} »`, `/projets?project=${projectId}&task=${taskId}`);
   await expect(page.getByText(projectName).first()).toBeVisible();
   expect(await listed(page, users.notified, taskName)).toHaveLength(0);
-  await expectEmail(playwright, 'notification-task-assigned', NORA_EMAIL, taskName);
 });
 
 test('mair_1400 an event invitation notifies the invited agent, not its author, and opens the day of the event', async ({ page, context, baseURL, playwright }) => {
@@ -148,9 +154,9 @@ test('mair_1400 an event invitation notifies the invited agent, not its author, 
 
   await signInAs(context, baseURL!, users.notified);
   await openShell(page);
+  await expectEmail(playwright, 'notification-event-invited', NORA_EMAIL, eventName);
   await openNotification(page, `Perf Tester vous a invité à l’événement « ${eventName} »`, `/calendrier?date=${date}&event=${event.event_id}`);
   await expect(page.getByText(eventName).first()).toBeVisible();
-  await expectEmail(playwright, 'notification-event-invited', NORA_EMAIL, eventName);
 });
 
 test('mair_1400 a training reminder notifies the late agent and opens the course', async ({ page, context, baseURL, playwright }) => {
@@ -160,9 +166,9 @@ test('mair_1400 a training reminder notifies the late agent and opens the course
 
   await signInAs(context, baseURL!, users.notified);
   await openShell(page);
+  await expectEmail(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public');
   await openNotification(page, 'Rappel : la formation obligatoire « Accueil du public » vous attend', '/e-learning?course=60');
   await expect(page.getByText('Accueil du public').first()).toBeVisible();
-  await expectEmail(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public');
 });
 
 test('mair_1400 a sign-in alert reaches the bell, opens the sessions and is not e-mailed by the business API', async ({ page, context, baseURL, playwright }) => {

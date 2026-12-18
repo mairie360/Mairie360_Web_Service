@@ -1,4 +1,5 @@
 "use client";
+import { useState } from 'react';
 import { Bell, CalendarDays, FolderKanban, GraduationCap, ListChecks, Mail, MessageSquare, RefreshCw, Smartphone, type LucideIcon } from "lucide-react";
 import { Panel, RadioGroup, SettingToggle, SettingToggleGroup } from '@mairie360/lib-components/primitives';
 import type { SettingsNotifications, SettingsNotificationsEmailFrequency } from '@mairie360/bff-mairie360-openapi/model';
@@ -38,6 +39,7 @@ const shown = (value: boolean | null | undefined) => value ?? true;
 
 /** Each switch saves at once with a toast; a refusal brings it back (lib SettingToggle) and the page shows « Enregistrement impossible. ». */
 export const NotificationsPreferences = ({ values, disabled, save }: NotificationsPreferencesProps) => {
+  const [frequencySaving, setFrequencySaving] = useState(false);
   const toggle = ({ field, label, description, icon, module }: (typeof channels)[number]) => (
     <SettingToggle key={field} id={`settings-notification-${field}`} label={label} description={description}
       icon={icon} iconTone={module ? 'module' : 'neutral'} iconColor={module} checked={shown(values[field])} disabled={disabled}
@@ -49,10 +51,12 @@ export const NotificationsPreferences = ({ values, disabled, save }: Notificatio
       <SettingToggleGroup aria-label="Canaux de notification">{channels.map(toggle)}</SettingToggleGroup>
       <RadioGroup className="mt-4" label="Fréquence des e-mails" name="settings-notification-email-frequency"
         hint="Un récapitulatif ne reprend que les notifications encore non lues." options={frequencies}
-        value={values.email_frequency ?? 'immediate'} disabled={disabled || !shown(values.email)}
+        value={values.email_frequency ?? 'immediate'} disabled={disabled || frequencySaving || !shown(values.email)}
         onChange={(value) => {
           const label = frequencies.find((frequency) => frequency.value === value)?.label ?? value;
-          void save({ email_frequency: value }, `Fréquence des e-mails — ${label}`).catch(() => undefined);
+          // One save at a time: a second choice made during the round trip would be refused by the page.
+          setFrequencySaving(true);
+          void save({ email_frequency: value }, `Fréquence des e-mails — ${label}`).catch(() => undefined).finally(() => setFrequencySaving(false));
         }} />
     </Panel>
     <Panel icon={ListChecks} title="Types de notifications" description="De quoi vous êtes prévenu, module par module." className="settings-notifications-types" divider>

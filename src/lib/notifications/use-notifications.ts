@@ -53,9 +53,15 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
   useEffect(() => { openRef.current = open; }, [open]);
   const listRead = useRef<AbortController | null>(null);
 
+  // Bumped by every stream event: a read that started before an event cannot overwrite what the event said.
+  const eventSeq = useRef(0);
+
   const refreshCount = useCallback(() => {
     const controller = new AbortController();
-    port.unreadCount(controller.signal).then(setCount, () => undefined);
+    const started = eventSeq.current;
+    port.unreadCount(controller.signal).then((next) => {
+      if (!controller.signal.aborted && eventSeq.current === started) setCount(next);
+    }, () => undefined);
     return controller;
   }, [port]);
 
@@ -64,11 +70,17 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
     const controller = new AbortController();
     listRead.current = controller;
     setState('loading');
-    port.list(controller.signal).then((next) => {
-      if (controller.signal.aborted) return;
-      setItems(next);
-      setState('ready');
-    }, () => { if (!controller.signal.aborted) setState('error'); });
+    // An event that arrives while the list is read may be missing from the answer: read again until none did.
+    const read = () => {
+      const started = eventSeq.current;
+      port.list(controller.signal).then((next) => {
+        if (controller.signal.aborted) return;
+        if (eventSeq.current !== started) { read(); return; }
+        setItems(next);
+        setState('ready');
+      }, () => { if (!controller.signal.aborted) setState('error'); });
+    };
+    read();
   }, [port]);
 
   // The badge at once, then the stream; once the stream gave up, the badge on a timer.
@@ -78,6 +90,7 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
     const first = refreshCount();
     let timer: ReturnType<typeof setInterval> | undefined;
     const onEvent = (event: NotificationRealtimeEvent) => {
+      eventSeq.current += 1;
       setCount(event.unreadCount);
       if (event.type === 'NOTIFICATION' && event.notification) {
         const item = notificationItem(event.notification);
@@ -118,16 +131,16 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
   }, [port, refreshCount, refreshList]);
 
   const consumeAll = useCallback(async () => {
-    const previous = items;
     setItems([]);
     setCount(0);
     try {
       await port.consumeAll();
     } catch {
-      setItems(previous);
+      // Read again what is really left, which also holds what arrived meanwhile.
       refreshCount();
+      if (openRef.current) refreshList();
     }
-  }, [items, port, refreshCount]);
+  }, [port, refreshCount, refreshList]);
 
   return { count, items, state, open, openPanel, closePanel, consume, consumeAll, retry: refreshList };
 }

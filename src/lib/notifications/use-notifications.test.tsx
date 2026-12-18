@@ -82,7 +82,7 @@ describe('MAIR-1399 useNotifications', () => {
     expect(port.unreadCount).toHaveBeenCalledTimes(2);
   });
 
-  it('consumes everything at once, and gives the list back when the BFF refuses', async () => {
+  it('consumes everything at once, and reads the list again when the BFF refuses', async () => {
     const { port } = fakePort();
     const { result } = renderHook(() => useNotifications(port));
     act(() => result.current.openPanel());
@@ -94,8 +94,22 @@ describe('MAIR-1399 useNotifications', () => {
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     vi.mocked(port.consumeAll).mockRejectedValueOnce(new Error('refused'));
+    // What the BFF really holds now, including what arrived while the request was pending.
+    vi.mocked(port.list).mockResolvedValueOnce([item('3'), item('4')]);
     await act(() => result.current.consumeAll());
-    expect(result.current.items.map(({ id }) => id)).toEqual(['3']);
+    await waitFor(() => expect(result.current.items.map(({ id }) => id)).toEqual(['3', '4']));
+  });
+
+  it('reads the list again when a notification arrives while it is being read', async () => {
+    const { port, send } = fakePort();
+    let release: (value: ReturnType<typeof item>[]) => void = () => undefined;
+    vi.mocked(port.list).mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const { result } = renderHook(() => useNotifications(port));
+    act(() => result.current.openPanel());
+    vi.mocked(port.list).mockResolvedValueOnce([item('9'), item('1')]);
+    send({ type: 'NOTIFICATION', unreadCount: 2, notification: { id: 9, type: 'mention', label: 'Nina vous a mentionné', href: '/messagerie?conversation=4&message=9', actor: null, createdAt: '2026-12-07T10:00:00Z' } });
+    await act(async () => release([item('1')]));
+    await waitFor(() => expect(result.current.items.map(({ id }) => id)).toEqual(['9', '1']));
   });
 
   it('shows the error state of the list when it cannot be read, and keeps the badge when it cannot', async () => {
