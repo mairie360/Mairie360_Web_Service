@@ -12,7 +12,7 @@ vi.mock('@/lib/front-urls', () => ({ frontUrl: (key: string) => (key === 'LOGIN_
 
 import { AppFrame } from '@/components/AppFrame';
 import { resetNavigation } from '@tests/component/next-navigation';
-import { MessagingShell, shellUser, type ShellNotifications } from './MessagingShell';
+import { MessagingShell, shellUser } from './MessagingShell';
 
 /** The messaging binding as the root layout mounts it: inside the one shared shell, on `/messagerie`. */
 function AppShell({ commune, ...props }: ComponentProps<typeof MessagingShell> & { commune?: string }) {
@@ -73,47 +73,9 @@ describe('MessagingShell', () => {
     expect(within(navigation()).getByRole('button', { name: 'Messagerie', hidden: true })).toHaveAttribute('aria-current', 'page');
   });
 
-  const mentionBell = (read = false): ShellNotifications => {
-    const item = {
-      id: 'message-9', title: 'Mention dans « Urbanisme »', message: 'Un message vous mentionne.', category: 'messages' as const,
-      read, href: '/?conversation=conversation-7', clickable: true, date: '2026-11-24T10:00:00.000Z',
-    };
-    return {
-      count: read ? 0 : 1,
-      source: { list: async () => [item], markRead: async (ids: string[]) => ids },
-      conversationOf: (href: string) => (href === item.href ? 'conversation-7' : null),
-    };
-  };
-
-  it('MAIR-1182 the header bell counts the unread mentions', () => {
-    const { rerender } = render(<AppShell notifications={mentionBell()}><p>Contenu</p></AppShell>);
-    expect(screen.getByRole('button', { name: 'Notifications, 1 non lues' })).toBeInTheDocument();
-    rerender(<AppShell notifications={mentionBell(true)}><p>Contenu</p></AppShell>);
+  it('MAIR-1399 the header bell is the shell\'s: the messaging hands it nothing', () => {
+    render(<AppShell unreadCount={3}><p>Contenu</p></AppShell>);
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
-  });
-
-  it('MAIR-1182 the bell lists the mention and its link opens the conversation without reloading the page', async () => {
-    const onOpenConversation = vi.fn();
-    render(<AppShell notifications={mentionBell()} onOpenConversation={onOpenConversation}><p>Contenu</p></AppShell>);
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 1 non lues' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Notifications' });
-    expect(await within(dialog).findByText('Mention dans « Urbanisme »')).toBeInTheDocument();
-    const link = within(dialog).getByRole('link', { name: 'Ouvrir' });
-    expect(link).toHaveAttribute('href', '/?conversation=conversation-7');
-    const followed = fireEvent.click(link);
-    expect(followed).toBe(false); // default prevented: no navigation
-    expect(onOpenConversation).toHaveBeenCalledWith('conversation-7');
-    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull();
-  });
-
-  it('MAIR-1182 a modified click on the link keeps the browser behaviour (new tab)', async () => {
-    const onOpenConversation = vi.fn();
-    render(<AppShell notifications={mentionBell()} onOpenConversation={onOpenConversation}><p>Contenu</p></AppShell>);
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 1 non lues' }));
-    const link = await screen.findByRole('link', { name: 'Ouvrir' });
-    const followed = fireEvent.click(link, { ctrlKey: true });
-    expect(followed).toBe(true); // default kept: the browser opens the link (jsdom may log that it cannot navigate)
-    expect(onOpenConversation).not.toHaveBeenCalled();
   });
 
   it('MAIR-1230 the header search asks GET /search on this origin and links a message to its conversation', async () => {

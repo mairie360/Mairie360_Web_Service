@@ -406,10 +406,10 @@ test('MAIR-851: the sessions tab lists the sessions of the bootstrap, or their u
   await view.click('Notifications');
   assert.match(view.html, /<h2[^>]*>Canaux<\/h2>/);
   assert.match(view.html, /<h2[^>]*>Types de notifications<\/h2>/);
-  // MAIR-902: one switch per notification, each saved at once (no form, no « Enregistrer »).
+  // MAIR-902: one switch per notification, each saved at once (no form, no « Enregistrer »); MAIR-1399 adds the training one.
   assert.match(view.text(), /Les changements s’appliquent immédiatement\./);
   const preferencesDom = new (require('jsdom').JSDOM)(view.html);
-  try { assert.equal(preferencesDom.window.document.querySelectorAll('[role="switch"]').length, 6); }
+  try { assert.equal(preferencesDom.window.document.querySelectorAll('[role="switch"]').length, 7); }
   finally { preferencesDom.window.close(); }
   assert.doesNotMatch(view.text(), /Enregistrer les préférences/);
   assert.doesNotMatch(view.text(), /BFF/);
@@ -990,6 +990,6 @@ test('MAIR-1258 (29/11 pass) Notifications: each notification type chip takes th
   const dom = new (require('jsdom').JSDOM)(view.html);
   try {
     const chips = [...dom.window.document.querySelectorAll('.settings-notifications-types [data-m360-component~="IconChip"][data-tone="module"]')];
-    assert.deepEqual(chips.map(chip => chip.getAttribute('class').match(/bg-\[var\(--mairie-module-([a-z]+)\)\]/)?.[1]), ['messaging', 'projects', 'calendar', 'dashboard']);
+    assert.deepEqual(chips.map(chip => chip.getAttribute('class').match(/bg-\[var\(--mairie-module-([a-z]+)\)\]/)?.[1]), ['messaging', 'projects', 'calendar', 'training', 'dashboard']);
   } finally { dom.window.close(); }
 });

@@ -1,3 +1,4 @@
+const { inertNotifications } = require('./support/inert-notifications.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test, before, after, beforeEach, afterEach } = require('node:test');
@@ -22,7 +23,7 @@ const { setBrowserFrontUrls } = require('../src/lib/front-urls.ts');
 const DashboardPage = require('../src/modules/dashboard/components/DashboardPage/index.ts').default;
 const { AppFrame } = require('../src/components/AppFrame/index.ts');
 // MAIR-1235: the section as the root layout mounts it, inside the one shared shell.
-const Home = (props) => React.createElement(AppFrame, null, React.createElement(DashboardPage, props));
+const Home = (props) => React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(DashboardPage, props));
 
 const dashboardBff = new ContractMockServer('DASHBOARD_BFF', OpenApiContract.load(path.join(ROOT, 'contracts', 'openapi.json')));
 const front = new FrontApp();

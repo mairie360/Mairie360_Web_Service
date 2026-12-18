@@ -1,3 +1,4 @@
+const { inertNotifications } = require('../inert-notifications.cjs');
 const { loadTs } = require('./load-ts.cjs');
 
 /**
@@ -10,7 +11,7 @@ function framedCalendar() {
   const Section = loadTs('components/CalendarPage/CalendarPage').default;
   const { AppFrame } = loadTs('components/AppFrame/index');
   return function FramedCalendar(props) {
-    return React.createElement(AppFrame, null, React.createElement(Section, props));
+    return React.createElement(AppFrame, { notifications: inertNotifications }, React.createElement(Section, props));
   };
 }
 

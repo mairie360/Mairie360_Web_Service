@@ -227,4 +227,6 @@ test('MAIR-818 coming back to a connected tab re-reads who is signed in before r
   browser.focus();
   await view.waitFor(() => messageBff.calls('/messaging/bootstrap').length > before);
   assert.equal(sockets.length, 1, 'the connected socket is kept');
+  // The reads that follow the bootstrap one must end before the page is torn down: they would reach `window` after it.
+  await view.settle();
 });

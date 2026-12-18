@@ -4,8 +4,9 @@ Functional notes of the messaging, carried over from the messaging front. In the
 
 - the section is served on `/messagerie` (links to a conversation are `/messagerie?conversation=<id>`, a search
   result adds `&message=<id>`, another section opens it with `?context=project-<n>`);
-- the shell is the one of the root layout: the section only hands it the unread total (counter of « Messagerie »),
-  the mention alerts of the header bell and its sign-out, and asks for the full-height layout (`mainLayout="fill"`);
+- the shell is the one of the root layout: the section only hands it the unread total (counter of « Messagerie »)
+  and its sign-out, and asks for the full-height layout (`mainLayout="fill"`); a mention reaches the agent through
+  the header bell of the shell, on every screen (MAIR-1399, see `docs/en/technical.md`);
 - the agent of the messaging is read on `GET /messaging/me` (`GET /me` of the single BFF is the Core session);
 - every operation goes through the shared contract proxy, `/business-references` included (no explicit route);
 - the WebSocket `/ws` is relayed to the single BFF by the Node server around Next (`server.cjs`).
@@ -334,18 +335,11 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   names; a task or an event without `url` stays emphasised text (its project or day is unknown). A person's tag is an underlined button that opens their card (name, department, presence, « (vous) » for the
   agent themself); its « Écrire » opens the direct conversation with them, or « Nouveau message » to them when there
   is none yet. `@tout le monde` and groups are not clickable, so not underlined.
-- **Mention alerts.** When a colleague mentions the agent (by name, `@everyone` or a group), the header bell counts
-  it (« Notifications, 1 non lues ») and its panel (lib `NotificationCenter`) lists « Mention dans « <conversation> » »
-  with « <personne> vous a mentionné(e). » (the author, read once from the conversation; « Un message vous
-  mentionne. » until then or if that read fails).
-  « Ouvrir » opens that conversation in the page (`?conversation=<id>`, no reload) and marks the alert read, like
-  opening the conversation from the list or « Marquer comme lu ». A mention gives one alert, even though it arrives
-  with the message signal; none is made for the conversation the agent is reading. The alerts live in the page's
-  memory of the signed-in account: another account signing in forgets them. The socket only lives on this page, so
-  when it opens the mentions sent meanwhile are recovered (MAIR-1421 F51): the unread messages of the five latest
-  conversations with unread messages (not the open one) are read once, and those naming the agent or « tout le
-  monde » become alerts, dated by their message. A group mention is not recovered (the page does not know the agent's
-  groups); nothing is stored in the browser.
+- **Mentions (MAIR-1399).** A mention (by name, `@everyone` or a group) is a notification of the business API: the
+  header bell of every screen counts it, its panel lists « <personne> vous a mentionné dans une conversation » and a
+  click opens the message in this section (`?conversation=<id>&message=<id>`) and consumes it. The section keeps no
+  alert of its own any more (the in-memory alerts of MAIR-1182 and their recovery of MAIR-1421 are gone): the bell is
+  read from the single BFF, so a mention sent while the agent was elsewhere is there too.
 - **Message actions and reply (MAIR-1167).** Hovering a bubble, giving it the keyboard focus (each bubble with actions
   is focusable) or a long press on a touch screen shows `MessageActionsToolbar` (lib `IconButton`s with their
   `ToolTip`): « Réagir », « Répondre », and on my messages « Modifier » and « Supprimer ». « Répondre » shows

@@ -261,3 +261,36 @@ test('MAIR-818 closeAll closes the relayed sockets with 1001 and their upstream 
   assert.deepEqual(await browserEnd, { code: 1001, reason: 'going away' });
   assert.equal((await upstreamEnd).code, 1001);
 });
+
+test('MAIR-1399 the bell stream /notifications/ws is relayed to the same path of the BFF, with the bearer only', async () => {
+  const { RELAYED_PATHS } = require('../server/ws-relay.cjs');
+  assert.deepEqual(RELAYED_PATHS, ['/ws', '/notifications/ws']);
+  for (const path of RELAYED_PATHS) assert.ok(contract.paths[path]?.get, `${path} is a GET of the contract`);
+  const connection = bffConnection();
+  const { socket } = await connect({ path: '/notifications/ws?token=leak' });
+  const { client, request } = await connection;
+  assert.equal(request.url, '/notifications/ws');
+  assert.equal(request.headers.authorization, `Bearer ${LIVE}`);
+  assert.equal(request.headers.cookie, undefined);
+  const frame = nextMessage(socket);
+  client.send('{"type":"UNREAD_COUNT","unreadCount":3}');
+  assert.equal(await frame, '{"type":"UNREAD_COUNT","unreadCount":3}');
+  socket.close(1000);
+});
+
+test('MAIR-1399 the bell stream gets the same refusals as /ws: Origin, session, contract', async () => {
+  assert.equal((await connect({ path: '/notifications/ws', origin: 'https://evil.example' })).status, 403);
+  assert.equal((await connect({ path: '/notifications/ws', cookie: `accessToken=${EXPIRED}` })).status, 401);
+  config.paths = { '/ws': contract.paths['/ws'] };
+  assert.equal((await connect({ path: '/notifications/ws' })).status, 503);
+  config.paths = contract.paths;
+  assert.equal(upgrades.length, 0);
+});
+
+test('MAIR-1399 a path that only looks like a socket of the contract is left to Next', async () => {
+  for (const path of ['/notifications/ws/', '/notifications', '/notifications/wss', '/x/ws']) {
+    const answer = await connect({ path });
+    assert.ok(answer.error, path);
+  }
+  assert.equal(upgrades.length, 0);
+});

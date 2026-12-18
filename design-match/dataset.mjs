@@ -238,7 +238,7 @@ const settings = {
   session_history: [session('s-0', 'Chrome sur Windows', '2026-11-28T08:10:00.000Z')],
   appearance: { theme: 'light', font_family: null, font_size: null, density: null },
   general: { language: 'fr', timezone: 'Europe/Paris', date_format: null, home_page: '/dashboard', auto_open_notifications: false, autosave: true },
-  notifications: { email: true, push: false, desktop: false, messages: true, projects: true, calendar: true, system_updates: false, login_alerts: true },
+  notifications: { email: true, push: false, desktop: false, messages: true, projects: true, calendar: true, system_updates: false, login_alerts: true, training: true, email_frequency: 'immediate' },
   sources: { sessions: 'available', session_history: 'available', preferences: 'available', notifications: 'available' },
 };
 

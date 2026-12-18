@@ -9,11 +9,15 @@ const bell = (dom) => [...dom.document.querySelectorAll('header button')].find((
 const toggle = (dom) => dom.button('Retour à la conversation');
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test('MAIR-1479 on a phone, a missed mention of the conversation hidden behind the list reaches the bell', async (t) => {
+test('MAIR-1479 on a phone, a mention of the conversation hidden behind the list is the bell of the notification stream, not an alert of the section', async (t) => {
+  // MAIR-1399: the section no longer raises its own in-memory alert; the server notifies the mentioned agent
+  // (`mention`) and the shell's bell counts it, so the bell of a section harness without a stream stays empty.
   const dom = await messagesDom(t, { narrow: true, thread: [mention] });
-  await dom.waitFor(() => /1/.test(`${bell(dom)?.getAttribute('aria-label')} ${bell(dom)?.textContent}`));
+  await dom.waitFor(() => bell(dom));
+  await pause(300);
+  assert.doesNotMatch(`${bell(dom).getAttribute('aria-label')} ${bell(dom).textContent}`, /1/);
   await dom.click(toggle(dom));
-  await dom.waitFor(() => !/1/.test(`${bell(dom).getAttribute('aria-label')} ${bell(dom).textContent}`));
+  await dom.waitFor(() => !toggle(dom));
 });
 
 test('MAIR-1479 on a wide screen the open conversation still makes no alert', async (t) => {

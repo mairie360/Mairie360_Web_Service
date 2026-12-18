@@ -39,7 +39,7 @@ const fields = <T extends object, K extends keyof T>(record: T, keys: K[]): Pick
 const preferenceFields = {
   appearance: ['theme', 'density', 'font_family', 'font_size'],
   general: ['language', 'timezone', 'date_format', 'home_page', 'auto_open_notifications', 'autosave'],
-  notifications: ['email', 'push', 'desktop', 'messages', 'projects', 'calendar', 'system_updates', 'login_alerts'],
+  notifications: ['email', 'push', 'desktop', 'messages', 'projects', 'calendar', 'system_updates', 'login_alerts', 'training', 'email_frequency'],
 };
 
 export function selectSettingsBootstrap(value: unknown): SettingsBootstrapRead | null {
@@ -60,7 +60,9 @@ export function selectSettingsBootstrap(value: unknown): SettingsBootstrapRead |
     const selected = fields(raw as Record<string, unknown>, preferenceFields[section]);
     for (const [key, field] of Object.entries(selected)) {
       if (field == null) continue;
-      if (section === 'notifications' || key === 'auto_open_notifications' || key === 'autosave') {
+      if (key === 'email_frequency') {
+        if (!['immediate', 'hourly', 'daily'].includes(field as string)) return null;
+      } else if (section === 'notifications' || key === 'auto_open_notifications' || key === 'autosave') {
         if (typeof field !== 'boolean') return null;
       } else if (key === 'font_size') {
         if (typeof field !== 'number' || !Number.isInteger(field) || field < 1 || field > 32767) return null;

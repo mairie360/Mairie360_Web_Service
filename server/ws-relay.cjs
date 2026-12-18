@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * Relay of the messaging WebSocket: browser `GET /ws` on the front origin → the single BFF's `GET /ws`.
+ * Relay of the WebSockets of the single BFF: browser `GET /ws` (messaging) and `GET /notifications/ws` (the header
+ * bell, MAIR-1399) on the front origin → the same path of the single BFF.
  *
  * A Next.js route handler cannot accept an HTTP upgrade, so the Node server around Next (`server.cjs`) hands every
- * upgrade of the contract's `/ws` path to this relay. It follows the frozen contract (Message_API
+ * upgrade of these contract paths to this relay. It follows the frozen contract (Message_API
  * `docs/en/realtime-websocket.md`): it checks the handshake, the `Origin` and the `accessToken` cookie before any
  * upstream call, forwards no cookie but `Authorization: Bearer <accessToken>`, upgrades the browser only once the BFF
  * accepted, then passes frames, pings and closes through. A refusal is a real HTTP status with the front's error body.
@@ -12,6 +13,8 @@
 const { STATUS_CODES } = require('node:http');
 
 const MAX_FRAME_BYTES = 4096;
+/** Socket paths of the contract this relay serves, each relayed to the same path of the single BFF. */
+const RELAYED_PATHS = Object.freeze(['/ws', '/notifications/ws']);
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 // Sockets held at once (handshakes in progress included): every one costs an upstream connection to the BFF.
 const MAX_SOCKETS = 1000;
@@ -148,7 +151,9 @@ function bridge(client, upstream, open) {
 
 /**
  * Builds the upgrade handler. `handleUpgrade(request, socket, head)` returns `false` for another path (left to Next)
- * and handles the contract's `/ws` otherwise. `config` is read on every handshake, like the proxy's settings.
+ * and handles the contract's socket paths (`RELAYED_PATHS`) otherwise. The caps count the sockets of both paths: a
+ * page of the messaging holds two (its conversations and the bell). The settings are read on every handshake, like
+ * the proxy's.
  */
 function createWsRelay({
   WebSocket, WebSocketServer, paths, bffUrl, frontUrl, now = Date.now, handshakeTimeout = HANDSHAKE_TIMEOUT_MS, log = () => undefined,
@@ -156,7 +161,6 @@ function createWsRelay({
   maxSocketsPerClient = positiveInt(process.env.WS_MAX_CONNECTIONS_PER_CLIENT, MAX_SOCKETS_PER_CLIENT),
   trustIngressHeaders = () => process.env.TRUST_INGRESS_IP_HEADERS === 'true',
 }) {
-  const path = '/ws';
   const server = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES, perMessageDeflate: false, clientTracking: false });
   const open = new Set();
   // Sockets held per client address, from the accepted handshake until the browser socket closes.
@@ -181,7 +185,8 @@ function createWsRelay({
   function handleUpgrade(request, socket, head) {
     let pathname;
     try { pathname = new URL(request.url ?? '/', 'http://front.invalid').pathname; } catch { return false; }
-    if (pathname !== path) return false;
+    if (!RELAYED_PATHS.includes(pathname)) return false;
+    const path = pathname;
     socket.on('error', () => socket.destroy());
 
     if (!isWebSocketHandshake(request)) { refuse(socket, 400, 'Cette demande doit ouvrir une connexion WebSocket.'); return true; }
@@ -217,7 +222,7 @@ function createWsRelay({
     upstream.once('error', error => {
       if (settled) return;
       settled = true;
-      log('messaging websocket upstream unavailable', error);
+      log(`websocket upstream unavailable (${path})`, error);
       refuse(socket, 502, UNAVAILABLE);
     });
     upstream.once('open', () => {
@@ -239,4 +244,4 @@ function createWsRelay({
   return handleUpgrade;
 }
 
-module.exports = { createWsRelay, liveAccessToken, accessCookieName, clientAddress, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };
+module.exports = { RELAYED_PATHS, createWsRelay, liveAccessToken, accessCookieName, clientAddress, isWebSocketHandshake, upstreamSocketUrl, publicOrigin, clientCloseCode, upstreamCloseCode };

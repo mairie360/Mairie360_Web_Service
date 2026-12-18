@@ -25,7 +25,6 @@ const loaded = (overrides: Record<string, unknown> = {}) => ({
   activeConversationId: defaultMessagingConversations[0].id,
   hasConfirmedThread: true,
   hasConfirmedMessages: true,
-  markConversationRead: vi.fn(),
   loadConversationMessages: vi.fn(),
   toggleConversationList: vi.fn(),
   ...overrides,
@@ -57,7 +56,6 @@ describe('MessagesWorkspace', () => {
     expect(within(list).getByText('Marie Dubois')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Chargement de la messagerie' })).toBeNull();
     fireEvent.click(within(list).getByText('Pierre Martin'));
-    expect(props.markConversationRead).toHaveBeenCalledWith('pierre-martin');
     expect(props.loadConversationMessages).toHaveBeenCalledWith('pierre-martin');
   });
 
@@ -89,17 +87,5 @@ describe('MessagesWorkspace', () => {
     expect(document.querySelector('header')).toHaveTextContent('Claire Martin');
     rerender(<AppFrame><MessagesWorkspace {...(controller as unknown as Props)} /></AppFrame>);
     expect(within(navigation).getByRole('button', { name: 'Messagerie', hidden: true })).toBeInTheDocument();
-  });
-
-  it('opens the conversation a mention alert of the header bell links to', async () => {
-    resetNavigation('/messagerie');
-    const item = { id: 'message-9', title: 'Mention dans « Urbanisme »', message: 'Un message vous mentionne.', category: 'messages' as const, read: false, href: '/messagerie?conversation=pierre-martin', clickable: true, date: '2026-11-24T10:00:00.000Z' };
-    const props = loaded({ mentionNotifications: { count: 1, source: { list: async () => [item], markRead: async (ids: string[]) => ids }, conversationOf: (href: string) => (href === item.href ? 'pierre-martin' : null) } });
-    render(<AppFrame><MessagesWorkspace {...props} /></AppFrame>);
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 1 non lues' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Notifications' });
-    fireEvent.click(await within(dialog).findByRole('link', { name: 'Ouvrir' }));
-    expect(props.markConversationRead).toHaveBeenCalledWith('pierre-martin');
-    expect(props.loadConversationMessages).toHaveBeenCalledWith('pierre-martin');
   });
 });
