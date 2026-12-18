@@ -13,7 +13,7 @@ async function calendarDom(t, { initial, strict = false } = {}) {
     'MutationObserver', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent',
     'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame',
     'ResizeObserver', 'IS_REACT_ACT_ENVIRONMENT'];
-  const previous = Object.fromEntries(keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const previous = Object.fromEntries([...keys, 'WebSocket'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const RealDate = Date;
   const clock = new RealDate(2026, 9, 9, 12).getTime();
   global.Date = class extends RealDate {
@@ -31,7 +31,7 @@ async function calendarDom(t, { initial, strict = false } = {}) {
       assert.deepEqual(front.allViolations(), [], 'Only the existing contract mocks may receive requests');
       assert.deepEqual(errors, [], 'The application stylesheet and DOM effects must be accepted');
     } finally {
-      for (const key of keys) {
+      for (const key of [...keys, 'WebSocket']) {
         if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
         else delete globalThis[key];
       }
@@ -59,6 +59,8 @@ async function calendarDom(t, { initial, strict = false } = {}) {
   // JSDOM does not evaluate breakpoints or implement geometry observation.
   dom.window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   dom.window.ResizeObserver = global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  // The shell keeps the presence socket open on every section (MAIR-1483); this mock BFF serves no `/ws`, so it stays inert.
+  dom.window.WebSocket = global.WebSocket = class { close() {} };
   const style = dom.window.document.createElement('style');
   const sharedStyle = dom.window.document.createElement('style');
   sharedStyle.textContent = require('./shared-theme-css.cjs').sharedThemeCss();

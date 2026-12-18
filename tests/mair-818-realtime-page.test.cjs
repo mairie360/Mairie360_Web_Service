@@ -127,6 +127,16 @@ test('MAIR-818 a connected socket stops the 2 s reload and a signal reads the co
   assert.equal(banner(), false);
 });
 
+test('MAIR-1483 a connected socket still reads the list every 30 s, since presence raises no signal', async () => {
+  const socket = await start();
+  socket.accept();
+  await view.waitFor(() => listReads() >= 1);
+  await view.settle();
+  const before = listReads();
+  browser.tickIntervals(30_000);
+  await view.waitFor(() => listReads() === before + 1);
+});
+
 test('MAIR-818 a lost connection reloads every 2 s until the socket is back, then catches up without the banner', async () => {
   const socket = await start();
   socket.accept();

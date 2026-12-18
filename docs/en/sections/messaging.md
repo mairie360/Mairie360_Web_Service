@@ -397,3 +397,14 @@ The artifact is the visual reference of the section; these points supersede the 
   any conversation, the thread is « Commencez à échanger » alone (h2), with « Nouveau message » and « Créer un groupe »,
   without header nor composer. A lost real-time connection shows the warning pill « Réception automatique retardée »
   and « Réessayer la réception » above the card. The composer field is 44 px with 16 px text and the control border.
+
+## Presence and department (MAIR-1483)
+
+An agent is online while the application is open on any page: `src/lib/use-presence-socket.ts`, mounted by
+`AppFrame`, keeps the `/ws` WebSocket open outside messaging, and takes over on `/messagerie` when the tab stays hidden
+for more than 61 s. A closed session is renewed by one `GET /me` read before reconnecting; a refused connection is only retried
+when the focus or the network comes back.
+
+A direct conversation shows the contact's department and presence as the BFF sends them. Presence raises no signal: an
+open messaging page reads the list again every 30 s. Leaving can take up to about a minute to show (45 s expiry in the
+API, plus that read). Records of other agents show no presence.
