@@ -156,10 +156,12 @@ describe('project form dialogs', () => {
       await user.click(opener);
       const dialog = screen.getByRole('dialog', { name });
       expect(dialog.getAttribute('aria-modal')).toBe('true');
-      expect(document.activeElement).toBe(dialog);
+      // MAIR-1479: the work starts on « Titre ».
+      expect(document.activeElement).toBe(dialog.querySelector('#project-title'));
       const first = within(dialog).getByRole('button', { name: mode === 'create' ? 'Fermer la création de projet' : 'Fermer la modification de projet' });
       // MAIR-1136: the creation opens on its first step (« Suivant »); the edit has nothing to save yet (« Annuler »).
       const last = within(dialog).getByRole('button', { name: mode === 'create' ? 'Suivant' : 'Annuler', exact: true });
+      first.focus();
       await user.tab({ shift: true });
       expect(document.activeElement).toBe(last);
       await user.tab();

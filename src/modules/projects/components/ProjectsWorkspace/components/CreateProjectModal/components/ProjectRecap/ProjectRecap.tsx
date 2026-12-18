@@ -2,7 +2,7 @@ import { Button, DescriptionList, TagList } from '@mairie360/lib-components/prim
 import { Pencil } from 'lucide-react';
 import type { FilterOption, ProjectFormState } from '@/modules/projects/lib/projectPageState';
 import type { ProjectTemplate } from '@/modules/projects/lib/projectWorkflow';
-import { formatProjectDate } from '../../../../project-card-meta';
+import { formatProjectDueDate } from '../../../../project-card-meta';
 
 export interface ProjectRecapProps {
   form: ProjectFormState;
@@ -43,7 +43,7 @@ export const ProjectRecap = ({ form, template, memberOptions, groupOptions, stat
           { label: 'Titre', value: form.title.trim() || EMPTY },
           { label: 'Description', value: form.description.trim() || EMPTY },
           { label: 'Groupe', value: labelOf(groupOptions, form.groupId) },
-          { label: 'Échéance', value: form.dueDate ? formatProjectDate(form.dueDate) : EMPTY },
+          { label: 'Échéance', value: form.dueDate ? formatProjectDueDate(form.dueDate) : EMPTY },
         ]}
       />
       <RecapBlock

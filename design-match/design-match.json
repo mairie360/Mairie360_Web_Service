@@ -18,7 +18,7 @@
     "tableau-de-bord/accueil/vide/clair": { "scenario": "empty" },
     "tableau-de-bord/accueil/erreur/clair": { "scenario": "error" },
     "tableau-de-bord/accueil/calendrier-indisponible/clair": { "scenario": "calendar-unavailable" },
-    "tableau-de-bord/cadre/navigation-dépliée/clair": { "skip": "La bande de navigation de la lib se déplie au survol : aucun contrôle à cliquer sur le front." },
+    "tableau-de-bord/cadre/navigation-dépliée/clair": { "steps": [{ "click": ".app-navigation-toggle" }, { "wait": 400 }] },
     "tableau-de-bord/cadre/notifications/clair": { "steps": [{ "click": "header button", "text": "Notifications" }] },
     "tableau-de-bord/cadre/compte/clair": { "steps": [{ "click": "header button", "text": "Claire Martin" }] },
 
@@ -28,8 +28,8 @@
     "projets/liste-grille/chargé/clair": { "steps": [{ "click": "main [role=radio]", "text": "Grille" }] },
     "projets/liste/aucun-résultat/clair": { "steps": [{ "fill": "main input[type=search]", "value": "zzz" }, { "wait": 500 }] },
     "projets/création/modale/clair": { "steps": [{ "click": "main button", "text": "Nouveau projet" }] },
-    "projets/détail/chargé/clair": { "skip": "La fiche d’un projet n’est pas encore dans le jeu de données partagé." },
-    "projets/détail-tâches/chargé/clair": { "skip": "La fiche d’un projet n’est pas encore dans le jeu de données partagé." },
+    "projets/détail/chargé/clair": { "route": "/projets?project=project-12" },
+    "projets/détail-tâches/chargé/clair": { "route": "/projets?project=project-12", "steps": [{ "click": "main [role=tab]", "text": "Tâches" }] },
 
     "calendrier/mois/chargé/clair": {},
     "calendrier/mois/chargement/clair": { "scenario": "loading", "hold": true },
@@ -52,7 +52,7 @@
     "e-learning/catalogue/vide/clair": { "scenario": "empty" },
     "e-learning/catalogue/erreur/clair": { "scenario": "error" },
     "e-learning/fiche/modale/clair": { "steps": [{ "click": "main button", "text": "Voir la fiche" }] },
-    "e-learning/lecture/chargé/clair": { "skip": "Le contenu d’une formation n’est pas encore dans le jeu de données partagé." },
+    "e-learning/lecture/chargé/clair": { "route": "/e-learning/lecture?play=2" },
 
     "administration/utilisateurs/chargé/clair": {},
     "administration/utilisateurs/erreur/clair": { "scenario": "error" },
@@ -60,7 +60,7 @@
     "administration/utilisateurs/création-modale/clair": { "steps": [{ "click": "main button", "text": "Nouvel utilisateur" }] },
     "administration/rôles/chargé/clair": { "route": "/administration?tab=roles" },
     "administration/groupes/chargé/clair": { "route": "/administration?tab=groups" },
-    "administration/sécurité/chargé/clair": { "skip": "La console d’administration du front n’a pas encore d’onglet Sécurité (écart connu)." },
+    "administration/sécurité/chargé/clair": { "route": "/administration?tab=security" },
 
     "parametres/profil/chargé/clair": {},
     "parametres/sécurité/chargé/clair": { "steps": [{ "click": "main [role=tab]", "text": "Sécurité" }] },

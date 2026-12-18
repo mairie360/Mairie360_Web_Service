@@ -42,10 +42,10 @@ test('Dashboard retains parsed responsive grid and surface safety policies', (t)
     assert.equal(['hidden', 'clip'].includes(declaration.value.trim()), false, 'Do not conceal horizontal overflow');
   });
   assert.equal(titleFallbackChecked, true, 'Retain the consumer fallback for truncated title markup');
-  // MAIR-1107: one column of tiles on mobile, a 2 x 2 grid from 900 px.
+  // MAIR-1107: one column of tiles on mobile, a 2 x 2 grid from 720 px (MAIR-1479: tablets).
   assert.deepEqual(grids, [
     { condition: 'all', columns: 1 },
-    { condition: '(min-width:900px)', columns: 2 },
+    { condition: '(min-width:720px)', columns: 2 },
   ]);
   // CSSOM policy inspection does not execute media queries or prove layout.
 });

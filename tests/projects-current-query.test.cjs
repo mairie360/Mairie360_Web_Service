@@ -58,7 +58,7 @@ for (const [operation, refusedRefresh] of [
       view.props('ProjectFiltersBar').onPriorityChange('high');
       view.props('SegmentedControl').onChange('grid');
     });
-    await view.fire((props, _text, tag) => tag === 'select' && props['aria-label'] === 'Échéance', 'onChange', { target: { value: 'this-month' } });
+    await view.act(() => view.find('FilterSelect').find(({ props }) => props.label === 'Échéance').props.onChange('this-month'));
     await view.waitFor(() => reads().length >= 2 && view.props('ProjectPagination').pagination?.page === 1 && !view.props('ProjectPagination').pending);
     await view.click(props => props['aria-label'] === 'Suivant');
     await view.waitFor(() => view.props('ProjectPagination').pagination?.page === 2);

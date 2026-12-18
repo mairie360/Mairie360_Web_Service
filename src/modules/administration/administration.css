@@ -11,3 +11,7 @@
 
 /* MAIR-1383: the panels (`.administration-panel`, kept as the RGAA scope's hook) carry no shadow, like the artifact. */
 
+
+/* Person cells of the tables (artifact): the name and the address at 14 px beside the 40 px avatar. */
+.administration-console .administration-identity > span:last-child * { font-size: var(--mairie-text-s); line-height: 1.5; }
+.administration-console .administration-identity > span:last-child > :first-child { font-weight: 600; }

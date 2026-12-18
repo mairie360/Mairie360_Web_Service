@@ -93,3 +93,8 @@
 .page-title-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 20px; }
 .page-title-row > div { min-width: 0; }
 .page-current-date { min-height: 24px; max-width: 100%; margin-top: 8px; }
+
+/* Appearance (artifact « stack eq »): « Affichage » beside « Aperçu en direct » while there is room for two. */
+.settings-appearance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--mairie-space-l); align-items: stretch; }
+.settings-preview-frame { padding: var(--mairie-density-space, var(--mairie-space-l)); border: 1px dashed var(--mairie-control-border); border-radius: var(--mairie-radius-l); background: var(--mairie-background); }
+.settings-preview-card { display: flex; flex-direction: column; gap: 10px; padding: var(--mairie-space-m); border: 1px solid var(--mairie-border); border-radius: var(--mairie-radius-l); background: var(--mairie-surface); box-shadow: var(--mairie-shadow); }

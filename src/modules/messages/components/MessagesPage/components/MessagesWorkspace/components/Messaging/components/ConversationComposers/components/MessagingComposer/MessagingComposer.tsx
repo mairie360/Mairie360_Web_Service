@@ -59,7 +59,7 @@ export const MessagingComposer = ({
   className = '',
   ...props
 }: MessagingComposerProps) => {
-  const textInputRef = React.useRef<HTMLInputElement>(null);
+  const textInputRef = React.useRef<HTMLTextAreaElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [internalValue, setInternalValue] = React.useState(defaultValue);
   const [attachments, setAttachments] = React.useState<MessagingAttachment[]>([]);
@@ -105,7 +105,7 @@ export const MessagingComposer = ({
     onValueChange?.(nextValue);
   };
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     updateValue(event.target.value);
   };
 
@@ -222,12 +222,18 @@ export const MessagingComposer = ({
   };
 
   // MAIR-1166: ↑ ↓ move in the open list, Entrée / Tab choose, Échap closes it; Entrée sends when it is closed.
-  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter sends, Shift + Enter starts a new line; an Enter that ends an input method composition does neither.
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing && !(suggestions.open && suggestions.activeOption)) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+      return;
+    }
     if (!suggestions.open) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       suggestions.move(event.key === 'ArrowDown' ? 1 : -1);
-    } else if ((event.key === 'Enter' || event.key === 'Tab') && suggestions.activeOption) {
+    } else if (((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') && suggestions.activeOption) {
       event.preventDefault();
       selectOption(suggestions.activeOption);
     } else if (event.key === 'Escape') {
@@ -263,20 +269,21 @@ export const MessagingComposer = ({
         />
       )}
       <div className="relative min-w-0">
-        <input
+        <textarea
           ref={textInputRef}
           aria-label="Écrire un message"
-          type="text"
-          role="combobox"
+          aria-keyshortcuts="Enter Shift+Enter"
+          rows={1}
+          // A multi-line field keeps its textbox role: the list of `@` and `#` is announced through these properties.
           aria-autocomplete="list"
-          aria-expanded={suggestions.open}
+          aria-haspopup="listbox"
           aria-controls={suggestions.open ? listId : undefined}
           aria-activedescendant={suggestions.open ? suggestionOptionId(listId, suggestions.activeIndex) : undefined}
           value={currentValue}
           placeholder={placeholder}
           disabled={isBusy || !onSendMessage}
           // MAIR-1381 (artifact `.composer .control`): 44 px, 16 px text, the control border of the charter.
-          className="h-[44px] w-full rounded-[8px] border border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] px-[12px] text-base text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-background)]"
+          className="block field-sizing-content max-h-[140px] min-h-[44px] w-full resize-none rounded-[8px] border border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] px-[12px] py-[9px] text-base leading-6 text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-background)]"
           onChange={handleChange}
           onKeyDown={handleInputKeyDown}
         />

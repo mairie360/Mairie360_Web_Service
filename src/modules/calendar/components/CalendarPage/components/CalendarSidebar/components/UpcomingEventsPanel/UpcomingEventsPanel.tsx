@@ -39,7 +39,7 @@ export const UpcomingEventsPanel = ({
   className = '',
   ...props
 }: UpcomingEventsPanelProps) => (
-  <Panel title="À venir" description={filtered ? 'Les 3 prochains événements filtrés' : 'Les 3 prochains événements'} className={className}
+  <Panel title="À venir" description={filtered ? 'Les 3 prochains événements filtrés' : 'Les 3 prochains événements'} className={className} divider
     {...props}>
     <div>
       {/* Decorative skeleton, the page's permanent status region announces the load. */}

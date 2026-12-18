@@ -182,7 +182,7 @@ states:
 
   # ---- Projects section (/projets) ----
   # Board of a Responsable: Kanban view (default), the other views, filters and empty result. The view switch is the
-  # lib SegmentedControl (radios), the filters are native selects (MAIR-828): a filtered board replaces an open list.
+  # lib SegmentedControl (radios), the filters are menus of the page (MAIR-1479): a filtered board replaces an open list.
   - id: board-kanban
     as: manager
     route: /projets
@@ -208,13 +208,13 @@ states:
     as: manager
     route: /projets?status=in-progress
     steps:
-      - wait_for: { role: combobox, name: Tous les statuts }
+      - wait_for: { role: button, name: "Tous les statuts : En cours" }
   - id: priority-filter-applied
     description: Board filtered on one priority
     as: manager
     route: /projets?priority=high
     steps:
-      - wait_for: { role: combobox, name: Toutes les priorités }
+      - wait_for: { role: button, name: "Toutes les priorités : Haute" }
   - id: search-no-result
     description: Grid view with a search that matches no project (empty state)
     as: manager
@@ -607,7 +607,7 @@ states:
       - wait_for: { selector: '.messages-module-stack[data-hydrated]' }
       - hover: { selector: '.messages-module-stack' }
       - wait_for: { selector: 'aside.app-desktop-navigation[data-expanded="false"]' }
-      - fill: { role: combobox, name: Écrire un message, value: "Merci, je m'en occupe." }
+      - fill: { role: textbox, name: Écrire un message, value: "Merci, je m'en occupe." }
       - click: { role: button, name: Envoyer, exact: true }
       # The text is in the thread and in the preview of the list: wait for the thread's status.
       - wait_for: { text: Message envoyé., exact: true }

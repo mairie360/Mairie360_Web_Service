@@ -4,7 +4,7 @@ import React from 'react';
 import { Button, DescriptionList, Panel, PriorityPill, StatusPill, UserIdentity } from '@mairie360/lib-components/primitives';
 import { ArrowLeft, Check, Pencil, RotateCcw } from 'lucide-react';
 
-import { formatProjectDate, getProjectNumber } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate, getProjectNumber } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 import type { TaskCollaborationState } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-task-collaboration';
 import type { TaskColumnStatus } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-detail-task-form';
 import { taskAssignees } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-task-filters';
@@ -73,7 +73,7 @@ export function TaskPage({ task, project, column, columns, overdue, blocked, col
             {overdue && <StatusPill label="En retard" tone="danger" dot size="s" />}
             <span aria-hidden className="h-4 w-px bg-[var(--mairie-border)]" />
             {assignee ? <UserIdentity name={assignee.name} variant="nameOnly" size="s" /> : <span className="text-[var(--mairie-muted)]">Non assignée</span>}
-            <span className="text-[var(--mairie-muted)]">Échéance : {formatProjectDate(task.dueDate)}</span>
+            <span className="text-[var(--mairie-muted)]">Échéance : {formatProjectDueDate(task.dueDate)}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +127,7 @@ export function TaskPage({ task, project, column, columns, overdue, blocked, col
               items={[
                 { id: 'assignee', label: 'Assignée à', value: assignee ? <UserIdentity name={assignee.name} variant="nameOnly" size="s" /> : 'Non assignée' },
                 // MAIR-1087: « Du … au … » once the task has a start date.
-                { id: 'period', label: 'Période', value: task.startDate ? `Du ${formatProjectDate(task.startDate)} au ${formatProjectDate(task.dueDate)}` : `Jusqu’au ${formatProjectDate(task.dueDate)}` },
+                { id: 'period', label: 'Période', value: task.startDate ? `Du ${formatProjectDueDate(task.startDate)} au ${formatProjectDueDate(task.dueDate)}` : `Jusqu’au ${formatProjectDueDate(task.dueDate)}` },
                 { id: 'delay', label: 'Délai', value: delay || '—' },
                 { id: 'priority', label: 'Priorité', value: <PriorityPill level={task.priority} size="s" /> },
                 { id: 'project', label: 'Projet', value: project.title },

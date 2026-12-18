@@ -71,6 +71,7 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
             event={event}
             onClick={onEventClick}
             compact
+            short={range.endMinutes - range.startMinutes <= 60}
             className={joinClasses(
               'absolute z-10',
               !range.isStart && 'rounded-l-sm border-l-4 border-l-[var(--mairie-accent)]',

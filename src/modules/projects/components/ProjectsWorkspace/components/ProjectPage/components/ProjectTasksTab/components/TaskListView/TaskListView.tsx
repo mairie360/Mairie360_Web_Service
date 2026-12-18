@@ -5,7 +5,7 @@ import { Checkbox, DataTable, PriorityPill, StatusBadge, StatusPill, UserIdentit
 import type { DataTableColumn } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
 
-import { formatProjectDate, projectStatusBadge } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
+import { formatProjectDueDate, projectStatusBadge } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
 import { priorityRank, sortableDate, sortRows, statusRank, type SortValue, type TableSort } from '@/modules/projects/components/ProjectsWorkspace/table-sort';
 import type { TaskColumnStatus } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-detail-task-form';
 import { taskAssignees } from '@/modules/projects/components/ProjectsWorkspace/components/ProjectPage/use-task-filters';
@@ -116,7 +116,7 @@ export function TaskListView({ items, isOverdue, canMove, onOpenTask, onMoveTask
       cell: (item) => (
         <span className="inline-flex flex-wrap items-center gap-1.5 text-sm">
           <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.8} />
-          {formatProjectDate(item.task.dueDate)}
+          {formatProjectDueDate(item.task.dueDate)}
           {isOverdue(item.task) && <StatusPill label="En retard" tone="danger" dot size="s" />}
         </span>
       ),

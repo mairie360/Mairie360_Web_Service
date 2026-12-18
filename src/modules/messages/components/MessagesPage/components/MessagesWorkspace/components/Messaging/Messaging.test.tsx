@@ -1044,11 +1044,11 @@ describe('Messaging mentions and links (MAIR-1166)', () => {
     const onSuggestLinks = vi.fn(() => Promise.resolve([{ id: 'event-5', title: 'Conseil du 12', kind: 'event' as const, description: 'Événement' }]));
     const onSendMessage = vi.fn(() => true);
     render(<Messaging conversations={[group]} activeConversationId="g1" onSendMessage={onSendMessage} onSuggestMentions={onSuggestMentions} onSuggestLinks={onSuggestLinks} />);
-    const input = screen.getByRole('combobox', { name: 'Écrire un message' });
+    const input = screen.getByRole('textbox', { name: 'Écrire un message' });
     fireEvent.change(input, { target: { value: 'Bonjour @' } });
     expect(await screen.findByRole('option', { name: /@tout le monde/ })).toHaveAttribute('aria-selected', 'true');
     expect(onSuggestMentions).toHaveBeenCalledWith(group, '', expect.any(AbortSignal));
-    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).toHaveAttribute('aria-controls');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: /@Sophie Leroy/ }).id);
@@ -1085,9 +1085,9 @@ describe('Messaging reply (MAIR-1167)', () => {
     expect(bubble).toHaveAttribute('tabindex', '0');
     fireEvent.click(actionsOf('m1').getByRole('button', { name: 'Répondre' }));
     expect(screen.getByText('Réponse à Sophie Leroy')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Écrire un message' })).toHaveFocus());
-    fireEvent.change(screen.getByRole('combobox', { name: 'Écrire un message' }), { target: { value: 'Merci !' } });
-    fireEvent.submit(screen.getByRole('combobox', { name: 'Écrire un message' }).closest('form')!);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Écrire un message' })).toHaveFocus());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Écrire un message' }), { target: { value: 'Merci !' } });
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Écrire un message' }).closest('form')!);
     await waitFor(() => expect(onSendMessage).toHaveBeenCalledWith(expect.objectContaining({ content: 'Merci !', replyTo: 'm1' })));
     await waitFor(() => expect(screen.queryByText('Réponse à Sophie Leroy')).toBeNull());
   });

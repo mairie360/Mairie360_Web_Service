@@ -130,3 +130,13 @@ describe('KanbanBoard artifact order (MAIR-1254)', () => {
     expect(screen.queryByText('En pause')).toBeNull();
   });
 });
+
+describe('KanbanBoard on a narrow screen', () => {
+  it('MAIR-1479 keeps its columns side by side in a scroller that holds its own hidden texts', () => {
+    const { container } = render(<KanbanBoard projects={[]} columns={[]} />);
+    expect(container.firstElementChild.className).toMatch(/\boverflow-x-auto\b/);
+    expect(container.firstElementChild.className).toMatch(/\bgrid-flow-col\b/);
+    // Without a positioned scroller, the screen-reader texts of the hidden columns widen the whole page.
+    expect(container.firstElementChild.className).toMatch(/\brelative\b/);
+  });
+});

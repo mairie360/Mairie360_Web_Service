@@ -219,7 +219,7 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
         {tableState === "error" ? (
           <DataState state="error" titleAs="h2" title="Impossible de charger les utilisateurs"
             description={!usersError || usersError === SERVICE_UNAVAILABLE ? USERS_UNAVAILABLE : usersError}
-            action={<RetryButton variant="outline" tone="neutral" onClick={() => void loadUsers()} />} />
+            action={<RetryButton onClick={() => void loadUsers()} />} />
         ) : tableState === "empty" ? (
           <DataState state="empty" titleAs="h2" title={list.filtered ? "Aucun utilisateur ne correspond" : "Aucun utilisateur"}
             description={list.filtered ? "Modifiez la recherche ou les filtres pour élargir les résultats." : null}

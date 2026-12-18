@@ -60,4 +60,11 @@ describe('AppearancePreferences', () => {
     fireEvent.keyUp(slider);
     expect(await screen.findByDisplayValue('18')).toBeTruthy();
   });
+
+  it('MAIR-1479 previews the size the slider shows when the stored one is out of its range', () => {
+    const { container } = render(<AppearancePreferences values={{ ...values, font_size: 100 }} disabled={false} save={vi.fn()} />);
+    expect(screen.getByRole('slider', { name: /Taille de police/ }).value).toBe('24');
+    expect(container.innerHTML).toContain('--mairie-text-m: 24px');
+    expect(container.innerHTML).not.toContain('100px');
+  });
 });

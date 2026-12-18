@@ -12,7 +12,7 @@ const conversations = [
 ];
 const mention = { id: 'agent', name: 'Agent', kind: 'direct' as const };
 const reference = { id: 'project', title: 'Projet', kind: 'project' as const };
-const input = () => screen.getAllByRole('combobox').find(element => element.getAttribute('placeholder')?.startsWith('Écrire un message'))!;
+const input = () => screen.getAllByRole('textbox').find(element => element.getAttribute('placeholder')?.startsWith('Écrire un message'))!;
 const edit = (value: string) => fireEvent.change(input(), { target: { value } });
 const select = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
 const visibleComposer = () => input().closest('form')!;
@@ -109,7 +109,7 @@ describe('Messaging conversation drafts', () => {
     expect(input()).toHaveValue('');
     expect(container.querySelectorAll('form')).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Envoyer' })).toHaveLength(1);
-    expect(container.querySelector('[hidden] input[type="text"]')).toBeDisabled();
+    expect(container.querySelector('[hidden] textarea')).toBeDisabled();
   });
 
   it('drops removed conversations and releases their attachment URLs', () => {

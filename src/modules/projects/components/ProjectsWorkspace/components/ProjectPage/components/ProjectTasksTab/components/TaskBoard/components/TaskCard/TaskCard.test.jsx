@@ -12,7 +12,7 @@ describe('TaskCard (MAIR-859)', () => {
     render(<TaskCard task={fixtures.projectTask({ dueDate: '2026-10-01' })} column="todo" columns={columns} overdue onOpen={onOpen} />);
     expect(screen.getByText('En retard')).toBeTruthy();
     expect(screen.getByText('Moyenne')).toBeTruthy();
-    expect(screen.getByText('01/10/2026')).toBeTruthy();
+    expect(screen.getByText('1 oct. 2026')).toBeTruthy();
     expect(screen.getByTitle('Marie Durand')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche Relevé des candélabres' }));
     expect(onOpen).toHaveBeenCalled();

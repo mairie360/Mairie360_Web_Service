@@ -15,7 +15,7 @@ afterEach(() => {
   view?.unmount();
   view = undefined;
 });
-const input = (props, _text, tag) => tag === 'input' && props['aria-label'] === 'Écrire un message';
+const input = (props, _text, tag) => tag === 'textarea' && props['aria-label'] === 'Écrire un message';
 const byAriaLabel = (label) => (props) => props['aria-label'] === label;
 const mentionOptions = [{ id: 'u1', name: 'Marie Dubois' }, { id: 'u2', name: 'Pierre Martin' }];
 const businessReferenceOptions = [{ id: 'p1', title: 'Projet mairie', kind: 'project' }, { id: 'e1', title: 'Conseil municipal', kind: 'event' }];
@@ -59,11 +59,11 @@ test('MAIR-607 the composer keeps the draft when the send is refused and clears 
   }));
   await view.fire((props, _text, tag) => tag === 'form', 'onSubmit', {});
   assert.equal(sent.length, 1);
-  assert.match(view.html, /value="Brouillon à conserver"/);
+  assert.match(view.html, />Brouillon à conserver<\/textarea>/);
   refuse = false;
   await view.fire((props, _text, tag) => tag === 'form', 'onSubmit', {});
   assert.equal(sent.length, 2);
-  assert.doesNotMatch(view.html, /value="Brouillon à conserver"/);
+  assert.doesNotMatch(view.html, />Brouillon à conserver<\/textarea>/);
 });
 
 test('MAIR-607 a disabled composer offers no action', () => {

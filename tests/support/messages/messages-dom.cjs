@@ -7,7 +7,7 @@ const fixtures = require('./fixtures.cjs');
 const { FrontNetwork } = require('./front-network.cjs');
 
 /** Actual page/hooks/components/routes against the existing contract-mock fixtures. */
-async function messagesDom(t, { unavailable = false } = {}) {
+async function messagesDom(t, { unavailable = false, narrow = false, thread } = {}) {
   const keys = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'SVGElement',
     'MutationObserver', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent',
     'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame',
@@ -46,7 +46,7 @@ async function messagesDom(t, { unavailable = false } = {}) {
   global.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
   global.IS_REACT_ACT_ENVIRONMENT = true;
   // No breakpoint or native geometry claims from these inert platform adapters.
-  dom.window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  dom.window.matchMedia = (query) => ({ matches: narrow && /max-width: ?1023px/.test(query), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   dom.window.ResizeObserver = global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   const style = dom.window.document.createElement('style');
   style.textContent = require('./shared-theme-css.cjs').sharedThemeCss() + '\n' + fs.readFileSync(path.join(ROOT, 'src/modules/messages/messages.css'), 'utf8');
@@ -63,7 +63,7 @@ async function messagesDom(t, { unavailable = false } = {}) {
   // GET thread response model is swapped; bootstrap503 is absent from its success/401 export.
   // Reuse those fixtures; no strict response-schema certification of these two exceptions.
   upstream.on('get', '/conversations/{conversationId}/messages', {
-    body: { conversation: bootstrap.conversations[0], messages: bootstrap.messages }, outOfContract: true,
+    body: { conversation: bootstrap.conversations[0], messages: thread ?? bootstrap.messages }, outOfContract: true,
   });
   upstream.on('get', '/contacts', { body: { contacts: bootstrap.contacts } });
   upstream.on('get', '/conversations', { body: { conversations: bootstrap.conversations } });

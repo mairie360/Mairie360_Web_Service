@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@mairie360/bff-mairie360-openapi": "2.0.0-dev.34",
-    "@mairie360/lib-components": "3.0.2",
+    "@mairie360/lib-components": "3.1.0",
     "axios": "1.22.0",
     "lucide-react": "1.88.0",
     "next": "16.4.5",
