@@ -92,13 +92,13 @@ describe('toDashboardModuleData', () => {
     // One project per read: a tile shows 3 rows at most (MAIR-907).
     const mapped = statuses.map((status) => toDashboardModuleData(valid({ projects: [{ id: 'p', title: status, progress: 0, status, dueDate: '2026-01-01' }] })).projects[0].status);
     // MAIR-1421 F20: a project « À faire » (`todo`) or « En revue » keeps its status instead of becoming « En cours ».
-    assert.deepEqual(mapped, statuses.map((status) => (status === 'done' ? 'completed' : status)));
-    assert.deepEqual(statuses, ['todo', 'in-progress', 'review', 'done']);
+    // MAIR-1403: a project put on hold (`on-hold`, like the projects module) is shown « En pause » (`paused`).
+    assert.deepEqual(mapped, statuses.map((status) => (status === 'done' ? 'completed' : status === 'on-hold' ? 'paused' : status)));
+    assert.deepEqual(statuses, ['todo', 'in-progress', 'review', 'on-hold', 'done']);
   });
 
   test('MAIR-1403 a suspended project (`on-hold`, like the projects module) is shown « En pause » (`paused`)', () => {
-    // Built without `valid()`: the pinned contract package predates `on-hold` (BFF MAIR-1403); use `valid` after the bump.
-    const view = toDashboardModuleData(bootstrapResponse({ projects: [{ id: 'p', title: 'Suspendu', progress: 10, status: 'on-hold', dueDate: '2027-01-15' }] }));
+    const view = toDashboardModuleData(valid({ projects: [{ id: 'p', title: 'Suspendu', progress: 10, status: 'on-hold', dueDate: '2027-01-15' }] }));
     assert.equal(view.projects[0].status, 'paused');
   });
 
