@@ -424,9 +424,29 @@ test('a task deep link makes the selected BFF task visible and identifiable', as
   await renderLoadedPage();
   await view.waitFor(() => view.find('ProjectPage').length === 1 && view.props('ProjectPage').highlightTaskId === 'task-2');
 
-  assert.match(view.html, /data-linked-task="task-2"/);
-  assert.match(view.html, /aria-current="true"/);
+  assert.match(view.html, /id="task-page-title-task-2"/);
   assert.equal(bffProject.calls('/projects/{projectId}', 'get').length, 1);
+});
+
+test('MAIR-1404 a link to a completed task (archived by Project API) opens its page, read-only', async () => {
+  harness.location.search = '?project=project-1&task=task-8';
+  bffProject.on('get', '/projects/{projectId}', { body: fixtures.projectDetails() });
+  const done = fixtures.projectTask({ id: 'task-8', title: 'Devis signé', status: 'done', completed: true });
+  bffProject.on('get', '/projects/{projectId}/archived-tasks', { body: fixtures.archivedTasks([done]) });
+  await renderLoadedPage();
+  await view.waitFor(() => view.find('ProjectPage').length === 1 && view.html.includes('id="task-page-title-task-8"'));
+
+  assert.equal(bffProject.calls('/projects/{projectId}/archived-tasks', 'get')[0].url.searchParams.get('limit'), '100');
+  assert.doesNotMatch(view.text(), /La tâche demandée est introuvable/);
+});
+
+test('MAIR-1404 a link to a task the project holds neither active nor completed says so and opens nothing', async () => {
+  harness.location.search = '?project=project-1&task=task-404';
+  bffProject.on('get', '/projects/{projectId}', { body: fixtures.projectDetails() });
+  bffProject.on('get', '/projects/{projectId}/archived-tasks', { body: fixtures.archivedTasks([]) });
+  await renderLoadedPage();
+  await view.waitFor(() => view.text().includes('La tâche demandée est introuvable dans ce projet.'));
+  assert.equal(view.find('ProjectPage').length, 0);
 });
 
 test('mair_1197 a messaging link with bare ids opens the project and its task through their public ids', async () => {
@@ -438,7 +458,7 @@ test('mair_1197 a messaging link with bare ids opens the project and its task th
   const reads = bffProject.calls('/projects/{projectId}', 'get');
   assert.equal(reads.length, 1);
   assert.equal(reads[0].pathParams.projectId, 'project-1');
-  assert.match(view.html, /data-linked-task="task-2"/);
+  assert.match(view.html, /id="task-page-title-task-2"/);
   assert.doesNotMatch(view.text(), /Lien de projet invalide|La tâche demandée est introuvable/);
 });
 

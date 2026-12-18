@@ -22,6 +22,7 @@ import { ProjectTeamTab } from './components/ProjectTeamTab';
 import { ProjectWorkflow } from './components/ProjectWorkflow';
 import { useDetailTaskForm, type TaskColumnStatus } from './use-detail-task-form';
 import { useLinkedTaskScroll } from './use-linked-task-scroll';
+import { useLinkedTaskOpen } from './use-linked-task-open';
 import { categoryOf, projectStatusHelpers } from './status-helpers';
 import { useProjectActivity } from './use-project-activity';
 import { useProjectEdit, type MutationLock } from './use-project-edit';
@@ -39,6 +40,7 @@ export function ProjectPage({
   readCurrentTaskAssignee,
   tasks,
   highlightTaskId,
+  linkedArchivedTask,
   memberOptions,
   labelOptions,
   groupOptions,
@@ -79,6 +81,8 @@ export function ProjectPage({
   readCurrentTaskAssignee?: (signal: AbortSignal) => Promise<string | null>;
   tasks: ProjectTask[];
   highlightTaskId?: string | null;
+  /** The linked task when it is a completed one (MAIR-1404): opened read-only like the ones of « Tâches terminées ». */
+  linkedArchivedTask?: ProjectTask | null;
   memberOptions: FilterOption[];
   labelOptions: FilterOption[];
   groupOptions?: FilterOption[];
@@ -148,6 +152,8 @@ export function ProjectPage({
     showTab('tasks');
     setViewedTaskId(taskId);
   };
+  // MAIR-1402 (F19, F52): a link `?project=…&task=…` opens the page of the linked task.
+  useLinkedTaskOpen(highlightTaskId, tasks, viewTask, linkedArchivedTask);
   // The ref stays out of the `taskForm` object so the compiler lint does not read it as a ref access during render.
   const { noticeRef: taskNoticeRef, ...taskForm } = useDetailTaskForm({ project, lockRef, memberOptions, defaultTaskAssigneeId, readCurrentTaskAssignee, taskCreationState, onPreserveTaskDraft, pendingTaskIds, unverifiedTaskIds, dynamicStatuses, onAddTask, onUpdateTask });
   const filters = useTaskFilters({ tasks });
@@ -306,6 +312,7 @@ export function ProjectPage({
           taskWriteErrors={taskWriteErrors}
           mutationPending={mutationPending}
           highlightTaskId={highlightTaskId}
+          linkedArchivedTask={linkedArchivedTask}
           highlightedTaskRef={highlightedTaskRef}
           viewedTaskId={viewedTaskId}
           onViewTask={setViewedTaskId}

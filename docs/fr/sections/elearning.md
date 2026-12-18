@@ -34,7 +34,9 @@ Le module suit la maquette V2 et n'utilise que des composants de `@mairie360/lib
 - **Retours** : chaque action affiche un message temporaire (succès, échec, information) ; les erreurs de lecture restent affichées au-dessus du catalogue avec « Réessayer ».
 - **Liens** : seuls les liens `https://` (domaine affiché, nouvel onglet) et les chemins du site sont proposés ; le formulaire n'accepte que des adresses `https://` absolues.
 
-Limites : les avis écrits et le décochage d'un contenu terminé ne sont pas servis par le service de formation.
+Avis écrits (MAIR-1433) : l’écran de fin les lit et les publie par `GET` / `POST /elearning/courses/{courseId}/reviews` du BFF (les agents inscrits lisent, un agent qui a terminé la formation publie, un nouvel avis remplace le précédent).
+
+Limites : le décochage d'un contenu terminé n'est pas servi par le service de formation.
 
 ## Alignement sur l’artefact « Front unique » (MAIR-1382)
 

@@ -69,7 +69,21 @@ describe('ElearningModule', () => {
     expect(navigation.replaces).toEqual([]);
   });
 
+  it('MAIR-1405 F54: leaving the course screen without any confirmed progress shows no « Progression enregistrée »', async () => {
+    window.sessionStorage.clear();
+    at('/e-learning/lecture?play=4');
+    const player = render(<ElearningModule focus initialState={confirmed()} initialSearch="play=4" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitter la formation' }));
+    player.unmount();
+    at('/e-learning');
+    render(<ElearningModule initialState={confirmed()} initialSearch="" />);
+    await waitFor(() => expect(screen.queryByText('Progression enregistrée')).toBeNull());
+    expect(window.sessionStorage.getItem('mairie360.elearning.left-course')).toBeNull();
+  });
+
   it('MAIR-1235 leaving the course screen goes back to the catalogue, which confirms the saved progress once', async () => {
+    // MAIR-1405: only a progress the service confirmed (`handleContentComplete`) arms the confirmation.
+    window.sessionStorage.setItem('mairie360.elearning.progress-saved', '1');
     at('/e-learning/lecture?play=4');
     const player = render(<ElearningModule focus initialState={confirmed()} initialSearch="play=4" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Quitter la formation' }));

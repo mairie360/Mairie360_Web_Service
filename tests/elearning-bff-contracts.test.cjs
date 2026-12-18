@@ -23,6 +23,8 @@ const ELEARNING_OPERATIONS = [
   'POST /elearning/courses/{courseId}/start',
   'POST /elearning/courses/{courseId}/contents/{contentId}/complete',
   'POST /elearning/courses/{courseId}/rating',
+  'GET /elearning/courses/{courseId}/reviews',
+  'POST /elearning/courses/{courseId}/reviews',
   'POST /elearning/admin/courses',
   'PATCH /elearning/admin/courses/{courseId}',
   'DELETE /elearning/admin/courses/{courseId}',
@@ -83,6 +85,8 @@ describe('fixtures conform to the published contract', () => {
     valid('post', '/elearning/courses/c/start', 200, { course: fixtures.course('c', { statusValue: 'in-progress', progress: 10 }) });
     valid('post', '/elearning/courses/c/contents/x/complete', 200, fixtures.contentCompleteResponse());
     valid('post', '/elearning/courses/c/rating', 200, fixtures.ratingResponse());
+    valid('get', '/elearning/courses/c/reviews', 200, { reviews: [{ id: '2', author: 'Claire Martin', rating: 4, comment: 'Formation claire et utile.', updatedAt: '2026-12-11T10:00:00Z' }] });
+    valid('post', '/elearning/courses/c/reviews', 200, { id: '2', author: 'Claire Martin', rating: 4, comment: 'Formation claire et utile.', updatedAt: '2026-12-11T10:00:00Z' });
     valid('post', '/elearning/admin/courses', 201, fixtures.adminCourseResponse(fixtures.course('nouveau')));
     valid('patch', '/elearning/admin/courses/c', 200, fixtures.adminCourseResponse(fixtures.course('c')));
     valid('get', '/elearning/training-time', 200, fixtures.trainingTimeResponse(2026));

@@ -27,10 +27,12 @@ before(async () => {
 });
 after(async () => { await bff.stop(); for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : process.env[key] = value; });
 // E-learning V2 reads the page makes once it knows the role (training time, administrator indicators): not bootstraps.
-const SIDE_PATHS = new Set(['/elearning/training-time', '/elearning/admin/stats']);
+// MAIR-1433: the written reviews of the course screen are another side read.
+const SIDE_PATHS = new Set(['/elearning/training-time', '/elearning/admin/stats', '/elearning/courses/{courseId}/reviews']);
 const frontCalls = () => runtime.frontCalls.filter(call => !SIDE_PATHS.has(call.pathname));
 const catalogRequests = () => bff.requests.filter(request => !SIDE_PATHS.has(request.template));
 beforeEach(() => {
+  bff.on('get', '/elearning/courses/{courseId}/reviews', { body: { reviews: [] } });
   bff.on('get', '/elearning/training-time', ({ url }) => ({ body: fixtures.trainingTimeResponse(Number(url.searchParams.get('year')) || undefined) }));
   bff.on('get', '/elearning/admin/stats', { body: fixtures.adminStatsResponse() });
   access = fixtures.accessToken(); process.env.MAIRIE360_FRONT_URL = FRONT_ORIGIN; process.env.BFF_MAIRIE360_BASE_URL = bff.url; process.env.LOGIN_FRONT_URL = 'https://login.mairie.test/'; });

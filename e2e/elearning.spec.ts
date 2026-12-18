@@ -45,6 +45,18 @@ test.describe('enrolled agent', () => {
     expect((await completed).ok()).toBeTruthy();
     await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
   });
+
+  test('MAIR-1433 publishes a written review of the completed course and reads it back', async ({ page }) => {
+    await page.goto(`/e-learning?play=${COURSE_ID}`);
+    await expect(page.getByRole('heading', { level: 1, name: COURSE })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Progression' })).toHaveAttribute('aria-valuenow', '100');
+    const published = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith(`/courses/${COURSE_ID}/reviews`));
+    await page.getByRole('textbox', { name: 'Avis écrit' }).fill('Formation claire et utile.');
+    await page.getByRole('button', { name: 'Publier mon avis' }).click();
+    expect((await published).ok()).toBeTruthy();
+    await expect(page.getByText('Votre avis a été enregistré.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Avis écrits sur la formation' })).toContainText('Formation claire et utile.');
+  });
 });
 
 test.describe('agent not enrolled', () => {

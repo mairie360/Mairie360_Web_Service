@@ -107,6 +107,16 @@ export async function rateCourse(courseId: string, rating: number) {
   return (await bffElearning.postElearningCoursesCourseIdRating(pathSegment(courseId, "courseId"), { rating })).data;
 }
 
+/** MAIR-1433: the written reviews of a course the caller is enrolled in, most recent first. */
+export function listCourseReviews(courseId: string, init?: RequestInit) {
+  return withSignal(init, (options) => bffElearning.getElearningCoursesCourseIdReviews(pathSegment(courseId, "courseId"), options));
+}
+
+/** MAIR-1433: publishes the written review (and its rating) of a course the caller completed. */
+export async function publishCourseReview(courseId: string, review: { rating: number; comment: string }) {
+  return (await bffElearning.postElearningCoursesCourseIdReviews(pathSegment(courseId, "courseId"), review)).data;
+}
+
 export async function createCourse(course: AdminCourseBody) {
   return (await bffElearning.postElearningAdminCourses(course)).data;
 }

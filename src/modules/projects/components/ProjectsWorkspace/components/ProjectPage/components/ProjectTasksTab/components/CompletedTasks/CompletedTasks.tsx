@@ -23,6 +23,8 @@ export interface CompletedTasksProps {
   onOpenTask: (task: ProjectTask) => void;
   /** The project is closed: its tasks can only be read. */
   closed?: boolean;
+  /** A filter of the tasks is active: an empty list says no completed task matches it. */
+  filtered?: boolean;
   headingRef?: React.Ref<HTMLButtonElement>;
 }
 
@@ -40,7 +42,7 @@ function completedOn(task: ProjectTask) {
  * and opens each one read-only — in a closed project too, whose banner says the tasks stay readable.
  */
 export function CompletedTasks({
-  count, open, onToggle, tasks, loading, error, onRetry, hasNextPage, loadingMore, moreError, onLoadMore, onOpenTask, closed = false, headingRef,
+  count, open, onToggle, tasks, loading, error, onRetry, hasNextPage, loadingMore, moreError, onLoadMore, onOpenTask, closed = false, filtered = false, headingRef,
 }: CompletedTasksProps) {
   const listId = React.useId();
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -63,7 +65,7 @@ export function CompletedTasks({
             <button type="button" className={linkClass} onClick={onRetry}>Réessayer</button>
           </div>
         ) : tasks.length === 0 ? (
-          <p className="text-sm text-[var(--mairie-text-muted)]">Aucune tâche terminée à afficher.</p>
+          <p className="text-sm text-[var(--mairie-text-muted)]">{filtered ? 'Aucune tâche terminée ne correspond aux filtres.' : 'Aucune tâche terminée à afficher.'}</p>
         ) : (
           <ul aria-label="Liste des tâches terminées" className="divide-y divide-[var(--mairie-border)]">
             {tasks.map((task) => (

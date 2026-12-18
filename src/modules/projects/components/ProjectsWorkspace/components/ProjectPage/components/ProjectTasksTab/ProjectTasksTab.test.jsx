@@ -190,4 +190,25 @@ describe('ProjectTasksTab (MAIR-859)', () => {
     const list = await screen.findByRole('list', { name: 'Liste des tâches terminées' });
     expect(within(list).getByRole('button', { name: archived.title })).toBeTruthy();
   });
+  it('MAIR-1404 F34: the « Terminé » filter opens and lists the completed tasks, the other filters apply to them, another status leaves them out', async () => {
+    const user = userEvent.setup();
+    const devis = fixtures.projectTask({ id: 'task-8', title: 'Devis signé', status: 'done', completed: true, priority: 'high' });
+    const bilan = fixtures.projectTask({ id: 'task-9', title: 'Bilan final', status: 'done', completed: true, priority: 'low' });
+    vi.mocked(getArchivedTasks).mockReset().mockResolvedValue(fixtures.archivedTasks([devis, bilan]));
+    render(<ProjectPage {...props()} />);
+    expect(getArchivedTasks).not.toHaveBeenCalled();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Statut/ }), 'done');
+    const list = await screen.findByRole('list', { name: 'Liste des tâches terminées' });
+    expect(within(list).getAllByRole('button').map((button) => button.textContent)).toEqual(['Devis signé', 'Bilan final']);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Priorité/ }), 'high');
+    expect(within(screen.getByRole('list', { name: 'Liste des tâches terminées' })).getAllByRole('button').map((button) => button.textContent)).toEqual(['Devis signé']);
+    await user.type(screen.getByRole('searchbox'), 'introuvable');
+    expect(screen.getByText('Aucune tâche terminée ne correspond aux filtres.')).toBeTruthy();
+
+    await user.clear(screen.getByRole('searchbox'));
+    await user.selectOptions(screen.getByRole('combobox', { name: /Statut/ }), 'todo');
+    expect(screen.queryByRole('button', { name: 'Tâches terminées (2)' })).toBeNull();
+  });
 });

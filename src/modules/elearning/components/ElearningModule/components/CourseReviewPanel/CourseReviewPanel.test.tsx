@@ -20,14 +20,24 @@ const publish = () => screen.getByRole('button', { name: 'Publier mon avis' });
 
 describe('CourseReviewPanel', () => {
   it('names the participants reviews and keeps the draft', () => {
-    const onDraftChange = vi.fn();
-    render(<CourseReviewPanel courseId="c1" completed={false} draft={{ rating: 5, comment: '' }} onDraftChange={onDraftChange} />);
+    render(<Panel port={{ listReviews: async () => [] }} completed={false} />);
     expect(screen.getByRole('heading', { level: 3, name: 'Avis des participants' })).toBeInTheDocument();
   });
 
-  it('says the written reviews are not available without a reading port, and keeps the form locked until the course is completed', () => {
-    render(<Panel completed={false} />);
-    expect(screen.getByText('Les avis écrits ne sont pas encore disponibles.')).toBeInTheDocument();
+  // MAIR-1433: neither the BFF nor the API store written reviews, so nothing is offered that always fails.
+  it('shows no panel, no field and no publish button while written reviews are not served', () => {
+    const { container } = render(<Panel completed />);
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('textbox', { name: 'Avis écrit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publier mon avis' })).toBeNull();
+  });
+
+  it('lists the reviews without a form when only reading is served, and keeps the form locked until the course is completed', async () => {
+    const { unmount } = render(<Panel port={{ listReviews: async () => [review()] }} />);
+    expect(await screen.findByText('Formation claire et utile.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publier mon avis' })).toBeNull();
+    unmount();
+    render(<Panel port={{ saveReview: vi.fn() }} completed={false} />);
     expect(screen.getByText('Terminez la formation pour publier votre avis.')).toBeInTheDocument();
     expect(comment()).toBeDisabled();
     expect(publish()).toBeDisabled();
@@ -52,11 +62,6 @@ describe('CourseReviewPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Écrivez un avis de 1 à 5 000 caractères.');
     expect(saveReview).not.toHaveBeenCalled();
     unmount();
-
-    render(<Panel initial={{ rating: 4, comment: 'Mon brouillon' }} />);
-    fireEvent.click(publish());
-    expect(await screen.findByRole('alert')).toHaveTextContent('La publication des avis écrits n’est pas encore disponible.');
-    expect(comment()).toHaveValue('Mon brouillon');
   });
 
   it('publishes the draft, shows the confirmed review and says so', async () => {

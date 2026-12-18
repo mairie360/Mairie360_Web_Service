@@ -20,3 +20,5 @@ export const usePathname = () => navigation.pathname;
 export const useRouter = () => router;
 export const useSearchParams = () => new URLSearchParams();
 export const redirect = (href) => { throw Object.assign(new Error(`NEXT_REDIRECT ${href}`), { digest: `NEXT_REDIRECT;${href}` }); };
+// Next's 404 of a page (`requireFeature` of a disabled feature): thrown with the digest Next reads.
+export const notFound = () => { throw Object.assign(new Error('NEXT_HTTP_ERROR_FALLBACK;404'), { digest: 'NEXT_HTTP_ERROR_FALLBACK;404' }); };

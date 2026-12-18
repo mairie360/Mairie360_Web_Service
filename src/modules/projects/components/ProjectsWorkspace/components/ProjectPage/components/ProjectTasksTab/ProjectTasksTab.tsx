@@ -40,6 +40,7 @@ export interface ProjectTasksTabProps {
   taskWriteErrors?: ReadonlyMap<string, string>;
   mutationPending: boolean;
   highlightTaskId?: string | null;
+  linkedArchivedTask?: ProjectTask | null;
   highlightedTaskRef?: React.Ref<HTMLElement>;
   /** Resolves `true` once the BFF confirmed the new status (the controller shows the toast either way). */
   onMoveTask: (task: ProjectTask, status: TaskColumnStatus) => Promise<boolean>;
@@ -59,7 +60,7 @@ export interface ProjectTasksTabProps {
  */
 export function ProjectTasksTab({
   project, tasks, filters, taskForm, collaboration, statusOptions, priorityOptions, memberOptions, labelOptions, unavailableColumns,
-  pendingTaskIds, unverifiedTaskIds, taskWriteErrors, mutationPending, highlightTaskId, highlightedTaskRef, onMoveTask, onDeleteTask, creationNotice,
+  pendingTaskIds, unverifiedTaskIds, taskWriteErrors, mutationPending, highlightTaskId, linkedArchivedTask, highlightedTaskRef, onMoveTask, onDeleteTask, creationNotice,
   viewedTaskId = null, onViewTask,
 }: ProjectTasksTabProps) {
   const [view, setView] = React.useState<TaskView>('board');
@@ -86,14 +87,18 @@ export function ProjectTasksTab({
   // closed project, whose tasks are all there) and opened read-only like the archived ones the board still shows.
   const closed = isProjectReadOnly(project);
   const [completedOpen, setCompletedOpen] = React.useState(closed);
-  const completed = useArchivedTasks(project.id, completedOpen, project);
+  // MAIR-1404: the filters apply to the completed tasks too; « Terminé » opens them, another status leaves them out.
+  const completedForced = filters.status === 'done';
+  const completedListed = !filters.status || completedForced;
+  const completed = useArchivedTasks(project.id, completedOpen || completedForced, project);
+  const completedShown = completed.tasks.filter((task) => filters.matches(task, 'done'));
   const completedHeadingRef = React.useRef<HTMLButtonElement>(null);
   const showCompleted = () => {
     setCompletedOpen(true);
     completedHeadingRef.current?.focus();
   };
   const boardViewed = viewedTaskId ? board.boardTasks.find((item) => item.task.id === viewedTaskId) ?? null : null;
-  const completedViewed = viewedTaskId && !boardViewed ? completed.tasks.find((task) => task.id === viewedTaskId) : undefined;
+  const completedViewed = viewedTaskId && !boardViewed ? completed.tasks.find((task) => task.id === viewedTaskId) ?? (linkedArchivedTask?.id === viewedTaskId ? linkedArchivedTask : undefined) : undefined;
   const viewed = boardViewed ?? (completedViewed ? { task: completedViewed, column: 'done' as const, archived: true, moving: false } : null);
   const loads = React.useMemo(() => assigneeLoads(tasks), [tasks]);
 
@@ -193,12 +198,13 @@ export function ProjectTasksTab({
       )}
       </div>
 
-      {project.tasks.archived > 0 && (
+      {project.tasks.archived > 0 && completedListed && (
         <CompletedTasks
           count={project.tasks.archived}
-          open={completedOpen}
+          open={completedOpen || completedForced}
           onToggle={() => setCompletedOpen((value) => !value)}
-          tasks={completed.tasks}
+          filtered={filters.active}
+          tasks={completedShown}
           loading={completed.loading}
           error={completed.error}
           onRetry={completed.retry}
