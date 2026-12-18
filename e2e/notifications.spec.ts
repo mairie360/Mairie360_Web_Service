@@ -57,7 +57,10 @@ async function openNotification(page: Page, label: string | RegExp, href: string
   await expect(row).toBeVisible();
   await expect(row).toContainText(label);
   await row.click();
-  await expect(page).toHaveURL(new URL(href, page.url()).href);
+  // The messaging page removes the transient `message` parameter once it revealed the message: wait for the stable URL.
+  const stable = new URL(href, page.url());
+  stable.searchParams.delete('message');
+  await expect(page).toHaveURL(stable.href);
   await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(0);
 }
 
@@ -70,17 +73,23 @@ async function listed(page: Page, user: SeededUser, text: string) {
 }
 
 /** The e-mail of template `alias` sent to `to` and naming `text`, from the journal of the fake Resend. */
-async function expectEmail(playwright: { request: { newContext: (options: object) => Promise<APIRequestContext> } }, alias: string, to: string, text: string) {
+type Playwright = { request: { newContext: (options: object) => Promise<APIRequestContext> } };
+
+/** How many e-mails of template `alias` to `to` naming `text` the journal of the fake Resend holds. */
+async function emailCount(playwright: Playwright, alias: string, to: string, text: string) {
   const journal = await playwright.request.newContext({ baseURL: FAKE_RESEND });
   try {
-    await expect.poll(async () => {
-      const { requests } = await ok<{ requests: { request: { url: string; method: string; body: string } }[] }>(await journal.get('/__admin/requests'));
-      return requests.some(({ request }) => request.method === 'POST' && request.url.startsWith('/emails')
-        && request.body.includes(alias) && request.body.includes(to) && request.body.includes(text));
-    }, { message: `e-mail ${alias} to ${to} naming ${text}`, timeout: 30_000 }).toBe(true);
+    const { requests } = await ok<{ requests: { request: { url: string; method: string; body: string } }[] }>(await journal.get('/__admin/requests'));
+    return requests.filter(({ request }) => request.method === 'POST' && request.url.startsWith('/emails')
+      && request.body.includes(alias) && request.body.includes(to) && request.body.includes(text)).length;
   } finally {
     await journal.dispose();
   }
+}
+
+/** The e-mail of template `alias` sent to `to` and naming `text`; with `baseline`, one newer than that many earlier ones (a retry). */
+async function expectEmail(playwright: Playwright, alias: string, to: string, text: string, baseline = 0) {
+  await expect.poll(() => emailCount(playwright, alias, to, text), { message: `e-mail ${alias} to ${to} naming ${text}`, timeout: 30_000 }).toBeGreaterThan(baseline);
 }
 
 test('mair_1400 F51 a mention reaches the dashboard bell at once, stays after a reload, opens the message and is e-mailed', async ({ page, context, baseURL, playwright }) => {
@@ -160,13 +169,15 @@ test('mair_1400 an event invitation notifies the invited agent, not its author, 
 });
 
 test('mair_1400 a training reminder notifies the late agent and opens the course', async ({ page, context, baseURL, playwright }) => {
+  // Same template, recipient and course on a serial retry: only an e-mail newer than this baseline is the current attempt's.
+  const baseline = await emailCount(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public');
   const trainer = await api(playwright, users.trainer);
   await ok(await trainer.post('/api/v1/admin/elearning/formations/60/reminders/', { data: {} }));
   await trainer.dispose();
 
   await signInAs(context, baseURL!, users.notified);
   await openShell(page);
-  await expectEmail(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public');
+  await expectEmail(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public', baseline);
   await openNotification(page, 'Rappel : la formation obligatoire « Accueil du public » vous attend', '/e-learning?course=60');
   await expect(page.getByText('Accueil du public').first()).toBeVisible();
 });

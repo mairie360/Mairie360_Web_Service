@@ -74,11 +74,15 @@ describe('MAIR-1399 useNotifications', () => {
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     await act(() => result.current.consume([]));
     expect(refusing).not.toHaveBeenCalled();
+    // A read that started before a deletion may answer after it: the open list is read again after every consumption.
+    vi.mocked(port.list).mockResolvedValueOnce([item('2')]);
     await act(() => result.current.consume(['1']));
+    await waitFor(() => expect(port.list).toHaveBeenCalledTimes(2));
     expect(result.current.items.map(({ id }) => id)).toEqual(['2']);
     expect(result.current.count).toBe(1);
+    vi.mocked(port.list).mockResolvedValueOnce([item('2')]);
     await act(() => result.current.consume(['2']));
-    await waitFor(() => expect(port.list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(port.list).toHaveBeenCalledTimes(3));
     expect(port.unreadCount).toHaveBeenCalledTimes(2);
   });
 
@@ -87,7 +91,9 @@ describe('MAIR-1399 useNotifications', () => {
     const { result } = renderHook(() => useNotifications(port));
     act(() => result.current.openPanel());
     await waitFor(() => expect(result.current.items).toHaveLength(2));
+    vi.mocked(port.list).mockResolvedValueOnce([]);
     await act(() => result.current.consumeAll());
+    await waitFor(() => expect(port.list).toHaveBeenCalledTimes(2));
     expect(result.current.items).toEqual([]);
     expect(result.current.count).toBe(0);
     vi.mocked(port.list).mockResolvedValueOnce([item('3')]);

@@ -124,10 +124,9 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
     setItems((current) => without(current, ids));
     setCount((current) => Math.max(0, current - ids.length));
     const results = await Promise.allSettled(ids.map((id) => port.consume(id)));
-    if (results.some((result) => result.status === 'rejected')) {
-      refreshCount();
-      if (openRef.current) refreshList();
-    }
+    if (results.some((result) => result.status === 'rejected')) refreshCount();
+    // A list read that started before the deletion may answer after it: read again, which drops that answer.
+    if (openRef.current) refreshList();
   }, [port, refreshCount, refreshList]);
 
   const consumeAll = useCallback(async () => {
@@ -135,6 +134,7 @@ export function useNotifications(port: NotificationPort = bffNotificationPort, {
     setCount(0);
     try {
       await port.consumeAll();
+      if (openRef.current) refreshList();
     } catch {
       // Read again what is really left, which also holds what arrived meanwhile.
       refreshCount();

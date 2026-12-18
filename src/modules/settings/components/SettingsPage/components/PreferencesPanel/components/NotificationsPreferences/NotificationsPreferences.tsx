@@ -42,7 +42,7 @@ export const NotificationsPreferences = ({ values, disabled, save }: Notificatio
   const [frequencySaving, setFrequencySaving] = useState(false);
   const toggle = ({ field, label, description, icon, module }: (typeof channels)[number]) => (
     <SettingToggle key={field} id={`settings-notification-${field}`} label={label} description={description}
-      icon={icon} iconTone={module ? 'module' : 'neutral'} iconColor={module} checked={shown(values[field])} disabled={disabled}
+      icon={icon} iconTone={module ? 'module' : 'neutral'} iconColor={module} checked={shown(values[field])} disabled={disabled || frequencySaving}
       onChange={async (checked) => { await save({ [field]: checked }, `${checked ? 'Option activée' : 'Option désactivée'} — ${label}`); }} onError={() => undefined} />
   );
   // MAIR-1384: a rule under each title and between the rows, as in the artifact.
