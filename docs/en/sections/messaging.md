@@ -408,7 +408,7 @@ The artifact is the visual reference of the section; these points supersede the 
 
 An agent is online while the application is open on any page: `src/lib/use-presence-socket.ts`, mounted by
 `AppFrame`, keeps the `/ws` WebSocket open outside messaging, and takes over on `/messagerie` when the tab stays hidden
-for more than 61 s. A closed session is renewed by one read before reconnecting; a refused connection is only retried
+for more than 61 s. A closed session is renewed by one `GET /me` read before reconnecting; a refused connection is only retried
 when the focus or the network comes back.
 
 A direct conversation shows the contact's department and presence as the BFF sends them. Presence raises no signal: an

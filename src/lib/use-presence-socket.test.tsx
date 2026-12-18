@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { messageClient } from "@/modules/messages/clients/messageClient";
+import { bffMairie360 } from "@/lib/bff-client";
 import { HIDDEN_TAKEOVER_MS, usePresenceSocket } from "./use-presence-socket";
 
 const sockets: FakeSocket[] = [];
@@ -57,7 +57,7 @@ describe("usePresenceSocket", () => {
 
   it("renews the session when it ends, then reconnects", async () => {
     vi.useFakeTimers();
-    const read = vi.spyOn(messageClient, "getCurrentUser").mockResolvedValue({} as never);
+    const read = vi.spyOn(bffMairie360, "getMe").mockResolvedValue({} as never);
     renderHook(() => usePresenceSocket(true, "/projets"));
     await act(async () => { sockets[0].close(4001); await vi.advanceTimersByTimeAsync(2_000); });
     expect(read).toHaveBeenCalledTimes(1);

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-import { messageClient } from "@/modules/messages/clients/messageClient";
+import { bffMairie360 } from "@/lib/bff-client";
 import { receiveMessageSocket, socketSupported } from "@/modules/messages/lib/message-socket";
 
 /** The messaging page keeps its own socket while it is visible, and a minute longer once the tab is hidden. */
@@ -49,7 +49,7 @@ export function usePresenceSocket(signedIn: boolean, pathname: string) {
         onEvent: () => undefined,
         onState: () => undefined,
         onAuthenticationError: () => undefined,
-        checkSession: () => messageClient.getCurrentUser(),
+        checkSession: () => bffMairie360.getMe(),
       }).then((outcome) => {
         if (outcome === "evicted") evicted.current = true;
         gaveUp = outcome === "unavailable" || outcome === "authentication";
