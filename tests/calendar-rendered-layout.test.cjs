@@ -59,6 +59,7 @@ test('real upcoming panel keeps scroll and padding styles on its prepared region
   assert.equal(dom.style(dom.document.documentElement).fontSize, '16px');
   // MAIR-1479: the panel's own padding is enough, a second one broke the hours onto two lines.
   assert.equal(dom.style(region).scrollbarGutter || 'auto', 'auto');
+  assert.doesNotMatch(dom.style(region).paddingInline, /20px|1\.25rem/);
   assert.equal(dom.style(region).flexGrow, '0'); assert.equal(dom.style(region).flexShrink, '1');
   assert.equal(dom.style(region).flexBasis, 'auto');
 });

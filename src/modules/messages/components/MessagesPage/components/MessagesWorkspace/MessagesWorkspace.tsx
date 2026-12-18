@@ -12,7 +12,6 @@ import { MessagesReceptionDelayed } from './components/MessagesReceptionDelayed'
 import { FeedbackToast } from './components/FeedbackToast';
 import type { useMessagingController } from '../../use-messaging-controller';
 import { useHydrated } from './use-hydrated';
-import { useNarrowScreen } from './use-narrow-screen';
 
 type MessagesWorkspaceProps = ReturnType<typeof useMessagingController>;
 
@@ -32,6 +31,7 @@ export function MessagesWorkspace({
   threadPlaceholder,
   activeConversationId,
   showConversationList,
+  threadHidden,
   displayedConversations,
   contacts,
   displayedMessages,
@@ -68,7 +68,6 @@ export function MessagesWorkspace({
   toggleConversationList,
 }: MessagesWorkspaceProps) {
   const hydrated = useHydrated();
-  const threadHidden = useNarrowScreen() && showConversationList;
   return (
     <ToastProvider regionLabel="Notifications de la messagerie" placement="bottom-end">
     <MessagingShell

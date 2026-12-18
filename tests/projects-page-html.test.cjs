@@ -400,7 +400,10 @@ for (const [dueDate, shown] of [
 
     await view.act(() => view.props('KanbanBoard').onProjectOpen(view.props('KanbanBoard').projects[0]));
     await view.waitFor(() => view.find('ProjectPage').length === 1);
-    assert.ok(view.text().includes(shown));
+    // The sheet itself: the cards of the board stay in the page behind it. A project without a deadline shows none there.
+    if (project.dueDate.trim()) {
+      assert.ok(view.hostElements((props, text) => props['aria-label'] === 'Résumé du projet' && text.includes(shown)).length > 0, 'the sheet');
+    }
     assert.doesNotMatch(view.text(), /undefined|Invalid Date/);
     assert.equal(view.props('ProjectPage').tasks[0].dueDate,
       dueDate.includes('T') ? dueDate.slice(0, 10) : dueDate);
@@ -408,7 +411,7 @@ for (const [dueDate, shown] of [
 
     await view.act(() => view.props('ProjectsWorkspace').openEditProject(project));
     await view.waitFor(() => view.find('CreateProjectModal').length === 1 && view.find('ProjectTasksEditor').length === 1);
-    assert.ok(view.text().includes(shown));
+    assert.ok(view.hostElements((props, text, tag) => tag === 'article' && text.includes(task.title) && text.includes(shown)).length > 0, 'the task editor');
     assert.doesNotMatch(view.text(), /undefined|Invalid Date/);
     assert.equal(bffProject.requests.filter((request) => request.method.toLowerCase() !== 'get').length, 0,
       'formatting and opening views must never write a replacement deadline');

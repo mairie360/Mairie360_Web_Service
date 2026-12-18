@@ -174,7 +174,7 @@ const course = (id, title, category, mandatory, duration, minutes, level, chapte
   const done = Math.round((chapterTitles.length * progress) / 100);
   const chapters = chapterTitles.map((chapter, index) => ({
     id: `${id}-${index + 1}`, title: chapter, duration: '25 min', durationSeconds: 1500, completed: index < done,
-    items: [{ id: `${id}-${index + 1}-1`, title: chapter, type: 'video', durationSeconds: 1500, completed: index < done }],
+    contents: [{ id: `${id}-${index + 1}-1`, title: chapter, type: 'video', durationSeconds: 1500, completed: index < done }],
   }));
   const text = { title, description: `${title}.`, instructor: 'Jean Dupont, DSI mutualisée', duration, rating: 4.7, progress };
   return {
