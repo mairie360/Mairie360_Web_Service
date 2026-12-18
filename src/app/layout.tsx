@@ -13,6 +13,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@mairie360/lib-components/styles.css";
 import "./globals.css";
 import { ownSessionCookieNames } from '@/lib/session-cookie-names';
+import { readFeatureFlags } from "@/lib/feature-flags";
+import { FeatureFlagsProvider } from "@/components/FeatureFlagsProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -49,12 +51,15 @@ export default async function RootLayout({
   const appearance = parseAppearanceCookie(cookieStore.get(APPEARANCE_COOKIE)?.value);
   const timeZone = instanceTimeZone(process.env.INSTANCE_TIMEZONE);
   const { user, modules } = await loadFrameSession();
+  // MAIR-1463: the feature flags of the instance, read on the server at every request (FEATURE_FLAGS, never
+  // NEXT_PUBLIC_*: the image is promoted without a rebuild) and handed to the client components.
+  const featureFlags = readFeatureFlags();
   return (
     <html lang="fr" data-theme={appearance?.theme ?? "system"} data-density={appearance?.density ?? "normal"}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} mairie-ui antialiased`}
       >
-        <InstanceProvider role={role} timeZone={timeZone} appearance={appearance} appearanceCookieDomain={process.env.COOKIE_DOMAIN}><FrontUrlsProvider urls={readFrontUrls()} cookieDomain={process.env.COOKIE_DOMAIN}><AppFrame user={user} commune={communeName()} modules={modules}>{children}</AppFrame></FrontUrlsProvider></InstanceProvider>
+        <InstanceProvider role={role} timeZone={timeZone} appearance={appearance} appearanceCookieDomain={process.env.COOKIE_DOMAIN}><FeatureFlagsProvider flags={featureFlags}><FrontUrlsProvider urls={readFrontUrls()} cookieDomain={process.env.COOKIE_DOMAIN}><AppFrame user={user} commune={communeName()} modules={modules}>{children}</AppFrame></FrontUrlsProvider></FeatureFlagsProvider></InstanceProvider>
       </body>
     </html>
   );

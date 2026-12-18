@@ -132,6 +132,7 @@ Values below are local examples or explicitly described behavior, not production
 | `MAIRIE360_FRONT_URL` | http://localhost:5000/ | Public origin of this front: same-origin guards, server-side reads and the URL of every section. |
 | `ELEARNING_STORAGE_ORIGIN` | — | Origin of the object storage of the e-learning course files (e.g. `https://mairie360-elearning.s3.fr-par.scw.cloud`). Added to the CSP `connect-src` at each request so that an administrator's browser can `PUT` a PDF or video to the presigned URL the BFF gives (`POST /elearning/admin/uploads`); unset, uploads are blocked by the CSP. |
 | `COMMUNE_NAME` | — | Commune named by the shared header; hidden when unset. |
+| `FEATURE_FLAGS` | `*` in every local and test stack | Feature flags of the instance (MAIR-1463), read by the server at each request: comma-separated flag names, or `*` for every flag. Unset or empty, every feature is disabled. Never a `NEXT_PUBLIC_*` variable: the image is promoted without a rebuild. |
 | `LOGIN_FRONT_URL` | — | Validated runtime Login origin: the sign-in page an anonymous, refused or signed-out agent is sent to. This front never calls it. |
 | `COOKIE_DOMAIN` | .mairie.example | Parent domain of the instance. It no longer scopes the session cookies, which are host-only (`__Host-accessToken`, `__Secure-refreshToken` in production, plain names outside it: the names follow `NODE_ENV`, so `npm run start` over HTTP already uses the prefixed ones): this front sets them itself when Login hands the session over with a one-time code (`GET /api/auth/handoff`), renews or ends it. It still scopes the sidebar preference, and in production lets the front expire the shared cookies the former fronts set on that domain. |
 | `TRUST_INGRESS_IP_HEADERS` | unset | `true` forwards the ingress `X-Forwarded-For` / `X-Real-IP` with the session renewal and end, so that the authentication API limits each agent rather than the BFF. Set it only behind an ingress that owns those headers; the authentication API must list the BFF in `TRUSTED_PROXIES`. |
@@ -140,6 +141,15 @@ Values below are local examples or explicitly described behavior, not production
 | `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`, `MESSAGE_FRONT_URL`, `ELEARNING_FRONT_URL`, `SETTINGS_FRONT_URL`, `ADMINISTRATION_FRONT_URL` | — | Former front URLs: they no longer decide the destination of a section, which is always its route on this origin (`MAIRIE360_FRONT_URL`). |
 
 Inside a container, `localhost` refers to that container. Use the BFF service DNS name on the Docker network or a reachable host address. Compose files sometimes include other services and legacy settings; check effective URLs and ports before using them.
+
+## Feature flags (MAIR-1463)
+
+A feature is shipped disabled until the recette validates it (epic MAIR-1457). The flags of the instance come from `FEATURE_FLAGS`, which the Helm chart of Deploiment injects into every front (`*` in dev and staging, the validated list in prod); the docker compose stacks of this repository set `*`. A flag name is lowercase kebab-case named after the feature (`project-budget`), never a ticket number, and is declared in Deploiment's `features.yaml`; an invalid entry is ignored with a warning, a name no code checks enables nothing.
+
+- `src/lib/feature-flags.ts`: `parseFeatureFlags`, `readFeatureFlags` (the server environment, at each request), `isFeatureEnabled`, and the serializable shape `{ all, names }`.
+- The root layout reads the flags on the server and hands them to `FeatureFlagsProvider` (`src/components/FeatureFlagsProvider`, also `useFeature(name)`).
+- A button, a menu entry or a block: wrap it in `<Feature name="…">` (`src/components/Feature`, optional `fallback`). A disabled feature leaves nothing in the DOM; wrap the whole `li` or region so no empty list item or landmark is left.
+- A page: call `requireFeature('…')` (`src/lib/require-feature.ts`) first in its server component: a direct access answers Next's 404. The BFF routes of a disabled feature already answer 404 on the BFF side.
 
 ## Routes and data contract
 

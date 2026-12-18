@@ -40,6 +40,8 @@ const front = spawn(process.execPath, ['server.cjs'], {
     // Reserved destination: a page without session would open it, the comparison always has one.
     LOGIN_FRONT_URL: 'http://login.invalid/',
     COMMUNE_NAME: 'Saint-André',
+    // MAIR-1463: the comparison shows every feature, like the other local and test stacks.
+    FEATURE_FLAGS: '*',
     // The guard verifies the session cookie against it (lib-components 3): the key of the simulated BFF's session.
     JWT_PUBLIC_KEY: sessionPublicKey,
     TZ: process.env.TZ ?? 'Europe/Paris',
