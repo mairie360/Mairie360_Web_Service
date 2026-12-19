@@ -823,7 +823,7 @@ states:
       - click: { role: tab, name: Rôles }
       - wait_for: { text: Administrateur système }
   - id: role-edit
-    description: The role modal
+    description: The role modal (MAIR-1262 - its form and its members, in two columns)
     as: admin
     route: /administration
     steps:
@@ -831,6 +831,8 @@ states:
       - wait_for: { text: Administrateur système }
       - click: { selector: '.administration-panel button[aria-label^="Modifier le rôle"] >> nth=0' }
       - wait_for: { role: dialog }
+      # MAIR-1262: the window lists the holders of the role in its right column.
+      - wait_for: { role: list, name: Membres du rôle }
   - id: role-delete-confirm
     description: "Deletion dialog of a role (a system role: nothing can be deleted)"
     as: admin

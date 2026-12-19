@@ -31,6 +31,8 @@ export const EventPill = ({ event, onClick, className, cssProperties = {}, showT
   const startLabel = showTime && inline ? event.startTime || null : null;
   const participation = getShownParticipation(event.category, event.myParticipation);
   const declined = participation === 'declined';
+  // MAIR-1262 (Figma `Calendrier/EventPill`): a meeting waiting for my answer reads in bold, a declined one is struck through.
+  const pending = participation === 'pending';
   // MAIR-1122: the state of a meeting is read after its title, it is otherwise only its look.
   const stateLabel = participation && <span className="sr-only"> ({participationLabels[participation]})</span>;
   // A private event shows a lock before its title, read « (privé) » after it.
@@ -73,7 +75,7 @@ export const EventPill = ({ event, onClick, className, cssProperties = {}, showT
       ref={geometry}
       {...clickableProps}
     >
-      <div className={joinClasses('min-w-0 text-left font-semibold', compact && !short ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
+      <div className={joinClasses('min-w-0 text-left', pending ? 'font-bold' : 'font-semibold', compact && !short ? 'calendar-event-title line-clamp-2 break-words' : 'truncate')}>
         {startLabel && <span className="calendar-event-time mr-1 font-semibold tabular-nums">{startLabel}</span>}
         {privateEvent && <Icon icon={Lock} size="xs" className="calendar-event-private mr-1 inline-block align-[-1px]" />}
         {startLabel

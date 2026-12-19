@@ -66,7 +66,11 @@ The console follows the validated artifact « Front unique Mairie360 » (epic MA
   side (the role is required when roles exist and is given with `POST /admin/users/{id}/roles` after the
   creation), temporary password; no phone at creation (edited in the record).
 - **Roles**: columns Nom (tag, the administrator in purple), Description, Membres (a one-row read per role),
-  Actions; « Nouveau rôle » as an outline button.
+  Actions; « Nouveau rôle » as an outline button. A click on a role opens « Rôle « <nom> » » (MAIR-1262, `Modal` size
+  `xl`, two columns): name, description and modules on the left, « Membres » on the right (count, then initials,
+  name, service, e-mail and state of the first 20 holders, read from `GET /admin/users?role_id=`), and « Voir dans
+  l’onglet Utilisateurs », which closes the window and opens the users tab filtered on the role alone. A new role or
+  a role nobody holds shows a message instead of the list.
 - **Groups**: cards in a grid of 280 px columns: colour mark, name, member count and avatars (one members
   read per group), description, « N projets rattachés », « Gérer les membres » and « Modifier » (both open
   the drawer); « Projets sans groupe » carries its count as a badge.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { administrationApi } from '@/modules/administration/lib/administration-api';
 import { usePageUrlState } from '@/lib/use-page-url-state';
-import { administrationUrlSchema, usersQueryOf, usersUrlSchema } from '@/modules/administration/lib/administration-query';
+import { consoleUrlSchema, usersQueryOf, usersUrlSchema } from '@/modules/administration/lib/administration-query';
 import { readPageUrlState } from '@/lib/page-url-state';
 import type { InitialConsole } from '@/modules/administration/lib/administration-response';
 import { UsersPanel } from './components/UsersPanel';
@@ -24,7 +24,7 @@ const ACTIVE_COUNT_ACTIONS = /^(create|update|delete|suspend|reactivate)-user/;
 /** The administration console V2: header, notices, three counters, four tabs (with their counts) and the active panel. */
 export function AdministrationConsole({ initialState, initialSearch, currentUserId = null }: { initialState?: InitialConsole; initialSearch?: string; currentUserId?: number | null }) {
   const [initial] = useState(initialState);
-  const pageUrl = usePageUrlState(administrationUrlSchema, initialSearch);
+  const pageUrl = usePageUrlState(consoleUrlSchema, initialSearch);
   // Only a users panel present in the initial render may consume this receipt.
   const [usersSeed, setUsersSeed] = useState(() => initial && pageUrl.state.tab === "users" ? { page: initial.users, error: initial.usersError } : undefined);
   const consumeUsersSeed = useCallback(() => setUsersSeed(undefined), []);
@@ -32,6 +32,8 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
   const { busyAction, loading, runAction } = data;
   const activeTab = pageUrl.state.tab as AdministrationTabId;
   const setActiveTab = (tab: AdministrationTabId) => pageUrl.update({ tab });
+  // MAIR-1262: « Voir dans l'onglet Utilisateurs » of the role window: the users tab, its other filters cleared, on the role.
+  const showRoleUsers = (roleId: number) => pageUrl.update({ tab: "users", role: String(roleId), usersSearch: "", status: "", usersPage: "1" });
   // MAIR-1421: the « Utilisateurs » counter and its « N actifs » caption both count the accounts of the list's search
   // (state and role filters aside): `search` is the search the total was read with, the active read uses the same one.
   const [initialCounted] = useState(() => {
@@ -85,7 +87,7 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
         <UsersPanel initialPage={usersSeed?.page} initialError={usersSeed?.error} initialSearch={usersSeed ? initialSearch : undefined} onInitialReadConsumed={consumeUsersSeed}
           roles={data.roles ?? []} busyAction={busyAction} runAction={runUsersAction} onTotalChange={setUsersTotal} currentUserId={currentUserId} refreshSignal={usersRefresh} />
       )}
-      {activeTab === "roles" && <RolesPanel roles={data.roles} loading={loading || busyAction === "refresh-roles"} busyAction={busyAction} runAction={runAction} refreshRoles={data.refreshRoles} onRoleDeleted={data.confirmRoleDeletion} />}
+      {activeTab === "roles" && <RolesPanel roles={data.roles} loading={loading || busyAction === "refresh-roles"} busyAction={busyAction} runAction={runAction} refreshRoles={data.refreshRoles} onRoleDeleted={data.confirmRoleDeletion} onShowRoleUsers={showRoleUsers} />}
       {activeTab === "groups" && <GroupsPanel groups={data.groups} loading={loading || busyAction === "refresh-groups"} busyAction={busyAction} runAction={runAction} refreshGroups={data.refreshGroups} onGroupDeleted={data.applyGroupDeletion} />}
       {activeTab === "security" && <SecurityPanel busyAction={busyAction} runAction={runAction} currentUserId={currentUserId} />}
     </section>

@@ -69,3 +69,25 @@ it('MAIR-1222 the time of a pill keeps the full colour of the pill (RGAA 3.2)', 
   expect(time).toHaveClass('calendar-event-time');
   expect(time.className).not.toMatch(/opacity/);
 });
+
+it('MAIR-1262: a pending meeting reads in bold on the info surface with a dashed border, a declined one muted and struck through', () => {
+  const meeting = { id: 'm', title: 'Conseil', date: '2026-10-15', startTime: '09:00', endTime: '10:00', category: 'meeting' };
+  const pendingColor = 'border-[1.5px] border-dashed border-[var(--mairie-secondary)] bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)]';
+  const declinedColor = 'border border-[var(--mairie-border)] bg-transparent text-[var(--mairie-muted)]';
+  for (const inline of [false, true]) {
+    const { container, unmount } = render(<EventPill event={{ ...meeting, myParticipation: 'pending', colorClassName: pendingColor }} inline={inline} />);
+    const pill = container.firstElementChild as HTMLElement;
+    for (const name of pendingColor.split(' ')) expect(pill).toHaveClass(name);
+    expect(pill.firstElementChild).toHaveClass('font-bold');
+    expect(screen.getByText('Conseil')).not.toHaveClass('line-through');
+    unmount();
+    const declined = render(<EventPill event={{ ...meeting, myParticipation: 'declined', colorClassName: declinedColor }} inline={inline} />);
+    const declinedPill = declined.container.firstElementChild as HTMLElement;
+    for (const name of declinedColor.split(' ')) expect(declinedPill).toHaveClass(name);
+    expect(declinedPill.firstElementChild).not.toHaveClass('font-bold');
+    expect(screen.getByText('Conseil')).toHaveClass('line-through');
+    declined.unmount();
+  }
+  const accepted = render(<EventPill event={{ ...meeting, myParticipation: 'accepted' }} />);
+  expect((accepted.container.firstElementChild as HTMLElement).firstElementChild).toHaveClass('font-semibold');
+});

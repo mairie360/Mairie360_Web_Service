@@ -13,6 +13,8 @@ export const usersUrlSchema = {
   role: { defaultValue: '', accept: (value: string) => value === '' || /^[1-9]\d{0,8}$/.test(value) },
   sort: urlChoice(['name', '-name'], 'name'),
 };
+/** MAIR-1262: the console moves to the users tab with a role filter in one navigation. */
+export const consoleUrlSchema = { ...administrationUrlSchema, ...usersUrlSchema };
 /** The users read of a page URL state. */
 export function usersQueryOf(state: Record<string, string>): UsersQuery {
   return {

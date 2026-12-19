@@ -185,8 +185,9 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   mockup: « Réunions : » and the three looks of a meeting (below); the categories are named by the statistics
   and the badges of « À venir ».
 - **My participation (MAIR-1122).** A meeting follows my answer to its invitation, in the three views: accepted =
-  solid navy; pending = surface with a dashed navy border; declined = surface, thin navy border and struck-through
-  title (the state is also read by screen readers). The details of a meeting I am invited to show the « Ma
+  solid navy; pending (MAIR-1262) = `mairie-info-surface` background, 1.5 px dashed `mairie-secondary` border and
+  bold `mairie-info-text` text; declined = no background, 1 px `mairie-border` border, `mairie-muted` text and
+  struck-through title (the state is also read by screen readers). The details of a meeting I am invited to show the « Ma
   participation » block (state, « Je décline » / « Je participe »); an answer gives the « Réponse envoyée » toast
   and the pill changes at once, a refusal gives an error toast and keeps the previous state. The legend shows the
   three looks.

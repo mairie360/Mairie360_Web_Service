@@ -74,7 +74,12 @@ La console suit l’artefact validé « Front unique Mairie360 » (epic MAIR-137
   côte (le rôle est obligatoire quand des rôles existent et attribué par `POST /admin/users/{id}/roles` après
   la création), mot de passe temporaire ; pas de téléphone à la création (modifiable dans la fiche).
 - **Rôles** : colonnes Nom (étiquette, l’administrateur en violet), Description, Membres (une lecture d’une
-  ligne par rôle), Actions ; « Nouveau rôle » en bouton contour.
+  ligne par rôle), Actions ; « Nouveau rôle » en bouton contour. Un clic sur un rôle ouvre « Rôle « <nom> » »
+  (MAIR-1262, `Modal` taille `xl`, deux colonnes) : nom, description et modules à gauche, « Membres » à droite
+  (nombre de comptes, puis initiales, nom, service, e-mail et statut des 20 premiers titulaires, lus par
+  `GET /admin/users?role_id=`), et « Voir dans l’onglet Utilisateurs », qui ferme la fenêtre et ouvre l’onglet
+  Utilisateurs filtré sur ce seul rôle. Un nouveau rôle ou un rôle sans titulaire affiche un message à la place
+  de la liste.
 - **Groupes** : cartes en grille de colonnes de 280 px : repère de couleur, nom, nombre de membres et
   avatars (une lecture des membres par groupe), description, « N projets rattachés », « Gérer les membres »
   et « Modifier » (qui ouvrent tous deux le tiroir) ; « Projets sans groupe » porte son compteur en pastille.

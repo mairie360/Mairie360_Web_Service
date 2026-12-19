@@ -3,6 +3,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { RoleModal, roleNameError } from './RoleModal';
+import { administrationApi } from '@/modules/administration/lib/administration-api';
+
+vi.mock('@/modules/administration/lib/administration-api', async (original) => ({
+  ...(await original<typeof import('@/modules/administration/lib/administration-api')>()),
+  administrationApi: { listUsers: vi.fn(async () => ({ users: [], page: 1, page_size: 20, total: 0, total_pages: 0 })) },
+}));
 
 const roles = [{ id: 1, name: 'Admin', description: '', can_be_deleted: false }, { id: 6, name: 'Urbanisme', description: '', can_be_deleted: true }];
 
@@ -54,5 +60,36 @@ describe('RoleModal modules (MAIR-916)', () => {
     const admin = screen.getByLabelText('Administration') as HTMLInputElement;
     expect(admin.checked).toBe(true);
     expect(admin.disabled).toBe(true);
+  });
+});
+
+describe('RoleModal members (MAIR-1262)', () => {
+  it('opens large, titled after the role, with the form on the left and the members on the right', async () => {
+    render(<RoleModal target={roles[1]} roles={roles} saving={false} onClose={vi.fn()} onSave={vi.fn()} onShowUsers={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: 'Rôle « Urbanisme »' });
+    const columns = dialog.querySelector('.role-modal-columns')!;
+    expect(columns.className).toContain('lg:grid-cols-2');
+    expect(columns.children[0].classList.contains('role-modal-details')).toBe(true);
+    expect(columns.children[0].contains(screen.getByLabelText(/Nom du rôle/))).toBe(true);
+    expect(columns.children[1].classList.contains('role-members')).toBe(true);
+    expect(await screen.findByText('Aucun compte n’a ce rôle.')).toBeTruthy();
+    expect(administrationApi.listUsers).toHaveBeenCalledWith({ roleId: 6, pageSize: 20 }, expect.any(AbortSignal));
+    expect(screen.getByText('E-learning')).toBeTruthy();
+    expect(screen.queryByText('Formation')).toBeNull();
+  });
+
+  it('« Voir dans l’onglet Utilisateurs » closes the window, then opens the users of the role', async () => {
+    const calls: string[] = [];
+    const onClose = vi.fn(() => calls.push('close')); const onShowUsers = vi.fn((id: number) => calls.push(`users ${id}`));
+    render(<RoleModal target={roles[1]} roles={roles} saving={false} onClose={onClose} onSave={vi.fn()} onShowUsers={onShowUsers} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Voir dans l’onglet Utilisateurs' }));
+    expect(calls).toEqual(['close', 'users 6']);
+  });
+
+  it('a new role shows a message in place of the members', () => {
+    render(<RoleModal target="new" roles={roles} saving={false} onClose={vi.fn()} onSave={vi.fn()} onShowUsers={vi.fn()} />);
+    expect(screen.getByRole('dialog', { name: 'Nouveau rôle' })).toBeTruthy();
+    expect(screen.getByText('Ce rôle n’a pas encore de membre.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Voir dans l’onglet Utilisateurs' })).toBeNull();
   });
 });

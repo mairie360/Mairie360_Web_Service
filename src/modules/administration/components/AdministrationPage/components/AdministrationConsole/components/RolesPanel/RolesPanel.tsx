@@ -20,13 +20,15 @@ type Deletion =
  * edition (a click on the row, its name or its pencil), and the three cases of the deletion: system role
  * impossible to delete, role still held (warning with the number of accounts), otherwise a confirmation.
  */
-export function RolesPanel({ roles, loading, busyAction, runAction, refreshRoles, onRoleDeleted }: {
+export function RolesPanel({ roles, loading, busyAction, runAction, refreshRoles, onRoleDeleted, onShowRoleUsers }: {
   roles: AdministrationRole[] | null;
   loading: boolean;
   busyAction: string | null;
   runAction: RunAction;
   refreshRoles: () => Promise<void>;
   onRoleDeleted: (roleId: number) => void;
+  /** MAIR-1262: opens the users tab filtered on a role. */
+  onShowRoleUsers?: (roleId: number) => void;
 }) {
   const locked = busyAction !== null;
   const [target, setTarget] = useState<AdministrationRole | "new" | null>(null);
@@ -69,7 +71,8 @@ export function RolesPanel({ roles, loading, busyAction, runAction, refreshRoles
         <RolesTable roles={roles} members={members} loading={loading} locked={locked} selectedId={target && target !== "new" ? target.id : null}
           onOpen={setTarget} onDelete={askDeletion} onRetry={() => void runAction("refresh-roles", "Rôles actualisés.", refreshRoles)} />
       </Panel>
-      <RoleModal target={target} roles={roles ?? []} saving={busyAction === "save-role"} onClose={() => setTarget(null)} onSave={save} />
+      <RoleModal target={target} roles={roles ?? []} saving={busyAction === "save-role"} onClose={() => setTarget(null)} onSave={save}
+        onShowUsers={onShowRoleUsers} />
       {deletion?.kind === "protected" ? (
         <ConfirmModal role="alertdialog" open title="Suppression impossible" destructive={false} confirmLabel="Compris"
           message={`Le rôle « ${deletion.role.name} » est un rôle système : il ne peut pas être supprimé.`}
