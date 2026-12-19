@@ -25,7 +25,8 @@ const EXPECTED = {
   'back-lib-cicd.yml': ['CARGO_REGISTRY_TOKEN', ...BUILD, ...RELEASE_APP],
   'bffs-lib-cicd.yml': BUILD,
   'database_cicd.yml': BUILD,
-  'frontend-cicd.yml': BUILD,
+  // MAIR-1374: the AI part of the RGAA check before release-dev uses the review key.
+  'frontend-cicd.yml': [...REVIEW, ...BUILD],
   'auto-approve.yml': [],
   'frontend-dev-exception.yml': [],
   'gdpr-pr-cicd.yml': REVIEW,

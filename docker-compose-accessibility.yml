@@ -360,6 +360,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       RGAA_AI_MODEL: ${RGAA_AI_MODEL:-}
+      # MAIR-1374: the gate (complete rate by default) and the commit under test (re-judges invalid AI verdicts).
+      RGAA_RATE: ${RGAA_RATE:-}
+      RGAA_REVISION: ${RGAA_REVISION:-}
     volumes:
       - ./cicd-repo/tests/a11y:/engine:ro
       - ./rgaa.yaml:/scope/rgaa.yaml:ro

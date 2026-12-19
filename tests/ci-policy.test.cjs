@@ -37,6 +37,9 @@ test('the reusable workflow receives only its declared named secrets', () => {
   assert.deepEqual(mappings.map(([, name, source]) => [name, source]), [
     ['CODECOV_TOKEN', 'CODECOV_TOKEN'],
     ['N8N_WEBHOOK_SECRET', 'N8N_WEBHOOK_SECRET'],
+    // MAIR-1374: the AI part of the dev RGAA check.
+    ['ANTHROPIC_REVIEW_API_KEY', 'ANTHROPIC_REVIEW_API_KEY'],
+    ['ANTHROPIC_WORKSPACE_ID', 'ANTHROPIC_WORKSPACE_ID'],
   ]);
 });
 
@@ -159,10 +162,14 @@ test('the reusable frontend workflow retains blocking defaults and only declared
       package_name: 'mairie360-front', node_version: '24.22.1', cicd_version: cicdCommit, main_gates: true,
       // MAIR-1388: the comparison with the artifact copy, informative until MAIR-1376.
       design_match_plan: 'design-match/design-match.json', design_match_mode: 'informative',
+      // MAIR-1374: the RGAA engine before release-dev, report only until both fronts pass the threshold.
+      rgaa_dev_gate: 'report',
     },
     secrets: {
       CODECOV_TOKEN: '${{ secrets.CODECOV_TOKEN }}',
       N8N_WEBHOOK_SECRET: '${{ secrets.N8N_WEBHOOK_SECRET }}',
+      ANTHROPIC_REVIEW_API_KEY: '${{ secrets.ANTHROPIC_REVIEW_API_KEY }}',
+      ANTHROPIC_WORKSPACE_ID: '${{ secrets.ANTHROPIC_WORKSPACE_ID }}',
     },
   });
   assert.doesNotMatch(read('.github/workflows/cicd.yml'), /secrets:\s*inherit|continue-on-error:|image_scan_fail_on_findings:|semgrep_fail_on_findings:\s*false/);
