@@ -55,6 +55,11 @@ async function administrationDom(t, { serverPage = false, strict = false, config
   dom.window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   dom.window.ResizeObserver = global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  // The shell's presence socket (MAIR-1483, `usePresenceSocket`) would connect to a host that does not exist: where
+  // its name fails at once (the CI runner) the failed handshake checks the session with a browser `GET /me`, at a moment
+  // that depends on the machine, which the journeys counting the browser reads must not see. Without WebSocket the
+  // shell opens no socket, like the bell gets `inertNotifications`; the socket has its own tests (`tests/mair-818-*`).
+  dom.window.WebSocket = undefined;
   const style = dom.window.document.createElement('style');
   style.textContent = fs.readFileSync(path.join(ROOT, 'src/app/globals.css'), 'utf8'); dom.window.document.head.append(style);
   await bff.start(); front = new FrontHarness({ bff }).install();
