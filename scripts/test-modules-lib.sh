@@ -101,6 +101,46 @@ test_modules_zap_rules() {
   done
 }
 
+# The module whose ZAP pass scans with the administrator session (MAIR-1412): the shell only renders
+# Administration for a session JWT whose `role` claim is `Admin`, so with the user session the spider never reaches
+# the administration pages.
+TEST_MODULES_ADMIN_MODULE="admin"
+
+# test_modules_zap_session <module or "">: exports the session of a ZAP pass for docker-compose-security.yml, from
+# ACCESS_TOKEN (role=user) and ADMIN_ACCESS_TOKEN (role=Admin) of stack_secrets.sh:
+#   ZAP_ACCESS_TOKEN       the access cookie ZAP sends on every request;
+#   ZAP_ADMIN_SECTION_RULE `true` when a second replacer rule sends ADMIN_ACCESS_TOKEN on the dashboard document (where
+#                          the shell renders the Administration button) and the administration pages only, `false`
+#                          otherwise.
+# The `admin` pass sends the administrator session everywhere; the single pass over the whole front (empty module)
+# keeps the user session and turns the second rule on, so its /administration section is scanned rendered too; every
+# other module keeps the user session alone, as before.
+test_modules_zap_session() {
+  local module="$1"
+  if [ -z "${ACCESS_TOKEN:-}" ] || [ -z "${ADMIN_ACCESS_TOKEN:-}" ]; then
+    echo "test_modules_zap_session: ACCESS_TOKEN and ADMIN_ACCESS_TOKEN are signed by stack_secrets.sh" >&2
+    return 1
+  fi
+  if [ -n "$module" ]; then
+    test_modules_route "$module" >/dev/null || return 1
+  fi
+  case "$module" in
+    "")
+      ZAP_ACCESS_TOKEN="$ACCESS_TOKEN"
+      ZAP_ADMIN_SECTION_RULE=true
+      ;;
+    "$TEST_MODULES_ADMIN_MODULE")
+      ZAP_ACCESS_TOKEN="$ADMIN_ACCESS_TOKEN"
+      ZAP_ADMIN_SECTION_RULE=false
+      ;;
+    *)
+      ZAP_ACCESS_TOKEN="$ACCESS_TOKEN"
+      ZAP_ADMIN_SECTION_RULE=false
+      ;;
+  esac
+  export ZAP_ACCESS_TOKEN ZAP_ADMIN_SECTION_RULE
+}
+
 # test_modules_compose_pass <compose file> <service> <label>: one self-contained pass of a stack: up (the published
 # TARGET_IMAGE or a local build), wait for the runner service, its logs, teardown with the volumes. Returns the
 # runner's exit code (1 when the stack did not start). <label> names the pass in every step.

@@ -234,3 +234,77 @@ test('MAIR-1406: the k6 modules together play every journey and keep every thres
     }
   }
 });
+
+/** The claims of a JWT, decoded without checking it (the stack checks the signature). */
+const claimsOf = (token) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+
+/** The replacer rules of the ZAP service of docker-compose-security.yml, `{ index: { key: value } }`. */
+function zapReplacerRules() {
+  const compose = read('docker-compose-security.yml');
+  const command = /- "(-config replacer\.full_list\(0\)[^\n]*)"\n/.exec(compose)?.[1];
+  assert.ok(command, 'the -z option of zap-baseline.py is found');
+  const rules = {};
+  for (const [, index, key, value] of command.replace(/\\\\/g, '\\').matchAll(/-config replacer\.full_list\((\d+)\)\.(\w+)=(\S+)/g)) {
+    (rules[index] ??= {})[key] = value;
+  }
+  return rules;
+}
+
+test('MAIR-1412: stack_secrets.sh signs the user session and an administrator session of the same account', () => {
+  const result = spawnSync('bash', ['-c', 'source ./stack_secrets.sh >/dev/null && printf "%s\\n%s\\n" "$ACCESS_TOKEN" "$ADMIN_ACCESS_TOKEN"'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, JWT_PRIVATE_KEY: '', JWT_PUBLIC_KEY: '' } });
+  assert.equal(result.status, 0, result.stderr);
+  const [user, admin] = result.stdout.trim().split('\n').map(claimsOf);
+  assert.equal(user.sub, '2');
+  assert.equal(user.role, 'user', 'the session of every pass but admin is unchanged');
+  assert.equal(admin.sub, '2', 'init-test.sql gives user 2 the Admin role');
+  assert.equal(admin.role, 'Admin', 'the shell only offers Administration to an Admin claim');
+  for (const claims of [user, admin]) {
+    assert.equal(claims.iss, 'mairie360-core');
+    assert.equal(claims.aud, 'mairie360');
+  }
+});
+
+test('MAIR-1412: the admin ZAP pass gets the administrator session, every other module the user session', () => {
+  const env = { ACCESS_TOKEN: 'user-token', ADMIN_ACCESS_TOKEN: 'admin-token' };
+  const session = (module) => {
+    const result = bash(`test_modules_zap_session "${module}" && echo "$ZAP_ACCESS_TOKEN $ZAP_ADMIN_SECTION_RULE"`, env);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  for (const { id } of SECTIONS) {
+    assert.equal(session(id), id === 'admin' ? 'admin-token false' : 'user-token false', `${id} pass`);
+  }
+  assert.equal(session(''), 'user-token true', 'the single pass: user session, administrator one on its admin section');
+  assert.equal(bash('test_modules_zap_session nope', env).status, 1, 'an unknown module has no session');
+  assert.equal(bash('test_modules_zap_session admin', { ACCESS_TOKEN: '', ADMIN_ACCESS_TOKEN: '' }).status, 1, 'no session without stack_secrets.sh');
+
+  // security_test.sh picks the session of each pass before starting its stack.
+  assert.match(read('security_test.sh'), /zap_pass\(\) \{\n  local module="\$1" rules_dir status\n(  #.*\n)*  test_modules_zap_session "\$module" \|\| return 1\n/);
+});
+
+test('MAIR-1412: ZAP sends the session of the pass, and the administrator one on the admin section of the single pass only', () => {
+  const rules = zapReplacerRules();
+  assert.deepEqual(Object.keys(rules), ['0', '1']);
+  for (const rule of Object.values(rules)) {
+    assert.equal(rule.matchtype, 'REQ_HEADER');
+    assert.equal(rule.matchstr, 'Cookie');
+    assert.equal(rule.regex, 'false');
+  }
+  assert.equal(rules[0].enabled, 'true');
+  assert.equal(rules[0].url, undefined, 'rule 0: every request');
+  assert.match(rules[0].replacement, /^__Host-accessToken=\$\{ZAP_ACCESS_TOKEN:\?/);
+  assert.match(rules[1].enabled, /^\$\{ZAP_ADMIN_SECTION_RULE:\?/);
+  assert.match(rules[1].replacement, /^__Host-accessToken=\$\{ADMIN_ACCESS_TOKEN:\?/);
+  assert.doesNotMatch(read('docker-compose-security.yml'), /replacement=__Host-accessToken=\$\{ACCESS_TOKEN/, 'no pass reads ACCESS_TOKEN directly');
+
+  // The replacer matches the whole URL against the rule's `url` (java.util.regex `matches()`).
+  const url = new RegExp(`^(?:${rules[1].url})$`);
+  const origin = 'http://mairie360-front:5000';
+  for (const path of ['/', '/?_rsc=1', '/administration', '/administration?tab=users', '/administration/', '/administration?_rsc=x']) {
+    assert.ok(url.test(`${origin}${path}`), `${path} gets the administrator session in the single pass`);
+  }
+  for (const path of ['/projets', '/calendrier?x=1', '/messagerie', '/e-learning/lecture', '/parametres', '/administrationx', '/admin/users',
+    '/api/auth/refresh', '/_next/static/chunks/app.js', '/favicon.ico', '/dashboard/bootstrap', '/me']) {
+    assert.ok(!url.test(`${origin}${path}`), `${path} keeps the user session in the single pass`);
+  }
+});
