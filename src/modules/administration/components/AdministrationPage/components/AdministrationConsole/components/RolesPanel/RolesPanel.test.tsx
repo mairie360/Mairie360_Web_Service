@@ -23,7 +23,7 @@ describe('RolesPanel', () => {
     expect(screen.getByRole('dialog', { name: 'Nouveau rôle' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await userEvent.click(screen.getByText('Urbanisme'));
-    expect(screen.getByRole('dialog', { name: 'Modifier le rôle « Urbanisme »' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Rôle « Urbanisme »' })).toBeTruthy();
   });
 
   it('F17: a system role cannot be deleted, a held one warns with its accounts, a free one is confirmed', async () => {

@@ -52,6 +52,22 @@ test.describe('administrator', () => {
     await expect(row).toContainText('Responsable');
   });
 
+  test('MAIR-1262 lists the members of a role and opens the users of that role', async ({ page }) => {
+    await page.getByRole('tab', { name: /Rôles/ }).click();
+    await page.getByRole('button', { name: 'Modifier le rôle Responsable', exact: true }).first().click();
+    const window = page.getByRole('dialog', { name: 'Rôle « Responsable »' });
+    await expect(window.getByRole('heading', { name: 'Membres' })).toBeVisible();
+    const members = window.getByRole('list', { name: 'Membres du rôle' });
+    await expect(members.getByRole('listitem').filter({ hasText: email })).toContainText(fullName);
+    await expect(window.getByText('E-learning')).toBeVisible();
+
+    await window.getByRole('button', { name: 'Voir dans l’onglet Utilisateurs' }).click();
+    await expect(window).toBeHidden();
+    await expect(page.getByRole('tab', { name: /Utilisateurs/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page).toHaveURL(/[?&]role=\d+/);
+    await expect(page.getByRole('row').filter({ hasText: email })).toBeVisible();
+  });
+
   test('reads the security tab: the two-factor policy, the agents and the alerts', async ({ page }) => {
     // MAIR-1383: nothing is written, the policy of the stack stays as seeded.
     await page.getByRole('tab', { name: 'Sécurité' }).click();

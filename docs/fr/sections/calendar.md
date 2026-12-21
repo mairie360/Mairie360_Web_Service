@@ -188,8 +188,9 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   sous la grille suit la maquette : « Réunions : » et les trois aspects d'une réunion (ci-dessous) ; les
   catégories sont nommées par les statistiques et les badges de « À venir ».
 - **Ma participation (MAIR-1122).** Une réunion suit ma réponse à l'invitation, dans les trois vues : je participe
-  = marine plein ; en attente = fond surface et bordure marine en pointillés ; déclinée = fond surface, bordure
-  marine fine et titre barré (l'état est aussi lu par les lecteurs d'écran). La fiche d'une réunion où je suis
+  = marine plein ; en attente (MAIR-1262) = fond `mairie-info-surface`, bordure pointillée `mairie-secondary` de
+  1,5 px et texte `mairie-info-text` en gras ; déclinée = pas de fond, bordure `mairie-border` de 1 px, texte
+  `mairie-muted` et titre barré (l'état est aussi lu par les lecteurs d'écran). La fiche d'une réunion où je suis
   invité affiche le bloc « Ma participation » (état, « Je décline » / « Je participe ») ; la réponse donne le
   toast « Réponse envoyée » et la pastille change aussitôt, un refus donne un toast d'erreur et garde l'état
   précédent. La légende montre les trois aspects.

@@ -1,8 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { AdministrationConsole } from './AdministrationConsole';
 
+vi.mock('@/modules/administration/lib/administration-api', async (original) => ({
+  ...(await original<typeof import('@/modules/administration/lib/administration-api')>()),
+  administrationApi: { listUsers: vi.fn(async () => ({ users: [], page: 1, page_size: 20, total: 0, total_pages: 0 })) },
+}));
 vi.mock('./use-administration-data', () => ({ useAdministrationData: () => ({
   roles: [{ id: 9, name: 'Agent', description: '', can_be_deleted: true }], groups: null, loading: false, busyAction: null,
   refreshFailure: null, loadError: null, actionError: null, notice: null, authRequired: false, clearNotice: vi.fn(), clearActionError: vi.fn(),
@@ -26,5 +31,19 @@ describe('AdministrationConsole', () => {
     expect(screen.queryByRole('heading', { name: 'Utilisateurs' })).toBeNull();
     expect(screen.queryByText(/Sessions actives/)).toBeNull();
     expect(screen.getByRole('table', { name: 'Utilisateurs' })).toBeTruthy();
+  });
+
+  it('MAIR-1262 « Voir dans l’onglet Utilisateurs » of a role opens the users tab filtered on that role alone', async () => {
+    window.history.replaceState(null, '', '/administration?tab=roles&usersSearch=dupont&status=invited&usersPage=3');
+    render(<AdministrationConsole />);
+    await userEvent.click(await screen.findByText('Agent'));
+    expect(screen.getByRole('dialog', { name: 'Rôle « Agent »' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Voir dans l’onglet Utilisateurs' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const params = new URLSearchParams(window.location.search);
+    expect(Object.fromEntries(params)).toEqual({ role: '9' });
+    expect(screen.getByRole('tab', { name: /Utilisateurs/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('table', { name: 'Utilisateurs' })).toBeTruthy();
+    window.history.replaceState(null, '', '/');
   });
 });

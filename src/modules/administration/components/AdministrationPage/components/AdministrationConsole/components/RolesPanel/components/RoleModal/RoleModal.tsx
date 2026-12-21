@@ -4,6 +4,7 @@ import { Checkbox, FormActions, Modal, TextArea, TextField } from "@mairie360/li
 
 import { MODULE_LABELS, ROLE_MODULES, type AdministrationRole, type RoleModule } from '@/modules/administration/lib/administration-api';
 import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from '@/modules/administration/lib/text-constraints';
+import { RoleMembers } from './components/RoleMembers';
 
 export interface RoleDraft { name: string; description: string; can_be_deleted: boolean; modules: RoleModule[] }
 
@@ -27,6 +28,8 @@ export interface RoleModalProps {
   saving: boolean;
   onClose: () => void;
   onSave: (draft: RoleDraft) => Promise<boolean>;
+  /** MAIR-1262: « Voir dans l'onglet Utilisateurs » (the window is closed first). */
+  onShowUsers?: (roleId: number) => void;
 }
 
 /**
@@ -35,8 +38,10 @@ export interface RoleModalProps {
  * « Modifications non enregistrées »; errors under the field keep the modal open; Entrée saves, Échap or
  * « Annuler » closes without saving. A system role (Administrateur) cannot be renamed or unprotected (MAIR-678).
  * « Modules accessibles » (MAIR-916): the modules of the navigation its holders open; the Admin role keeps Administration.
+ * MAIR-1262 (F15.1 to F16.4): the window is large (size xl) and in two columns: the form on the left, the holders of the
+ * role on the right (`RoleMembers`), with a way to the users list filtered on the role.
  */
-export function RoleModal({ target, roles, saving, onClose, onSave }: RoleModalProps) {
+export function RoleModal({ target, roles, saving, onClose, onSave, onShowUsers }: RoleModalProps) {
   const initial: RoleDraft = target && target !== "new"
     ? { name: target.name, description: target.description, can_be_deleted: target.can_be_deleted !== false, modules: (target.modules ?? []) as RoleModule[] }
     : { name: "", description: "", can_be_deleted: true, modules: DEFAULT_MODULES };
@@ -64,26 +69,31 @@ export function RoleModal({ target, roles, saving, onClose, onSave }: RoleModalP
     if (await onSave({ ...draft, name: draft.name.trim(), description: draft.description.trim() })) onClose();
   };
   return (
-    <Modal open title={creating ? "Nouveau rôle" : `Modifier le rôle « ${target.name} »`} size="m" onClose={onClose} initialFocusRef={nameRef}>
-      <form className="space-y-4" noValidate onSubmit={(event) => void submit(event)}>
-        <TextField ref={nameRef} id="role-name" label="Nom du rôle" required maxLength={NAME_MAX_LENGTH} value={draft.name} disabled={system}
-          error={error ?? undefined} hint={system ? "Le rôle Administrateur est indispensable à la console : il ne peut pas être renommé." : undefined}
-          onChange={(event) => { setDraft({ ...draft, name: event.target.value }); setError(null); }} />
-        <TextArea id="role-description" label="Description" maxLength={DESCRIPTION_MAX_LENGTH} value={draft.description}
-          onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
-        <Checkbox label="Rôle système (ne peut pas être supprimé)" checked={!draft.can_be_deleted} disabled={system}
-          onChange={(event) => setDraft({ ...draft, can_be_deleted: !event.target.checked })} />
-        <fieldset className="space-y-2" aria-describedby="role-modules-hint">
-          <legend className="text-sm font-medium">Modules accessibles</legend>
-          <p id="role-modules-hint" className="text-sm text-muted-foreground">Les modules affichés dans la navigation des agents qui ont ce rôle.</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {ROLE_MODULES.map((module) => (
-              <Checkbox key={module} label={MODULE_LABELS[module]} checked={draft.modules.includes(module)}
-                disabled={adminRole && module === "admin"}
-                onChange={(event) => toggleModule(module, event.target.checked)} />
-            ))}
+    <Modal open title={creating ? "Nouveau rôle" : `Rôle « ${target.name} »`} size="xl" onClose={onClose} initialFocusRef={nameRef}>
+      <form className="space-y-5" noValidate onSubmit={(event) => void submit(event)}>
+        <div className="role-modal-columns grid gap-6 lg:grid-cols-2">
+          <div className="role-modal-details min-w-0 space-y-4">
+            <TextField ref={nameRef} id="role-name" label="Nom du rôle" required maxLength={NAME_MAX_LENGTH} value={draft.name} disabled={system}
+              error={error ?? undefined} hint={system ? "Le rôle Administrateur est indispensable à la console : il ne peut pas être renommé." : undefined}
+              onChange={(event) => { setDraft({ ...draft, name: event.target.value }); setError(null); }} />
+            <TextArea id="role-description" label="Description" maxLength={DESCRIPTION_MAX_LENGTH} value={draft.description}
+              onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+            <Checkbox label="Rôle système (ne peut pas être supprimé)" checked={!draft.can_be_deleted} disabled={system}
+              onChange={(event) => setDraft({ ...draft, can_be_deleted: !event.target.checked })} />
+            <fieldset className="space-y-2" aria-describedby="role-modules-hint">
+              <legend className="text-sm font-medium">Modules accessibles</legend>
+              <p id="role-modules-hint" className="text-sm text-muted-foreground">Les modules affichés dans la navigation des agents qui ont ce rôle.</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ROLE_MODULES.map((module) => (
+                  <Checkbox key={module} label={MODULE_LABELS[module]} checked={draft.modules.includes(module)}
+                    disabled={adminRole && module === "admin"}
+                    onChange={(event) => toggleModule(module, event.target.checked)} />
+                ))}
+              </div>
+            </fieldset>
           </div>
-        </fieldset>
+          <RoleMembers roleId={creating ? null : target.id} onShowUsers={onShowUsers && ((roleId) => { onClose(); onShowUsers(roleId); })} />
+        </div>
         <FormActions busy={saving} saveDisabled={!creating && !dirty} saveLabel={creating ? "Créer le rôle" : "Enregistrer"} onCancel={onClose}
           status={creating ? undefined : dirty ? "Modifications non enregistrées" : "Aucune modification à enregistrer."} />
       </form>
