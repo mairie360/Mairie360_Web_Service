@@ -868,7 +868,7 @@ states:
       - click: { role: button, name: Supprimer ce groupe }
       - wait_for: { role: alertdialog }
   # Security tab (MAIR-1383): the two-factor policy, the second factor of the agents and the security alerts.
-  - id: security
+  - id: admin-security
     as: admin
     route: /administration
     steps:
