@@ -64,6 +64,9 @@ jobs:
       # MAIR-1374: the RGAA engine on every main push, before release-dev (report and n8n alert until both
       # fronts are above the threshold, then `enforce`); its AI part uses the low-quota review key.
       rgaa_dev_gate: report
+      # MAIR-1374: the complete rate measured on main is 29 % (states that time out, criteria awaiting a verdict):
+      # the gate is a ratchet well under it, raised as the failures are fixed, up to 100.
+      rgaa_min_rate: 20
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

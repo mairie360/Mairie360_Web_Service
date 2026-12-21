@@ -164,6 +164,7 @@ test('the reusable frontend workflow retains blocking defaults and only declared
       design_match_plan: 'design-match/design-match.json', design_match_mode: 'informative',
       // MAIR-1374: the RGAA engine before release-dev, report only until both fronts pass the threshold.
       rgaa_dev_gate: 'report',
+      rgaa_min_rate: 20,
     },
     secrets: {
       CODECOV_TOKEN: '${{ secrets.CODECOV_TOKEN }}',
