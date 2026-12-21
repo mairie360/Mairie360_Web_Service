@@ -211,4 +211,23 @@ describe('ProjectTasksTab (MAIR-859)', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: /Statut/ }), 'todo');
     expect(screen.queryByRole('button', { name: 'Tâches terminées (2)' })).toBeNull();
   });
+
+  it('MAIR-1501 F34: the « Terminé » filter lists the completed task without the « Aucune tâche ne correspond » message; the message stays when nothing matches', async () => {
+    const user = userEvent.setup();
+    const devis = fixtures.projectTask({ id: 'task-8', title: 'Devis signé', status: 'done', completed: true });
+    vi.mocked(getArchivedTasks).mockReset().mockResolvedValue(fixtures.archivedTasks([devis]));
+    render(<ProjectPage {...props({ project: { ...fixtures.projectListItem(), tasks: { total: 3, completed: 1, active: 2, archived: 1 } } })} />);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Statut/ }), 'done');
+    // While the completed tasks are read, and once they are listed, the board's empty state does not contradict them.
+    expect(screen.queryByText('Aucune tâche ne correspond aux filtres')).toBeNull();
+    const list = await screen.findByRole('list', { name: 'Liste des tâches terminées' });
+    expect(within(list).getByRole('button', { name: 'Devis signé' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tâches terminées (1)' })).toBeTruthy();
+    expect(screen.queryByText('Aucune tâche ne correspond aux filtres')).toBeNull();
+
+    // No task, completed or not, matches: the message is back.
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher une tâche' }), 'introuvable');
+    expect(screen.getByText('Aucune tâche ne correspond aux filtres')).toBeTruthy();
+  });
 });

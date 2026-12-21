@@ -92,6 +92,10 @@ export function ProjectTasksTab({
   const completedListed = !filters.status || completedForced;
   const completed = useArchivedTasks(project.id, completedOpen || completedForced, project);
   const completedShown = completed.tasks.filter((task) => filters.matches(task, 'done'));
+  // The board is empty under the filters, but the completed tasks listed below may match them (or still be read):
+  // « Aucune tâche ne correspond » is said only when no task, completed or not, matches.
+  const completedMayMatch = project.tasks.archived > 0 && completedListed && (completedOpen || completedForced)
+    && (completed.loading || Boolean(completed.error) || completedShown.length > 0 || completed.hasNextPage);
   const completedHeadingRef = React.useRef<HTMLButtonElement>(null);
   const showCompleted = () => {
     setCompletedOpen(true);
@@ -150,7 +154,7 @@ export function ProjectTasksTab({
 
       {/* MAIR-1134 (C8): the view fades and rises in when it changes (260 ms, none under prefers-reduced-motion). */}
       <div key={view} className="m360-view-enter">
-      {filters.active && items.length === 0 ? (
+      {filters.active && items.length === 0 && !completedMayMatch ? (
         <TaskFiltersEmptyState onReset={filters.reset} />
       ) : view === 'board' ? (
         <TaskBoard
