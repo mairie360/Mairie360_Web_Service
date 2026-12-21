@@ -4,7 +4,8 @@ COMPOSE_FILE="docker-compose-security.yml"
 SERVICE_NAME="security-scan"
 
 # Fresh Ed25519 key pair for this run (MAIR-680): Core signs the session JWTs with it, the other
-# services only get the public key; ACCESS_TOKEN (sub=2, 4 hours) is signed like Core signs it.
+# services only get the public key; ACCESS_TOKEN (sub=2, role=user) and ADMIN_ACCESS_TOKEN (sub=2, role=Admin,
+# MAIR-1412), 4 hours, are signed like Core signs them.
 # Nothing is committed.
 # shellcheck source=stack_secrets.sh
 source ./stack_secrets.sh || exit 1
@@ -18,6 +19,8 @@ source ./scripts/test-modules-lib.sh || exit 1
 # pass over the whole front, with .zap/rules.tsv as is.
 zap_pass() {
   local module="$1" rules_dir status
+  # MAIR-1412: the session ZAP sends in this pass (the administrator one for the `admin` module).
+  test_modules_zap_session "$module" || return 1
   if [ -z "$module" ]; then
     unset ZAP_RULES_FILE
     test_modules_compose_pass "$COMPOSE_FILE" "$SERVICE_NAME" "whole front"

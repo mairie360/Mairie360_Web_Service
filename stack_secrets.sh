@@ -11,8 +11,9 @@
 # committed key or token would be valid anywhere it was reused.
 #
 # Exports JWT_PRIVATE_KEY (for the auth service only), JWT_PUBLIC_KEY, TOTP_ENCRYPTION_KEY,
-# INTERNAL_API_TOKEN, COMPLIANCE_API_TOKEN and ACCESS_TOKEN (`sub=2`, the user init-test.sql gives the Admin role, valid
-# 4 hours), and defines sign_jwt. Needs openssl 3.
+# INTERNAL_API_TOKEN, COMPLIANCE_API_TOKEN, ACCESS_TOKEN (`sub=2`, the user init-test.sql gives the Admin role,
+# signed with `role=user`, valid 4 hours) and ADMIN_ACCESS_TOKEN (the same user signed with `role=Admin`, MAIR-1412),
+# and defines sign_jwt. Needs openssl 3.
 
 if [ -z "${JWT_PRIVATE_KEY:-}" ] || [ -z "${JWT_PUBLIC_KEY:-}" ]; then
     JWT_PRIVATE_KEY="$(openssl genpkey -algorithm ed25519 2>/dev/null)" || return 1
@@ -85,3 +86,8 @@ sign_jwt() {
 
 ACCESS_TOKEN="$(sign_jwt 2 user 14400)" || return 1
 export ACCESS_TOKEN
+
+# MAIR-1412: the same account with the role its JWT carries in the stack (`Admin`). The shell only renders
+# Administration for an `Admin` claim, so ZAP needs this session to reach and render the administration pages.
+ADMIN_ACCESS_TOKEN="$(sign_jwt 2 Admin 14400)" || return 1
+export ADMIN_ACCESS_TOKEN
