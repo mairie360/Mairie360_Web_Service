@@ -5,7 +5,7 @@ import { Modal, Panel, Tabs, tabsIds, type TabItem } from '@mairie360/lib-compon
 import { addProjectComment, getBffProjectErrorMessage } from '@/modules/projects/lib/bffProjectClient';
 import { Activity, CalendarRange, FileText, LayoutGrid, ListChecks, Users } from 'lucide-react';
 import { projectTabFromSearch, writeProjectLocation, type ProjectTab } from '@/modules/projects/lib/projectDeepLink';
-import { getProjectNumber, isProjectReopenable } from '../../project-card-meta';
+import { getProjectNumber, isProjectReadOnly, isProjectReopenable } from '../../project-card-meta';
 import { canManageWorkflow, type ProjectWorkflowPort, type ProjectWorkflowSnapshot } from '@/modules/projects/lib/projectWorkflow';
 import { projectToFormState, taskStatusOptions as taskStatusChoices, type FilterOption, type ProjectFormState, type TaskFormState } from '@/modules/projects/lib/projectPageState';
 import type { Project, ProjectStatus, ProjectTask, ProjectTaskDraft } from '@/modules/projects/types/project';
@@ -362,7 +362,8 @@ export function ProjectPage({
           error={activityFeed.error}
           onRetry={activityFeed.retry}
           onPageChange={setActivityPage}
-          onPublish={project.permissions?.canView !== false ? publishComment : undefined}
+          // A closed project is read-only: its comments stay readable, the composer comes back when it is reopened.
+          onPublish={project.permissions?.canView !== false && !isProjectReadOnly(project) ? publishComment : undefined}
           publishing={publishing}
           publishError={publishError}
         />

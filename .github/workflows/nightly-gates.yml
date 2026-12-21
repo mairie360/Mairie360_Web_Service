@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mairie360/CICD
-          ref: 6fe39109bc91c98603a26e16c0fb083482428e57 # v6.6.0
+          ref: de170bcf9c9fe9f8d04619fad3be559256ec3606 # v6.7.0
           path: cicd-repo
           sparse-checkout: actions
       - id: check
@@ -54,11 +54,11 @@ jobs:
       contents: read
       packages: write
       actions: read
-    uses: mairie360/CICD/.github/workflows/promote-staging.yml@6fe39109bc91c98603a26e16c0fb083482428e57 # v6.6.0
+    uses: mairie360/CICD/.github/workflows/promote-staging.yml@de170bcf9c9fe9f8d04619fad3be559256ec3606 # v6.7.0
     with:
       stack: fronts
       package_name: mairie360-front
-      cicd_version: "6fe39109bc91c98603a26e16c0fb083482428e57" # v6.6.0
+      cicd_version: "de170bcf9c9fe9f8d04619fad3be559256ec3606" # v6.7.0
       sha: ${{ needs.check.outputs.sha }}
       dry_run: true
     secrets:
@@ -70,11 +70,11 @@ jobs:
       contents: write
       packages: write
       actions: read
-    uses: mairie360/CICD/.github/workflows/promote-prod.yml@6fe39109bc91c98603a26e16c0fb083482428e57 # v6.6.0
+    uses: mairie360/CICD/.github/workflows/promote-prod.yml@de170bcf9c9fe9f8d04619fad3be559256ec3606 # v6.7.0
     with:
       stack: fronts
       package_name: mairie360-front
-      cicd_version: "6fe39109bc91c98603a26e16c0fb083482428e57" # v6.6.0
+      cicd_version: "de170bcf9c9fe9f8d04619fad3be559256ec3606" # v6.7.0
       sha: ${{ needs.check.outputs.sha }}
       dry_run: true
     secrets:

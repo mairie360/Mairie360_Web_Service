@@ -9,7 +9,7 @@ import { EventPill } from './EventPill';
 it('exposes an event as a keyboard action only when an owner can handle selection', async () => {
   const event = { id: 1, title: 'Conseil', date: '2026-10-15', startTime: '09:00', endTime: '10:00' }; const onClick = vi.fn();
   const { container, rerender } = render(<EventPill event={event} onClick={onClick} />);
-  screen.getByRole('button', { name: /Conseil/ }).focus(); await userEvent.keyboard('{Enter} '); expect(onClick).toHaveBeenCalledTimes(2); expect(onClick).toHaveBeenLastCalledWith(event); expect((await axe(container)).violations).toEqual([]);
+  screen.getByRole('button', { name: /Conseil/ }).focus(); await userEvent.keyboard('{Enter} '); expect(onClick).toHaveBeenCalledTimes(2); expect(onClick).toHaveBeenLastCalledWith(event, undefined); expect((await axe(container)).violations).toEqual([]);
   rerender(<EventPill event={event} showTime={false} />); expect(screen.queryByRole('button')).not.toBeInTheDocument(); expect(screen.getByText('Conseil')).toBeVisible();
 });
 
@@ -33,7 +33,7 @@ it('MAIR-935: an event outside the search fades to 30 % and stays clickable', as
   expect(pill).toHaveAttribute('data-dimmed', 'true');
   expect(pill).toHaveClass('opacity-30');
   await userEvent.click(pill);
-  expect(onClick).toHaveBeenCalledWith(event);
+  expect(onClick).toHaveBeenCalledWith(event, undefined);
 });
 
 it('MAIR-1122: a meeting shows and announces my answer, struck through once declined; other categories do not', () => {
@@ -68,4 +68,12 @@ it('MAIR-1222 the time of a pill keeps the full colour of the pill (RGAA 3.2)', 
   const time = screen.getByText('14:00 – 15:00');
   expect(time).toHaveClass('calendar-event-time');
   expect(time.className).not.toMatch(/opacity/);
+});
+
+it('MAIR-1498: the pill hands the day it is drawn on to the click, so a recurring event opens on that occurrence', async () => {
+  const onClick = vi.fn();
+  const event = { id: 3, title: 'Réunion hebdo', date: '2027-02-03', recurrence: { frequency: 'weekly' as const, interval: 1 } };
+  render(<EventPill event={event} day={new Date(2027, 1, 17)} onClick={onClick} />);
+  await userEvent.click(screen.getByRole('button', { name: /Réunion hebdo/ }));
+  expect(onClick).toHaveBeenCalledWith(event, new Date(2027, 1, 17));
 });

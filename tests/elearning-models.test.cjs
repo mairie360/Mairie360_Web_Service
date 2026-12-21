@@ -56,8 +56,8 @@ test('MAIR-608 author form values are trimmed and edited immutably', () => {
   const chapter = form.createEmptyCourseChapter();
   assert.equal(chapter.contents.length, 1);
   assert.equal(chapter.contents[0].required, true);
-  const normalized = form.normalizeCourseFormValues({ title: ' T ', subtitle: ' ', description: ' D ', category: ' C ', statusValue: 'x', instructor: '', duration: ' 1 h ', deadline: '', requirement: 'none', level: 'none',
-    chapters: [{ ...chapter, title: ' Ch ', duration: ' 5 ', contents: [{ ...chapter.contents[0], title: ' R ', fileName: ' ', href: ' https://x ' }] }] });
+  const normalized = form.normalizeCourseFormValues({ title: ' T ', subtitle: ' ', description: ' D ', category: ' C ', statusValue: 'x', instructor: '', deadline: '', requirement: 'none', level: 'none',
+    chapters: [{ ...chapter, title: ' Ch ', contents: [{ ...chapter.contents[0], title: ' R ', fileName: ' ', href: ' https://x ' }] }] });
   assert.equal(normalized.title, 'T');
   assert.equal(normalized.chapters[0].title, 'Ch');
   assert.equal(normalized.chapters[0].contents[0].fileName, undefined);
@@ -205,8 +205,8 @@ test('MAIR-1143 the top card resumes the most advanced course in progress, else 
 
 test('MAIR-932 / MAIR-703 the course form is checked before it is sent', () => {
   const values = form.normalizeCourseFormValues({
-    title: '', subtitle: '', description: ' ', category: '', statusValue: 'not-started', instructor: '', duration: '', deadline: '',
-    requirement: 'none', level: 'none', chapters: [{ id: 'c', title: 'C', duration: '', contents: [
+    title: '', subtitle: '', description: ' ', category: '', statusValue: 'not-started', instructor: '', deadline: '',
+    requirement: 'none', level: 'none', chapters: [{ id: 'c', title: 'C', contents: [
       { id: 'ok', title: 'Guide', type: 'link', href: 'https://www.cnil.fr' },
       { id: 'local', title: 'Local', type: 'link', href: '/documents/a.pdf' },
       { id: 'js', title: 'Script', type: 'link', href: 'javascript:alert(1)' },
@@ -215,7 +215,8 @@ test('MAIR-932 / MAIR-703 the course form is checked before it is sent', () => {
     ] }],
   });
   const errors = form.validateCourseForm(values);
-  assert.ok(errors.title && errors.description && errors.duration);
+  assert.ok(errors.title && errors.description);
+  assert.equal('duration' in errors, false);
   // MAIR-703: the E-learning API stores absolute https:// links only (a path of the site is refused too).
   // A new PDF whose file was not sent is refused too (its typed name is not a file).
   assert.deepEqual(Object.keys(errors.links), ['local', 'js', 'http', 'file']);
@@ -322,4 +323,32 @@ test('MAIR-1322 a new PDF or video is saved only with the key of its uploaded fi
   assert.equal(upload.courseFileError('video', file('a.mp4', 'video/mp4', 500 * 1024 * 1024 + 1)), 'La vidéo dépasse 500 Mo.');
   assert.equal(upload.isUploadedContentType('video'), true);
   assert.equal(upload.isUploadedContentType('audio'), false);
+});
+
+test('MAIR-1500 a course is valid without a total duration nor a chapter duration', () => {
+  const values = {
+    ...catalog.getCourseFormValues(), title: 'Accueil', description: 'Présentation',
+    chapters: [{ id: 'c', title: 'Chapitre', contents: [{ id: 'r', title: 'Guide', type: 'link', href: 'https://www.cnil.fr' }] }],
+  };
+  const errors = form.validateCourseForm(form.normalizeCourseFormValues(values));
+  assert.equal(form.hasCourseFormErrors(errors), false);
+  assert.equal(form.firstErrorFieldId(errors), undefined);
+});
+
+test('MAIR-1500 the form neither reads nor sends the computed durations, the resource duration stays', () => {
+  const stored = {
+    id: '7', title: 'RGPD', description: 'D', duration: '25 min', details: { title: 'RGPD', description: 'D', duration: '25 min', chapters: [
+      { id: '3', title: 'C', duration: '25 min', contents: [{ id: '4', title: 'Vidéo', type: 'video', duration: '25 min', durationSeconds: 1500 }] },
+    ] },
+  };
+  const values = catalog.getCourseFormValues(stored);
+  assert.equal('duration' in values, false);
+  assert.equal('duration' in values.chapters[0], false);
+  assert.equal(values.chapters[0].contents[0].duration, '25 min');
+  const sent = catalog.buildCourseFromFormValues(values);
+  assert.equal('duration' in sent.details.chapters[0], false);
+  assert.equal(sent.details.duration, undefined);
+  assert.equal(sent.details.chapters[0].contents[0].duration, '25 min');
+  const fresh = catalog.buildCourseFromFormValues(catalog.getCourseFormValues());
+  assert.equal(fresh.duration, undefined);
 });
