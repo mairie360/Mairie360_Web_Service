@@ -136,6 +136,8 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       setSelectedEventState((current) =>
         String(current?.id) === String(detail.id) ? { ...current, ...detail } : current,
       );
+      // The detail may move the series dates or its recurrence: resolve the clicked day again against it.
+      if (day) setSelectedOccurrence(getEventOccurrenceStartDate({ ...event, ...detail }, day));
     }, (detailError: unknown) => {
       if (stillSelected()) setMutationError(formatCalendarApiError(detailError));
     });
