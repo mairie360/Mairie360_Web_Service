@@ -1,4 +1,5 @@
 import { calendarToday } from './date-utils';
+import { getEventOccurrenceStartDate } from '@/modules/calendar/components/CalendarPage/calendar-date';
 import { subscribePageReturn } from "@mairie360/lib-components/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePageUrlState } from '@/lib/use-page-url-state';
@@ -83,8 +84,11 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   const [selectedEvent, setSelectedEventState] = useState<CalendarEventItem | null>(null);
   const eventSelectionRevision = useRef(0);
   const eventDetailRef = useRef<AbortController | null>(null);
+  // The day the opened event was clicked on (start of its occurrence): the series keeps its own start in `date`.
+  const [selectedOccurrence, setSelectedOccurrence] = useState<Date | null>(null);
   const setSelectedEvent = useCallback((event: CalendarEventItem | null) => {
     eventSelectionRevision.current += 1;
+    setSelectedOccurrence(null);
     // Closing or switching events cancels the previous detail read (MAIR-557).
     eventDetailRef.current?.abort();
     setSelectedEventState(event);
@@ -118,10 +122,11 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   useEffect(() => { peopleRef.current = people; }, [people]);
   // MAIR-557: the period lists no longer carry the rights, so an opened event is shown at once
   // and completed by its detail read. Only the still-selected event receives that answer.
-  const openEvent = useCallback((event: CalendarEventItem) => {
+  const openEvent = useCallback((event: CalendarEventItem, day?: Date) => {
     // Actions come from the detail read only: rights an older list still carries are not shown before it,
     // nor kept when it is refused.
     setSelectedEvent({ ...event, canEdit: undefined, canDelete: undefined, canValidate: undefined });
+    setSelectedOccurrence(day ? getEventOccurrenceStartDate(event, day) : null);
     const controller = new AbortController();
     eventDetailRef.current = controller;
     const selection = eventSelectionRevision.current;
@@ -294,7 +299,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     if (loading || readError || !link.eventId) return;
 
     const linkedEvent = events.find((event) => String(event.id) === link.eventId);
-    if (linkedEvent) openEvent(linkedEvent);
+    if (linkedEvent) openEvent(linkedEvent, navigationDateRef.current);
     setLink({ ready: true, eventId: null });
   }, [readError, events, link.eventId, loading, openEvent]);
 
@@ -411,10 +416,10 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     }
   };
 
-  const handleEventClick = (event: unknown) => {
+  const handleEventClick = (event: unknown, day?: Date) => {
     setFeedback(null);
     setMutationError(null);
-    openEvent(event as CalendarEventItem);
+    openEvent(event as CalendarEventItem, day);
   };
 
   const handleSaveEvent = async (updatedEventPayload: unknown) => {
@@ -608,6 +613,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     readError,
     selectedDate,
     selectedEvent,
+    selectedOccurrence,
     setCreateModalOpen,
     setSelectedEvent,
     setView,

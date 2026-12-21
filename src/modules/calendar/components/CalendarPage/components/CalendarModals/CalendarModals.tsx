@@ -11,7 +11,7 @@ export const CalendarModals = ({ calendar }: { calendar: Calendar }) => (
     <ValidatedCreateEventModal isOpen={calendar.createModalOpen} people={calendar.people} categories={calendar.categories} initialValues={calendar.createInitialValues}
       title="Nouvel événement" cancelLabel="Annuler" submitLabel="Enregistrer"
       onCancel={() => calendar.setCreateModalOpen(false)} onCreate={calendar.handleCreateEvent} saving={calendar.saving} error={calendar.mutationError} />
-    <ValidatedEventDetailsModal isOpen={Boolean(calendar.selectedEvent)} event={calendar.selectedEvent} people={calendar.people} categories={calendar.categories}
+    <ValidatedEventDetailsModal isOpen={Boolean(calendar.selectedEvent)} event={calendar.selectedEvent} occurrenceDate={calendar.selectedOccurrence} people={calendar.people} categories={calendar.categories}
       canEdit={Boolean(calendar.selectedEvent?.canEdit) && !calendar.saving} canDelete={Boolean(calendar.selectedEvent?.canDelete) && !calendar.saving}
       canValidate={Boolean(calendar.selectedEvent?.canValidate) && !calendar.saving}
       closeLabel="Fermer" editLabel="Modifier" deleteLabel="Supprimer" cancelLabel="Annuler" saveLabel="Enregistrer"

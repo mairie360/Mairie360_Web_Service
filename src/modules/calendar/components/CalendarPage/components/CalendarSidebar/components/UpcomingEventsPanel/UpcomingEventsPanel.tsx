@@ -56,7 +56,7 @@ export const UpcomingEventsPanel = ({
             const people = (event.assignees ?? []).map((person) => ({ name: String(person.name) }));
             return (
               <li key={`${event.id}-${date.getTime()}`}>
-                <button type="button" onClick={() => onEventClick?.(event)} disabled={!onEventClick}
+                <button type="button" onClick={() => onEventClick?.(event, date)} disabled={!onEventClick}
                   className={joinClasses('calendar-upcoming-item flex w-full flex-col gap-1.5 rounded-[10px] border border-transparent bg-[var(--mairie-surface-raised)] px-3 py-2.5 text-left transition-colors',
                     'hover:border-[var(--mairie-control-border)] hover:bg-[var(--mairie-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mairie-accent)]/30 disabled:cursor-default')}>
                   <span className="flex min-w-0 items-center justify-between gap-2">
