@@ -186,4 +186,19 @@ describe('EventDetailsModal component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(handleSave).toHaveBeenLastCalledWith(expect.objectContaining({ visibility: 'private' }));
   });
+
+  it('MAIR-1498: opened on the third occurrence it shows that date, and editing keeps the series start', () => {
+    const handleSave = vi.fn();
+    const series = { ...event, date: '2027-02-03', endDate: '2027-02-03', recurrence: { frequency: 'weekly' as const, interval: 1, daysOfWeek: [], endsOn: '2027-02-17' } };
+    render(<EventDetailsModal isOpen event={series} occurrenceDate={new Date(2027, 1, 17)} people={people} onClose={vi.fn()} onSave={handleSave} />);
+
+    expect(screen.getByText(/^Mercredi 17 février 2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/3 février 2027/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    expect(document.getElementById('event-date')).toHaveAccessibleName(expect.stringMatching(/mercredi 3 février 2027/));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({ date: '03-02-2027', endDate: '03-02-2027' }));
+  });
 });

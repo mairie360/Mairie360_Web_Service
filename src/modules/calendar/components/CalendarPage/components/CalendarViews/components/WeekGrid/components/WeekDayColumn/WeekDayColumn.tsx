@@ -17,7 +17,7 @@ export interface WeekDayColumnProps {
   today: boolean;
   nowTop: number;
   onSelectSlot?: (date: Date, time: string) => void;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
   onShowDay?: (date: Date) => void;
 }
 
@@ -69,6 +69,7 @@ export const WeekDayColumn = ({ date, events, hours, visibleStartMinutes, visibl
         <React.Fragment key={`${event.id}-${dateKey(date)}-${range.startMinutes}`}>
           <EventPill
             event={event}
+            day={date}
             onClick={onEventClick}
             compact
             short={range.endMinutes - range.startMinutes <= 60}
