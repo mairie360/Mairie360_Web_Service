@@ -28,10 +28,9 @@ export const CourseChapterEditor = ({
       <DeleteButton size="s" aria-label={`Supprimer le chapitre ${chapterIndex + 1}`} disabled={!removable} onClick={onRemove} />
     </div>
 
-    <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+    <div className="mt-3 grid gap-3">
       <TextField id={`chapter-title-${chapter.id}`} label="Titre du chapitre" required error={fieldErrors[`chapter-title-${chapter.id}`]} value={chapter.title} onChange={(event) => onChange({ title: event.target.value })} />
-      <TextField id={`chapter-duration-${chapter.id}`} label="Durée" placeholder="30 min" required value={chapter.duration} onChange={(event) => onChange({ duration: event.target.value })} />
-      <TextArea id={`chapter-description-${chapter.id}`} className="sm:col-span-2" label="Description du chapitre" error={fieldErrors[`chapter-description-${chapter.id}`]} value={chapter.description ?? ''} onChange={(event) => onChange({ description: event.target.value })} />
+      <TextArea id={`chapter-description-${chapter.id}`} label="Description du chapitre" error={fieldErrors[`chapter-description-${chapter.id}`]} value={chapter.description ?? ''} onChange={(event) => onChange({ description: event.target.value })} />
     </div>
 
     <div className="mt-4 rounded-md bg-[var(--mairie-surface-raised)] p-3 sm:p-4">

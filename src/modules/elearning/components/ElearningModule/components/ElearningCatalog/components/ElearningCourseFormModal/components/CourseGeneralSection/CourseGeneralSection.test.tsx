@@ -3,8 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 const content = { id: 'r1', title: 'Vidéo', type: 'video' as const, required: true };
-const chapter = { id: 'c1', title: 'Chapitre', duration: '10 min', description: '', contents: [content] };
-const values = { title: 'Accueil', subtitle: '', description: 'Présentation', category: 'RH', statusValue: 'not-started', instructor: '', duration: '1 h', deadline: '', requirement: 'none' as const, level: 'none' as const, chapters: [chapter] };
+const chapter = { id: 'c1', title: 'Chapitre', description: '', contents: [content] };
+const values = { title: 'Accueil', subtitle: '', description: 'Présentation', category: 'RH', statusValue: 'not-started', instructor: '', deadline: '', requirement: 'none' as const, level: 'none' as const, chapters: [chapter] };
 
 import { CourseGeneralSection } from './CourseGeneralSection';
 
@@ -21,11 +21,16 @@ describe('CourseGeneralSection', () => {
     expect(document.getElementById('elearning-course-category')?.tagName).toBe('SELECT');
   });
 
+  it('MAIR-1500 has no « Durée totale » field: the duration is computed from the resources', () => {
+    render(<CourseGeneralSection values={values} errors={{ links: {} }} categories={[]} onChange={vi.fn()} />);
+    expect(screen.queryByLabelText(/Durée totale/)).toBeNull();
+    expect(document.getElementById('elearning-course-duration')).toBeNull();
+  });
+
   it('shows the error of each required field under it and types the category without a catalogue list', () => {
     render(<CourseGeneralSection values={{ ...values, category: '' }} categories={[]} onChange={vi.fn()}
-      errors={{ title: 'Saisissez le titre de la formation.', duration: 'Saisissez la durée totale de la formation.', links: {} }} />);
+      errors={{ title: 'Saisissez le titre de la formation.', links: {} }} />);
     expect(screen.getByText('Saisissez le titre de la formation.')).toBeVisible();
-    expect(screen.getByText('Saisissez la durée totale de la formation.')).toBeVisible();
     expect(document.getElementById('elearning-course-category')?.tagName).toBe('INPUT');
   });
 });

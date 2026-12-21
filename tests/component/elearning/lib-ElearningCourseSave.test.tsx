@@ -25,11 +25,9 @@ function openAndFill(mode: 'create' | 'update') {
     ['Description', 'Description conservée', '#elearning-course-description'],
     ['Catégorie', 'Accueil', undefined],
     ['Instructeur', 'Service formation', undefined],
-    ['Durée totale', '20 min', undefined],
     ['Échéance', '30 septembre', undefined],
     ['Titre du chapitre', 'Chapitre conservé', undefined],
     ['Description du chapitre', 'Objectif conservé', undefined],
-    ['Durée', '20 min', 'input[id^="chapter-duration-"]'],
     ['Titre', 'Ressource conservée', 'input[id^="content-title-"]'],
     ['Lien ou fichier', 'https://example.org/support', undefined],
   ];
