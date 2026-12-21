@@ -88,4 +88,16 @@ describe('ProjectPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer (2)' }));
     expect(onUpdateProject).toHaveBeenCalledWith('project-1', expect.objectContaining({ groupId: 'group-1' }));
   });
+
+  it('MAIR-1501 F36: a closed project offers no « Commenter le projet » field, its history stays readable, and reopening brings the field back', async () => {
+    const user = userEvent.setup();
+    const permissions = { ...editable, canView: true };
+    const { rerender } = render(<ProjectPage project={project({ status: 'done', permissions })} {...base} onClose={vi.fn()} {...handlers()} />);
+    await user.click(screen.getByRole('tab', { name: 'Activité' }));
+    expect(screen.queryByText('Commenter le projet')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Historique' })).toBeTruthy();
+
+    rerender(<ProjectPage project={project({ status: 'in-progress', permissions })} {...base} onClose={vi.fn()} {...handlers()} />);
+    expect(screen.getByText('Commenter le projet')).toBeTruthy();
+  });
 });

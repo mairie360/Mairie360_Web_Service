@@ -10,7 +10,9 @@ import type { CalendarEvent } from '@/modules/calendar/components/CalendarPage/c
 
 interface EventPillProps {
   event: CalendarEvent;
-  onClick?: (event: CalendarEvent) => void;
+  onClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
+  /** The day the pill is drawn on: with the event, what an opened recurring event shows. */
+  day?: Date;
   className?: string;
   /** Computed position and size in a grid (top, height, left, width…), set through the CSSOM: the CSP refuses style attributes. */
   cssProperties?: CssProperties;
@@ -25,7 +27,7 @@ interface EventPillProps {
   startOnly?: boolean;
 }
 
-export const EventPill = ({ event, onClick, className, cssProperties = {}, showTime = true, inline = false, compact = false, short = false, startOnly = false }: EventPillProps) => {
+export const EventPill = ({ event, onClick, day, className, cssProperties = {}, showTime = true, inline = false, compact = false, short = false, startOnly = false }: EventPillProps) => {
   const geometry = useCssProperties<HTMLDivElement>(cssProperties);
   const timeLabel = showTime ? (startOnly ? event.startTime || null : getEventTimeLabel(event)) : null;
   const startLabel = showTime && inline ? event.startTime || null : null;
@@ -43,13 +45,13 @@ export const EventPill = ({ event, onClick, className, cssProperties = {}, showT
         tabIndex: 0,
         onClick: (clickEvent: React.MouseEvent<HTMLDivElement>) => {
           clickEvent.stopPropagation();
-          onClick(event);
+          onClick(event, day);
         },
         onKeyDown: (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
           if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
             keyEvent.preventDefault();
             keyEvent.stopPropagation();
-            onClick(event);
+            onClick(event, day);
           }
         },
       }

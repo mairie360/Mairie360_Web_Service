@@ -116,7 +116,7 @@ export interface MonthGridProps extends React.HTMLAttributes<HTMLDivElement> {
   weekStartsOn?: 0 | 1;
   dayLabels?: string[];
   onSelectDate?: (date: Date) => void;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
   /** « + N » of a full day: opens that day (day view), the only way to reach its hidden events. */
   onShowDay: (date: Date) => void;
 }
@@ -130,7 +130,7 @@ export interface WeekGridProps extends React.HTMLAttributes<HTMLDivElement> {
   dayLabels?: string[];
   onSelectDate?: (date: Date) => void;
   onSelectSlot?: (date: Date, time: string) => void;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
   /** MAIR-1123: « +N » of an overlapping group opens the Day view on that date. */
   onShowDay?: (date: Date) => void;
 }
@@ -140,7 +140,7 @@ export interface DayScheduleProps extends React.HTMLAttributes<HTMLDivElement> {
   events?: CalendarEvent[];
   hours?: string[];
   onSelectSlot?: (date: Date, time: string) => void;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
 }
 
 /** MAIR-911: what a calendar panel shows instead of its data while it loads or after a failed read. */
@@ -175,7 +175,7 @@ export interface UpcomingEventsPanelProps extends Omit<React.HTMLAttributes<HTML
   emptyLabel?: React.ReactNode;
   /** The events are filtered: the description and the empty text say so. */
   filtered?: boolean;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
 }
 
 export interface StatsPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
@@ -192,7 +192,7 @@ export interface CalendarSidebarProps extends React.HTMLAttributes<HTMLElement> 
   categories?: CalendarCategoryOption[];
   today?: Date;
   stats: CalendarMonthStats;
-  onEventClick?: (event: CalendarEvent) => void;
+  onEventClick?: (event: CalendarEvent, occurrenceDate?: Date) => void;
 }
 
 export interface EventAssigneeSelectProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -264,6 +264,8 @@ export interface EventDetailsModalProps {
   fieldErrors?: Record<string, string>;
   isOpen: boolean;
   event?: CalendarEvent | null;
+  /** Start day of the opened occurrence of a recurring event; the series keeps `event.date`. */
+  occurrenceDate?: Date | null;
   people?: CalendarAssignee[];
   categories?: CalendarEventCategoryOption[];
   canEdit?: boolean;

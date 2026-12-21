@@ -106,6 +106,7 @@ export const DaySchedule = ({
               <EventPill
                 key={`${event.id}-${dateKey(parsedDate)}-${range.startMinutes}-${lane}`}
                 event={event}
+                day={parsedDate}
                 onClick={onEventClick}
                 className={joinClasses(
                   // Artifact: the day view gives its events more room (6 × 10 px, 14 px text).

@@ -13,8 +13,8 @@ const course: ElearningCourse = {
 };
 const initialValues: ElearningCourseFormValues = {
   title: 'Formation confirmée', subtitle: '', description: 'Présentation', category: 'Accueil',
-  statusValue: 'not-started', instructor: '', duration: '20 min', deadline: '',
-  requirement: 'none', level: 'none', chapters: [{ id: 'chapter', title: 'Chapitre', duration: '20 min', contents: [] }],
+  statusValue: 'not-started', instructor: '', deadline: '',
+  requirement: 'none', level: 'none', chapters: [{ id: 'chapter', title: 'Chapitre', contents: [] }],
 };
 const limitedOptions: ElearningFilterOption[] = [{ label: 'En cours reçu', value: 'in-progress' }];
 
@@ -47,7 +47,6 @@ describe.each(['create', 'update'] as const)('Elearning author status in %s mode
       target: { value: 'Titre conservé' },
     });
     fireEvent.change(within(dialog).getByLabelText('Catégorie'), { target: { value: 'Accueil' } });
-    fireEvent.change(within(dialog).getByLabelText('Durée totale'), { target: { value: '20 min' } });
     fireEvent.change(dialog.querySelector('#elearning-course-description')!, { target: { value: 'Présentation' } });
     // A new resource is a link (MAIR-817): its absolute https:// address is required (MAIR-703).
     fireEvent.change(within(dialog).getByLabelText('Lien ou fichier'), { target: { value: 'https://exemple.fr/guide' } });

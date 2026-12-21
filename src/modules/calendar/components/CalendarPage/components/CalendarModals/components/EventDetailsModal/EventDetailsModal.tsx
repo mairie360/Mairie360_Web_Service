@@ -22,7 +22,7 @@ const approvalTones = { pending: 'warning', approved: 'success', rejected: 'dang
  * « Modifier » right, each only when allowed.
  */
 export const EventDetailsModal = ({
-  isOpen, extraContent, event, people = [], categories = defaultEventCategories, canEdit, canDelete = false, canValidate = false, canCreateRecurringEvents = true,
+  isOpen, extraContent, event, occurrenceDate, people = [], categories = defaultEventCategories, canEdit, canDelete = false, canValidate = false, canCreateRecurringEvents = true,
   title, closeLabel = 'Fermer', editLabel = 'Modifier', deleteLabel = 'Supprimer', approveLabel = 'Valider', rejectLabel = 'Refuser',
   cancelLabel = 'Annuler', saveLabel = 'Enregistrer', onClose, onSave, onDelete, onApprove, onReject, onRespond, saving = false, fieldErrors,
 }: EventDetailsModalProps) => {
@@ -102,7 +102,7 @@ export const EventDetailsModal = ({
           {/* MAIR-1380 (artifact `t-body`): the description is body text, not a muted note. */}
           {event.description && <p className="whitespace-normal break-words text-sm leading-6 text-[var(--mairie-text)]">{event.description}</p>}
         </div>
-        <EventFacts event={event} assignees={selectedAssignees(people, values.assigneeIds)} />
+        <EventFacts event={event} occurrenceDate={occurrenceDate} assignees={selectedAssignees(people, values.assigneeIds)} />
         {extraContent}
         {onRespond && <EventParticipation event={event} busy={saving} onRespond={onRespond} />}
         <EventApprovalActions event={event} labels={{ close: closeLabel, edit: editLabel, delete: deleteLabel, approve: approveLabel, reject: rejectLabel }}

@@ -25,7 +25,6 @@ export const CourseGeneralSection = ({ values, errors, categories, onChange }: C
           <TextField id="elearning-course-category" label="Catégorie" placeholder="Sécurité, RH, Administration..." error={errors.fields?.['elearning-course-category']} value={values.category} onChange={(event) => onChange('category', event.target.value)} />
         )}
         <TextField id="elearning-course-instructor" label="Instructeur" placeholder="Direction ou nom du formateur" error={errors.fields?.['elearning-course-instructor']} value={values.instructor} onChange={(event) => onChange('instructor', event.target.value)} />
-        <TextField id="elearning-course-duration" label="Durée totale" placeholder="2 h 30" required error={errors.duration} value={values.duration} onChange={(event) => onChange('duration', event.target.value)} />
         <TextField id="elearning-course-deadline" label="Échéance" placeholder="30 juin 2026" error={errors.fields?.['elearning-course-deadline']} value={values.deadline} onChange={(event) => onChange('deadline', event.target.value)} />
       </div>
     </FormSection>

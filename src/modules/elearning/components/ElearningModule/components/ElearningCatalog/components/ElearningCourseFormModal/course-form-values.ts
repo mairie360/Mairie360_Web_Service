@@ -7,7 +7,7 @@ import type {
 export type ElearningCourseRequirement = 'none' | 'mandatory' | 'recommended';
 export type ElearningCourseLevel = 'none' | 'beginner' | 'intermediate' | 'advanced';
 
-export interface ElearningCourseChapterFormValues extends Omit<ElearningCourseChapter, 'contents'> {
+export interface ElearningCourseChapterFormValues extends Omit<ElearningCourseChapter, 'contents' | 'duration'> {
   description?: string;
   contents: ElearningCourseContentItem[];
 }
@@ -19,7 +19,6 @@ export interface ElearningCourseFormValues {
   category: string;
   statusValue: string;
   instructor: string;
-  duration: string;
   deadline: string;
   requirement: ElearningCourseRequirement;
   level: ElearningCourseLevel;
@@ -92,7 +91,6 @@ export const createEmptyCourseChapter = (): ElearningCourseChapterFormValues => 
   id: createId('chapter'),
   title: '',
   description: '',
-  duration: '',
   contents: [createEmptyCourseContent()],
 });
 
@@ -104,13 +102,11 @@ export const normalizeCourseFormValues = (values: ElearningCourseFormValues): El
   description: values.description.trim(),
   category: values.category.trim(),
   instructor: values.instructor.trim(),
-  duration: values.duration.trim(),
   deadline: values.deadline.trim(),
   chapters: values.chapters.map((chapter) => ({
     ...chapter,
     title: chapter.title.trim(),
     description: chapter.description?.trim(),
-    duration: chapter.duration.trim(),
     contents: chapter.contents.map((content) => ({
       ...content,
       title: content.title.trim(),
@@ -148,7 +144,6 @@ export const resourcePatch = (type: ElearningCourseContentType, value: string): 
 export interface CourseFormErrors {
   title?: string;
   description?: string;
-  duration?: string;
   /** Unsafe address of a link resource, by content id. */
   links: Record<string, string>;
   /** Other fields the BFF refused (400), by the id of their input (MAIR-932). */
@@ -187,19 +182,17 @@ export const validateCourseForm = (values: ElearningCourseFormValues): CourseFor
   return {
     title: values.title.trim() ? undefined : 'Saisissez le titre de la formation.',
     description: values.description.trim() ? undefined : 'Saisissez la description de la formation.',
-    duration: values.duration.trim() ? undefined : 'Saisissez la durée totale de la formation.',
     links,
   };
 };
 
 export const hasCourseFormErrors = (errors: CourseFormErrors) =>
-  Boolean(errors.title || errors.description || errors.duration || Object.keys(errors.links).length || Object.keys(errors.fields ?? {}).length);
+  Boolean(errors.title || errors.description || Object.keys(errors.links).length || Object.keys(errors.fields ?? {}).length);
 
 /** Id of the first field to fix, in the order of the form. */
 export const firstErrorFieldId = (errors: CourseFormErrors) => {
   if (errors.title) return 'elearning-course-title';
   if (errors.description) return 'elearning-course-description';
-  if (errors.duration) return 'elearning-course-duration';
   const content = Object.keys(errors.links)[0];
   if (content) return `content-resource-${content}`;
   return Object.keys(errors.fields ?? {})[0];
