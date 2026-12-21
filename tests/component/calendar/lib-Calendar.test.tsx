@@ -84,7 +84,8 @@ describe('Calendar components', () => {
       expect.objectContaining({
         id: 'event-1',
         title: 'Conseil municipal',
-      })
+      }),
+      new Date(2026, 5, 15)
     );
     expect(handleSelectDate).not.toHaveBeenCalled();
   });
@@ -106,7 +107,7 @@ describe('Calendar components', () => {
     fireEvent.keyDown(pill, { key: 'Enter' });
     fireEvent.keyDown(pill, { key: ' ' });
     expect(onClick).toHaveBeenCalledTimes(2);
-    expect(onClick).toHaveBeenCalledWith(event);
+    expect(onClick).toHaveBeenCalledWith(event, undefined);
   });
 
   it('does not invent a native title for React-node event titles', () => {
@@ -334,7 +335,7 @@ describe('Calendar components', () => {
     fireEvent.click(more);
     expect(onShowDay).toHaveBeenCalledWith(new Date(2026, 5, 15));
     fireEvent.click(screen.getByText('Midi').parentElement!);
-    expect(onEventClick).toHaveBeenCalledWith(events[1]);
+    expect(onEventClick).toHaveBeenCalledWith(events[1], new Date(2026, 5, 15));
   });
 
   it('MAIR-918: renders « À venir » first, then the statistics of the displayed month', () => {
