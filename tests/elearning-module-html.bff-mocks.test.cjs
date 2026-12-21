@@ -1290,7 +1290,7 @@ test('a create refused field by field shows the message under the resource and k
   const form = view.props('ElearningCourseFormModal');
   const contentId = form.initialValues.chapters[0].contents[0].id;
   for (const [id, value] of Object.entries({
-    'elearning-course-title': 'Prévention', 'elearning-course-description': 'Les bons réflexes', 'elearning-course-duration': '1 h',
+    'elearning-course-title': 'Prévention', 'elearning-course-description': 'Les bons réflexes',
     [`chapter-title-${form.initialValues.chapters[0].id}`]: 'Alerter', [`content-title-${contentId}`]: 'Guide',
     [`content-resource-${contentId}`]: 'https://exemple.fr/guide',
   })) await view.fire(props => props.id === id, 'onChange', { target: { value } });

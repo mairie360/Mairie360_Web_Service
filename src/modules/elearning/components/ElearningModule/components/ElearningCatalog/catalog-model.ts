@@ -115,13 +115,12 @@ export const getCourseFormValues = (course?: ElearningCourse): ElearningCourseFo
     category: course?.category ?? '',
     statusValue: course ? inferStatusValue(course) : 'not-started',
     instructor: course?.instructor ?? '',
-    duration: course?.duration ?? '',
     // The BFF reads a French date as well as an ISO one: the administrator edits « 30 juin 2026 ».
     deadline: frenchDate(course?.deadline) ?? '',
     requirement: getRequirement(course),
     level: getLevel(course),
     chapters: details?.chapters.length
-      ? details.chapters.map((chapter) => ({
+      ? details.chapters.map(({ duration: _computedDuration, ...chapter }) => ({
           ...chapter,
           description: chapter.description ?? '',
           contents: (chapter.contents ?? []).map((content) => ({ ...content })),
@@ -151,7 +150,6 @@ export const buildCourseFromFormValues = (values: ElearningCourseFormValues, exi
     category: values.category || undefined,
     statusValue,
     instructor: values.instructor || undefined,
-    duration: values.duration || undefined,
     deadline: values.deadline || undefined,
     chapters: chapters.length,
     learners: existingCourse?.learners ?? 0,
@@ -169,7 +167,6 @@ export const buildCourseFromFormValues = (values: ElearningCourseFormValues, exi
       subtitle: values.subtitle || undefined,
       description: values.description,
       instructor: values.instructor || undefined,
-      duration: values.duration || undefined,
       progress: existingCourse?.details?.progress,
       completed: existingCourse?.details?.completed,
       chapters,
