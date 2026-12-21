@@ -842,5 +842,18 @@
         }
       }
     }
+  },
+  "/notifications": {
+    "get": {},
+    "delete": {}
+  },
+  "/notifications/unread-count": {
+    "get": {}
+  },
+  "/notifications/{notificationId}": {
+    "delete": {}
+  },
+  "/notifications/ws": {
+    "get": {}
   }
 }

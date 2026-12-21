@@ -8,6 +8,8 @@ import { AppFrame, LOGOUT_FAILED, frameSidebarItems, hrefsForModules, unreadCoun
 import { frontUrl } from '@/lib/front-urls';
 import { navigation, resetNavigation } from '@tests/component/next-navigation';
 import { SECTIONS } from '@/lib/sections';
+import type { NotificationPort } from '@/lib/notifications/use-notifications';
+import type { NotificationRealtimeEvent } from '@mairie360/bff-mairie360-openapi/model';
 
 vi.mock('@/lib/front-urls', () => ({ frontUrl: vi.fn(() => undefined) }));
 
@@ -132,15 +134,36 @@ describe('AppFrame', () => {
     expect(within(desktopNavigation(container)).getByRole('button', { name: 'Messagerie', hidden: true })).toBeInTheDocument();
   });
 
-  it('counts the alerts of the section on the header bell and opens its panel, always with its latest handler', () => {
-    const first = vi.fn(); const latest = vi.fn();
-    const { rerender } = render(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: first } }} /></AppFrame>);
-    rerender(<AppFrame><Section slot={{ notifications: { count: 2, onOpen: latest } }} /></AppFrame>);
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications, 2 non lues' }));
-    expect(latest).toHaveBeenCalledTimes(1);
-    expect(first).not.toHaveBeenCalled();
-    rerender(<AppFrame><Section slot={{ notifications: { count: 0, onOpen: latest } }} /></AppFrame>);
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  it('MAIR-1399 counts the unread notifications on the header bell, opens its panel and opens the object of a row', async () => {
+    resetNavigation('/');
+    let send: ((event: NotificationRealtimeEvent) => void) | undefined;
+    const port: NotificationPort = {
+      list: vi.fn(async () => [{ id: '7', title: 'Claire Martin vous a assigné la tâche « Réparer le banc »', category: 'projects' as const, read: false, href: '/projets?project=3&task=7', clickable: true, date: '2026-12-07T09:00:00Z' }]),
+      unreadCount: vi.fn(async () => 2),
+      consume: vi.fn(async () => undefined),
+      consumeAll: vi.fn(async () => undefined),
+      stream: vi.fn(({ signal, onEvent }) => { send = onEvent; return new Promise((resolve) => signal.addEventListener('abort', resolve)); }),
+    };
+    render(<AppFrame notifications={port}><Section /></AppFrame>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 2 non lues' }));
+    await screen.findByRole('link', { name: /Réparer le banc/ });
+    // A count frame while the panel is open reads the list again.
+    act(() => send?.({ type: 'UNREAD_COUNT', unreadCount: 3 }));
+    expect(screen.getByRole('button', { name: 'Notifications, 3 non lues' })).toBeInTheDocument();
+    await waitFor(() => expect(port.list).toHaveBeenCalledTimes(2));
+    fireEvent.click(await screen.findByRole('link', { name: /Réparer le banc/ }));
+    await waitFor(() => expect(port.consume).toHaveBeenCalledWith('7'));
+    expect(navigation.pushes.at(-1)).toBe('/projets?project=3&task=7');
+    expect(port.consume).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Notifications, 2 non lues' })).toBeInTheDocument();
+  });
+
+  it('MAIR-1399 opens no stream on the focused course screen', () => {
+    resetNavigation('/e-learning/lecture');
+    const port: NotificationPort = { list: vi.fn(), unreadCount: vi.fn(async () => 0), consume: vi.fn(), consumeAll: vi.fn(), stream: vi.fn() };
+    render(<AppFrame notifications={port}><Section /></AppFrame>);
+    expect(port.stream).not.toHaveBeenCalled();
+    expect(port.unreadCount).not.toHaveBeenCalled();
   });
 
   it('fills the main area for the messaging and lets the other sections scroll with the page inset', () => {

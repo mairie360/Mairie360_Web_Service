@@ -140,9 +140,9 @@ describe('Elearning components', () => {
     fireEvent.change(within(dialog).getByLabelText('Instructeur'), {
       target: { value: 'Anne Leroy' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Durée totale'), {
-      target: { value: '1h 15min' },
-    });
+    // MAIR-1500: neither the course nor its chapters have a duration field.
+    expect(within(dialog).queryByLabelText('Durée totale')).toBeNull();
+    expect(dialog.querySelector('input[id^="chapter-duration-"]')).toBeNull();
     fireEvent.change(within(dialog).getByLabelText('Échéance'), {
       target: { value: '30 juin 2026' },
     });
@@ -154,9 +154,6 @@ describe('Elearning components', () => {
     });
     fireEvent.change(within(dialog).getByLabelText('Titre du chapitre'), {
       target: { value: 'Prévenir et donner l’alerte' },
-    });
-    fireEvent.change(within(dialog).getByLabelText('Durée', { selector: 'input[id^="chapter-duration-"]' }), {
-      target: { value: '35 min' },
     });
     fireEvent.change(within(dialog).getByLabelText('Description du chapitre'), {
       target: { value: 'Reconnaître les risques et connaître la procédure.' },

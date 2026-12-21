@@ -119,6 +119,7 @@ export const MonthGrid = ({
                     <EventPill
                       key={`${event.id}-${dateKey(date)}`}
                       event={event}
+                      day={date}
                       onClick={onEventClick}
                       showTime={twoLines}
                       startOnly

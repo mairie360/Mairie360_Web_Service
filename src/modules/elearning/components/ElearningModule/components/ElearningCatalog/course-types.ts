@@ -32,7 +32,8 @@ export interface ElearningCourseChapter {
   id: string;
   title: string;
   description?: string;
-  duration: string;
+  /** Sum of the durations of its resources, computed by the BFF: never typed in the form. */
+  duration?: string;
   completed?: boolean;
   active?: boolean;
   contents?: ElearningCourseContentItem[];

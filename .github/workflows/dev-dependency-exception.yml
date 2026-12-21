@@ -22,6 +22,6 @@ jobs:
     uses: mairie360/CICD/.github/workflows/frontend-dev-exception.yml@40bc0b182b0ce3f1a1d8ade1e7dcf622d61efbcf # v6.5.1
     with:
       package_name: mairie360-front
-      cicd_ref: 403459018327b918e939c4a151b3845f550ef7eb # v6.5.0
+      cicd_ref: 40bc0b182b0ce3f1a1d8ade1e7dcf622d61efbcf # v6.5.1
       node_version: "24.22.1"
       reason: ${{ inputs.reason }}

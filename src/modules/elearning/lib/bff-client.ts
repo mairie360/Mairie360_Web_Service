@@ -32,10 +32,13 @@ function errorDetails(body: BffErrorBody | null): BffErrorDetail[] {
 export const NOT_IMPLEMENTED_MESSAGE =
   "Cette fonctionnalité n’est pas encore disponible dans le service de formation. Aucune donnée n’a été modifiée.";
 
+/** The generic English text of a failed upstream call: a technical message, never shown to the agent. */
+const TECHNICAL_ENGLISH_MESSAGE = /^upstream service error\.?$/i;
+
 function errorMessage(body: BffErrorBody | null, status: number): string {
   if (status === 501) return NOT_IMPLEMENTED_MESSAGE;
   for (const message of [body?.message, body?.error?.message]) {
-    if (typeof message === "string" && message.trim()) return message;
+    if (typeof message === "string" && message.trim() && !TECHNICAL_ENGLISH_MESSAGE.test(message.trim())) return message;
   }
   return status >= 500
     ? "Le service est momentanément indisponible. Veuillez réessayer plus tard."

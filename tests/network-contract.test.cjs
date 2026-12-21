@@ -36,7 +36,9 @@ const FETCH_OWNERS = ['lib/logout.ts',
 // axios only carries the generated operations: the shared client, and the projects section's own client and
 // server-side first read (same generated client, their own transport).
 // The messaging WebSocket client is the only socket: it opens the contract's `GET /ws` on this origin.
-const SOCKET_OWNERS = ['modules/messages/lib/message-socket.ts'];
+// Each socket client and the generated URL of its contract operation (MAIR-1399: the bell's stream).
+const SOCKET_URLS = { 'modules/messages/lib/message-socket.ts': 'getGetWsUrl', 'lib/notifications/notification-socket.ts': 'getGetNotificationsWsUrl' };
+const SOCKET_OWNERS = Object.keys(SOCKET_URLS);
 const AXIOS_OWNERS = ['lib/bff-client.ts', 'modules/administration/lib/bff-client.ts', 'modules/calendar/lib/bff-client.ts', 'modules/calendar/lib/server-calendar-page.ts', 'modules/elearning/lib/bff-client.ts', 'modules/messages/lib/bff-client.ts', 'modules/messages/lib/server-messaging-page.ts', 'modules/projects/lib/bffProjectClient.ts', 'modules/projects/lib/server-projects-page.ts', 'modules/settings/lib/bff-client.ts'];
 // `/me` here is the path of the Login front's relay, not a path of this front's proxy.
 // `lib/session-routes.ts` names the two session operations it forwards under their former /api addresses.
@@ -130,8 +132,11 @@ describe('every network call of the front targets an operation of an OpenAPI con
       .filter(api => !(SOCKET_OWNERS.includes(file) && api === 'WebSocket')).map(api => `${file} : ${api}`));
     assert.deepEqual(problems, []);
     // The socket address is the generated URL of the contract operation, never a hand-written path.
-    const socket = sources.find(({ file }) => file === SOCKET_OWNERS[0]);
-    assert.equal(calls(socket.ast, 'getGetWsUrl').length, 1);
+    for (const [file, getter] of Object.entries(SOCKET_URLS)) {
+      const socket = sources.find((source) => source.file === file);
+      assert.ok(socket, file);
+      assert.equal(calls(socket.ast, getter).length, 1, file);
+    }
   });
 
   test('the client only builds same-origin requests', () => {

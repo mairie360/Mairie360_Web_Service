@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Node server around Next.js: Next serves every HTTP request, and the messaging WebSocket `/ws` is relayed to
- * the single BFF by `server/ws-relay.cjs` (a Next.js route handler cannot accept an HTTP upgrade). Any other upgrade
- * (the dev server's hot reload) goes to Next (`server/front-server.cjs`).
+ * Node server around Next.js: Next serves every HTTP request, and the WebSockets of the contract (`/ws` of the
+ * messaging, `/notifications/ws` of the header bell) are relayed to the single BFF by `server/ws-relay.cjs` (a
+ * Next.js route handler cannot accept an HTTP upgrade). Any other upgrade (the dev server's hot reload) goes to Next
+ * (`server/front-server.cjs`).
  *
  *   node server.cjs                          development (`npm run dev`), port 5000
  *   NODE_ENV=production node server.cjs      after `next build`: in the image, next to the standalone output

@@ -45,3 +45,23 @@ it('MAIR-1222 each fact is a dl group holding only its term and its description 
   expect(ids).not.toContain('definition-list');
   expect(ids).not.toContain('dlitem');
 });
+
+describe('MAIR-1498: a recurring event shows the occurrence that was opened, not the first one', () => {
+  const weekly = { id: 9, title: 'Réunion hebdo', date: '2027-02-03', endDate: '2027-02-03', recurrence: { frequency: 'weekly' as const, interval: 1, daysOfWeek: [], endsOn: '2027-02-17' } };
+  it('shows the first occurrence on its own day and the last one on the 17th', () => {
+    expect(eventDateWithRecurrence(weekly, new Date(2027, 1, 3))).toMatch(/^Mercredi 3 février 2027 · chaque semaine/);
+    expect(eventDateWithRecurrence(weekly, new Date(2027, 1, 17))).toMatch(/^Mercredi 17 février 2027 · chaque semaine/);
+  });
+  it('shifts the whole span of a multi-day series to the opened occurrence', () => {
+    const multiDay = { ...weekly, endDate: '2027-02-05', recurrence: { frequency: 'weekly' as const, interval: 1, daysOfWeek: [], endsOn: '' } };
+    expect(eventDateWithRecurrence(multiDay, new Date(2027, 1, 10))).toMatch(/^10 Février 2027 - 12 Février 2027 · chaque semaine/);
+    expect(eventDateWithRecurrence(multiDay)).toMatch(/^3 Février 2027 - 5 Février 2027 · chaque semaine/);
+  });
+  it('leaves a single event on its own date whatever day is passed', () => {
+    expect(eventDateWithRecurrence(event, new Date(2027, 1, 17))).toBe('Jeudi 12 novembre 2026');
+  });
+  it('renders the opened occurrence in the facts', () => {
+    render(<EventFacts event={weekly} occurrenceDate={new Date(2027, 1, 10)} />);
+    expect(screen.getByText(/^Mercredi 10 février 2027/)).toBeVisible();
+  });
+});

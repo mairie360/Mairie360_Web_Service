@@ -44,8 +44,6 @@ export function MessagesWorkspace({
   revealMessageId,
   messageRevealed,
   loadConversationMessages,
-  mentionNotifications,
-  markConversationRead,
   loadContacts,
   handleSendMessage,
   hasConfirmedMessages,
@@ -73,11 +71,6 @@ export function MessagesWorkspace({
     <MessagingShell
       currentUser={currentUser}
       unreadCount={currentUser ? totalUnread(displayedConversations) : 0}
-      notifications={currentUser ? mentionNotifications : undefined}
-      onOpenConversation={(conversationId) => {
-        markConversationRead(conversationId);
-        void loadConversationMessages(conversationId);
-      }}
     >
       {/* The page is server-rendered: its controls only answer once React has hydrated it, which
           `data-hydrated` marks for the automated journeys (RGAA states, e2e) that click right away. */}
@@ -122,10 +115,7 @@ export function MessagesWorkspace({
                 emptyStateLabel={activeConversationId === "" || hasConfirmedThread ? undefined : threadPlaceholder}
                 aria-busy={selectionPending}
                 threadHidden={threadHidden}
-                onConversationSelect={(conversation) => {
-                  markConversationRead(conversation.id);
-                  void loadConversationMessages(conversation.id);
-                }}
+                onConversationSelect={(conversation) => void loadConversationMessages(conversation.id)}
                 onNewMessageClick={() => void loadContacts()}
                 onCreateGroupClick={() => void loadContacts()}
                 onSendMessage={hasConfirmedThread ? handleSendMessage : undefined}

@@ -59,6 +59,28 @@ flowchart LR
 - Le compte de l'en-tête est lu une fois par document sur `GET /me` ; la commune vient de `COMMUNE_NAME`. Une section les complète avec ses propres données tant que la coque n'en a pas (le tableau de bord transmet le compte, la commune et les messages non lus de son bootstrap).
 - Le code d'une section est sous `src/modules/<section>/` ; ce que toutes les sections partagent est dans `src/lib/` et `src/components/`.
 
+## Cloche de l’en-tête (MAIR-1399, epic MAIR-1392)
+
+La cloche de l’en-tête est la même sur tous les écrans et appartient à la coque (`AppFrame`), pas à une section :
+
+- **Badge** : lu tout de suite sur `GET /notifications/unread-count`, puis tenu à jour par le flux
+  `GET /notifications/ws` (deux trames : `NOTIFICATION` avec la nouvelle notification et le compte, `UNREAD_COUNT`
+  après une consommation). Le navigateur ouvre le flux sur cette origine ; `server.cjs` le relaie au BFF unique comme
+  le `/ws` de la messagerie (`Origin`, cookie de session, `Authorization: Bearer` seulement, mêmes plafonds). Le flux
+  ne porte pas d’historique : chaque connexion relit le badge. Après un `4008` (évincé par une sixième socket) ou cinq
+  connexions en échec, le badge est relu toutes les minutes.
+- **Panneau** : un clic sur la cloche ouvre `NotificationList` de la lib (tiroir, regroupé par jour), qui lit
+  `GET /notifications` (les 50 plus récentes). La phrase et le lien d’une ligne viennent du BFF (`label`, `href`) ; un
+  lien qui n’est pas une page de cette origine est écarté (la ligne reste, sans lien).
+- **Consommation** : une notification est non lue tant qu’elle n’est pas consommée, et la consommer la supprime.
+  Ouvrir une ligne la consomme et ouvre son objet exact (message, tâche, jour de l’événement, formation, sessions)
+  par le routeur client ; « Marquer comme lu » en consomme une, « Tout marquer comme lu » toutes (`DELETE
+  /notifications/{id}`, `DELETE /notifications`). Une consommation refusée relit le badge et la liste.
+- Pas sur l’écran de lecture d’une formation (`/e-learning/lecture`, route focus). La messagerie ne garde plus
+  d’alertes de mention à elle : une mention est une notification comme les autres.
+- E-mails : l’API métier envoie un e-mail par notification, ou un récapitulatif toutes les heures ou tous les jours
+  (Paramètres > Notifications, « Fréquence des e-mails » ; rien quand « Notifications par e-mail » est coupé).
+
 ## Architecture et traitement des requêtes
 
 Application Next.js 15.5.25, React 19 et TypeScript avec App Router. Le navigateur appelle les routes de la même origine; le serveur Next.js relaie les données vers **Mairie360_BFF**.
@@ -289,6 +311,14 @@ Le rapport (HTML, traces et vidéos des parcours en échec) est conservé dans `
 itérer en local, démarrer la stack avec `docker compose -f docker-compose-e2e.yml up -d mairie360-front`
 puis lancer `E2E_BASE_URL=http://localhost:5000 npm run e2e` (après `npm run e2e:install`) ; la
 supprimer avec `docker compose -f docker-compose-e2e.yml down -v` avant un nouveau lancement.
+
+Les parcours de la cloche (`e2e/notifications.spec.ts`, MAIR-1400) jouent les cinq sortes de notification sur la vraie
+stack : une mention qui arrive dans la cloche d’une page ouverte par le flux (F51), une tâche assignée, une invitation
+à un événement, un rappel de formation et une alerte de connexion, chacune ouverte depuis le panneau sur son objet
+exact, puis « Tout marquer comme lu ». Ils utilisent les comptes 60 et 61 de `e2e/seed/notifications.sql` (chargé
+après `init-test.sql`) et lisent les e-mails envoyés par l’API métier dans le journal du faux Resend de la stack
+(`fake-resend`, WireMock, `E2E_FAKE_RESEND_URL`) ; l’envoi des e-mails et les alertes de connexion y tournent toutes les
+deux secondes.
 
 ## Diagnostic
 

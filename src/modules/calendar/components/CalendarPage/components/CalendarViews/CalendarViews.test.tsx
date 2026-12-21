@@ -45,4 +45,14 @@ describe('CalendarViews', () => {
     render(<CalendarViews calendar={make({ ready: false })} gridRef={React.createRef()} state="loading" />);
     expect(screen.queryByRole('group', { name: /Octobre 2026/ })).toBeNull();
   });
+
+  it.each(['month', 'week', 'day'])('MAIR-1498: in the %s view each occurrence of a weekly series opens with its own day', async (view) => {
+    const series = { id: 7, title: 'Réunion hebdo', date: '2027-02-03', endDate: '2027-02-03', startTime: '10:00', endTime: '11:00', recurrence: { frequency: 'weekly', interval: 1, daysOfWeek: [], endsOn: '2027-02-17' } };
+    const handleEventClick = vi.fn();
+    const day = new Date(2027, 1, 17);
+    render(<CalendarViews calendar={make({ view, periodTitle: 'Février 2027', currentDate: day, selectedDate: day, events: [series], displayedEvents: [series], handleEventClick })} gridRef={React.createRef()} />);
+    const pills = screen.getAllByRole('button', { name: /Réunion hebdo/ });
+    await userEvent.click(pills[view === 'month' ? pills.length - 1 : 0]);
+    expect(handleEventClick).toHaveBeenCalledWith(series, day);
+  });
 });

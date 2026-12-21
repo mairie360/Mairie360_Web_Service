@@ -17,7 +17,7 @@ it('MAIR-918: a row shows the title, the category pill, the day and hours and th
   expect(row).toHaveTextContent('Réunion'); expect(row).toHaveTextContent('Aujourd’hui · 09:00 – 10:00');
   expect(within(row).getByRole('list', { name: 'Participants' })).toBeInTheDocument();
   expect(row).not.toHaveTextContent('Salle 1');
-  row.focus(); await user.keyboard('{Enter}'); expect(onEventClick).toHaveBeenCalledWith(event);
+  row.focus(); await user.keyboard('{Enter}'); expect(onEventClick).toHaveBeenCalledWith(event, today);
   expect((await axe(container)).violations).toEqual([]);
 });
 it('MAIR-918: names the day as Aujourd’hui, Demain or its short date, and shows an empty state', () => {
