@@ -176,7 +176,7 @@ states:
       # The welcome tour (MAIR-1176) opens over the page for an account that has not done it.
       - click: { role: button, name: Passer }
       - click: { role: button, name: Perf }
-      - wait_for: { text: Déconnexion }
+      - wait_for: { text: Se déconnecter }
   # No anonymous state: since MAIR-404 the middleware sends a page without a session to Login (or
   # answers 503 when the Login URL is not usable), so the dashboard itself is never rendered.
 
@@ -223,7 +223,7 @@ states:
       - wait_for: { role: button, name: Ouvrir la fiche du projet Plan de mobilité douce }
       - click: { role: radio, name: Grille }
       - fill: { role: searchbox, value: introuvable }
-      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }
+      - wait_for: { text: Aucun projet ne correspond aux filtres sélectionnés. }
   # Card menu and the dialogs it opens (the deletion stops at the confirmation).
   - id: card-menu-open
     as: manager
@@ -295,11 +295,11 @@ states:
       - click: { role: menuitem, name: Supprimer la tâche }
       - wait_for: { role: dialog, name: "Supprimer la tâche ?" }
   - id: deep-link-task
-    description: Link to a task (?project=&task=), the board highlights the task
+    description: Link to a task (?project=&task=), opens the page of the task (MAIR-1402)
     as: manager
     route: /projets?project=project-101&task=task-1002
     steps:
-      - wait_for: { selector: 'article[aria-current="true"]' }
+      - wait_for: { text: Aucun commentaire. }
   - id: task-collaboration
     description: Page of a task with its comments and history
     as: manager
@@ -339,7 +339,7 @@ states:
     route: /projets
     steps:
       - click: { role: radio, name: Grille }
-      - wait_for: { text: Aucun projet ne correspond à la recherche ou aux filtres sélectionnés. }
+      - wait_for: { text: Aucun projet ne correspond aux filtres sélectionnés. }
 
   # ---- Calendar section (/calendrier) ----
   - id: month
@@ -660,12 +660,13 @@ states:
     steps:
       - wait_for: { role: button, name: Quitter la formation }
   - id: course-content-completed
-    description: A content marked as done on the course screen (progress updated)
+    description: A chapter marked as done on the course screen (progress updated)
     as: progress
     route: /e-learning/lecture?play=1
     steps:
-      - click: { role: button, name: Marquer Welcome guide comme terminé }
-      - wait_for: { role: button, name: Welcome guide terminé }
+      # MAIR-1382: the chapter's own action completes every content of the chapter.
+      - click: { role: button, name: Marquer comme terminé }
+      - wait_for: { role: button, name: Marquer comme non terminé }
   # No state for the course rating nor the administration (create, edit, delete): the pinned
   # BFF answers 501 to them, so the front hides those controls (pinnedBffCapabilities,
   # MAIR-513). Add the states back with the BFF release that serves them.
