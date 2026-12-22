@@ -254,7 +254,8 @@ export function createCatalogActions(
               chapters: response.chapters,
             } } : {}),
           }));
-          const chapterCompleted = response.chapter.completed === true;
+          // The contract leaves the flag of the chapter optional: a completed course says it too.
+          const chapterCompleted = response.chapter.completed === true || response.completed;
           onConfirmed?.(chapterCompleted);
           // MAIR-1506: a chapter with several contents is announced once, when the service says it is complete.
           if (completed && chapterCompleted) {

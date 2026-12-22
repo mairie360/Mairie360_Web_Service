@@ -273,7 +273,7 @@ describe('AppFrame', () => {
     render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section slot={{ onLogout }} /></AppFrame>);
     const account = screen.getByRole('button', { name: /Claire Martin/ });
     const reach = async (name: string) => {
-      for (let step = 0; step < 6 && document.activeElement?.textContent !== name; step += 1) await keyboard.keyboard('{ArrowDown}');
+      for (let step = 0; step < 6 && document.activeElement?.textContent !== name; step += 1) await keyboard.keyboard('{ArrowDown}'); // eslint-disable-line no-await-in-loop -- each key waits for the focus the previous one moved
       expect(screen.getByRole('menuitem', { name })).toHaveFocus();
     };
     account.focus();

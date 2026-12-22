@@ -29,7 +29,7 @@ export const ProjectReopenMenu = ({ onReopen, disabled = false }: ProjectReopenM
         <DropdownMenuLabel>Rouvrir le projet en</DropdownMenuLabel>
         {REOPEN_STATUSES.map((status) => (
           <DropdownMenuItem key={status} asChild>
-            <button type="button" className="flex w-full items-center gap-2 text-left" onClick={choose(status)}>
+            <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={choose(status)}>
               {projectStatusLabel(status)}
             </button>
           </DropdownMenuItem>

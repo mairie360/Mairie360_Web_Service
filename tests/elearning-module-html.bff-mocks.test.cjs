@@ -1048,6 +1048,21 @@ for (const [last, title, message] of [[false, 'Chapitre terminé', 'Votre progre
   });
 }
 
+test('MAIR-1506 a completed course is announced even when the receipt leaves out the optional flag of its chapter', async () => {
+  const { chapters } = twoContentChapters();
+  const course = chapters.slice(0, 1);
+  await openTwoContentCourse(course);
+  const receipt = chapterReceipt(course, '11', ['11', '12'], true);
+  delete receipt.chapter.completed;
+  bffElearning.on('post', COMPLETE, { body: receipt });
+  bffElearning.on('get', '/elearning/catalog', errorReply(503, 'UNAVAILABLE', 'Relecture refusée'));
+  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé');
+  await view.waitFor(() => progressToasts().length > 0);
+  await settled();
+  assert.deepEqual(progressToasts(), ['Formation terminéeVous avez suivi tous les chapitres.']);
+  assert.deepEqual(completions(), ['11']);
+});
+
 test('MAIR-1506 a chapter the service completes content by content is announced after the last one only; a refusal announces nothing', async () => {
   const { chapters } = twoContentChapters();
   await openTwoContentCourse(chapters);

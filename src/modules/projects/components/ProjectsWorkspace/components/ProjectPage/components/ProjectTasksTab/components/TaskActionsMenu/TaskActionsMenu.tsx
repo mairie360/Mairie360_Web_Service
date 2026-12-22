@@ -45,7 +45,7 @@ export interface TaskActionsMenuProps {
 /**
  * « … » of a task (MAIR-859, MAIR-1137 C15, Figma F6): Ouvrir la tâche, Modifier, Dupliquer, « Changer l’état » (the
  * keyboard and touch alternative to the drag and drop) and Supprimer la tâche, shared by the board cards, the list rows
- * and the task page. Items are `asChild` buttons; the lib (3.1.2) gives the roles and the keyboard.
+ * and the task page. Items are `asChild` buttons; the lib (3.1.2) gives the states and the keyboard.
  */
 export function TaskActionsMenu({ title, column, columns, disabled = false, onOpen, onEdit, onDuplicate, onMove, onDelete, trigger = 'more', size = 's' }: TaskActionsMenuProps) {
   const [open, setOpen] = React.useState(false);
@@ -61,7 +61,7 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
   };
   const item = (label: string, Icon: typeof Pencil, action: () => void) => (
     <DropdownMenuItem asChild>
-      <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => { close(); action(); }}>
+      <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={() => { close(); action(); }}>
         <Icon aria-hidden className="h-4 w-4" />{label}
       </button>
     </DropdownMenuItem>
@@ -102,7 +102,7 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild variant="destructive" disabled={disabled}>
-                <button type="button" disabled={disabled} className="flex w-full items-center gap-2 text-left" onClick={() => { close(); onDelete(); }}>
+                <button type="button" role="menuitem" disabled={disabled} className="flex w-full items-center gap-2 text-left" onClick={() => { close(); onDelete(); }}>
                   <Trash2 aria-hidden className="h-4 w-4" />Supprimer la tâche
                 </button>
               </DropdownMenuItem>

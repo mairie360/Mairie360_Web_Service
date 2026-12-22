@@ -21,8 +21,8 @@ import { isProjectReopenable, projectStatusLabel, projectStatusTargets } from '.
 /**
  * « … » menu of a project (MAIR-829, Figma F4): Ouvrir le projet, Modifier (MAIR-1134), Dupliquer, Changer le statut (single choice),
  * Supprimer (confirmed by the page). A closed project's managers get « Rouvrir le projet en » and its open statuses instead
- * of « Changer le statut ». Items are `asChild` buttons, so they keep their native `disabled`; the lib (3.1.2) gives
- * the roles, the states and the keyboard of the menu.
+ * of « Changer le statut ». Items are `asChild` buttons, so they keep their `role` and native `disabled`; the lib
+ * (3.1.2) gives the menu its states and its keyboard.
  */
 export function ProjectActionsMenu({
   project,
@@ -87,14 +87,14 @@ export function ProjectActionsMenu({
           <DropdownMenuLabel>{project.title}</DropdownMenuLabel>
           {canOpen && (
             <DropdownMenuItem asChild>
-              <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onOpen)}>
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onOpen)}>
                 <ExternalLink aria-hidden className="h-4 w-4" />Ouvrir le projet
               </button>
             </DropdownMenuItem>
           )}
           {canEdit && (
             <DropdownMenuItem asChild>
-              <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onEdit)}>
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onEdit)}>
                 <Pencil aria-hidden className="h-4 w-4" />Modifier
               </button>
             </DropdownMenuItem>
@@ -103,6 +103,7 @@ export function ProjectActionsMenu({
             <DropdownMenuItem asChild disabled={duplicateBlocked}>
               <button
                 type="button"
+                role="menuitem"
                 disabled={duplicateBlocked}
                 aria-busy={duplicationPending || undefined}
                 className="flex w-full items-center gap-2 text-left"
@@ -127,7 +128,7 @@ export function ProjectActionsMenu({
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild variant="destructive">
-                <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onDelete)}>
+                <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onDelete)}>
                   <Trash2 aria-hidden className="h-4 w-4" />Supprimer
                 </button>
               </DropdownMenuItem>
