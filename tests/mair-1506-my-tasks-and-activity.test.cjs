@@ -58,10 +58,11 @@ test('MAIR-1506 F19 the page of the address is the one read, an unusable one is 
 });
 
 test('MAIR-1506 F19 an unavailable BFF is an error with a retry, never an empty list', async () => {
-  bffProject.on('get', '/projects-tasks', { status: 503, body: f.apiError('UNAVAILABLE', 'Le service des projets est indisponible.'), outOfContract: true });
+  bffProject.on('get', '/projects-tasks', { status: 503, body: f.apiError('UNAVAILABLE', 'Service unavailable'), outOfContract: true });
   await open();
   await view.waitFor((html) => html.includes('Impossible de charger vos tâches'));
-  assert.doesNotMatch(view.text(), /Aucune tâche en attente/);
+  assert.match(view.text(), /Vos tâches ne peuvent pas être affichées pour le moment/);
+  assert.doesNotMatch(view.text(), /Aucune tâche en attente|Service unavailable/);
   bffProject.on('get', '/projects-tasks', { body: answer([]) });
   await view.click((_props, text, tag) => tag === 'button' && text === 'Réessayer');
   await view.waitFor((html) => html.includes('Aucune tâche en attente'));

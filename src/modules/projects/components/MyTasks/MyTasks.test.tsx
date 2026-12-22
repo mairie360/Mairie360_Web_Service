@@ -6,6 +6,8 @@ import type { MyTask, MyTasksPage } from '@/modules/projects/lib/bffProjectClien
 import { MyTasks } from './MyTasks';
 
 const getMyTasks = vi.hoisted(() => vi.fn());
+const frame = vi.hoisted(() => ({ logoutError: '' }));
+vi.mock('@/components/AppFrame', () => ({ useAppFrame: () => frame }));
 vi.mock('@/modules/projects/lib/bffProjectClient', async (original) => ({
   ...(await original<typeof import('@/modules/projects/lib/bffProjectClient')>()), getMyTasks,
 }));
@@ -18,7 +20,7 @@ const answer = (tasks: MyTask[], page = 1, total = tasks.length): MyTasksPage =>
 const pagesRead = () => getMyTasks.mock.calls.map(([query]) => query.page);
 
 describe('MyTasks', () => {
-  beforeEach(() => { getMyTasks.mockReset(); window.history.replaceState(null, '', '/projets/mes-taches'); });
+  beforeEach(() => { getMyTasks.mockReset(); frame.logoutError = ''; window.history.replaceState(null, '', '/projets/mes-taches'); });
 
   it('MAIR-1506 F19 announces the reading, then lists the tasks of several projects', async () => {
     let give: (page: MyTasksPage) => void = () => {};
@@ -40,6 +42,14 @@ describe('MyTasks', () => {
     render(<MyTasks initialSearch="" />);
     expect(await screen.findByRole('heading', { level: 2, name: 'Aucune tâche en attente' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('MAIR-1506 says that the sign-out of the shell failed', async () => {
+    frame.logoutError = 'La déconnexion est temporairement indisponible.';
+    getMyTasks.mockResolvedValue(answer([task(1)]));
+    render(<MyTasks initialSearch="" />);
+    expect(screen.getByRole('alert').textContent).toContain('La déconnexion est temporairement indisponible.');
+    expect(await screen.findByRole('link', { name: 'Tâche 1' })).toBeTruthy();
   });
 
   it('MAIR-1506 F19 says a failed reading and reads again on « Réessayer »', async () => {

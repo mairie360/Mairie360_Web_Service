@@ -1,9 +1,12 @@
 import React from 'react';
 
-import { getBffProjectErrorMessage, getMyTasks, type MyTasksPage } from '@/modules/projects/lib/bffProjectClient';
+import { getMyTasks, type MyTasksPage } from '@/modules/projects/lib/bffProjectClient';
 
 /** Tasks read per page (the default of the BFF). */
 export const MY_TASKS_PAGE_SIZE = 20;
+
+/** The one message of a failed read: the BFF relays the generic English text of the services (« Access denied »…). */
+export const MY_TASKS_UNAVAILABLE = 'Vos tâches ne peuvent pas être affichées pour le moment. Réessayez dans un instant.';
 
 /**
  * MAIR-1506 (F19): one page of the pending tasks of the agent. A newer read replaces an older one; the last page received
@@ -25,7 +28,7 @@ export function useMyTasks(page: number, enabled: boolean) {
         setResult({ request, page: received });
         setShown(received);
       })
-      .catch((failure) => { if (!controller.signal.aborted) setResult({ request, error: getBffProjectErrorMessage(failure) }); });
+      .catch(() => { if (!controller.signal.aborted) setResult({ request, error: MY_TASKS_UNAVAILABLE }); });
     return () => controller.abort();
   }, [request, enabled]);
 

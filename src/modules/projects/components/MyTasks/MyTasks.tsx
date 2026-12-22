@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { DataState, LinkButton, PageHeader, Pagination, useMountedAnnouncement } from '@mairie360/lib-components/primitives';
+import { DataState, ErrorAlert, LinkButton, PageHeader, Pagination, useMountedAnnouncement } from '@mairie360/lib-components/primitives';
 
+import { useAppFrame } from '@/components/AppFrame';
 import { usePageUrlState } from '@/lib/use-page-url-state';
 import { myTasksUrlSchema } from '@/modules/projects/lib/my-tasks-route';
 import { MyTasksTable } from './components/MyTasksTable';
@@ -16,6 +17,8 @@ export function MyTasks({ initialSearch }: { initialSearch?: string }) {
   const { state, ready, update } = usePageUrlState(myTasksUrlSchema, initialSearch);
   const page = Number(state.page);
   const { received, loading, error, retry } = useMyTasks(page, ready);
+  // The page keeps the sign-out of the shell: it only says when it failed.
+  const { logoutError } = useAppFrame();
   const tasks = received?.tasks ?? [];
   const pagination = received?.pagination;
 
@@ -34,6 +37,7 @@ export function MyTasks({ initialSearch }: { initialSearch?: string }) {
         actions={<LinkButton href="/projets" label="Voir les projets" />}
       />
       <p role="status" className="sr-only">{announcement}</p>
+      {logoutError && <ErrorAlert role="alert" title={logoutError} />}
       <div className="overflow-hidden rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)]">
         {error ? (
           <DataState state="error" titleAs="h2" title="Impossible de charger vos tâches" description={error} onRetry={retry} />
