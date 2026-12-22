@@ -88,24 +88,7 @@ test('MAIR-1506 F36 an entry without a task title is still a sentence', () => {
   const untitled = (kind, taskId = 'task-1') => describeActivity(f.activityItem({ kind, id: 'history-4', taskId, taskTitle: null, message: null, label: 'Libellé' })).action;
   assert.equal(untitled('task_created'), 'Alice Martin a créé une tâche');
   assert.equal(untitled('task_updated'), 'Alice Martin a modifié une tâche');
+  assert.equal(untitled('task_updated', null), 'Alice Martin a modifié une tâche');
   assert.equal(untitled('status_changed'), 'Alice Martin a changé l’état d’une tâche');
   assert.equal(untitled('unknown_kind', null), 'Alice Martin a modifié le projet');
-});
-
-test('MAIR-1506 F36 the activity tab of a closed project shows its closure and a task entry sharing its number', async () => {
-  const warnings = [];
-  const original = console.error;
-  console.error = (...args) => warnings.push(args.join(' '));
-  try {
-    const { ProjectActivityTab } = requireTs('src/modules/projects/components/ProjectsWorkspace/components/ProjectPage/components/ProjectActivityTab/index.ts');
-    const items = [
-      f.activityItem({ kind: 'project_closed', id: 'history-4', message: null, label: 'Projet clôturé' }),
-      f.activityItem({ kind: 'task_updated', id: 'history-4', taskId: 'task-1', taskTitle: 'Relevé', message: null, label: 'Priorité : Moyenne → Haute' }),
-    ];
-    const html = renderToStaticMarkup(React.createElement(ProjectActivityTab, { items, page: 1, pageSize: 20, total: 2, loading: false, onRetry() {}, onPageChange() {} }));
-    assert.match(html, /Alice Martin a clôturé le projet/);
-    assert.match(html, /Alice Martin a modifié la tâche « Relevé »/);
-    assert.doesNotMatch(html, /la tâche une tâche/);
-  } finally { console.error = original; }
-  assert.deepEqual(warnings.filter((line) => /same key/.test(line)), []);
 });

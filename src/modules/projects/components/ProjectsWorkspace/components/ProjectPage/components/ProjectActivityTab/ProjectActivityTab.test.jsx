@@ -26,4 +26,17 @@ describe('ProjectActivityTab (MAIR-874)', () => {
     expect(screen.getByText('Activité indisponible')).toBeTruthy();
     expect(screen.queryByRole('form', { name: 'Publier un commentaire' })).toBeNull();
   });
+
+  it('MAIR-1506 F36 shows the closure of the project next to a task entry sharing its history number', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<ProjectActivityTab {...props({ total: 2, items: [
+      { ...item(1), kind: 'project_closed', id: 'history-4', message: null, label: 'Projet clôturé' },
+      { ...item(2), kind: 'task_updated', id: 'history-4', taskId: 'task-1', taskTitle: 'Relevé', message: null, label: 'Priorité : Moyenne → Haute' },
+    ] })} />);
+    expect(screen.getByText('Alice Martin a clôturé le projet')).toBeTruthy();
+    expect(screen.getByText('Alice Martin a modifié la tâche « Relevé »')).toBeTruthy();
+    // Both histories are numbered apart by the API: the same id must not make the same key.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
 });

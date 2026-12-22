@@ -171,6 +171,33 @@ describe('UsersPanel', () => {
     expect((list.current as { confirmMutation: () => void }).confirmMutation).toHaveBeenCalled();
   });
 
+  it('MAIR-1506 F2 the notice stays until the missing role and service are set, whatever else is saved', async () => {
+    list.current = baseList([userRow(12, { first_name: 'Denis', last_name: 'Petit' })]);
+    api.createUser.mockResolvedValueOnce({ id: 12, roleAssigned: false });
+    api.setUserService.mockRejectedValueOnce(new Error('service down'));
+    render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
+    const modal = await openCreation();
+    await fillCreation(modal, { service: '4' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('son rôle (« Agent ») et son service (« Urbanisme »)');
+    const edit = async (change: (editor: HTMLElement) => Promise<void>) => {
+      await userEvent.click(screen.getByRole('button', { name: 'Modifier Denis Petit' }));
+      const editor = screen.getByRole('dialog', { name: 'Modifier l’utilisateur' });
+      await change(editor);
+      await userEvent.click(within(editor).getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Modifier l’utilisateur' })).toBeNull());
+    };
+    await edit(async (editor) => { await userEvent.type(within(editor).getByLabelText(/^Prénom/), 'e'); });
+    expect(screen.getByRole('alert').textContent).toContain('son rôle (« Agent ») et son service (« Urbanisme »)');
+    await edit(async (editor) => {
+      await waitFor(() => expect(within(editor).getByRole('option', { name: 'Urbanisme' })).toBeTruthy());
+      await userEvent.selectOptions(within(editor).getByLabelText(/^Service/), '4');
+    });
+    expect(screen.getByRole('alert').textContent).toContain('il reste à définir son rôle (« Agent »).');
+    await edit(async (editor) => { await userEvent.selectOptions(within(editor).getByLabelText(/^Rôle/), '10'); });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('MAIR-1506 F6 a refused creation keeps what was typed, a cancelled one reopens on an empty form', async () => {
     list.current = baseList();
     api.createUser.mockRejectedValueOnce(new Error('409'));

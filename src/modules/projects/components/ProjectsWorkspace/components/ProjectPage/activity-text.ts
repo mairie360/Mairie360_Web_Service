@@ -21,7 +21,7 @@ export function describeActivity(item: ActivityItem) {
       return { action: `${author} a rouvert le projet`, detail: '' };
     default: {
       // Without any task (a kind this front does not know yet), the change is the project's.
-      const target = item.taskTitle ? `la tâche « ${item.taskTitle} »` : item.taskId ? 'une tâche' : 'le projet';
+      const target = item.taskTitle ? `la tâche « ${item.taskTitle} »` : item.taskId || item.kind === 'task_updated' ? 'une tâche' : 'le projet';
       return { action: `${author} a modifié ${target}`, detail: item.label };
     }
   }

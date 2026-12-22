@@ -340,7 +340,8 @@ states:
     steps:
       - click: { role: radio, name: Grille }
       - wait_for: { text: Aucun projet ne correspond aux filtres sélectionnés. }
-  # « Mes tâches » (MAIR-1506): the pending tasks across the projects, then nobody's.
+
+  # ---- My tasks (/projets/mes-taches), MAIR-1506 ----
   - id: my-tasks
     as: manager
     route: /projets/mes-taches
