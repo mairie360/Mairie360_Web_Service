@@ -11,7 +11,7 @@ import type {
 } from "@mairie360/bff-mairie360-openapi/model";
 import type { GetAdminUsersParams } from "@mairie360/bff-mairie360-openapi/model";
 import { parseUsersPage, parseRoles, parseGroups, parseService, parseServices, parseSessions, type GROUP_COLORS, type ROLE_MODULES } from "./administration-response";
-import { AdministrationFieldError, PasswordPolicyError, refusedField } from "./administration-error";
+import { AdministrationFieldError, EmailAlreadyUsedError, PasswordPolicyError, refusedField } from "./administration-error";
 import { PHONE_INVALID_MESSAGE, phoneFields, type PhoneFields } from "./text-constraints";
 import { BffRequestError, bffUser } from "./bff-client";
 
@@ -347,7 +347,11 @@ export function createAdministrationApi(client: typeof bffUser = bffUser) {
       // A country typed by a caller never outlives the number it was typed with: the number decides it.
       const body: CreateUserInput = { ...input, phone_country: undefined, ...phonePatch(input.phone_number) };
       // Core API also answers a detail-less 400 for a phone number invalid for its country.
-      const { data } = await passwordWrite(client.postAdminUsers(body), body.phone_number ? "le numéro de téléphone" : undefined);
+      const { data } = await passwordWrite(client.postAdminUsers(body), body.phone_number ? "le numéro de téléphone" : undefined).catch((error: unknown) => {
+        // The BFF answers a 409 here for the e-mail only: a role the account already holds is not one (`role_assigned`).
+        if (error instanceof BffRequestError && error.status === 409) throw new EmailAlreadyUsedError();
+        throw error;
+      });
       const created = asRecord(data);
       const id = created?.id;
       return {

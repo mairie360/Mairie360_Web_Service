@@ -77,12 +77,20 @@ export class PasswordPolicyError extends Error {
   }
 }
 
+/** MAIR-1506: the only 409 of an account creation (Core `UserAlreadyExists`): another account holds the address. */
+export class EmailAlreadyUsedError extends Error {
+  constructor() {
+    super("Cette adresse e-mail est déjà utilisée par un autre compte. Saisissez-en une autre.");
+    this.name = "EmailAlreadyUsedError";
+  }
+}
+
 /** The message of a BFF that does not answer (5xx), which some areas word in their own terms (MAIR-1383). */
 export const SERVICE_UNAVAILABLE = "Le service d’administration est momentanément indisponible. Réessayez plus tard.";
 
 /** Keep service diagnostics out of the administrator-facing interface. */
 export function administrationErrorMessage(error: unknown): string {
-  if (error instanceof InvalidAdministrationResponseError || error instanceof PasswordPolicyError || error instanceof AdministrationFieldError) return error.message;
+  if (error instanceof InvalidAdministrationResponseError || error instanceof PasswordPolicyError || error instanceof EmailAlreadyUsedError || error instanceof AdministrationFieldError) return error.message;
   if (error instanceof BffRequestError) {
     switch (error.status) {
       case 401:

@@ -30,10 +30,10 @@ export const ProjectMoreMenu = ({ title, onEdit, editDisabled = false, onDuplica
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <ToolTip text="Plus d’actions">
         <DropdownMenuTrigger asChild>
-          <MoreIconButton ref={triggerRef} label={`Plus d’actions pour ${title}`} title="" aria-haspopup="menu" aria-expanded={open} size="m" />
+          <MoreIconButton ref={triggerRef} label={`Plus d’actions pour ${title}`} title="" size="m" />
         </DropdownMenuTrigger>
       </ToolTip>
-      <DropdownMenuContent role="menu" align="end" aria-label={`Plus d’actions pour ${title}`} className="w-52">
+      <DropdownMenuContent align="end" aria-label={`Plus d’actions pour ${title}`} className="w-52">
         {onEdit && (
           <DropdownMenuItem asChild disabled={editDisabled}>
             <button type="button" role="menuitem" disabled={editDisabled} className="flex w-full items-center gap-2 text-left" onClick={run(onEdit)}>

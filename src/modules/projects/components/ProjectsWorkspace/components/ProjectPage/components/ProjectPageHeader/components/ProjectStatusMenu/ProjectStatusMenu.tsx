@@ -33,8 +33,6 @@ export const ProjectStatusMenu = ({ status, onChange, disabled = false }: Projec
           ref={triggerRef}
           type="button"
           disabled={disabled}
-          aria-haspopup="menu"
-          aria-expanded={open}
           aria-label={`Statut : ${projectStatusLabel(status)}. Changer le statut`}
           className="inline-flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-focus,#0969da)] disabled:opacity-60"
         >
@@ -42,25 +40,11 @@ export const ProjectStatusMenu = ({ status, onChange, disabled = false }: Projec
           <ChevronDown aria-hidden className="h-3.5 w-3.5 text-[var(--mairie-muted)]" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent role="menu" align="start" aria-label="Changer le statut" className="w-52">
+      <DropdownMenuContent align="start" aria-label="Changer le statut" className="w-52">
         <DropdownMenuLabel>Changer le statut</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={status} onValueChange={(value) => choose(value as Project['status'])}>
           {STATUSES.map((value) => (
-            // The lib radio item is a bare div (lib-components 2.1.0): role, state and keyboard activation are added here.
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              role="menuitemradio"
-              aria-checked={status === value}
-              tabIndex={0}
-              onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                choose(value);
-              }}
-            >
-              {projectStatusLabel(value)}
-            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem key={value} value={value}>{projectStatusLabel(value)}</DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

@@ -222,11 +222,13 @@ export function createCatalogActions(
     loadCatalog,
     startCourse: (courseId: string) =>
       runLearnerAction(`start:${courseId}`, () => startCatalogCourse(courseId)),
+    /** `onConfirmed` receives whether the chapter is complete for the service, once it confirmed the content. */
     completeContent: (
       courseId: string,
       chapterId: string,
       contentId: string,
       completed = true,
+      onConfirmed?: (chapterCompleted: boolean) => void,
     ) =>
       runLearnerAction(`complete:${JSON.stringify([courseId, chapterId, contentId, completed])}`, () =>
         mutateThenReload(async () => {
@@ -252,7 +254,11 @@ export function createCatalogActions(
               chapters: response.chapters,
             } } : {}),
           }));
-          if (completed) {
+          // The contract leaves the flag of the chapter optional: a completed course says it too.
+          const chapterCompleted = response.chapter.completed === true || response.completed;
+          onConfirmed?.(chapterCompleted);
+          // MAIR-1506: a chapter with several contents is announced once, when the service says it is complete.
+          if (completed && chapterCompleted) {
             view.setMutationSuccess?.(
               response.completed ? "Vous avez suivi tous les chapitres." : "Votre progression est enregistrée.",
               response.completed ? "Formation terminée" : "Chapitre terminé",

@@ -28,7 +28,8 @@ export interface CoursePlayerProps {
   course: ElearningCourse;
   /** « Quitter la formation » / « Retour au catalogue ». */
   onExit: () => void;
-  onContentComplete?: (course: ElearningCourse, payload: ElearningCourseContentCompletePayload) => ElearningLearnerActionResult;
+  /** `onConfirmed` is called with whether the service now holds the whole chapter as complete. */
+  onContentComplete?: (course: ElearningCourse, payload: ElearningCourseContentCompletePayload, onConfirmed?: (chapterCompleted: boolean) => void) => ElearningLearnerActionResult;
   onContentDownload?: (course: ElearningCourse, content: ElearningCourseContentItem) => ElearningLearnerActionResult;
   canCompleteContent?: (course: ElearningCourse, content: ElearningCourseContentItem) => boolean;
   onRatingSubmit?: (course: ElearningCourse, rating: number) => ElearningLearnerActionResult;
@@ -83,12 +84,12 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
     try { return await action(); } finally { pending.current = false; setBusy(false); }
   };
 
-  const completeOne = async (working: ElearningCourseChapter[], chapterId: string, content: ElearningCourseContentItem) => {
+  const completeOne = async (working: ElearningCourseChapter[], chapterId: string, content: ElearningCourseContentItem, onConfirmed: (chapterCompleted: boolean) => void) => {
     const completion = completeContent(working, chapterId, content.id);
     if (!completion.chapter || !completion.content || completion.wasAlreadyCompleted || !onContentComplete) return { ok: true, chapters: completion.chapters };
     const payload = { ...getElearningCourseProgressSummary(completion.chapters), chapter: completion.chapter, content: completion.content };
     try {
-      return { ok: await confirmedResult(onContentComplete(course, payload)), chapters: completion.chapters };
+      return { ok: await confirmedResult(onContentComplete(course, payload, onConfirmed)), chapters: completion.chapters };
     } catch {
       return { ok: false, chapters: working };
     }
@@ -124,18 +125,23 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
   };
 
   /**
-   * « Marquer le chapitre comme terminé »: every content of the chapter still to do, one after the other (MAIR-925).
+   * « Marquer le chapitre comme terminé »: the contents of the chapter still to do, one after the other (MAIR-925),
+   * until the service says the chapter is complete.
    * MAIR-1506: the only completion control of the screen, since the service keeps the progress per chapter.
    */
   const completeChapter = () => {
     if (!chapter) return;
     void run(async () => {
       let working = chapters;
+      const service = { chapterCompleted: false };
       for (const content of remaining) {
         if (canCompleteContent && !canCompleteContent(course, content)) continue;
         // Sequential on purpose: each completion is confirmed before the next one is sent.
-        const result = await completeOne(working, chapter.id, content); // eslint-disable-line no-await-in-loop
+        const result = await completeOne(working, chapter.id, content, value => { service.chapterCompleted = value; }); // eslint-disable-line no-await-in-loop
         if (!result.ok) return false;
+        // The service keeps the progress per chapter: one content completes it. Sending the others would announce the chapter
+        // again, or report a failure on a chapter that is done.
+        if (service.chapterCompleted) return true;
         working = result.chapters;
       }
       return true;
