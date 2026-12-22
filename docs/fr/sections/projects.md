@@ -39,6 +39,19 @@ affiche « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le
   (le proxy ne transmet pas l’abandon) ; lire à chaque lettre empilait les lectures.
 - L’historique d’une tâche et l’activité du projet affichent le libellé français que Project API écrit pour chaque
   changement (« Statut : À faire → En cours ») ; le front ne compose aucun texte à partir de `changes`.
+- MAIR-1506 (F36) : la clôture et la réouverture du projet (`project_closed`, `project_reopened`) se lisent « … a clôturé
+  le projet » / « … a rouvert le projet » ; une entrée sans titre de tâche dit « une
+  tâche » (« … a créé une tâche », « … a changé l’état d’une tâche », « … a modifié une tâche »).
+
+## Mes tâches (MAIR-1506, F19)
+
+`/projets/mes-taches`, ouverte par « Voir les tâches » du tableau de bord : les tâches en attente de tous les projets, de
+l’échéance la plus proche à la plus lointaine, lues par `GET /projects-tasks` (20 par page, `?page=`). Même périmètre que
+la tuile du tableau de bord, décidé par le BFF : toutes les tâches des projets visibles pour Admin, Maire et Responsable
+(les leurs portent « Assignée à vous » quand la page liste aussi celles d’autres agents), les siennes pour les autres. Chaque ligne montre le projet, l’état, la priorité
+et l’échéance (« En retard » si elle est passée) et son titre ouvre `/projets?project=…&task=…`. Le chargement, l’absence
+de tâche et la lecture refusée (« Réessayer ») sont trois états distincts. Aucune maquette n’est encore validée pour
+cette page : son emplacement attend la revue de design.
 
 ## Liste des projets
 

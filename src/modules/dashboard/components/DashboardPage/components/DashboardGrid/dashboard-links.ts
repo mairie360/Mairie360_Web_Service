@@ -1,5 +1,6 @@
 import { frontUrl } from '@/lib/front-urls';
 import { validatedFrontHref } from '@/lib/navigation';
+import { MY_TASKS_ROUTE } from '@/lib/sections';
 
 /**
  * Destinations of the dashboard actions, resolved on use from the runtime
@@ -22,17 +23,12 @@ export function projectHref(projectId: string, taskId?: string): string | undefi
 }
 
 /**
- * MAIR-1421 F19: destination of « Voir les tâches ». The projects section has no list of tasks across projects, so it
- * opens the « Tâches » tab of the project of the first pending task (the BFF sends the most urgent first); the
- * projects list only when no task is pending.
+ * MAIR-1506 (F19): destination of « Voir les tâches », the « Mes tâches » page of the projects section: every pending task
+ * the tile sums up, across the projects (never the project of the first one alone).
  */
-export function pendingTasksHref(tasks: ReadonlyArray<{ projectId: string }> | undefined): string | undefined {
-  const projectId = tasks?.find((task) => task.projectId)?.projectId;
-  const href = projectId ? projectHref(projectId) : undefined;
-  if (!href) return dashboardUrls.project;
-  const destination = new URL(href);
-  destination.searchParams.set("tab", "tasks");
-  return destination.toString();
+export function pendingTasksHref(): string | undefined {
+  const projectUrl = dashboardUrls.project;
+  return projectUrl ? new URL(MY_TASKS_ROUTE, projectUrl).toString() : undefined;
 }
 
 /** Calendar front opened on the day of the event with the event selected. */

@@ -95,10 +95,20 @@ export type CreateUserInput = {
   phone_number?: string | null;
   /** ISO 3166-1 alpha-2 country of a national number (MAIR-480); set from the typed number (MAIR-1421). */
   phone_country?: string | null;
+  /** MAIR-1506: the role the account is created with (one call); without it the account keeps the default Guest. */
+  role_id?: number;
 };
 
+/** MAIR-1506: a created account. */
+export interface CreatedUser {
+  /** `null` when the BFF does not send it back. */
+  id: number | null;
+  /** `false` when a role was asked for and the BFF did not confirm it: the account exists, its role remains to be set. */
+  roleAssigned: boolean;
+}
+
 export type UpdateUserInput = Partial<
-  Omit<CreateUserInput, "password">
+  Omit<CreateUserInput, "password" | "role_id">
 >;
 
 export type RoleInput = {
@@ -331,15 +341,19 @@ export function createAdministrationApi(client: typeof bffUser = bffUser) {
       ));
     },
 
-    /** Creates the account and answers its id (`null` when the BFF does not send it back). */
-    async createUser(input: CreateUserInput): Promise<number | null> {
+    /** Creates the account, with its role when one is given (MAIR-1506), in a single write. */
+    async createUser(input: CreateUserInput): Promise<CreatedUser> {
       boundedText(input.password, "Le mot de passe", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH });
       // A country typed by a caller never outlives the number it was typed with: the number decides it.
       const body: CreateUserInput = { ...input, phone_country: undefined, ...phonePatch(input.phone_number) };
       // Core API also answers a detail-less 400 for a phone number invalid for its country.
       const { data } = await passwordWrite(client.postAdminUsers(body), body.phone_number ? "le numéro de téléphone" : undefined);
-      const id = asRecord(data)?.id;
-      return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
+      const created = asRecord(data);
+      const id = created?.id;
+      return {
+        id: typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null,
+        roleAssigned: input.role_id === undefined || created?.role_assigned === true,
+      };
     },
 
     updateUser(userId: number, input: UpdateUserInput) {

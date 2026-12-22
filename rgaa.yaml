@@ -341,6 +341,18 @@ states:
       - click: { role: radio, name: Grille }
       - wait_for: { text: Aucun projet ne correspond aux filtres sélectionnés. }
 
+  # ---- My tasks (/projets/mes-taches), MAIR-1506 ----
+  - id: my-tasks
+    as: manager
+    route: /projets/mes-taches
+    steps:
+      - wait_for: { role: link, name: Remplacement des fenêtres }
+  - id: my-tasks-empty
+    as: newcomer
+    route: /projets/mes-taches
+    steps:
+      - wait_for: { role: heading, name: Aucune tâche en attente }
+
   # ---- Calendar section (/calendrier) ----
   - id: month
     description: Month view (default) with the events of January 2026

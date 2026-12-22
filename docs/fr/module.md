@@ -106,9 +106,7 @@ Figma : [index des features](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh
 - Titres de tuile seuls (« Projets récents », « Événements à venir ») : plus de compteur après eux, même si le
   bootstrap porte toujours `metrics.totalProjects` et `metrics.eventsThisMonth`. Les liens « Voir les… » de l'en-tête
   sont des liens texte soulignés (décalage de 3 px, le soulignement s'épaissit au survol). « Voir les tâches » ouvre
-  l'onglet « Tâches » du projet de la première tâche en attente (`/projets?project=<id>&tab=tasks` ; la section
-  Projets n'a pas de liste des tâches de tous les projets), la liste des projets quand aucune tâche n'attend
-  (MAIR-1421 F19). Le contenu occupe toute la
+  « Mes tâches » (`/projets/mes-taches`), les tâches en attente de tous les projets (MAIR-1506 F19). Le contenu occupe toute la
   largeur de la coque.
 - Lignes compactes (MAIR-907, F1/F5) : 3 au plus par tuile (premiers projets et tâches, événements les plus proches),
   sans fond, filet `--mairie-border` entre les lignes, marge de 10 px, `--mairie-surface-raised` au survol, focus

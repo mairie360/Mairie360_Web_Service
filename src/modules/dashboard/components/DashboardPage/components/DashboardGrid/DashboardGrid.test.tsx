@@ -37,15 +37,20 @@ describe('DashboardGrid', () => {
     expect(screen.getByText('Les événements sont temporairement indisponibles.').closest('[role="status"]')).toHaveAttribute('data-tone', 'warning');
   });
 
-  it('MAIR-1421 F19 « Voir les tâches » opens the tasks of the first pending task\'s project, not the list of projects', async () => {
+  it('MAIR-1506 F19 « Voir les tâches » opens « Mes tâches », not the project of the first pending task', async () => {
     const { toDashboardModuleData } = await import('@/modules/dashboard/lib/dashboard-view');
-    const { rerender } = render(<DashboardGrid data={data} view={toDashboardModuleData(data)} />);
-    expect(screen.getByRole('link', { name: 'Voir les tâches' })).toHaveAttribute('href', `${window.location.origin}/projets?project=p1&tab=tasks`);
+    const several = { ...(data as object), tasks: [
+      { id: 't1', title: 'Tâche', dueDate: '2026-09-21', priority: 'high', completed: false, projectId: 'p1' },
+      { id: 't2', title: 'Autre tâche', dueDate: '2026-09-22', priority: 'low', completed: false, projectId: 'p2' },
+    ] } as never;
+    const { rerender } = render(<DashboardGrid data={several} view={toDashboardModuleData(several)} />);
+    const link = () => screen.getByRole('link', { name: 'Voir les tâches' });
+    expect(link()).toHaveAttribute('href', `${window.location.origin}/projets/mes-taches`);
     expect(screen.getByRole('link', { name: 'Voir les projets' })).toHaveAttribute('href', `${window.location.origin}/projets`);
-    // Without a pending task there is no project to open: the projects section.
+    // The same page without a pending task: it says there is none.
     const idle = { ...(data as object), tasks: [] } as never;
     rerender(<DashboardGrid data={idle} view={toDashboardModuleData(idle)} />);
-    expect(screen.getByRole('link', { name: 'Voir les tâches' })).toHaveAttribute('href', `${window.location.origin}/projets`);
+    expect(link()).toHaveAttribute('href', `${window.location.origin}/projets/mes-taches`);
   });
 
   it('leaves a destination outside this front to a full page navigation', async () => {

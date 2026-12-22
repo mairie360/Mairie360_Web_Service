@@ -12,6 +12,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   new_password: "Nouveau mot de passe",
   name: "Nom",
   description: "Description",
+  role_id: "Rôle",
   role_ids: "Rôles",
   user_ids: "Membres",
 };

@@ -36,3 +36,16 @@ export const lastLoginLabel = (user: Pick<AdministrationUser, "last_login_at">, 
   if (Number.isNaN(date.getTime())) return "Jamais";
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: getInstanceTimeZone() }).format(date);
 };
+
+/** MAIR-1506: an account created without its role or its service: the names still to be set, `null` once they are. */
+export interface IncompleteCreation {
+  userId: number | null;
+  name: string;
+  role: string | null;
+  service: string | null;
+}
+
+export function describeIncompleteCreation({ name, role, service }: IncompleteCreation) {
+  const remaining = [...(role === null ? [] : [`son rôle (« ${role} »)`]), ...(service === null ? [] : [`son service (« ${service} »)`])];
+  return `Le compte de ${name} existe, mais il reste à définir ${remaining.join(' et ')}. Utilisez « Modifier » sur sa ligne ; ne créez pas le compte une seconde fois.`;
+}

@@ -10,6 +10,8 @@ import type {
   CreateTaskBody as ContractCreateTaskBody,
   ProjectDetailsResponse as ContractProjectDetailsResponse,
   ProjectsPageResponse as ContractProjectsPageResponse,
+  ProjectsTasksItem,
+  ProjectsTasksResponse,
   UpdateProjectBody as ContractUpdateProjectBody,
   UpdateTaskBody as ContractUpdateTaskBody,
 } from '@mairie360/bff-mairie360-openapi/model';
@@ -374,6 +376,23 @@ export async function getArchivedTasks(projectId: string, query: { page?: number
     const { data } = await bffProject.getProjectsProjectIdArchivedTasks(encodeURIComponent(projectId), query, { signal });
     const page = data as ArchivedTasksPage;
     return { tasks: page.tasks.map(normalizeProjectTask), pagination: page.pagination };
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  }
+}
+
+export type MyTasksPage = ProjectsTasksResponse;
+export type MyTask = ProjectsTasksItem;
+
+/**
+ * MAIR-1506 (F19): one page of the pending tasks of the caller across every project, soonest due first. The BFF decides
+ * the scope, the same as the dashboard tile: every task of a visible project for a manager, their own for anyone else.
+ */
+export async function getMyTasks(query: { page?: number; limit?: number } = {}, signal?: AbortSignal): Promise<MyTasksPage> {
+  try {
+    const { data } = await bffProject.getProjectsTasks(query, { signal });
+    return { tasks: data.tasks.map((task) => ({ ...task, dueDate: toDateInputValue(task.dueDate) })), pagination: data.pagination };
   } catch (error) {
     signal?.throwIfAborted();
     throw error;

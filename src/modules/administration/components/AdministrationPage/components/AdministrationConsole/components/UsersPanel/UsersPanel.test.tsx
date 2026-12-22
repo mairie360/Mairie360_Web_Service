@@ -15,7 +15,7 @@ vi.mock('@/modules/administration/lib/administration-api', async (original) => (
 
 const api = vi.hoisted(() => ({
   listUserSessions: vi.fn(async () => []), suspendUser: vi.fn(async () => undefined), reactivateUser: vi.fn(async () => undefined), deleteUser: vi.fn(async () => undefined),
-  listServices: vi.fn(async () => [{ id: 4, name: 'Urbanisme' }]), createUser: vi.fn(async () => 12 as number | null), setUserService: vi.fn(async () => undefined),
+  listServices: vi.fn(async () => [{ id: 4, name: 'Urbanisme' }]), createUser: vi.fn(async () => ({ id: 12 as number | null, roleAssigned: true })), setUserService: vi.fn(async () => undefined),
   updateUser: vi.fn(async () => undefined), removeRoleFromUser: vi.fn(async () => undefined), addRoleToUser: vi.fn(async () => undefined),
 }));
 const roles = [{ id: 9, name: 'Agent' }, { id: 10, name: 'Administrateur' }] as never[];
@@ -102,7 +102,7 @@ describe('UsersPanel', () => {
     expect(lastLoginLabel({ last_login_at: null })).toBe('Jamais');
   });
 
-  it('MAIR-923 / MAIR-1383 creates an account, attaches its service and its role and waits for the list readback', async () => {
+  it('MAIR-923 / MAIR-1383 creates an account with its role, attaches its service and waits for the list readback', async () => {
     list.current = baseList();
     const current = list.current as { confirmMutation: () => void; loadUsers: () => void };
     render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
@@ -117,12 +117,98 @@ describe('UsersPanel', () => {
     await userEvent.selectOptions(within(modal).getByLabelText(/^Rôle/), '9');
     await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
     // No phone at the creation (artifact): the body carries the identity and the password only.
-    expect(api.createUser).toHaveBeenCalledWith({ first_name: ' Denis ', last_name: 'Petit', email: 'denis@mairie.test', password: 'Temp0raire!2026' });
+    expect(api.createUser).toHaveBeenCalledWith({ first_name: ' Denis ', last_name: 'Petit', email: 'denis@mairie.test', password: 'Temp0raire!2026', role_id: 9 });
     expect(api.setUserService).toHaveBeenCalledWith(12, 4);
-    expect(api.addRoleToUser).toHaveBeenCalledWith(12, 9);
+    // MAIR-1506: the role goes with the account, never in a second write (a 409 for Guest).
+    expect(api.addRoleToUser).not.toHaveBeenCalled();
     expect(runWrite).toHaveBeenCalledWith('create-user', 'Compte créé : Denis Petit', expect.any(Function), current.loadUsers);
     expect(current.confirmMutation).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nouvel utilisateur' })).toBeNull());
+  });
+
+  const openCreation = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Nouvel utilisateur' }));
+    return screen.getByRole('dialog', { name: 'Nouvel utilisateur' });
+  };
+  const fillCreation = async (modal: HTMLElement, { service = '' } = {}) => {
+    await userEvent.type(within(modal).getByLabelText(/^Prénom/), 'Denis');
+    await userEvent.type(within(modal).getByLabelText(/^Nom/), 'Petit');
+    await userEvent.type(within(modal).getByLabelText(/^Adresse e-mail/), 'denis@mairie.test');
+    await userEvent.type(within(modal).getByLabelText(/^Mot de passe temporaire/), 'Temp0raire!2026');
+    await userEvent.selectOptions(within(modal).getByLabelText(/^Rôle/), '9');
+    if (service) {
+      await waitFor(() => expect(within(modal).getByRole('option', { name: 'Urbanisme' })).toBeTruthy());
+      await userEvent.selectOptions(within(modal).getByLabelText(/^Service/), service);
+    }
+  };
+  const expectEmptyCreation = (modal: HTMLElement) => {
+    for (const label of [/^Prénom/, /^Nom/, /^Adresse e-mail/, /^Mot de passe temporaire/, /^Rôle/, /^Service/]) expect(within(modal).getByLabelText(label)).toHaveProperty('value', '');
+  };
+
+  it('MAIR-1506 F2 a role the BFF could not set: the dialog closes and the account is said to exist, its role to be set', async () => {
+    list.current = baseList();
+    api.createUser.mockResolvedValueOnce({ id: 12, roleAssigned: false });
+    render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
+    const modal = await openCreation();
+    await fillCreation(modal);
+    await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nouvel utilisateur' })).toBeNull());
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Le compte de Denis Petit existe, mais il reste à définir son rôle (« Agent »).');
+    expect(alert.textContent).toContain('ne créez pas le compte une seconde fois');
+    expectEmptyCreation(await openCreation());
+  });
+
+  it('MAIR-1506 F2 a service refused once the account exists does not keep the form open', async () => {
+    list.current = baseList();
+    api.setUserService.mockRejectedValueOnce(new Error('service down'));
+    render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
+    const modal = await openCreation();
+    await fillCreation(modal, { service: '4' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nouvel utilisateur' })).toBeNull());
+    expect(screen.getByRole('alert').textContent).toContain('il reste à définir son service (« Urbanisme »).');
+    expect((list.current as { confirmMutation: () => void }).confirmMutation).toHaveBeenCalled();
+  });
+
+  it('MAIR-1506 F2 the notice stays until the missing role and service are set, whatever else is saved', async () => {
+    list.current = baseList([userRow(12, { first_name: 'Denis', last_name: 'Petit' })]);
+    api.createUser.mockResolvedValueOnce({ id: 12, roleAssigned: false });
+    api.setUserService.mockRejectedValueOnce(new Error('service down'));
+    render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
+    const modal = await openCreation();
+    await fillCreation(modal, { service: '4' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('son rôle (« Agent ») et son service (« Urbanisme »)');
+    const edit = async (change: (editor: HTMLElement) => Promise<void>) => {
+      await userEvent.click(screen.getByRole('button', { name: 'Modifier Denis Petit' }));
+      const editor = screen.getByRole('dialog', { name: 'Modifier l’utilisateur' });
+      await change(editor);
+      await userEvent.click(within(editor).getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Modifier l’utilisateur' })).toBeNull());
+    };
+    await edit(async (editor) => { await userEvent.type(within(editor).getByLabelText(/^Prénom/), 'e'); });
+    expect(screen.getByRole('alert').textContent).toContain('son rôle (« Agent ») et son service (« Urbanisme »)');
+    await edit(async (editor) => {
+      await waitFor(() => expect(within(editor).getByRole('option', { name: 'Urbanisme' })).toBeTruthy());
+      await userEvent.selectOptions(within(editor).getByLabelText(/^Service/), '4');
+    });
+    expect(screen.getByRole('alert').textContent).toContain('il reste à définir son rôle (« Agent »).');
+    await edit(async (editor) => { await userEvent.selectOptions(within(editor).getByLabelText(/^Rôle/), '10'); });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('MAIR-1506 F6 a refused creation keeps what was typed, a cancelled one reopens on an empty form', async () => {
+    list.current = baseList();
+    api.createUser.mockRejectedValueOnce(new Error('409'));
+    render(<UsersPanel roles={roles} busyAction={null} runAction={runWrite} onTotalChange={vi.fn()} currentUserId={1} />);
+    const modal = await openCreation();
+    await fillCreation(modal);
+    await userEvent.click(within(modal).getByRole('button', { name: 'Créer le compte' }));
+    expect(within(screen.getByRole('dialog', { name: 'Nouvel utilisateur' })).getByLabelText(/^Adresse e-mail/)).toHaveProperty('value', 'denis@mairie.test');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(within(modal).getByRole('button', { name: 'Annuler' }));
+    expectEmptyCreation(await openCreation());
   });
 
   it('MAIR-904 edits the profile and replaces the role, confirming each write on the row', async () => {

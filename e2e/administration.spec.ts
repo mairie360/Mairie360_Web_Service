@@ -38,6 +38,27 @@ test.describe('administrator', () => {
     await expect(page.getByRole('row').filter({ hasText: email })).toBeVisible();
   });
 
+  test('MAIR-1506 F2/F6 creates a Guest account without a false conflict, then opens an empty form', async ({ page }) => {
+    const guestEmail = `guest-e2e-${stamp}@mairie360.fr`;
+    await page.getByRole('button', { name: 'Nouvel utilisateur' }).click();
+    const editor = page.getByRole('dialog', { name: 'Nouvel utilisateur' });
+    await editor.getByLabel('Prénom', { exact: true }).fill('Invité');
+    await editor.getByLabel('Nom', { exact: true }).fill(lastName);
+    await editor.getByLabel('Adresse e-mail').fill(guestEmail);
+    await editor.getByLabel('Rôle', { exact: true }).selectOption({ label: 'Guest' });
+    await editor.getByLabel('Mot de passe temporaire').fill('Parcours-E2E-2026!');
+    await editor.getByRole('button', { name: 'Créer le compte' }).click();
+
+    await expect(page.getByText(`Compte créé : Invité ${lastName}`)).toBeVisible();
+    await expect(editor).toBeHidden();
+    await expect(page.getByText(/entre en conflit/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Nouvel utilisateur' }).click();
+    await expect(editor.getByLabel('Adresse e-mail')).toHaveValue('');
+    await editor.getByRole('button', { name: 'Annuler' }).click();
+    await page.getByRole('searchbox', { name: 'Rechercher', exact: true }).fill(guestEmail);
+    await expect(page.getByRole('row').filter({ hasText: guestEmail })).toContainText('Guest');
+  });
+
   test('gives the user a role', async ({ page }) => {
     await page.getByRole('searchbox', { name: 'Rechercher', exact: true }).fill(email);
     const row = page.getByRole('row').filter({ hasText: email });

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "2.0.0-dev.42"
+    "version": "2.0.0-dev.53"
   },
   "paths": {
     "/health": {
@@ -325,7 +325,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CoreResponse"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CoreResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AdminUserCreated"
+                    }
+                  ]
                 }
               }
             }
@@ -5464,6 +5471,45 @@
           }
         }
       }
+    },
+    "/projects-tasks": {
+      "get": {
+        "operationId": "getProjectsTasks",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Succès (seul statut typé par orval)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectsTasksResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7213,6 +7259,10 @@
               "null"
             ],
             "pattern": "^[A-Z]{2}$"
+          },
+          "role_id": {
+            "type": "number",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
@@ -7220,6 +7270,41 @@
           "first_name",
           "last_name",
           "password"
+        ]
+      },
+      "AdminUserCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserCreatedRolesItem"
+            }
+          },
+          "role_assigned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AdminUserCreatedRolesItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "AdminUserIdParams": {
@@ -20650,6 +20735,22 @@
         },
         "required": []
       },
+      "GetProjectsTasksParams": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": []
+      },
       "GetSearchParams": {
         "type": "object",
         "properties": {
@@ -33112,6 +33213,115 @@
         "type": "object",
         "properties": {},
         "required": []
+      },
+      "ProjectsTasksItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectsTasksItemStatus"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusName": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/ProjectsTasksItemPriority"
+          },
+          "priorityLabel": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "assignedToMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "statusLabel",
+          "priority",
+          "priorityLabel",
+          "dueDate",
+          "projectId",
+          "projectName",
+          "assignedToMe"
+        ]
+      },
+      "ProjectsTasksItemPriority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "ProjectsTasksItemStatus": {
+        "type": "string",
+        "enum": [
+          "todo",
+          "in-progress",
+          "review",
+          "on-hold",
+          "done"
+        ]
+      },
+      "ProjectsTasksResponse": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectsTasksItem"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/ProjectsTasksResponsePagination"
+          }
+        },
+        "required": [
+          "tasks",
+          "pagination"
+        ]
+      },
+      "ProjectsTasksResponsePagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "hasNextPage"
+        ]
       },
       "ProjectsWithoutGroup": {
         "type": "object",

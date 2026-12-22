@@ -16,8 +16,12 @@ export type TaskStatus = Exclude<ProjectStatus, 'review' | 'on-hold'>;
 export type ProjectMemberRole = ContractProjectMemberRole;
 /** MAIR-1086: a milestone of the project (`dueDate` is a day, `YYYY-MM-DD`). */
 export type Milestone = ContractMilestone;
-/** MAIR-1089: an entry of the project activity (a project comment or the history of one of its tasks). */
-export type ActivityItem = ContractActivityItem;
+/**
+ * MAIR-1089: an entry of the project activity (a project comment or the history of one of its tasks). MAIR-1506: Project
+ * API also sends the closure and the reopening of the project (Mairie360_API MAIR-1501); the BFF relays the kind as it is,
+ * its contract does not declare the two values yet.
+ */
+export type ActivityItem = Omit<ContractActivityItem, 'kind'> & { kind: ContractActivityItem['kind'] | 'project_closed' | 'project_reopened' };
 export type ProjectPriority = ContractProjectPriority;
 
 export interface Person {

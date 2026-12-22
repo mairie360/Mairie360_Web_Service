@@ -38,9 +38,9 @@ export const DashboardGrid = ({ data, view, onRetry, reloading = false }: Dashbo
       <DashboardPanel onRetry={retry} retrying={reloading} title="Projets récents" kind="projects" action="Voir les projets" href={dashboardUrls.project} loading={loading} empty={view?.projects.length === 0} unavailable={data?.sources.projects === "unavailable"}>
         <DashboardRecentProjects bare loading={loading} projects={view?.projects} onViewAll={() => navigateTo(dashboardUrls.project)} onSelect={(project) => navigateTo(projectHref(project.id))} />
       </DashboardPanel>
-      {/* MAIR-1421 F19: « Voir les tâches » opens tasks, not the list of projects. */}
-      <DashboardPanel onRetry={retry} retrying={reloading} title="Tâches en attente" kind="tasks" action="Voir les tâches" href={pendingTasksHref(data?.tasks)} loading={loading} empty={view?.tasks.length === 0} unavailable={data?.sources.tasks === "unavailable"}>
-        <DashboardPendingTasks bare loading={loading} tasks={view?.tasks} onViewAll={() => navigateTo(pendingTasksHref(data?.tasks))} onSelect={(selected) => {
+      {/* MAIR-1506 F19: « Voir les tâches » opens every pending task, whatever its project. */}
+      <DashboardPanel onRetry={retry} retrying={reloading} title="Tâches en attente" kind="tasks" action="Voir les tâches" href={pendingTasksHref()} loading={loading} empty={view?.tasks.length === 0} unavailable={data?.sources.tasks === "unavailable"}>
+        <DashboardPendingTasks bare loading={loading} tasks={view?.tasks} onViewAll={() => navigateTo(pendingTasksHref())} onSelect={(selected) => {
           const task = data?.tasks.find((candidate: { projectId: string; id: string }) => `${candidate.projectId}:${candidate.id}` === selected.id);
           if (task) navigateTo(projectHref(task.projectId, task.id));
         }} />

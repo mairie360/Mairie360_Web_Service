@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, ConfirmModal, DataState, ErrorAlert, Pagination, RetryButton } from "@mairie360/lib-components/primitives";
+import { Button, ConfirmModal, DataState, ErrorAlert, Pagination, RetryButton, WarningAlert } from "@mairie360/lib-components/primitives";
 import { administrationApi, USERS_PAGE_SIZE, type AdministrationRole, type AdministrationService, type AdministrationUser, type AdministrationUsersPage } from '@/modules/administration/lib/administration-api';
 import { SERVICE_UNAVAILABLE } from '@/modules/administration/lib/administration-error';
 import { type RunAction } from '../../types';
 import { useUsersList } from './use-users-list';
-import { fullName } from './users-model';
+import { describeIncompleteCreation, fullName, type IncompleteCreation } from './users-model';
 import { UsersToolbar } from './components/UsersToolbar';
 import { UsersTable } from './components/UsersTable';
 import { UserRecordModal } from './components/UserRecordModal';
@@ -45,6 +45,12 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
   const [roleChangePending, setRoleChangePending] = useState(false);
   const [userToDelete, setUserToDelete] = useState<AdministrationUser | null>(null);
   const [userToSuspend, setUserToSuspend] = useState<AdministrationUser | null>(null);
+  // MAIR-1506: a created account whose role or service was not set. The account exists: it is completed, never created again.
+  // Each entry stays until what it misses is confirmed, its account is deleted or the administrator dismisses it.
+  const [incompleteCreations, setIncompleteCreations] = useState<IncompleteCreation[]>([]);
+  const settleCreation = (userId: number, assignment: "role" | "service") => setIncompleteCreations((current) => current
+    .map((entry) => entry.userId === userId ? { ...entry, [assignment]: null } : entry)
+    .filter((entry) => entry.role !== null || entry.service !== null));
   const [createForm, setCreateForm] = useState<UserCreateDraft>(emptyUserCreateDraft);
   const [editForm, setEditForm] = useState<UserEditDraft>({ first_name: "", last_name: "", email: "", phone_number: "", serviceId: "", roleId: "" });
   // MAIR-923: the services offered by the user form, read when it opens; a failed read only leaves « Aucun service ».
@@ -68,25 +74,29 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
     setEditForm({ first_name: user.first_name, last_name: user.last_name, email: user.email, phone_number: user.phone_number ?? "", serviceId: user.service ? String(user.service.id) : "", roleId: user.roles[0] ? String(user.roles[0].id) : "" });
     setFormMode("edit");
   };
-  const closeForm = () => { setFormMode(null); setEditedUser(null); setUserSaveWarning(null); };
+  // MAIR-1506: whatever closes the form (saved or given up), « Nouvel utilisateur » opens on an empty one.
+  const closeForm = () => { setFormMode(null); setEditedUser(null); setUserSaveWarning(null); setCreateForm(emptyUserCreateDraft); };
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const success = await runAction("create-user", `Compte créé : ${createForm.first_name.trim()} ${createForm.last_name.trim()}`, async () => {
       const { serviceId, roleId, email, first_name, last_name, password } = createForm;
       // MAIR-1383: the creation form has no phone (artifact); the edition keeps it.
-      const id = await administrationApi.createUser({ email, first_name, last_name, password });
-      // MAIR-923 / MAIR-1383: the service and the role are attached once the account exists (the role replaces the
-      // default « Invité » Core gives a new account).
-      if (id !== null) {
-        if (serviceId) await administrationApi.setUserService(id, Number(serviceId));
-        if (roleId) await administrationApi.addRoleToUser(id, Number(roleId));
-      }
+      // MAIR-1506: the role goes with the account. Adding it afterwards was a 409 for Guest, which Core already gives.
+      const { id, roleAssigned } = await administrationApi.createUser({ email, first_name, last_name, password, ...(roleId ? { role_id: Number(roleId) } : {}) });
       // POST confirms the write, not a new row or a current total. Invalidate
       // earlier reads and wait for GET before displaying either as fresh.
       list.confirmMutation();
+      const missing: IncompleteCreation = { userId: id, name: `${first_name.trim()} ${last_name.trim()}`, service: null, role: roleAssigned ? null : roles.find((role) => role.id === Number(roleId))?.name ?? roleId };
+      if (serviceId) {
+        // MAIR-923: the service is attached once the account exists. From here a failure must not keep the form open:
+        // sending it again would be refused, the e-mail is taken.
+        const attached = id !== null && await administrationApi.setUserService(id, Number(serviceId)).then(() => true, () => false);
+        if (!attached) missing.service = services.find((service) => service.id === Number(serviceId))?.name ?? serviceId;
+      }
+      if (missing.role !== null || missing.service !== null) setIncompleteCreations((current) => [...current, missing]);
     }, loadUsers);
-    if (success) { setCreateForm(emptyUserCreateDraft); setFormMode(null); }
+    if (success) closeForm();
   };
 
   const handleUpdate = async (event: FormEvent<HTMLFormElement>) => {
@@ -126,6 +136,7 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
           await administrationApi.setUserService(user.id, selectedServiceId);
           const service = services.find((entry) => entry.id === selectedServiceId);
           applyConfirmation({ service: service ? { id: service.id, name: service.name } : null });
+          if (selectedServiceId !== null) settleCreation(user.id, "service");
         }
         const roleWrites = [
           ...roleIdsToRemove.map((roleId) => ({
@@ -142,6 +153,7 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
               if (!selectedRole) throw new Error("Le rôle sélectionné n’est plus disponible. Actualisez les rôles.");
               await administrationApi.addRoleToUser(user.id, selectedRoleId);
               applyConfirmation({ roles: [...confirmedUser.roles, { id: selectedRole.id, name: selectedRole.name }] });
+              settleCreation(user.id, "role");
             },
           }] : []),
         ];
@@ -169,6 +181,7 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
     const user = userToDelete;
     void runAction("delete-user-" + user.id, "Utilisateur supprimé", async () => {
       await administrationApi.deleteUser(user.id);
+      setIncompleteCreations((current) => current.filter((entry) => entry.userId !== user.id));
       list.confirmMutation();
       // The successful DELETE confirms only this removal. Other rows stay
       // available, while totals/pagination await their server readback.
@@ -205,6 +218,10 @@ export function UsersPanel({ roles, busyAction, runAction, onTotalChange, curren
 
   return (
     <div className="min-w-0 space-y-4">
+      {incompleteCreations.map((entry, index) => (
+        <WarningAlert key={entry.userId ?? `unknown-${index}`} role="alert" title="Compte créé, à compléter" description={describeIncompleteCreation(entry)}
+          onDismiss={() => setIncompleteCreations((current) => current.filter((other) => other !== entry))} />
+      ))}
       {/* MAIR-1383: without any row to show, a failed read hides the search and the filters (nothing to narrow). */}
       {tableState !== "error" && (
         <UsersToolbar searchInput={list.searchInput} status={list.status} roleId={list.roleId} roles={roles} locked={locked}

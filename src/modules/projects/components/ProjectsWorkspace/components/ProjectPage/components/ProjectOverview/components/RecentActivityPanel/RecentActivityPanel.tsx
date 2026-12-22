@@ -27,7 +27,7 @@ export const RecentActivityPanel = ({ items, loading, error, onRetry, onShowAll 
       {items.map((item) => {
         const { action, detail } = describeActivity(item);
         return (
-          <li key={item.id} className="border-l-2 border-[var(--mairie-border)] pl-3">
+          <li key={`${item.kind}-${item.id}`} className="border-l-2 border-[var(--mairie-border)] pl-3">
             <p className="text-sm font-medium text-[var(--mairie-text)]">{action}</p>
             {detail && <p className="mt-0.5 break-words text-sm text-[var(--mairie-muted)]">{detail}</p>}
             <DateTime value={item.createdAt} format="relative" size="s" tone="muted" />

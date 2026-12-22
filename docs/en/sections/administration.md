@@ -63,8 +63,10 @@ The console follows the validated artifact « Front unique Mairie360 » (epic MA
   and hides the search and the filters; a search without match shows « Aucun utilisateur ne correspond » and
   « Réinitialiser les filtres »; the cross of the search field empties the search.
 - **Nouvel utilisateur** (560 px): Prénom / Nom side by side, e-mail with its hint, Service and Rôle side by
-  side (the role is required when roles exist and is given with `POST /admin/users/{id}/roles` after the
-  creation), temporary password; no phone at creation (edited in the record).
+  side (the role is required when roles exist), temporary password; no phone at creation (edited in the record).
+  MAIR-1506: the role goes with the account in the single `POST /admin/users` (`role_id`), then the service is attached.
+  A role the BFF could not set (`role_assigned: false`) or a refused service closes the form and shows « Compte créé, à
+  compléter »: the account exists, « Modifier » completes it. The form always opens empty.
 - **Roles**: columns Nom (tag, the administrator in purple), Description, Membres (a one-row read per role),
   Actions; « Nouveau rôle » as an outline button. A click on a role opens « Rôle « <nom> » » (MAIR-1262, `Modal` size
   `xl`, two columns): name, description and modules on the left, « Membres » on the right (count, then initials,

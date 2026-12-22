@@ -192,8 +192,8 @@ test('MAIR-1255 business journey: the dashboard opens, each panel shows its item
   // MAIR-1235: on the routes of the single origin, whatever former front URLs are configured.
   assert.deepEqual(actions, [
     ['Voir les projets', `${front.origin}/projets`],
-    // MAIR-1421 F19: the tasks of the project of the first pending task, not the list of projects.
-    ['Voir les tâches', `${front.origin}/projets?project=project-42&amp;tab=tasks`],
+    // MAIR-1506 F19: every pending task, not the project of the first one.
+    ['Voir les tâches', `${front.origin}/projets/mes-taches`],
     ['Ouvrir le calendrier', `${front.origin}/calendrier`],
     ['Voir les formations', `${front.origin}/e-learning`],
   ]);
@@ -522,7 +522,7 @@ for (const [fault, destination] of [
     for (const action of cardNavigationActions) await view.act(action);
 
     assert.deepEqual(router.pushes.map((route) => new URL(route, front.origin).pathname),
-      ['/projets', '/projets', '/calendrier', '/projets', '/projets', '/calendrier']);
+      ['/projets', '/projets/mes-taches', '/calendrier', '/projets', '/projets', '/calendrier']);
     assert.deepEqual(assigned, []);
     assert.match(view.text(), /Budget participatif/);
     assert.deepEqual(upstreamCalls(), ['GET /dashboard/bootstrap'], 'navigation does not replay a read or mutation');
