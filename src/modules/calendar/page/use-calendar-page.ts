@@ -27,7 +27,8 @@ import {
   getPreviousPeriod,
   parseDateInput,
 } from "./date-utils";
-import { buildStats, countOccurrencesBetween, getUpcomingOccurrences } from "./stats";
+import { buildStats, countOccurrencesBetween } from "./stats";
+import { useUpcomingEvents } from "./use-upcoming-events";
 import { applyEventSearch } from "./search";
 import { readPageUrlState } from "@/lib/page-url-state";
 import {
@@ -148,7 +149,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     eventId: initialReceipt?.query.eventId ?? null,
   });
 
-  // MAIR-918: statistics of the displayed month, the next three occurrences from now.
+  // MAIR-918: statistics of the displayed month.
   const stats = useMemo(() => buildStats(events, currentDate, categories), [events, currentDate, categories]);
   // MAIR-935: the top-bar search dims, in the three views, the events whose title and location do not match.
   const [searchQuery, setSearchQuery] = useState('');
@@ -160,11 +161,16 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   const activeFilterCount = countActiveFilters(filters);
   const filteredEvents = useMemo(() => applyEventFilters(events, filters), [events, filters]);
   const displayedEvents = useMemo(() => applyEventSearch(filteredEvents, searchQuery), [filteredEvents, searchQuery]);
-  // « À venir » follows the filters, the statistics do not.
-  const upcoming = useMemo(() => {
-    const now = new Date();
-    return getUpcomingOccurrences(filteredEvents, now, calendarToday(now));
-  }, [filteredEvents]);
+  // « À venir » follows the filters, the statistics do not. MAIR-1506: it does not follow the displayed period.
+  const upcoming = useUpcomingEvents({
+    read: dataCache.read,
+    filters,
+    enabled: link.ready && confirmedOnce && !loading && !readError,
+    initial: initialReceipt && seedRange
+      ? { from: formatDateForQuery(seedRange.from), to: formatDateForQuery(seedRange.to), events: initialReceipt.data.events }
+      : null,
+  });
+  const { confirmPeriod: confirmUpcomingPeriod, invalidate: invalidateUpcoming } = upcoming;
   const periodTitle = useMemo(() => getPeriodTitle(view, currentDate), [currentDate, view]);
   const periodRange = useMemo(
     () => getCalendarPeriodRange(view, currentDate),
@@ -221,6 +227,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       const revision = ++calendarReadRevision.current;
       const isCurrent = () => !signal?.aborted && calendarReadRevision.current === revision;
       setLoading(true);
+      if (refreshContext) invalidateUpcoming();
 
       try {
         const calendarData = await dataCache.read({
@@ -232,6 +239,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
         if (!isCurrent()) return;
 
         setEvents(calendarData.events);
+        confirmUpcomingPeriod({ from: rangeFrom, to: rangeTo, events: calendarData.events });
         setPeople(calendarData.people);
         setCategories(calendarData.categories);
         setServices(calendarData.services);
@@ -263,7 +271,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
         if (isCurrent()) setLoading(false);
       }
     },
-    [dataCache, rangeFrom, rangeTo, readMonth, cancelPrefetch],
+    [dataCache, rangeFrom, rangeTo, readMonth, cancelPrefetch, confirmUpcomingPeriod, invalidateUpcoming],
   );
 
   useEffect(() => {
@@ -405,6 +413,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
 
       preserveConfirmedMutation();
       setEvents((currentEvents) => [...currentEvents, createdEvent]);
+      upcoming.eventSaved(createdEvent);
       if (createdEvent.id !== undefined && String(createdEvent.id).trim()) setFeedback("Événement créé");
       setCreateModalOpen(false);
       selectionFollowsToday.current = false;
@@ -439,6 +448,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       const savedEvent = await updateCalendarEvent(updatedEvent, people);
 
       preserveConfirmedMutation();
+      upcoming.eventSaved(savedEvent);
       setEvents((currentEvents) =>
         currentEvents.map((event) =>
           String(event.id) === String(savedEvent.id)
@@ -484,6 +494,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     try {
       await deleteCalendarEvent(eventToDelete.id);
       preserveConfirmedMutation();
+      upcoming.eventDeleted(eventToDelete.id);
       setEvents((currentEvents) =>
         currentEvents.filter((event) => String(event.id) !== String(eventToDelete.id)),
       );
@@ -524,6 +535,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       );
 
       preserveConfirmedMutation();
+      upcoming.eventSaved(savedEvent);
       setEvents((currentEvents) =>
         currentEvents.map((event) =>
           String(event.id) === String(savedEvent.id) ? savedEvent : event,
@@ -560,6 +572,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     try {
       const savedEvent = await updateCalendarEventParticipation(eventToAnswer.id, status, people);
       preserveConfirmedMutation();
+      upcoming.eventSaved(savedEvent);
       setEvents((currentEvents) =>
         currentEvents.map((event) => (String(event.id) === String(savedEvent.id) ? savedEvent : event)),
       );
@@ -626,7 +639,8 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     feedback,
     dismissFeedback,
     stats,
-    upcoming,
+    upcoming: upcoming.items,
+    upcomingState: upcoming.state,
     view,
   };
 }

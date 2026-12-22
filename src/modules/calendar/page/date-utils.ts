@@ -106,8 +106,8 @@ export function getCalendarPeriodRange(view: CalendarViewMode, date: CalendarDat
 
 /**
  * MAIR-1380: the days the page reads for a date, whatever the view — the month grid holding it. The week and the day
- * of a date lie in it, so the statistics of the month and « À venir » do not change with the view, and changing view
- * within a month reads nothing.
+ * of a date lie in it, so the statistics of the month do not change with the view, and changing view within a month
+ * reads nothing. « À venir » has its own period (MAIR-1506, `use-upcoming-events.ts`).
  */
 export function getCalendarReadRange(date: CalendarDateInput) {
   return getCalendarPeriodRange("month", date);

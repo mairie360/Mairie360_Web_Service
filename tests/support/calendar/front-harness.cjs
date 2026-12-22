@@ -46,6 +46,16 @@ function view(target, overrides) {
   });
 }
 
+/**
+ * MAIR-1506: the read of « À venir », 365 days from today whatever the page displays. It only happens when the
+ * displayed month cannot give the next three events.
+ */
+const isUpcomingRead = (request) => {
+  const { searchParams } = request.url;
+  return /^\/calendar\/(period|bootstrap)$/.test(request.url.pathname)
+    && Date.parse(searchParams.get('to')) - Date.parse(searchParams.get('from')) === 364 * 864e5;
+};
+
 /** The single BFF without its session reads. */
 function sectionView(single) {
   const requests = () => single.requests.filter((request) => !isSessionRead(request));
@@ -131,7 +141,27 @@ class FrontHarness {
   // that event, so tests that only click keep their fixtures; a test can still override it with `on()`.
   // The versions listed by the earlier reads of the test stay known (MAIR-1421): a refused read lists
   // nothing, and must not turn the detail of an event already shown into a 404 that lands at any time.
-  calendarRead(reply) {
+  /** Calendar requests but the read of « À venir » (MAIR-1506): what the displayed period and the actions ask for. */
+  pageRequests() {
+    return this.calendarBff.requests.filter((request) => !isUpcomingRead(request));
+  }
+
+  pageSequence() {
+    return this.pageRequests().map(line);
+  }
+
+  upcomingReads() {
+    return this.calendarBff.requests.filter(isUpcomingRead).map(line);
+  }
+
+  /** Waits for the answers of the browser requests in flight, so that none reaches the mocks of the next test. */
+  async idle(timeout = 500) {
+    const deadline = Date.now() + timeout;
+    while (this.pendingBrowserRequests > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+
+  /** `upcoming` answers the read of « À venir » apart, for the tests that hold or refuse the reads of the page. */
+  calendarRead(reply, { upcoming } = {}) {
     const listed = this.listedEvents ??= new Map();
     const remember = value => {
       if (value?.body?.events && (!value.status || value.status < 400)) for (const event of value.body.events) listed.set(String(event.id), event);
@@ -141,8 +171,9 @@ class FrontHarness {
     this.calendarBff.on('get', '/calendar/bootstrap', read);
     const periodReply = value => value?.body && (!value.status || value.status < 400)
       ? { ...value, body: { events: value.body.events.map(({ assignees, ...event }) => event), users: value.body.users } } : value;
-    this.calendarBff.on('get', '/calendar/period', typeof reply === 'function'
-      ? async request => periodReply(await read(request)) : periodReply(reply));
+    this.calendarBff.on('get', '/calendar/period', async request => periodReply(
+      upcoming && isUpcomingRead(request) ? remember(await (typeof upcoming === 'function' ? upcoming(request) : upcoming))
+        : typeof reply === 'function' ? await read(request) : reply));
     this.calendarBff.on('get', '/calendar/events/{id}', ({ pathParams }) => listed.has(pathParams.id)
       ? { body: listed.get(pathParams.id) }
       : { status: 404, body: { error: { code: 'NOT_FOUND', message: 'Événement introuvable', details: [] } } });
@@ -202,7 +233,8 @@ class FrontHarness {
     if (!headers.has('origin')) headers.set('origin', this.origin);
     if (this.cookies.size) headers.set('cookie', [...this.cookies].filter(([name]) => name !== 'refreshToken' || target.pathname === '/api' || target.pathname.startsWith('/api/')).map(([name, value]) => `${name}=${value}`).join('; '));
     this.browserRequests.push({ method: (init?.method ?? 'GET').toUpperCase(), path: `${target.pathname}${target.search}` });
-    const response = await this.nativeFetch(target, { ...init, headers });
+    this.pendingBrowserRequests = (this.pendingBrowserRequests ?? 0) + 1;
+    const response = await this.nativeFetch(target, { ...init, headers }).finally(() => { this.pendingBrowserRequests -= 1; });
     for (const cookie of response.headers.getSetCookie()) {
       const [pair,...attributes]=cookie.split(';');const [name,...value]=pair.split('=');
       if(attributes.some(x=>/^\s*max-age=0\s*$/i.test(x))) this.cookies.delete(name.trim());

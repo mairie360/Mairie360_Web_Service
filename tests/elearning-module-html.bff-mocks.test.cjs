@@ -139,7 +139,7 @@ for (const scenario of ['foreign-content', 'negative-completion']) {
       : { ...response.content, completed: false };
     bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: response });
     // MAIR-1382: a chapter of one required content is completed from the footer of the course screen.
-    const completeChapter = (props, text, tag) => tag === 'button' && text === 'Marquer comme terminé';
+    const completeChapter = (props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé';
     await view.click(completeChapter);
     await view.waitFor(html => html.includes('La progression n’a pas été confirmée'));
     assert.equal(barProgress(), 12);
@@ -518,7 +518,7 @@ for (const supplied of ['no-details', 'no-chapters', 'no-contents', 'empty-conte
     assert.equal(barProgress(), 0);
     if (!empty) {
       assert.equal(view.props('PlayerChapter').chapter.title, course.details.chapters[0].title);
-      assert.equal(view.hostElements((props, text) => text === 'Marquer comme terminé')[0]?.props.disabled, true);
+      assert.equal(view.hostElements((props, text) => text === 'Marquer le chapitre comme terminé')[0]?.props.disabled, true);
     }
     assert.equal(view.find('CourseRatingCard').length, 0);
     assert.deepEqual(operations(), ['GET /elearning/catalog']);
@@ -553,11 +553,11 @@ test('the real chapter controls retain the selected reader and server progressio
   bffElearning.on('post', '/elearning/courses/{courseId}/contents/{contentId}/complete', { body: response });
   bffElearning.on('get', '/elearning/catalog', errorReply(503, 'UNAVAILABLE', 'Relecture du parcours refusée'));
   // MAIR-1382: the single content of the chapter is completed from the footer.
-  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer comme terminé');
+  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé');
   await view.waitFor(() => operations().length === 3 && barProgress() === 37);
 
   assert.equal(barProgress(), 37);
-  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Marquer comme terminé').length, 0);
+  assert.equal(view.hostElements((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé').length, 0);
   assert.match(view.text(), /Chapitre terminé/);
   assert.equal(view.props('PlayerChapter').chapter.id, '42');
   assert.deepEqual(view.props('CoursePlayer').course.details.chapters, response.chapters);
@@ -1487,7 +1487,7 @@ test('MAIR-1224 RGAA 12.6: the chapter actions of the course screen sit in a nam
   await renderPlayer(course);
   await view.waitFor(() => view.find('CoursePlayer').length === 1);
   assert.equal(view.html.match(/role="region" aria-label="Actions du chapitre"/g)?.length, 1);
-  assert.match(view.html, /aria-label="Actions du chapitre"[^>]*>[\s\S]*Marquer comme terminé/);
+  assert.match(view.html, /aria-label="Actions du chapitre"[^>]*>[\s\S]*Marquer le chapitre comme terminé/);
 });
 
 test('MAIR-1224 the shared header names the commune of the deployment', async () => {

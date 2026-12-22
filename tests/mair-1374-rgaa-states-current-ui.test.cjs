@@ -29,8 +29,8 @@ test('a task link opens the page of the task (MAIR-1402), not a highlighted card
   assert.ok(waits('deep-link-task').some((wait) => wait.text === 'Aucun commentaire.'));
 });
 
-test('the course state completes the chapter with its own « Marquer comme terminé » action', () => {
+test('the course state completes the chapter with its own « Marquer le chapitre comme terminé » action', () => {
   const [click] = state('course-content-completed').steps;
-  assert.equal(click.click.name, 'Marquer comme terminé');
-  assert.ok(waits('course-content-completed').some((wait) => wait.name === 'Marquer comme non terminé'));
+  assert.equal(click.click.name, 'Marquer le chapitre comme terminé');
+  assert.ok(waits('course-content-completed').some((wait) => wait.name === 'Marquer le chapitre comme non terminé'));
 });

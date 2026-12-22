@@ -26,27 +26,28 @@ test('hydration shows the confirmed period immediately and revisiting it reuses 
   view = mount(React.createElement(Client, { initial: initial() }));
   assert.match(view.html, /Confirmed server event/);
   await view.settle();
-  assert.deepEqual(front.calendarBff.sequence(), []);
+  assert.deepEqual(front.pageSequence(), []);
   // MAIR-1380: the server read the month grid of the day: the next day needs no read.
   await view.act(() => view.props('CalendarToolbar').onNext());
   await view.settle();
-  assert.deepEqual(front.calendarBff.sequence(), []);
+  assert.deepEqual(front.pageSequence(), []);
   await view.act(() => view.props('CalendarToolbar').onViewChange('month'));
   await view.act(() => view.props('CalendarToolbar').onNext());
-  await view.waitFor(() => front.calendarBff.requests.length === 1 && !hasPageStatus(view.html));
-  assert.equal(front.calendarBff.sequence()[0], 'GET /calendar/period?from=2026-11-30&to=2027-01-03');
+  await view.waitFor(() => front.pageRequests().length === 1 && !hasPageStatus(view.html));
+  assert.equal(front.pageSequence()[0], 'GET /calendar/period?from=2026-11-30&to=2027-01-03');
   await view.act(() => view.props('CalendarToolbar').onPrevious());
   await view.waitFor(() => view.text().includes('Confirmed server event') && !hasPageStatus(view.html));
-  assert.equal(front.calendarBff.requests.length, 1);
+  assert.equal(front.pageRequests().length, 1);
 });
 
 test('foreground verification keeps an open event draft on both confirmed and refused reads', async () => {
+  front.calendarRead({ body: data() });
   view = mount(React.createElement(Client, { initial: initial() }));
   await view.act(() => view.props('CalendarHeader').onCreate());
   await view.fire(props => props.id === 'event-title', 'onChange', { target: { value: 'Draft across foreground' } });
   front.calendarRead({ body: bootstrap({ events: [calendarEvent(5, { date: '2026-11-17', title: 'Foreground event' })] }) });
   await view.act(() => window.dispatchEvent({ type: 'focus' }));
-  await view.waitFor(() => front.calendarBff.requests.length === 1 && view.text().includes('Foreground event'));
+  await view.waitFor(() => front.pageRequests().length === 1 && view.text().includes('Foreground event'));
   assert.equal(view.hostElements(props => props.id === 'event-title')[0].props.value, 'Draft across foreground');
   front.calendarRead({ status: 503, body: apiError('UNAVAILABLE', 'Foreground read refused') });
   await view.act(() => window.dispatchEvent({ type: 'focus' }));
@@ -61,6 +62,6 @@ test('an unavailable server receipt resumes through the existing browser bootstr
   view = mount(React.createElement(Client, { initial: { status: 'unavailable', message: 'Initial server read unavailable' } }));
   await view.waitFor(() => view.text().includes('Confirmed server event') && !hasPageStatus(view.html));
   // MAIR-1380: the month grid of the day.
-  assert.equal(front.calendarBff.sequence()[0], 'GET /calendar/bootstrap?from=2026-10-26&to=2026-12-06');
+  assert.equal(front.pageSequence()[0], 'GET /calendar/bootstrap?from=2026-10-26&to=2026-12-06');
   assert.doesNotMatch(view.text(), /Initial server read unavailable/);
 });

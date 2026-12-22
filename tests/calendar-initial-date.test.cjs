@@ -15,9 +15,12 @@ global.Date = ClockDate;
 stubModule('react', react);
 loadTs('app/calendar/date-utils');
 const loads = [];
+const upcomingLoads = [];
 stubModule(path.join(SRC, 'modules/calendar/page/api.ts'), {
   loadCalendarData: async (range) => {
-    loads.push({ from: range.from, to: range.to });
+    // MAIR-1506: the 365 days of « À venir » are counted apart from the reads of the displayed period.
+    const days = (Date.parse(range.to) - Date.parse(range.from)) / 864e5 + 1;
+    (days === 365 ? upcomingLoads : loads).push({ from: range.from, to: range.to });
     return { events: [], people: [], categories: [], services: [] };
   },
 });
@@ -31,6 +34,7 @@ beforeEach(() => {
   clock = new RealDate(Date.UTC(2026, 9, 1, 10)).getTime();
   global.window = { location: { search: '' } };
   loads.length = 0;
+  upcomingLoads.length = 0;
 });
 afterEach(() => {
   page?.unmount();
@@ -49,6 +53,7 @@ test('cached module initializes each mount from the current browser date/month',
   assert.equal(formatDateForQuery(state.currentDate), '2026-10-01');
   assert.equal(formatDateForQuery(state.selectedDate), '2026-10-01');
   assert.deepEqual(loads, [{ from: '2026-09-28', to: '2026-11-01' }]);
+  assert.deepEqual(upcomingLoads, [{ from: '2026-10-01', to: '2027-09-30' }], 'MAIR-1506: « À venir » starts today');
   page.unmount();
   at(2026, 10, 1, 10);
   state = await mountPage();

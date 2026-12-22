@@ -665,8 +665,8 @@ states:
     route: /e-learning/lecture?play=1
     steps:
       # MAIR-1382: the chapter's own action completes every content of the chapter.
-      - click: { role: button, name: Marquer comme terminé }
-      - wait_for: { role: button, name: Marquer comme non terminé }
+      - click: { role: button, name: Marquer le chapitre comme terminé }
+      - wait_for: { role: button, name: Marquer le chapitre comme non terminé }
   # No state for the course rating nor the administration (create, edit, delete): the pinned
   # BFF answers 501 to them, so the front hides those controls (pinnedBffCapabilities,
   # MAIR-513). Add the states back with the BFF release that serves them.

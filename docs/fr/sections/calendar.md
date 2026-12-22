@@ -203,6 +203,14 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   comptent tout le mois affiché quelle que soit la vue (MAIR-1421 F42 : chaque vue lit la grille du mois de sa date,
   MAIR-1380). Les
   participants de « À venir » sont des avatars (trois au plus, puis « +n »).
+- **« À venir » et la période affichée (MAIR-1506).** La liste part toujours d'aujourd'hui, quel que soit le mois, la
+  semaine ou le jour affiché, et couvre 365 jours, aujourd'hui compris (`page/use-upcoming-events.ts`). Le mois affiché
+  qui contient aujourd'hui suffit quand il donne trois événements ; sinon la page lit une seule fois
+  `GET /calendar/period` d'aujourd'hui à la fin de l'horizon et garde la réponse : naviguer et filtrer ne relisent
+  rien. Un événement créé, modifié, supprimé, validé ou répondu change la liste aussitôt ; « Actualiser » et le retour
+  sur l'onglet la relisent, et une réponse antérieure à une écriture est ignorée. Avec un ou deux événements dans
+  l'horizon, seuls ceux-là sont listés ; sans aucun, le panneau affiche « Aucun événement prévu. ». Une lecture refusée
+  ne rend indisponible que « À venir », avec « Réessayer ».
 - **Fiche de l'événement (MAIR-929).** La fenêtre a pour titre l'événement ; dessous, la pastille de
   catégorie (et « En attente » / « Refusé » le cas échéant, « Privé » pour un événement privé) et la
   description ; puis cinq lignes avec icône : Date avec la récurrence (« Jeudi 12 novembre 2026 · chaque
@@ -265,7 +273,7 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   Sur petit écran, ils passent dans un tiroir « Filtres ». Le filtrage est fait par le front seul.
 - **Alignement sur l'artefact validé (MAIR-1380).** La page lit toute la grille du mois de la date affichée
   (`GET /calendar/bootstrap` du lundi précédant le 1er au dimanche suivant le dernier jour), quelle que soit la vue :
-  passer en Semaine ou en Jour dans ce mois ne relit rien, et « À venir » et « Statistiques » restent identiques
+  passer en Semaine ou en Jour dans ce mois ne relit rien, et « Statistiques » reste identique
   dans les trois vues. Mois : cases de 104 px, rayon 8 px, deux événements par jour au plus puis « +N autre(s) »
   (ouvre la vue Jour), noms des jours alignés à gauche en 12 px ; une réunion en attente a une bordure marine
   pointillée sur fond info, une réunion déclinée une fine bordure grise et un texte atténué. Semaine et Jour : une

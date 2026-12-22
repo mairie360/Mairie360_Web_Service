@@ -7,7 +7,7 @@ const {installWindow,bootstrap,sessionResponse,withoutToastRegions,hasPageStatus
 installReactRuntime({ pathname: '/calendrier' });const React=require('react');const Page=require('./support/calendar/framed-calendar.cjs').framedCalendar();
 const h=new FrontHarness();let view,window;
 before(()=>h.start());after(()=>h.stop());
-beforeEach(()=>{h.reset();window=installWindow();h.cookies.set('accessToken',jwtFor(1));h.cookies.set('refreshToken','disposable-shell-refresh');h.userBff.on('get','/me',{body:sessionResponse()});h.calendarBff.on('get','/calendar/bootstrap',{body:bootstrap()});});
+beforeEach(()=>{h.reset();window=installWindow();h.cookies.set('accessToken',jwtFor(1));h.cookies.set('refreshToken','disposable-shell-refresh');h.userBff.on('get','/me',{body:sessionResponse()});h.calendarRead({body:bootstrap()});});
 afterEach(()=>{view?.unmount();view=undefined;delete global.window;assert.deepEqual(h.allViolations(),[]);});
 async function render(){view=mount(React.createElement(Page));await view.waitFor(html=>!hasPageStatus(html)&&view.find('Header')[0]?.props.user.name!=='Chargement…');}
 async function command(label){const button=view.hostElements((_p,text,tag)=>tag==='button'&&text===label)[0];assert.ok(button,'Visible command '+label);await view.act(()=>button.props.onClick());}

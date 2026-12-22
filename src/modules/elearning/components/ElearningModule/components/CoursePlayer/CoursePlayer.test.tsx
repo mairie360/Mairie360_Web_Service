@@ -44,7 +44,7 @@ describe('CoursePlayer', () => {
   it('marks every content of the chapter done, one confirmation after the other, and stops on a refusal', async () => {
     const onContentComplete = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     renderPlayer({ onContentComplete });
-    await userEvent.click(screen.getByRole('button', { name: 'Marquer comme terminé' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Marquer le chapitre comme terminé' }));
     await waitFor(() => expect(onContentComplete).toHaveBeenCalledTimes(2));
     expect(onContentComplete.mock.calls.map(([, payload]) => payload.content.id)).toEqual(['b1', 'b2']);
     expect(onContentComplete.mock.calls[1][1].completed).toBe(true);
@@ -116,7 +116,7 @@ describe('CoursePlayer', () => {
     const actions = screen.getByRole('region', { name: 'Actions du chapitre' });
     expect(within(actions).getByText('Chapitre terminé')).toBeVisible();
 
-    await user.click(within(actions).getByRole('button', { name: 'Marquer comme non terminé' }));
+    await user.click(within(actions).getByRole('button', { name: 'Marquer le chapitre comme non terminé' }));
     await waitFor(() => expect(onContentComplete).toHaveBeenCalledTimes(1));
     const [sentCourse, payload] = onContentComplete.mock.calls[0];
     expect(sentCourse.id).toBe('c');
@@ -129,10 +129,10 @@ describe('CoursePlayer', () => {
     const user = userEvent.setup();
     renderPlayer();
     await user.click(screen.getByRole('button', { name: 'Précédent' }));
-    expect(screen.queryByRole('button', { name: 'Marquer comme non terminé' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Marquer le chapitre comme non terminé' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Marquer comme non terminé' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Marquer le chapitre comme non terminé' })).toBeNull();
   });
   it('MAIR-1405 F54: a chapter cannot be validated while a previous one is not done', async () => {
     const onContentComplete = vi.fn();
@@ -143,11 +143,23 @@ describe('CoursePlayer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
     expect(screen.getByText('Terminez d’abord les chapitres précédents pour valider celui-ci.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Marquer comme terminé' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Marquer le chapitre comme terminé' })).toBeDisabled();
     expect(onContentComplete).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Précédent' }));
     expect(screen.queryByText('Terminez d’abord les chapitres précédents pour valider celui-ci.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Marquer comme terminé' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Marquer le chapitre comme terminé' })).toBeEnabled();
+  });
+
+  it('MAIR-1506 F54: a chapter with several contents has one completion button, which names the chapter', async () => {
+    const onContentComplete = vi.fn().mockResolvedValue(true);
+    renderPlayer({ onContentComplete });
+    expect(screen.getByRole('heading', { name: 'Cas pratiques' })).toBeVisible();
+    const buttons = screen.getAllByRole('button', { name: /Marquer/ });
+    expect(buttons.map(button => button.textContent)).toEqual(['Marquer le chapitre comme terminé']);
+    expect(screen.getByRole('region', { name: 'Actions du chapitre' })).toContainElement(buttons[0]);
+    // A quiz and a content without a file are completed with their chapter.
+    await userEvent.click(buttons[0]);
+    await waitFor(() => expect(onContentComplete.mock.calls.map(([, payload]) => payload.content.id)).toEqual(['b1', 'b2']));
   });
 });
