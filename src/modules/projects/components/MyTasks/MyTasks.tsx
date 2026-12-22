@@ -28,7 +28,8 @@ export function MyTasks({ initialSearch }: { initialSearch?: string }) {
   useEffect(() => { if (pastTheEnd) update({ page: String(lastPage) }, 'replace'); }, [pastTheEnd, lastPage, update]);
 
   const waiting = loading || pastTheEnd;
-  const announcement = useMountedAnnouncement(waiting ? 'Chargement de vos tâches…' : '');
+  // The table announces its first read itself; another page is read under the rows already shown.
+  const announcement = useMountedAnnouncement(waiting && tasks.length > 0 ? 'Chargement de la page demandée…' : '');
   return (
     <section className="w-full space-y-6 p-6" aria-busy={waiting || undefined}>
       <PageHeader

@@ -27,7 +27,8 @@ describe('MyTasks', () => {
     getMyTasks.mockReturnValueOnce(new Promise<MyTasksPage>((resolve) => { give = resolve; }));
     render(<MyTasks initialSearch="" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Mes tâches' })).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Chargement de vos tâches…'));
+    // Announced once: by the table.
+    await waitFor(() => expect(screen.getAllByRole('status').map((region) => region.textContent).filter(Boolean)).toEqual(['Tâches en attente de tous les projets : chargement…']));
     expect(screen.queryByText('Aucune tâche en attente')).toBeNull();
     give(answer([task(1), task(2)]));
     expect(await screen.findByRole('link', { name: 'Tâche 1' })).toBeTruthy();
