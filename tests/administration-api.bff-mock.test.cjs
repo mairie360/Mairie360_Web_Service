@@ -261,12 +261,26 @@ describe('administration API client against a contract-driven BFF User mock', ()
     test('createUser sends a contract-valid POST /admin/users and answers the id of the account', async () => {
       const input = { email: 'bob@mairie.test', first_name: 'Bob', last_name: 'Martin', password: 'MotDePasse123', phone_number: null };
       bff.on('post', '/admin/users', { status: 201, body: { id: 12, message: 'User created successfully!' } });
-      assert.equal(await administrationApi.createUser(input), 12);
+      assert.deepEqual(await administrationApi.createUser(input), { id: 12, roleAssigned: true });
       assert.deepEqual(bff.requests[0].body, input);
       assert.equal(bff.requests[0].headers['content-type'], 'application/json');
 
       bff.on('post', '/admin/users', { status: 201, body: { message: 'User created successfully!' } });
-      assert.equal(await administrationApi.createUser(input), null);
+      assert.deepEqual(await administrationApi.createUser(input), { id: null, roleAssigned: true });
+    });
+
+    test('MAIR-1506 F2/F6 createUser sends the role with the account, in one call, and tells whether it was set', async () => {
+      const input = { email: 'bob@mairie.test', first_name: 'Bob', last_name: 'Martin', password: 'MotDePasse123', role_id: 5 };
+      bff.on('post', '/admin/users', { status: 201, body: { id: 12, role_assigned: true, roles: [{ id: 5, name: 'Guest' }] } });
+      assert.deepEqual(await administrationApi.createUser(input), { id: 12, roleAssigned: true });
+      assert.equal(bff.requests[0].body.role_id, 5);
+      assert.deepEqual(sequence(), ['POST /admin/users']);
+
+      bff.on('post', '/admin/users', { status: 201, body: { id: 12, role_assigned: false, roles: [{ id: 1, name: 'Guest' }] } });
+      assert.deepEqual(await administrationApi.createUser(input), { id: 12, roleAssigned: false });
+      // An answer that does not confirm the role never passes for a role that was set.
+      bff.on('post', '/admin/users', { status: 201, body: { id: 12, message: 'User created successfully!' } });
+      assert.deepEqual(await administrationApi.createUser(input), { id: 12, roleAssigned: false });
     });
 
     test('MAIR-923 lists, creates and renames the services of the mairie', async () => {

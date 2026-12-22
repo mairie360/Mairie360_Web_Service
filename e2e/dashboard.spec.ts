@@ -69,6 +69,20 @@ test('the widgets show the agent’s own project and pending task', async ({ pag
   await expect(page.getByText('Certaines données sont temporairement indisponibles.')).toHaveCount(0);
 });
 
+test('MAIR-1506 F19 « Voir les tâches » lists the pending tasks across the projects, each opening in its project', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Voir les tâches' }).click();
+
+  await expect(page).toHaveURL(new URL('/projets/mes-taches', baseURL!).href);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes tâches' })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: taskName });
+  await expect(row).toContainText(projectName);
+  await row.getByRole('link', { name: taskName }).click();
+  await expect(page).toHaveURL(/\/projets\?project=/);
+  await expect(page.getByRole('article', { name: taskName })).toBeVisible();
+});
+
 test('MAIR-1255 the tile headers show the titles alone, without counters', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   await page.goto('/');

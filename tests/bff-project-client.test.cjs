@@ -321,6 +321,17 @@ describe('écritures sur les projets', () => {
     assert.deepEqual(page.pagination, { page: 2, limit: 20, total: 21, hasNextPage: false });
   });
 
+  test('MAIR-1506 F19: the pending tasks of every project are read page by page, their due date as a day', async () => {
+    const pending = { id: 'task-87', title: 'Consulter les riverains', status: 'todo', statusLabel: 'À faire', priority: 'high', priorityLabel: 'Haute', dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true };
+    bffProject.on('get', '/projects-tasks', { body: { tasks: [pending, { ...pending, id: 'task-3', dueDate: '' }], pagination: { page: 2, limit: 20, total: 22, hasNextPage: false } } });
+
+    const page = await client.getMyTasks({ page: 2, limit: 20 });
+
+    assert.equal(onlyCall('/projects-tasks', 'get').url.search, '?page=2&limit=20');
+    assert.deepEqual(page.tasks.map((task) => [task.id, task.projectId, task.dueDate]), [['task-87', 'project-12', '2026-10-15'], ['task-3', 'project-12', '']]);
+    assert.equal(page.pagination.total, 22);
+  });
+
   test('MAIR-1088: the team is added to, given roles and removed from under its project', async () => {
     const team = (role) => ({ members: [{ ...fixtures.people.marie, role: 'manager', load: { tasksOpen: 1, tasksTotal: 2 } }, { ...fixtures.people.admin, role, load: { tasksOpen: 0, tasksTotal: 0 } }] });
     bffProject.on('post', '/projects/{projectId}/members', ({ body }) => ({ status: 201, body: team(body.role ?? 'contributor') }));

@@ -71,8 +71,11 @@ La console suit l’artefact validé « Front unique Mairie360 » (epic MAIR-137
   « Réessayer » et masque la recherche et les filtres ; une recherche sans résultat affiche « Aucun
   utilisateur ne correspond » et « Réinitialiser les filtres » ; la croix du champ vide la recherche.
 - **Nouvel utilisateur** (560 px) : Prénom / Nom côte à côte, e-mail avec son aide, Service et Rôle côte à
-  côte (le rôle est obligatoire quand des rôles existent et attribué par `POST /admin/users/{id}/roles` après
-  la création), mot de passe temporaire ; pas de téléphone à la création (modifiable dans la fiche).
+  côte (le rôle est obligatoire quand des rôles existent), mot de passe temporaire ; pas de téléphone à la création
+  (modifiable dans la fiche). MAIR-1506 : le rôle part avec le compte dans l’unique `POST /admin/users` (`role_id`),
+  puis le service est rattaché. Un rôle que le BFF n’a pas pu attribuer (`role_assigned: false`) ou un service refusé
+  ferme le formulaire et affiche « Compte créé, à compléter » : le compte existe, « Modifier » le complète. Le
+  formulaire s’ouvre toujours vide.
 - **Rôles** : colonnes Nom (étiquette, l’administrateur en violet), Description, Membres (une lecture d’une
   ligne par rôle), Actions ; « Nouveau rôle » en bouton contour. Un clic sur un rôle ouvre « Rôle « <nom> » »
   (MAIR-1262, `Modal` taille `xl`, deux colonnes) : nom, description et modules à gauche, « Membres » à droite

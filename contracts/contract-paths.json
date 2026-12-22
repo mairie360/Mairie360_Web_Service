@@ -855,5 +855,8 @@
   },
   "/notifications/ws": {
     "get": {}
+  },
+  "/projects-tasks": {
+    "get": {}
   }
 }

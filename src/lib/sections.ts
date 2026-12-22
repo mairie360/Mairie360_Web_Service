@@ -30,6 +30,9 @@ export const SECTIONS: readonly Section[] = [
   { id: 'admin', route: '/administration', urlKey: 'ADMINISTRATION_FRONT_URL', title: 'Administration', shellClassName: 'admin-app-shell' },
 ];
 
+/** MAIR-1506 (F19): « Mes tâches », the page of the projects section the dashboard opens with « Voir les tâches ». */
+export const MY_TASKS_ROUTE = '/projets/mes-taches';
+
 export const sectionByUrlKey = (key: FrontUrlKey) => SECTIONS.find((section) => section.urlKey === key);
 
 /** The section a pathname belongs to (`/projets/…` → projects); the dashboard for anything else. */

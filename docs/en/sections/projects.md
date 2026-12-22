@@ -37,6 +37,17 @@ closed card can be dragged out of « Terminé » by them only. A write refused b
   abort on), so reading on every letter piled the reads up.
 - The task history and the project activity show the French label Project API writes for each change
   (« Statut : À faire → En cours »); the front builds no text from `changes`.
+- MAIR-1506 (F36): the closure and the reopening of the project (`project_closed`, `project_reopened`) read « … a clôturé
+  le projet » / « … a rouvert le projet »; an entry without a task title reads « … a modifié une tâche ».
+
+## My tasks (MAIR-1506, F19)
+
+`/projets/mes-taches`, opened by « Voir les tâches » of the dashboard: the pending tasks across every project, soonest due
+first, from `GET /projects-tasks` (20 per page, `?page=`). Same scope as the dashboard tile, decided by the BFF: every
+task of the visible projects for Admin, Maire and Responsable (theirs are marked « Assignée à vous »), their own for
+anyone else. Each row shows the project, status, priority and due date (« En retard » when past) and its title opens
+`/projets?project=…&task=…`. Loading, no task and failed reading (« Réessayer ») are three distinct states. No mockup is
+validated for this page yet: its placement awaits the design review.
 
 ## Projects list
 

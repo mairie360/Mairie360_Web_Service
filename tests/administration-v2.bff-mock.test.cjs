@@ -209,6 +209,65 @@ test('MAIR-923 a group opens in its panel: rename, add a member, remove one afte
   await React.act(async () => new Promise(resolve => setTimeout(resolve, 400)));
 });
 
+// MAIR-1506 (ATP F2 / F6): the account and its role are one write. The database already gives Guest to a new account, so
+// the second write the console used to make was a 409 for Guest: a false conflict, and a form left open.
+const GUEST = { id: 5, name: 'Guest', description: 'Invités', can_be_deleted: false };
+const typeIn = (dom, id, value) => require('react').act(async () => {
+  const element = dom.document.getElementById(id);
+  const select = element.tagName === 'SELECT';
+  Object.getOwnPropertyDescriptor(select ? dom.window.HTMLSelectElement.prototype : dom.window.HTMLInputElement.prototype, 'value').set.call(element, value);
+  element.dispatchEvent(new dom.window.Event(select ? 'change' : 'input', { bubbles: true }));
+});
+const creationOpen = (dom) => Boolean(dom.document.getElementById('create-password'));
+async function submitCreation(dom, roleId) {
+  await dom.click(dom.button('Nouvel utilisateur'));
+  await dom.waitFor(() => creationOpen(dom));
+  for (const id of ['create-first-name', 'create-last-name', 'create-email', 'create-password']) assert.equal(dom.document.getElementById(id).value, '', `${id} opens empty`);
+  await typeIn(dom, 'create-first-name', 'Denis');
+  await typeIn(dom, 'create-last-name', 'Petit');
+  await typeIn(dom, 'create-email', 'denis.petit@mairie.test');
+  await typeIn(dom, 'create-password', 'Temp0raire!2026');
+  await typeIn(dom, 'create-role', String(roleId));
+  await dom.click(within(dom, '[role="dialog"]', 'Créer le compte'));
+}
+
+for (const role of [GUEST, roles[1]]) test(`MAIR-1506 F2/F6 business journey: an account created as ${role.name} is one write, then the form is closed and empty`, async t => {
+  const created = user(12, 'Denis', 'Petit', { roles: [{ id: role.id, name: role.name }], account_status: 'invited' });
+  let exists = false;
+  const dom = await administrationDom(t, { configure: seed(bff => bff
+    .on('get', '/admin/roles', { body: { roles: [...roles, GUEST] } })
+    .on('get', '/admin/services', { body: { services: [] } })
+    .on('get', '/admin/users', () => ({ body: page(exists ? [admin, bob, created] : [admin, bob]) }))
+    .on('post', '/admin/users', ({ body }) => { exists = true; return { status: 201, body: { id: 12, role_assigned: true, roles: [{ id: body.role_id }] } }; })
+    // Core refuses a role the account already holds.
+    .on('post', '/admin/users/{userId}/roles', bffError(409))), expected: 'Bob Martin' });
+  await submitCreation(dom, role.id);
+  await dom.waitFor(() => !creationOpen(dom) && Boolean(row(dom, 'Denis Petit')));
+
+  assert.match(text(dom), /Compte créé : Denis Petit/);
+  assert.doesNotMatch(text(dom), /entre en conflit|Compte créé, à compléter/);
+  assert.match(row(dom, 'Denis Petit').textContent, new RegExp(role.name));
+  assert.deepEqual(dom.bff.requests.filter(({ method }) => method !== 'GET').map(({ method, url, body }) => [method, url.pathname, body.role_id]), [['POST', '/admin/users', role.id]]);
+  await dom.click(dom.button('Nouvel utilisateur'));
+  await dom.waitFor(() => creationOpen(dom));
+  assert.equal(dom.document.getElementById('create-email').value, '');
+  assert.equal(dom.document.getElementById('create-password').value, '');
+});
+
+test('MAIR-1506 F2 an e-mail already in use is still a conflict, the form stays open; a role not set is said on a closed form', async t => {
+  const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/services', { body: { services: [] } }).on('post', '/admin/users', bffError(409))), expected: 'Bob Martin' });
+  await submitCreation(dom, 2);
+  await dom.waitFor(() => /entre en conflit/.test(text(dom)));
+  assert.ok(creationOpen(dom));
+  assert.equal(dom.document.getElementById('create-email').value, 'denis.petit@mairie.test');
+
+  dom.bff.on('post', '/admin/users', { status: 201, body: { id: 12, role_assigned: false, roles: [{ id: 5, name: 'Guest' }] } });
+  await dom.click(within(dom, '[role="dialog"]', 'Créer le compte'));
+  await dom.waitFor(() => !creationOpen(dom));
+  assert.match(text(dom), /Le compte de Denis Petit existe, mais il reste à définir son rôle \(« User »\)/);
+  assert.doesNotMatch(text(dom), /entre en conflit/);
+});
+
 // The console matches its artifact.
 test('MAIR-1259 the « Services » tab is gone, even from an old link', async t => {
   const dom = await administrationDom(t, { serverPage: true, configure: seed(), searchParams: { tab: 'services', journal: '7' }, expected: 'Bob Martin' });
