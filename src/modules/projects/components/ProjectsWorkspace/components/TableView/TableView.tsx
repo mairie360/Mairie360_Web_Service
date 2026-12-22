@@ -5,7 +5,7 @@ import { Card, Checkbox, DataTable, PriorityPill, ProgressMeter, StatusBadge, St
 import type { DataTableColumn } from '@mairie360/lib-components/primitives';
 import { CalendarDays } from 'lucide-react';
 import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
-import { useInstanceToday } from '../../use-instance-today';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import { priorityRank, sortableDate, sortRows, statusRank, type SortValue, type TableSort } from '../../table-sort';
 import { ProjectActionsMenu } from '../ProjectCard/components/ProjectActionsMenu';
 import type { Project } from '@/modules/projects/types/project';

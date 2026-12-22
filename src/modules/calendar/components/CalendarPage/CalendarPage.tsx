@@ -1,7 +1,8 @@
 'use client';
 
 import { CalendarSidebar } from './components/CalendarSidebar';
-import { calendarToday } from '@/modules/calendar/page/date-utils';
+import { parseDateInput } from '@/modules/calendar/page/date-utils';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import { Button, Card, ErrorAlert, RetryButton, ToastProvider } from "@mairie360/lib-components/primitives";
 import { useFrameSlot } from "@/components/AppFrame";
 import { navigateToLogin } from '@/modules/calendar/lib/logout';
@@ -38,6 +39,10 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
   const state = !calendar.ready
     ? (calendar.readError ? 'unavailable' : 'loading')
     : calendar.panelsLoading ? 'loading' : calendar.readError ? 'unavailable' : 'default';
+  // MAIR-1471: which events come next and « Aujourd’hui » / « Demain » depend on the clock, and the server's is not the
+  // browser's: « À venir » keeps its skeleton during the server render and the hydration, then lists the events.
+  const today = useInstanceToday();
+  const upcomingState = state !== 'default' ? state : today === null ? 'loading' : calendar.upcomingState;
   // The grid only exists in the default state: the today marker attaches again when it comes back.
   const gridRef = useCalendarTodayMarker(calendar.view, state === 'default' && !calendar.noMatchingEvents ? calendar.currentDate.getTime() : -1);
 
@@ -76,7 +81,7 @@ function CalendarScreen({ initial, commune }: { initial?: InitialCalendarPage; c
           aria-busy={state === 'loading' || undefined}>
           <CalendarViews calendar={calendar} gridRef={gridRef} state={state} titleId={PERIOD_TITLE_ID} />
         </Card>
-        <CalendarSidebar className="calendar-sidebar" state={state} onRetry={() => void calendar.refreshData()} upcoming={calendar.upcoming} upcomingState={state === 'default' ? calendar.upcomingState : state} upcomingFiltered={calendar.activeFilterCount > 0} categories={calendar.categories} today={calendarToday()} stats={calendar.stats} onEventClick={calendar.handleEventClick} />
+        <CalendarSidebar className="calendar-sidebar" state={state} onRetry={() => void calendar.refreshData()} upcoming={calendar.upcoming} upcomingState={upcomingState} upcomingFiltered={calendar.activeFilterCount > 0} categories={calendar.categories} today={today === null ? undefined : parseDateInput(today)} stats={calendar.stats} onEventClick={calendar.handleEventClick} />
       </div>
       </div>
       <CalendarModals calendar={calendar} />

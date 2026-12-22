@@ -22,6 +22,7 @@ import {
   type MessagingConversation,
   type MessagingMessage,
 } from '../../lib/messaging-state';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import { presentConversationTimestamps, presentMessageTimestamps } from '../../lib/message-timestamps';
 import { buildMessageMentionOptions, presentMessageAuthors } from '../../lib/message-authors';
 import { isSessionRecoveryPending, navigateToLogin } from '../../lib/logout';
@@ -162,11 +163,13 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
   }, []);
 
   // Keep BFF state intact; only the shared component receives display labels.
-  const displayedConversations = useMemo(() => presentConversationTimestamps(conversations), [conversations]);
+  // MAIR-1471: « Aujourd’hui » and « Hier » only once hydrated, the server's day may not be the browser's.
+  const today = useInstanceToday();
+  const displayedConversations = useMemo(() => presentConversationTimestamps(conversations, today), [conversations, today]);
   const mentionOptions = useMemo(() => buildMessageMentionOptions(contacts, conversations), [contacts, conversations]);
   const displayedMessages = useMemo(
-    () => presentMessageAuthors(presentMessageTimestamps(messages), toMessagingUserId(currentUser?.id), mentionOptions, businessReferences),
-    [messages, currentUser?.id, mentionOptions, businessReferences],
+    () => presentMessageAuthors(presentMessageTimestamps(messages, today), toMessagingUserId(currentUser?.id), mentionOptions, businessReferences),
+    [messages, today, currentUser?.id, mentionOptions, businessReferences],
   );
 
   const recoverSessionNavigation = useCallback(async (failure: unknown) => {

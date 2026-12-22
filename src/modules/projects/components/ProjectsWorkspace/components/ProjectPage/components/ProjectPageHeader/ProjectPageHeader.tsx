@@ -3,7 +3,7 @@ import { Button, PriorityPill, priorities, StatusPill, SuccessAlert, UserIdentit
 import { CalendarDays, ChevronLeft, Pencil, Plus } from 'lucide-react';
 
 import { formatProjectDueDate, getProjectNumber, isProjectOverdue, isProjectReadOnly } from '../../../../project-card-meta';
-import { useInstanceToday } from '../../../../use-instance-today';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import { projectMessageHref } from '@/modules/projects/lib/project-message-url';
 import type { Project } from '@/modules/projects/types/project';
 import { ProjectMoreMenu } from './components/ProjectMoreMenu';

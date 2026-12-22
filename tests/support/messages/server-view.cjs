@@ -10,7 +10,7 @@ const Module = require('node:module');
 //
 // Hooks that keep state (useState, useReducer, useRef, useMemo, useCallback, useEffect and the layout
 // variants) are served by this runner while a wrapped component renders; every other hook (useContext,
-// useId, useSyncExternalStore, ...) goes to React's own server implementation.
+// useId, ...) goes to React's own server implementation.
 //
 // Like React, a component function runs again only when its own state changed or when its parent ran again
 // (it then receives a new props object); otherwise its previous output is reused as is, so the elements it
@@ -98,6 +98,16 @@ const runnerHooks = {
       state.cleanup?.();
       state.cleanup = effect() ?? undefined;
     });
+  },
+  // As in a browser: the server snapshot on the first pass (hydration), the browser's one from the next pass on.
+  useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot = getSnapshot) {
+    const [hydrated, setHydrated] = runnerHooks.useState(false);
+    const [, refresh] = runnerHooks.useState(0);
+    runnerHooks.useEffect(() => {
+      setHydrated(true);
+      return subscribe(() => refresh((count) => count + 1));
+    }, [subscribe]);
+    return hydrated ? getSnapshot() : getServerSnapshot();
   },
   useImperativeHandle(ref, create, deps) {
     runnerHooks.useEffect(() => {

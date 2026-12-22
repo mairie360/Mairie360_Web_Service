@@ -67,6 +67,21 @@ test('the recipient reads it in the conversation', async ({ page, context, baseU
   await expect(page.getByText(message).first()).toBeVisible();
 });
 
+// MAIR-1471: a browser whose day is not the server's (45 days later) must hydrate the conversation as the server rendered
+// it: « Aujourd’hui » written from the server's day made React discard the section (error #418) and lose the first clicks.
+test('MAIR-1471 a browser on another day than the server hydrates the messaging and opens a conversation at once', async ({ page, context, baseURL }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.setFixedTime(new Date(Date.now() + 45 * 24 * 3600 * 1000));
+  await signInAs(context, baseURL!, users.recipient);
+  await openMessaging(page);
+  await page.locator('[data-messaging-sidebar]').getByText('Perf Tester').first().click();
+  await expect(page.getByText(message).first()).toBeVisible();
+  // For this browser, the message sent a moment ago is 45 days old.
+  await expect(page.getByRole('main').getByText('Aujourd’hui', { exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 // MAIR-1225: a reply shows its quote at once; once the quoted message is deleted, the reply reads « Message
 // supprimé » after a reload (the BFF flags the quote `deleted`). Runs after the two journeys above.
 test('MAIR-1225 a reply quotes its message at once, then « Message supprimé » once the quoted message is deleted', async ({ page, context, baseURL }) => {

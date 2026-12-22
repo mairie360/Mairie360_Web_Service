@@ -1,4 +1,4 @@
-import { getInstanceTimeZone } from '@mairie360/lib-components/shared';
+import { civilDateInZone, getInstanceTimeZone } from '@mairie360/lib-components/shared';
 import type { MessagingConversation, MessagingMessage } from "./messaging-state";
 
 const frenchTimestamp = () => new Intl.DateTimeFormat("fr-FR", {
@@ -45,14 +45,18 @@ export function formatMessageTimestamp(value: string | undefined): string | unde
 const zoned = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: getInstanceTimeZone(), ...options });
 
-/** Calendar day of an instant in the instance time zone (`2026-11-27`), to compare days. */
-const dayKey = (date: Date) => zoned({ year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+/**
+ * « Now » for the labels relative to today: an instant, or the instance day (`YYYY-MM-DD`) of `useInstanceToday`.
+ * `null` while the day is not known (server render and hydration, MAIR-1471): the labels are then absolute, the same
+ * whatever the day.
+ */
+export type MessageNow = Date | string | null;
 
-/** Days since the epoch of a `dayKey` (« 27/11/2026 »), to count calendar days whatever their length. */
-const dayOrdinal = (key: string) => {
-  const [day, month, year] = key.split("/").map(Number);
-  return Date.UTC(year, month - 1, day) / 86_400_000;
-};
+/** Calendar day of an instant in the instance time zone (`2026-11-27`), to compare days. */
+const dayKey = (date: Date) => civilDateInZone(date, getInstanceTimeZone());
+
+/** Days since the epoch of a `dayKey`, to count calendar days whatever their length. */
+const dayOrdinal = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
 
 /** Time of a message (`14:05`) in the instance time zone; an unknown label goes through `formatMessageTimestamp`. */
 export function formatMessageTime(value: string | undefined): string | undefined {
@@ -69,31 +73,32 @@ const weekday = (date: Date) => {
 /**
  * Day of a message as the thread separators and the conversation list name it: « Aujourd’hui », « Hier », the
  * weekday within the last week (« Lun. », MAIR-1381), then « 28 oct. » (with the year when it is not the current
- * one). `undefined` for an unknown timestamp.
+ * one). « 28 oct. 2026 » while today is not known. `undefined` for an unknown timestamp.
  */
-export function formatMessageDay(value: string | undefined, now: Date = new Date()): string | undefined {
+export function formatMessageDay(value: string | undefined, now: MessageNow = new Date()): string | undefined {
   const date = parseMessageInstant(value);
   if (!date) return undefined;
   const day = dayKey(date);
-  const today = dayKey(now);
+  const today = now instanceof Date ? dayKey(now) : now;
+  if (today === null) return zoned({ day: "numeric", month: "short", year: "numeric" }).format(date);
   if (day === today) return "Aujourd’hui";
   // Calendar days, not 24 hours: a day can last 23 or 25 hours when the offset changes.
   const daysAgo = dayOrdinal(today) - dayOrdinal(day);
   if (daysAgo === 1) return "Hier";
   // Within the week the weekday is unambiguous; a later date (or a date in the future) gets its day and month.
   if (daysAgo > 1 && daysAgo < 7) return weekday(date);
-  const sameYear = zoned({ year: "numeric" }).format(date) === zoned({ year: "numeric" }).format(now);
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
   return zoned({ day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
 }
 
 /** Time of the last message in the list: the hour today, the day otherwise (« Hier », « Lun. », « 28 oct. »). */
-export function formatConversationTimestamp(value: string | undefined, now: Date = new Date()): string | undefined {
+export function formatConversationTimestamp(value: string | undefined, now: MessageNow = new Date()): string | undefined {
   const day = formatMessageDay(value, now);
   if (!day) return formatMessageTimestamp(value);
   return day === "Aujourd’hui" ? formatMessageTime(value) : day;
 }
 
-export function presentConversationTimestamps(conversations: MessagingConversation[], now: Date = new Date()) {
+export function presentConversationTimestamps(conversations: MessagingConversation[], now: MessageNow = new Date()) {
   return conversations.map((conversation) => ({
     ...conversation,
     lastMessageAt: formatConversationTimestamp(conversation.lastMessageAt, now),
@@ -104,7 +109,7 @@ export function presentConversationTimestamps(conversations: MessagingConversati
 export const MESSAGE_GROUP_WINDOW_MS = 10 * 60_000;
 
 /** Whether `message` continues the block of `previous`: same author, same day, written within the window. */
-function continuesGroup(previous: MessagingMessage | undefined, message: MessagingMessage, now: Date): boolean {
+function continuesGroup(previous: MessagingMessage | undefined, message: MessagingMessage, now: MessageNow): boolean {
   if (!previous || previous.kind === "system" || message.kind === "system") return false;
   if (previous.direction !== message.direction || previous.authorId !== message.authorId ||
       previous.authorName !== message.authorName) return false;
@@ -115,7 +120,7 @@ function continuesGroup(previous: MessagingMessage | undefined, message: Messagi
 }
 
 /** The time next to the author, and the day the thread separators group the messages by. */
-export function presentMessageTimestamps(messages: MessagingMessage[], now: Date = new Date()) {
+export function presentMessageTimestamps(messages: MessagingMessage[], now: MessageNow = new Date()) {
   return messages.map((message, index) => {
     const dayLabel = formatMessageDay(message.sentAt, now);
     return {

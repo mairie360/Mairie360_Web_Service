@@ -64,6 +64,13 @@ test('MAIR-1423 the e2e front is configured like a deployment: a cookie domain f
   assert.equal(front.LOGIN_FRONT_URL, 'http://login.invalid/');
 });
 
+test('MAIR-1469 every test stack gives the production front the cookie domain of its own public origin', () => {
+  const stacks = fs.readdirSync(root).filter((name) => /^docker-compose-.+\.yml$/.test(name));
+  const fronts = stacks.map((name) => [name, yaml.load(read(name)).services['mairie360-front']?.environment]).filter(([, front]) => front);
+  assert.deepEqual(fronts.map(([name]) => name).sort(), ['accessibility', 'e2e', 'gdpr-simulation', 'performance', 'security'].map((name) => `docker-compose-${name}.yml`));
+  for (const [name, front] of fronts) assert.equal(front.COOKIE_DOMAIN, new URL(front.MAIRIE360_FRONT_URL).hostname, name);
+});
+
 test('the seeded users cover a manager and a member with the User role only', () => {
   const seed = read('init-test.sql');
   assert.match(seed, /VALUES \(2, 'Perf', 'Tester'/);
