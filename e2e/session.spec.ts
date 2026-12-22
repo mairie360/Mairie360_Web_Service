@@ -75,7 +75,7 @@ test('MAIR-1437 « Se déconnecter » clears the cookies and the old access toke
   await expect(page.getByText(/Bon(?:jour|soir) Membre/)).toBeVisible();
 
   await page.locator('header').getByRole('button', { name: /Membre/ }).click();
-  await page.getByRole('menuitem', { name: 'Déconnexion' }).click();
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
   const login = page.waitForRequest((candidate) => candidate.url().startsWith(LOGIN_HOST));
   await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await login;

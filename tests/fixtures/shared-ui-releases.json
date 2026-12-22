@@ -6088,6 +6088,227 @@
         "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
         "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
       }
+    },
+    "3.1.2": {
+      "publishedAt": "2026-12-22T19:45:20Z",
+      "registry": "https://npm.pkg.github.com",
+      "gitHead": "24addae7b443450d180262d869bf7e3e4662fa52",
+      "tarball": "https://npm.pkg.github.com/download/@mairie360/lib-components/3.1.2/1064d4738ae40342777354fbe51bc2e1e524e195",
+      "integrity": "sha512-QALzibuzXTG2tnwUHAphDznWZERtmsXXf/sH5pyMRyjSkKPLA5fuTDamcALeHlB/X33vc5GugGrUXqgxpXa2Cg==",
+      "packageGitHead": null,
+      "packageJsonSha256": "2eb534c1371f3320c6cc3cd3b6e3f39e7de82cfd3178e650f79f554343f1799b",
+      "entryPoints": {
+        "main": "dist/index.js",
+        "module": "dist/index.js",
+        "types": "dist/index.d.ts"
+      },
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          }
+        },
+        "./next": {
+          "import": {
+            "types": "./dist/next.d.ts",
+            "default": "./dist/next.js"
+          },
+          "require": {
+            "types": "./dist/next.d.cts",
+            "default": "./dist/next.cjs"
+          }
+        },
+        "./next-config": {
+          "import": {
+            "types": "./dist/next-config.d.ts",
+            "default": "./dist/next-config.js"
+          },
+          "require": {
+            "types": "./dist/next-config.d.cts",
+            "default": "./dist/next-config.cjs"
+          }
+        },
+        "./guard": {
+          "import": {
+            "types": "./dist/guard.d.ts",
+            "default": "./dist/guard.js"
+          },
+          "require": {
+            "types": "./dist/guard.d.cts",
+            "default": "./dist/guard.cjs"
+          }
+        },
+        "./browser": {
+          "import": {
+            "types": "./dist/browser.d.ts",
+            "default": "./dist/browser.js"
+          },
+          "require": {
+            "types": "./dist/browser.d.cts",
+            "default": "./dist/browser.cjs"
+          }
+        },
+        "./shared": {
+          "import": {
+            "types": "./dist/shared.d.ts",
+            "default": "./dist/shared.js"
+          },
+          "require": {
+            "types": "./dist/shared.d.cts",
+            "default": "./dist/shared.cjs"
+          }
+        },
+        "./react": {
+          "import": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+          },
+          "require": {
+            "types": "./dist/react.d.cts",
+            "default": "./dist/react.cjs"
+          }
+        },
+        "./theme": {
+          "import": {
+            "types": "./dist/theme.d.ts",
+            "default": "./dist/theme.js"
+          },
+          "require": {
+            "types": "./dist/theme.d.cts",
+            "default": "./dist/theme.cjs"
+          }
+        },
+        "./primitives": {
+          "import": {
+            "types": "./dist/primitives.d.ts",
+            "default": "./dist/primitives.js"
+          },
+          "require": {
+            "types": "./dist/primitives.d.cts",
+            "default": "./dist/primitives.cjs"
+          }
+        },
+        "./shell": {
+          "import": {
+            "types": "./dist/shell.d.ts",
+            "default": "./dist/shell.js"
+          },
+          "require": {
+            "types": "./dist/shell.d.cts",
+            "default": "./dist/shell.cjs"
+          }
+        },
+        "./forms": {
+          "import": {
+            "types": "./dist/forms.d.ts",
+            "default": "./dist/forms.js"
+          },
+          "require": {
+            "types": "./dist/forms.d.cts",
+            "default": "./dist/forms.cjs"
+          }
+        },
+        "./styles.css": "./dist/styles.css",
+        "./*": "./*"
+      },
+      "sha256": {
+        "dist/NotificationCenter-BIE0q7CP.d.cts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/NotificationCenter-BIE0q7CP.d.ts": "b80940b0bde1c129c48cafa2d1d766e5817b233a9d10b574ee193c1f7faca8f8",
+        "dist/UserIdentity-BtPki0iO.d.ts": "42a914abd575083673563e793802aee177c13c22d5c738fbebb0bacaeef26b33",
+        "dist/UserIdentity-CuVh-Ug1.d.cts": "3f408fc669cf518a921260d17c6311f88cb7e75bbcd2e33f80862af32736f4b5",
+        "dist/browser.cjs": "f099b122ad92d4fde4f4eb9be798a05ce4c334520a335b2e74bf3c0846fcf5cd",
+        "dist/browser.cjs.map": "7a9ebb6e97935964c20f1fa4592b6dd96912d2c8168ae8cdf8861da4e32ec4c5",
+        "dist/browser.d.cts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.d.ts": "cd23737d745b61ad076d97542363c540aed634a15cb996d065557e7a86f6d515",
+        "dist/browser.js": "1964158bc39f4b0fb8c4884e00e5b1da30005066c25c287ec3a2fa727c718a2a",
+        "dist/browser.js.map": "c1e537d33e4597f35972937c710e126691342c8e8d60025eab908b30207bcfe2",
+        "dist/chunk-4UTN2DFI.cjs": "9f5975e886e538b04640e70b05cd24683d20b421a5746485559b1166e6acbfb9",
+        "dist/chunk-4UTN2DFI.cjs.map": "b504a02ed101390859fed4fc8f33f5027a602e943d6193e04092a48287c75de3",
+        "dist/chunk-I24HR3PU.cjs": "4b43b125c47bb4a4c6f193c434cfca5a9b061f988035bb551d46b53593a68e91",
+        "dist/chunk-I24HR3PU.cjs.map": "41282083c6c287b706e816093c93b44197f884b22f9b234faede442feb8ed5b4",
+        "dist/chunk-K34AFNLQ.js": "e98630bcf2d5a729f3dd7f482fd8cb5dfe1d23a64b3cc4b7d6734f1664a69a47",
+        "dist/chunk-K34AFNLQ.js.map": "9054e4c853541e7cc5e7c9b151f52e3f3681b326964fdbfc03e08ada154a68ef",
+        "dist/chunk-N65YNEF7.js": "0c29b2773353436c10ef63693667eece7fb7d37aab30c34eebcfbd1a75766933",
+        "dist/chunk-N65YNEF7.js.map": "aacf29a2c5614a2b31a5bfa4fccbaa11d1ba6a437c31e9549e6ff2b93bd559c2",
+        "dist/chunk-SKXRTU76.cjs": "5a19dd6dfcbad3cd78a13cbe95e879cc7fb4fa34ad496f9336a7d6c10bdce44b",
+        "dist/chunk-SKXRTU76.cjs.map": "eb99fe03b70b015c484a4c84ae61dc811ba5a2de1d0000ab90fee89693e7a8bb",
+        "dist/chunk-ZWQ4ANX4.js": "a56f8849591f3ee20fe66b32d7f78da3da79e6445fe0829bfc86e6bd6772ca00",
+        "dist/chunk-ZWQ4ANX4.js.map": "3b8e4de9be7799d052f160396c96c9c68ad8f4b81e0eccf7685c46ec26f2c0ce",
+        "dist/csp-CgI0x0Yb.d.cts": "f6a465959b36cd1af3f33b6a31d4cb6450c9b82d9e5c33544d195399a9b6d73e",
+        "dist/csp-CgI0x0Yb.d.ts": "f6a465959b36cd1af3f33b6a31d4cb6450c9b82d9e5c33544d195399a9b6d73e",
+        "dist/forms.cjs": "9bb4604cd6200afdaa8d2824b0a09bd3f70c105681e85c024a6c01b8cde4f1f5",
+        "dist/forms.cjs.map": "0e95766bbadb60e3d8ef70a07fbd954b2e20fabb376868264e5628a54aab3565",
+        "dist/forms.d.cts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.d.ts": "bd131a8b3b6884ed3c99935b42d2986f9b0924664256691674b85c2f74f69702",
+        "dist/forms.js": "2de82667c46b10f6baae15eaaa511a0475956ac155ea13a5b86396031656f1e3",
+        "dist/forms.js.map": "9aed09be4156d5c4c82bfa2beab8bd8cb780a96d500035443c8508f4c6cfdb59",
+        "dist/guard.cjs": "3b3aa8759ee5706855b0622eaf6580d0d1de65303856a4327ad8fab349060e01",
+        "dist/guard.cjs.map": "1413871d11e0f6f6dd93360e43392cb857dd6cc3a302439bb60dfbca001935bb",
+        "dist/guard.d.cts": "f8c14540acb158824e152cc73c7cd23da26f97273e0c01e72e8fb6eb9e4ab9eb",
+        "dist/guard.d.ts": "6dc4ba28f4b05e7c68a8eac83df53631344915d8b855f65d11234da6cfb5024d",
+        "dist/guard.js": "d0ae255f1332f2918a75f06b21d7550d8b0844ce470c21a93e2c1ee4c33a225a",
+        "dist/guard.js.map": "329238b6aec833b8351219aa6f710424cf30af00be343b84064327f55556f0fb",
+        "dist/index.cjs": "1498f2106bdc2adc672d39b539c91c838cbdb2ec760a37cb1c99708577963203",
+        "dist/index.cjs.map": "382aab5c20c10e8392cac7bc7c51e8edefcf34df35c8efdda31c01beb3d0ad22",
+        "dist/index.d.cts": "7d0bc725f6b462c76f37acaee977da457e871868ce1bf0a6b12f6e8cc58840f0",
+        "dist/index.d.ts": "edff9d31adf5c015bfbc26710ac22fde82017287a88adb8e15d38e24e2ab8ea7",
+        "dist/index.js": "ba41fdd615787c1c1f0c5c9c2cd5c290d4c42691665e86e12479f3540b3f38f7",
+        "dist/index.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/logo-CqTlUq2a.d.ts": "98c32f7e17b33aebce915401b69572e4e03b502215f4a47dacfe625ca11602d9",
+        "dist/logo-a4dYnS4m.d.cts": "77d2db73032773585a7381ce8a613d5f4a3ce5d4727cce0cbc771f90582a22a7",
+        "dist/next-config.cjs": "80d465d919e2e2ea6be0b4ac894adc7f1b3bc64d813776a642f8081e82e82852",
+        "dist/next-config.cjs.map": "f07ac305bd5a531f3f4ec838074e06e262fec874671145ec1e93fe4859977094",
+        "dist/next-config.d.cts": "a6573f9a328d51d9e3e78b714fc1267bd8f2cef8eead3e4d598a4a7322c85ed7",
+        "dist/next-config.d.ts": "a6573f9a328d51d9e3e78b714fc1267bd8f2cef8eead3e4d598a4a7322c85ed7",
+        "dist/next-config.js": "1465c0e1b30c4a50d1247f08feb5dea974d27440a755001e1c9cf7099e8fd254",
+        "dist/next-config.js.map": "bd7ac17e9ad0b3410abd119022f38848b7292237546c832e3666221e513c3da7",
+        "dist/next.cjs": "65857417acaf14a4b38fccd55bc12b6a74a04d309032f473b029880f2aab31d7",
+        "dist/next.cjs.map": "05d79303a89c6c47192f111880b1a3f01540226844ea6723e52b10882a835fae",
+        "dist/next.d.cts": "15aeb8170cade8cc3d7590606f4ff2c41434297f8ba9ba8c06571477ffaaec5d",
+        "dist/next.d.ts": "269c4deb3882749868dcee6435bea7f6eb05091b148c0552402f0cb0195223a2",
+        "dist/next.js": "b5a39e32d3dfeed09060a6bed5a65544c2b7cdb11d755adb2c734f85a0a9e6c6",
+        "dist/next.js.map": "8bd3be610abacc187081707c87aa277d0dd09e55f1c551b36908e96ea4bce16c",
+        "dist/primitives.cjs": "09dec4958c390501b8b4a70d5fb8ef23e8f216157b0ec88bfe0fd94ab56940b7",
+        "dist/primitives.cjs.map": "efe2ea2a5df2d56598140ea39ca72f496fdada1d1d91312ce5f752de239b957e",
+        "dist/primitives.d.cts": "2ee00ed40a41059b8b80869d3ff8cb74d01c87aa2c86236b3cb9d433a0669a34",
+        "dist/primitives.d.ts": "4d93a56af505a81372ad30c246c85be8bb55324a4644778ebfbe5654c235e526",
+        "dist/primitives.js": "e14fdc9404307faba9dc8a90413ee5c0058b69a984e04965f24c9ff1982ce28a",
+        "dist/primitives.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/react.cjs": "788131846eee68e0d75f50ae6b61ef0f212fc71ff41f44b782cbe3b42c599c23",
+        "dist/react.cjs.map": "0abb533898c33ae87204474088da784a6108d981b865ea06e3b8133401ba3b3c",
+        "dist/react.d.cts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.d.ts": "046b334de6c3a5f878501bbfdfdf183485df8753089481cd039daa142f6a0fa1",
+        "dist/react.js": "89533c127e45c5dfc554f283d0a3b5ef777859ade444e5c5ff2452abe39617da",
+        "dist/react.js.map": "8b14b9fb00605d9d60e54c227892aa8a4b58d5f9e66d5c6ba049fbc7e29f05e8",
+        "dist/session-cookies-Ccg3lkK8.d.cts": "ab8120ad23108f5a09269a47f41af857cf5a59b66ade3bb7298d56fcfcbd0ba7",
+        "dist/session-cookies-Ccg3lkK8.d.ts": "ab8120ad23108f5a09269a47f41af857cf5a59b66ade3bb7298d56fcfcbd0ba7",
+        "dist/session-jwt-CVt4pYHM.d.cts": "c38b55f99861dc0239d4344b01ac5da8d5bc4abae9d0546a494cf1777b578e9a",
+        "dist/session-jwt-CVt4pYHM.d.ts": "c38b55f99861dc0239d4344b01ac5da8d5bc4abae9d0546a494cf1777b578e9a",
+        "dist/shared.cjs": "617545b50a67a16ab4f7953d06847298c53dcaf72d38047457df95f0a27db9e7",
+        "dist/shared.cjs.map": "2c94c5d1d30bc069fbffdeab8af5b0d4263c6f48e557b0ed87f155c6966e4251",
+        "dist/shared.d.cts": "df5a79a7d1370519ce1c95f46e47c9738dd24fe1cd91f29eac1c4f8fd0619f46",
+        "dist/shared.d.ts": "5ffb589d971e02178a008c4bff3816f0874d08936de65bdf80c36441f4cae1ab",
+        "dist/shared.js": "7ff8b1e8a8e2173ee0cbfa7526dfb1006fba7482ef3c2e91d5743c1d35ffd375",
+        "dist/shared.js.map": "a825676557fc4127a6cfb7fb3e38e6450fe3a8c6416f0dc98c455af13899a745",
+        "dist/shell.cjs": "b135f44792afc287e9e94e2c1591ce7c14532ea023ea6e04b657e57ab0259d1d",
+        "dist/shell.cjs.map": "29da55e91c926434524e6b1f900b1bf69bf2004c7a86d8a44861e659b9324ce0",
+        "dist/shell.d.cts": "8792cf13938b921f2c7ea6bc6528ebe9a77ea77f4c5a27c3f27c109b8eacc634",
+        "dist/shell.d.ts": "bbaf8365fbf9b93158828ce8cff811bdcdb237409d2eaea77942ecc410a69902",
+        "dist/shell.js": "c0a3eb8a10dc338ba57187e609faa961b071f2497ae701584d9d1c7e55a6128b",
+        "dist/shell.js.map": "cba81f7ad4d5b1b629bf43823f1082e73a10d0c3114c937515e7f8c1047629b3",
+        "dist/styles.css": "5d050f8274abc09dfb8ad36be8305af14db5cb7d429c0fa29c2d1ccc0a075c99",
+        "dist/theme.cjs": "3a884331a3679af66dee90e7aa0669e3f59b6c8074767a5e2ceb271b8e80d917",
+        "dist/theme.cjs.map": "0f4c23c132eaa3836352390d2ee685486917ae5faa13c18c8c5c0db414ea0a54",
+        "dist/theme.d.cts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.d.ts": "78782cf01d1feb8284c0df7460ea50a0294a1ac3cef56330dd554f1a725d0fb8",
+        "dist/theme.js": "f2c62d41eef3115e72668fdf865a5b886d0fc4b6b6eb9235c69b2aba99bb5fb5",
+        "dist/theme.js.map": "97a3f018531daf9bde55f318dc29c061265b863c8b30d96fcd02bb266bec6b56"
+      }
     }
   }
 }

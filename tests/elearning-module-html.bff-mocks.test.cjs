@@ -1009,6 +1009,67 @@ test('MAIR-1323 a refused un-ticking is reported and keeps the confirmed progres
   assert.deepEqual(operations(), ['GET /elearning/catalog', 'POST /elearning/courses/{courseId}/contents/{contentId}/complete']);
 });
 
+// MAIR-1506: seen on dev with two contents, « Chapitre terminé » was shown once per content.
+const twoContentChapters = () => {
+  const contents = [f.content('11', { type: 'document' }), f.content('12', { type: 'document' })].map(content => ({ ...content, completed: false }));
+  return { contents, chapters: [f.chapter('1', contents), f.chapter('2', [{ ...f.content('21', { type: 'document' }), completed: false }])].map(chapter => ({ ...chapter, completed: false })) };
+};
+const openTwoContentCourse = async (chapters) => {
+  await renderPlayer(f.course('course-2', { progress: 0, details: { title: 'Deux contenus', description: '', progress: 0, completed: false, chapters } }), undefined, FullModule);
+};
+/** The receipt of the BFF for `contentId`, with the contents of the first chapter named in `done` completed. */
+const chapterReceipt = (chapters, contentId, done, completed = false) => {
+  const chapter = { ...chapters[0], completed: done.length === chapters[0].contents.length, contents: chapters[0].contents.map(content => ({ ...content, completed: done.includes(content.id) })) };
+  const all = [chapter, ...chapters.slice(1)];
+  return { progress: completed ? 100 : 50, completedRequiredContents: done.length, totalRequiredContents: 3, completedChapters: chapter.completed ? 1 : 0, totalChapters: all.length,
+    completed, chapters: all, chapter, content: chapter.contents.find(content => content.id === contentId) };
+};
+const COMPLETE = '/elearning/courses/{courseId}/contents/{contentId}/complete';
+const completions = () => requests().filter(request => request.method === 'POST').map(request => request.pathParams.contentId);
+/** The success toasts on screen (the lib repeats their text in a live region). */
+const progressToasts = () => toasts(view.html).filter(toast => /Chapitre terminé|Formation terminée/.test(toast));
+const completeChapterButton = () => view.hostElements((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé')[0];
+const settled = () => view.waitFor(() => view.hostElements((props, text, tag) => tag === 'button' && text === 'Quitter la formation' && !props.disabled).length === 1);
+
+for (const [last, title, message] of [[false, 'Chapitre terminé', 'Votre progression est enregistrée.'], [true, 'Formation terminée', 'Vous avez suivi tous les chapitres.']]) {
+  test(`MAIR-1506 business journey: completing a chapter with two contents shows « ${title} » once`, async () => {
+    const { chapters } = twoContentChapters();
+    const course = last ? chapters.slice(0, 1) : chapters;
+    await openTwoContentCourse(course);
+    // The service completes the whole chapter with any of its contents.
+    bffElearning.on('post', COMPLETE, ({ params, pathParams }) => ({ body: chapterReceipt(course, (pathParams ?? params).contentId, ['11', '12'], last) }));
+    bffElearning.on('get', '/elearning/catalog', errorReply(503, 'UNAVAILABLE', 'Relecture refusée'));
+    await view.click((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé');
+    await view.waitFor(() => view.text().includes(message));
+    await settled();
+    assert.equal(progressToasts().length, 1);
+    assert.ok(progressToasts()[0].includes(title) && progressToasts()[0].includes(message));
+    assert.deepEqual(completions(), ['11']);
+  });
+}
+
+test('MAIR-1506 a chapter the service completes content by content is announced after the last one only; a refusal announces nothing', async () => {
+  const { chapters } = twoContentChapters();
+  await openTwoContentCourse(chapters);
+  const message = 'Votre progression est enregistrée.';
+  bffElearning.on('get', '/elearning/catalog', errorReply(503, 'UNAVAILABLE', 'Relecture refusée'));
+  bffElearning.on('post', COMPLETE, ({ params, pathParams }) => (pathParams ?? params).contentId === '11'
+    ? { body: chapterReceipt(chapters, '11', ['11']) } : errorReply(503, 'UNAVAILABLE', 'Écriture refusée'));
+  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé');
+  await view.waitFor(() => view.text().includes('Progression non enregistrée'));
+  await settled();
+  assert.deepEqual(completions(), ['11', '12']);
+  assert.deepEqual(progressToasts(), []);
+  // The confirmed content is kept: a second click only sends the one that failed.
+  bffElearning.on('post', COMPLETE, { body: chapterReceipt(chapters, '12', ['11', '12']) });
+  assert.ok(completeChapterButton());
+  await view.click((props, text, tag) => tag === 'button' && text === 'Marquer le chapitre comme terminé');
+  await view.waitFor(() => view.text().includes(message));
+  await settled();
+  assert.deepEqual(completions(), ['11', '12', '12']);
+  assert.equal(progressToasts().length, 1);
+});
+
 test('a 501 of the BFF is shown in French, never with its English message', async () => {
   await renderLoadedCatalog();
   bffElearning.on('post', '/elearning/courses/{courseId}/start', errorReply(501, 'NOT_IMPLEMENTED', 'Course starts are not available yet.'));

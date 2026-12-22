@@ -23,13 +23,13 @@ export const ProjectReopenMenu = ({ onReopen, disabled = false }: ProjectReopenM
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button ref={triggerRef} variant="outline" tone="neutral" size="m" icon={RotateCcw} label="Rouvrir" disabled={disabled} aria-haspopup="menu" aria-expanded={open} />
+        <Button ref={triggerRef} variant="outline" tone="neutral" size="m" icon={RotateCcw} label="Rouvrir" disabled={disabled} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent role="menu" align="end" aria-label="Rouvrir le projet en" className="w-52">
+      <DropdownMenuContent align="end" aria-label="Rouvrir le projet en" className="w-52">
         <DropdownMenuLabel>Rouvrir le projet en</DropdownMenuLabel>
         {REOPEN_STATUSES.map((status) => (
           <DropdownMenuItem key={status} asChild>
-            <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={choose(status)}>
+            <button type="button" className="flex w-full items-center gap-2 text-left" onClick={choose(status)}>
               {projectStatusLabel(status)}
             </button>
           </DropdownMenuItem>

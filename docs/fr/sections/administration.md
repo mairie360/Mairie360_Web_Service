@@ -75,7 +75,8 @@ La console suit l’artefact validé « Front unique Mairie360 » (epic MAIR-137
   (modifiable dans la fiche). MAIR-1506 : le rôle part avec le compte dans l’unique `POST /admin/users` (`role_id`),
   puis le service est rattaché. Un rôle que le BFF n’a pas pu attribuer (`role_assigned: false`) ou un service refusé
   ferme le formulaire et affiche « Compte créé, à compléter » : le compte existe, « Modifier » le complète. Le
-  formulaire s’ouvre toujours vide.
+  formulaire s’ouvre toujours vide. Un 409 à la création dit que l’adresse e-mail est déjà utilisée ; les autres conflits
+  gardent le message générique.
 - **Rôles** : colonnes Nom (étiquette, l’administrateur en violet), Description, Membres (une lecture d’une
   ligne par rôle), Actions ; « Nouveau rôle » en bouton contour. Un clic sur un rôle ouvre « Rôle « <nom> » »
   (MAIR-1262, `Modal` taille `xl`, deux colonnes) : nom, description et modules à gauche, « Membres » à droite

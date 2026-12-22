@@ -3,8 +3,10 @@ import React from 'react';
 const ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
 
 /**
- * Keyboard and screen reader layer of the lib `DropdownMenu` (lib 2.2.0 renders plain `div`s, closes on
- * Escape and on an outside click, and nothing else). Shared by the « + » menu of the list (MAIR-1157) and
+ * Keyboard and screen reader layer of the lib `DropdownMenu` for the two menus whose trigger is not a lib
+ * `DropdownMenuTrigger`: the lib then cannot name the menu nor give the focus back. Since lib 3.1.2 the menu has its own
+ * keys too; it leaves alone every key handled here (`preventDefault`), so nothing is moved or activated twice (MAIR-1506).
+ * Shared by the « + » menu of the list (MAIR-1157) and
  * the « Plus d'actions » menu of the header (MAIR-1163):
  * - the trigger announces a menu (`aria-haspopup`, `aria-expanded`, `aria-controls`), opens on Entrée,
  *   Espace and ↓, and is not reopened by the mouse down that the lib reads as an outside click;

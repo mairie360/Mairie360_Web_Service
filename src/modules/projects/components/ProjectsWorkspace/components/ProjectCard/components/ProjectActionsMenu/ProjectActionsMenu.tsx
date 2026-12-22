@@ -21,7 +21,8 @@ import { isProjectReopenable, projectStatusLabel, projectStatusTargets } from '.
 /**
  * « … » menu of a project (MAIR-829, Figma F4): Ouvrir le projet, Modifier (MAIR-1134), Dupliquer, Changer le statut (single choice),
  * Supprimer (confirmed by the page). A closed project's managers get « Rouvrir le projet en » and its open statuses instead
- * of « Changer le statut ». Items are `asChild` buttons so they keep `role`, `disabled` and keyboard activation.
+ * of « Changer le statut ». Items are `asChild` buttons, so they keep their native `disabled`; the lib (3.1.2) gives
+ * the roles, the states and the keyboard of the menu.
  */
 export function ProjectActionsMenu({
   project,
@@ -78,24 +79,22 @@ export function ProjectActionsMenu({
               label={`Actions pour ${project.title}`}
               // The lib ToolTip describes it: no native title, which vanishes when the pointer moves onto it (RGAA 10.13).
               title=""
-              aria-haspopup="menu"
-              aria-expanded={open}
               size="s"
             />
           </DropdownMenuTrigger>
         </ToolTip>
-        <DropdownMenuContent role="menu" align="end" aria-label={`Actions pour ${project.title}`} className="w-60">
+        <DropdownMenuContent align="end" aria-label={`Actions pour ${project.title}`} className="w-60">
           <DropdownMenuLabel>{project.title}</DropdownMenuLabel>
           {canOpen && (
             <DropdownMenuItem asChild>
-              <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onOpen)}>
+              <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onOpen)}>
                 <ExternalLink aria-hidden className="h-4 w-4" />Ouvrir le projet
               </button>
             </DropdownMenuItem>
           )}
           {canEdit && (
             <DropdownMenuItem asChild>
-              <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onEdit)}>
+              <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onEdit)}>
                 <Pencil aria-hidden className="h-4 w-4" />Modifier
               </button>
             </DropdownMenuItem>
@@ -104,7 +103,6 @@ export function ProjectActionsMenu({
             <DropdownMenuItem asChild disabled={duplicateBlocked}>
               <button
                 type="button"
-                role="menuitem"
                 disabled={duplicateBlocked}
                 aria-busy={duplicationPending || undefined}
                 className="flex w-full items-center gap-2 text-left"
@@ -120,21 +118,7 @@ export function ProjectActionsMenu({
               <DropdownMenuLabel>{statusTitle}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={project.status} onValueChange={(status) => chooseStatus(status as Project['status'])}>
                 {statusTargets.map((status) => (
-                  // The lib radio item is a bare div (lib-components 2.1.0): role, state and keyboard activation are added here.
-                  <DropdownMenuRadioItem
-                    key={status}
-                    value={status}
-                    role="menuitemradio"
-                    aria-checked={project.status === status}
-                    tabIndex={0}
-                    onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      chooseStatus(status);
-                    }}
-                  >
-                    {projectStatusLabel(status)}
-                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem key={status} value={status}>{projectStatusLabel(status)}</DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
             </>
@@ -143,7 +127,7 @@ export function ProjectActionsMenu({
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild variant="destructive">
-                <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={runAction(onDelete)}>
+                <button type="button" className="flex w-full items-center gap-2 text-left" onClick={runAction(onDelete)}>
                   <Trash2 aria-hidden className="h-4 w-4" />Supprimer
                 </button>
               </DropdownMenuItem>

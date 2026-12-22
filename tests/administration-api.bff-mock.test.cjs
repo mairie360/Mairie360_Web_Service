@@ -269,6 +269,19 @@ describe('administration API client against a contract-driven BFF User mock', ()
       assert.deepEqual(await administrationApi.createUser(input), { id: null, roleAssigned: true });
     });
 
+    test('MAIR-1506 the 409 of an account creation says the e-mail is used, any other 409 keeps the generic message', async () => {
+      const refused = { status: 409, body: { error: { code: 'CONFLICT', message: 'Conflict' } }, outOfContract: true };
+      const generic = 'Cette action entre en conflit avec une modification récente. Actualisez la page puis réessayez.';
+      const messageOf = async (call) => { try { await call; } catch (error) { return administrationErrorMessage(error); } return assert.fail('the call must be refused'); };
+      bff.on('post', '/admin/users', refused);
+      bff.on('patch', '/admin/users/{userId}', refused);
+      bff.on('post', '/admin/users/{userId}/roles', refused);
+      const input = { email: 'bob@mairie.test', first_name: 'Bob', last_name: 'Martin', password: 'MotDePasse123', role_id: 5 };
+      assert.equal(await messageOf(administrationApi.createUser(input)), 'Cette adresse e-mail est déjà utilisée par un autre compte. Saisissez-en une autre.');
+      assert.equal(await messageOf(administrationApi.updateUser(12, { first_name: 'Bob' })), generic);
+      assert.equal(await messageOf(administrationApi.addRoleToUser(12, 5)), generic);
+    });
+
     test('MAIR-1506 F2/F6 createUser sends the role with the account, in one call, and tells whether it was set', async () => {
       const input = { email: 'bob@mairie.test', first_name: 'Bob', last_name: 'Martin', password: 'MotDePasse123', role_id: 5 };
       bff.on('post', '/admin/users', { status: 201, body: { id: 12, role_assigned: true, roles: [{ id: 5, name: 'Guest' }] } });

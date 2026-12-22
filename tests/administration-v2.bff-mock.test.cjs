@@ -254,10 +254,11 @@ for (const role of [GUEST, roles[1]]) test(`MAIR-1506 F2/F6 business journey: an
   assert.equal(dom.document.getElementById('create-password').value, '');
 });
 
-test('MAIR-1506 F2 an e-mail already in use is still a conflict, the form stays open; a role not set is said on a closed form', async t => {
+test('MAIR-1506 F2 an e-mail already in use is said to be so, the form stays open; a role not set is said on a closed form', async t => {
   const dom = await administrationDom(t, { configure: seed(bff => bff.on('get', '/admin/services', { body: { services: [] } }).on('post', '/admin/users', bffError(409))), expected: 'Bob Martin' });
   await submitCreation(dom, 2);
-  await dom.waitFor(() => /entre en conflit/.test(text(dom)));
+  await dom.waitFor(() => /Cette adresse e-mail est déjà utilisée par un autre compte/.test(text(dom)));
+  assert.doesNotMatch(text(dom), /entre en conflit/);
   assert.ok(creationOpen(dom));
   assert.equal(dom.document.getElementById('create-email').value, 'denis.petit@mairie.test');
 
@@ -265,7 +266,7 @@ test('MAIR-1506 F2 an e-mail already in use is still a conflict, the form stays 
   await dom.click(within(dom, '[role="dialog"]', 'Créer le compte'));
   await dom.waitFor(() => !creationOpen(dom));
   assert.match(text(dom), /Le compte de Denis Petit existe, mais il reste à définir son rôle \(« User »\)/);
-  assert.doesNotMatch(text(dom), /entre en conflit/);
+  assert.doesNotMatch(text(dom), /entre en conflit|déjà utilisée/);
 });
 
 // The console matches its artifact.

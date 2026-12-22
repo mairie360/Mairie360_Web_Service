@@ -144,7 +144,7 @@ test('MAIR-1285 a sign-out the authentication API refuses still clears the sessi
   await expect(page.getByText(/Bon(?:jour|soir) Perf/)).toBeVisible();
 
   await page.locator('header').getByRole('button', { name: /Perf/ }).click();
-  await page.getByRole('menuitem', { name: 'Déconnexion' }).click();
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
   const login = page.waitForRequest((candidate) => candidate.url().startsWith(LOGIN));
   await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await login;

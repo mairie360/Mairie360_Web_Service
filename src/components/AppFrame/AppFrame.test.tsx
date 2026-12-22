@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { AppFrame, LOGOUT_FAILED, frameSidebarItems, hrefsForModules, unreadCount, useAppFrame, useFrameSlot, type FrameSlot } from '.';
 import { frontUrl } from '@/lib/front-urls';
@@ -264,6 +265,35 @@ describe('AppFrame', () => {
     // The lib header confirms the sign-out first.
     await act(async () => { fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' })); });
     await waitFor(() => expect(screen.getByTestId('section')).toHaveTextContent(LOGOUT_FAILED));
+  });
+
+  it('MAIR-1506 « Paramètres » and « Se déconnecter » are reached and activated from the keyboard', async () => {
+    const onLogout = vi.fn();
+    const keyboard = userEvent.setup();
+    render(<AppFrame user={{ first_name: 'Claire', last_name: 'Martin', name: 'Claire Martin' }}><Section slot={{ onLogout }} /></AppFrame>);
+    const account = screen.getByRole('button', { name: /Claire Martin/ });
+    const reach = async (name: string) => {
+      for (let step = 0; step < 6 && document.activeElement?.textContent !== name; step += 1) await keyboard.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name })).toHaveFocus();
+    };
+    account.focus();
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    await keyboard.keyboard('{Enter}');
+    expect(account).toHaveAttribute('aria-expanded', 'true');
+    await reach('Paramètres');
+    await keyboard.keyboard('{Enter}');
+    expect(navigation.pushes).toEqual(['/parametres']);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    account.focus();
+    await keyboard.keyboard(' ');
+    await reach('Se déconnecter');
+    await keyboard.keyboard('{Enter}');
+    const confirmation = await screen.findByRole('alertdialog');
+    expect(onLogout).not.toHaveBeenCalled();
+    within(confirmation).getByRole('button', { name: 'Se déconnecter' }).focus();
+    await keyboard.keyboard('{Enter}');
+    await waitFor(() => expect(onLogout).toHaveBeenCalledTimes(1));
   });
 
   it('signs out through the section when it owns a sign-out, always with its latest handler', async () => {

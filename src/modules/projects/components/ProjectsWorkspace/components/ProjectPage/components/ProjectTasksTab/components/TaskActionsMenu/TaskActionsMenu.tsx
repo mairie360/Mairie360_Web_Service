@@ -45,7 +45,7 @@ export interface TaskActionsMenuProps {
 /**
  * « … » of a task (MAIR-859, MAIR-1137 C15, Figma F6): Ouvrir la tâche, Modifier, Dupliquer, « Changer l’état » (the
  * keyboard and touch alternative to the drag and drop) and Supprimer la tâche, shared by the board cards, the list rows
- * and the task page. Items are `asChild` buttons, the lib radio items get their role and keys.
+ * and the task page. Items are `asChild` buttons; the lib (3.1.2) gives the roles and the keyboard.
  */
 export function TaskActionsMenu({ title, column, columns, disabled = false, onOpen, onEdit, onDuplicate, onMove, onDelete, trigger = 'more', size = 's' }: TaskActionsMenuProps) {
   const [open, setOpen] = React.useState(false);
@@ -61,7 +61,7 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
   };
   const item = (label: string, Icon: typeof Pencil, action: () => void) => (
     <DropdownMenuItem asChild>
-      <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={() => { close(); action(); }}>
+      <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => { close(); action(); }}>
         <Icon aria-hidden className="h-4 w-4" />{label}
       </button>
     </DropdownMenuItem>
@@ -73,12 +73,12 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           {statusOnly ? (
-            <Button ref={triggerRef} variant="outline" tone="neutral" size="s" icon={ChevronDown} iconPosition="end" label={current} aria-label={`État : ${current}, changer l’état`} aria-haspopup="menu" aria-expanded={open} disabled={disabled || !onMove} />
+            <Button ref={triggerRef} variant="outline" tone="neutral" size="s" icon={ChevronDown} iconPosition="end" label={current} aria-label={`État : ${current}, changer l’état`} disabled={disabled || !onMove} />
           ) : (
-            <MoreIconButton ref={triggerRef} label={`Actions pour ${title}`} aria-haspopup="menu" aria-expanded={open} size={size} />
+            <MoreIconButton ref={triggerRef} label={`Actions pour ${title}`} size={size} />
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent role="menu" align="end" aria-label={statusOnly ? `État de ${title}` : `Actions pour ${title}`} className="w-56">
+        <DropdownMenuContent align="end" aria-label={statusOnly ? `État de ${title}` : `Actions pour ${title}`} className="w-56">
           {!statusOnly && (
             <>
               <DropdownMenuLabel>{title}</DropdownMenuLabel>
@@ -93,23 +93,7 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
               <DropdownMenuLabel>Changer l’état</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={column} onValueChange={(status) => choose(status as TaskColumnStatus)}>
                 {columns.map((option) => (
-                  // The lib radio item is a bare div: role, state and keyboard activation are added here.
-                  <DropdownMenuRadioItem
-                    key={option.status}
-                    value={option.status}
-                    role="menuitemradio"
-                    aria-checked={column === option.status}
-                    aria-disabled={disabled || option.disabled || undefined}
-                    disabled={disabled || option.disabled}
-                    tabIndex={0}
-                    onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      if (!disabled && !option.disabled) choose(option.status);
-                    }}
-                  >
-                    {option.label}
-                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem key={option.status} value={option.status} disabled={disabled || option.disabled}>{option.label}</DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
             </>
@@ -118,7 +102,7 @@ export function TaskActionsMenu({ title, column, columns, disabled = false, onOp
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild variant="destructive" disabled={disabled}>
-                <button type="button" role="menuitem" disabled={disabled} className="flex w-full items-center gap-2 text-left" onClick={() => { close(); onDelete(); }}>
+                <button type="button" disabled={disabled} className="flex w-full items-center gap-2 text-left" onClick={() => { close(); onDelete(); }}>
                   <Trash2 aria-hidden className="h-4 w-4" />Supprimer la tâche
                 </button>
               </DropdownMenuItem>

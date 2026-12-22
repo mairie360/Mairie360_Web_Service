@@ -30,27 +30,27 @@ export const ProjectMoreMenu = ({ title, onEdit, editDisabled = false, onDuplica
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <ToolTip text="Plus d’actions">
         <DropdownMenuTrigger asChild>
-          <MoreIconButton ref={triggerRef} label={`Plus d’actions pour ${title}`} title="" aria-haspopup="menu" aria-expanded={open} size="m" />
+          <MoreIconButton ref={triggerRef} label={`Plus d’actions pour ${title}`} title="" size="m" />
         </DropdownMenuTrigger>
       </ToolTip>
-      <DropdownMenuContent role="menu" align="end" aria-label={`Plus d’actions pour ${title}`} className="w-52">
+      <DropdownMenuContent align="end" aria-label={`Plus d’actions pour ${title}`} className="w-52">
         {onEdit && (
           <DropdownMenuItem asChild disabled={editDisabled}>
-            <button type="button" role="menuitem" disabled={editDisabled} className="flex w-full items-center gap-2 text-left" onClick={run(onEdit)}>
+            <button type="button" disabled={editDisabled} className="flex w-full items-center gap-2 text-left" onClick={run(onEdit)}>
               <Pencil aria-hidden className="h-4 w-4" />Modifier
             </button>
           </DropdownMenuItem>
         )}
         {onDuplicate && (
           <DropdownMenuItem asChild disabled={duplicateDisabled}>
-            <button type="button" role="menuitem" disabled={duplicateDisabled} className="flex w-full items-center gap-2 text-left" onClick={run(onDuplicate)}>
+            <button type="button" disabled={duplicateDisabled} className="flex w-full items-center gap-2 text-left" onClick={run(onDuplicate)}>
               <Copy aria-hidden className="h-4 w-4" />{duplicateLabel}
             </button>
           </DropdownMenuItem>
         )}
         {messageHref && (
           <DropdownMenuItem asChild>
-            <a role="menuitem" href={messageHref} className="flex w-full items-center gap-2 text-left" onClick={() => setOpen(false)}>
+            <a href={messageHref} className="flex w-full items-center gap-2 text-left" onClick={() => setOpen(false)}>
               <MessageSquarePlus aria-hidden className="h-4 w-4" />Envoyer un message
             </a>
           </DropdownMenuItem>
@@ -58,7 +58,7 @@ export const ProjectMoreMenu = ({ title, onEdit, editDisabled = false, onDuplica
         {(onEdit || onDuplicate || messageHref) && onDelete && <DropdownMenuSeparator />}
         {onDelete && (
           <DropdownMenuItem asChild variant="destructive">
-            <button type="button" role="menuitem" className="flex w-full items-center gap-2 text-left" onClick={run(onDelete)}>
+            <button type="button" className="flex w-full items-center gap-2 text-left" onClick={run(onDelete)}>
               <Trash2 aria-hidden className="h-4 w-4" />Supprimer
             </button>
           </DropdownMenuItem>

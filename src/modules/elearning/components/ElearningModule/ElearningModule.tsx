@@ -171,10 +171,11 @@ export function ElearningModule({
   const handleContentComplete = async (
     course: CatalogCourse,
     payload: ContentCompletePayload,
+    onConfirmed?: (chapterCompleted: boolean) => void,
   ) => {
     // `completed: false` un-ticks a content ticked by mistake: the BFF marks its whole chapter as not completed.
     const completed = payload.content.completed ?? true;
-    const saved = await actions.completeContent(course.id, payload.chapter.id, payload.content.id, completed);
+    const saved = await actions.completeContent(course.id, payload.chapter.id, payload.content.id, completed, onConfirmed);
     // MAIR-1405 (F54): « Progression enregistrée » is only shown for a progress the service confirmed.
     if (saved && completed) {
       try { window.sessionStorage.setItem(SAVED_PROGRESS_KEY, '1'); } catch { /* No storage: the confirmation is skipped. */ }

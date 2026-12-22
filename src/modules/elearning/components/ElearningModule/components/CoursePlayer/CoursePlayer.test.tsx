@@ -162,4 +162,13 @@ describe('CoursePlayer', () => {
     await userEvent.click(buttons[0]);
     await waitFor(() => expect(onContentComplete.mock.calls.map(([, payload]) => payload.content.id)).toEqual(['b1', 'b2']));
   });
+
+  it('MAIR-1506 sends nothing more once the service says the chapter is complete', async () => {
+    const onContentComplete = vi.fn<NonNullable<React.ComponentProps<typeof CoursePlayer>['onContentComplete']>>(async (_course, _payload, onConfirmed) => { onConfirmed?.(true); return true; });
+    renderPlayer({ onContentComplete });
+    const button = screen.getByRole('button', { name: 'Marquer le chapitre comme terminé' });
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(onContentComplete.mock.calls.map(([, payload]) => payload.content.id)).toEqual(['b1']);
+  });
 });
