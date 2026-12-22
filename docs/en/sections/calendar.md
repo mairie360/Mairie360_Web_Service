@@ -199,6 +199,13 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   Calendar module colour, recomputed when the month changes. They count the whole displayed month in every view
   (MAIR-1421 F42): every view reads the month grid of its date (MAIR-1380). The participants of « À venir » are avatars
   (three at most, then « +n »).
+- **« À venir » and the displayed period (MAIR-1506).** The list always starts today, whatever month, week or day is
+  displayed, and looks 365 days ahead, today included (`page/use-upcoming-events.ts`). The displayed month that holds
+  today is enough when it gives three events; otherwise the page reads `GET /calendar/period` once from today to the
+  end of the horizon and keeps it, so navigating and filtering read nothing more. A created, edited, deleted,
+  approved or answered event changes the list at once; « Actualiser » and coming back to the tab read it again, and an
+  answer older than a write is dropped. With one or two events within the horizon only those are listed, with none the
+  panel says « Aucun événement prévu. ». A refused read only makes « À venir » unavailable, with « Réessayer ».
 - **Event details (MAIR-929).** The dialog is titled with the event; under the title the category pill
   (and « En attente » / « Refusé » when relevant, « Privé » for a private event) and the description; then five
   facts with icons: Date with the recurrence (« Jeudi 12 novembre 2026 · chaque mois »), Horaire, Lieu,
@@ -254,8 +261,8 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   keeps them. On small screens they move to a « Filtres » drawer. Filtering is done by the front only.
 - **Alignment on the validated artifact (MAIR-1380).** The page reads the whole month grid of the displayed date
   (`GET /calendar/bootstrap` from the Monday before the 1st to the Sunday after the last day), whatever the view:
-  switching to Semaine or Jour inside that month reads nothing, and « À venir » and « Statistiques » stay the
-  same in the three views. Month: cells of 104 px with an 8 px radius, two events per day at most then
+  switching to Semaine or Jour inside that month reads nothing, and « Statistiques » stays the same in the three
+  views. Month: cells of 104 px with an 8 px radius, two events per day at most then
   « +N autre(s) » (opens the day view), day names left aligned in 12 px; a pending meeting has a dashed navy border
   on the info surface, a declined one a thin grey border and muted text. Week and Day: one scrolling grid
   (07:00 – 21:00, 48 px per hour, 640 px high, sticky head) opened at 08:00, the day number on a round button

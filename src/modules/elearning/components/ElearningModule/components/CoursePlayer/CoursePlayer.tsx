@@ -94,13 +94,8 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
     }
   };
 
-  const completeContentItem = (content: ElearningCourseContentItem) => {
-    if (!chapter) return;
-    void run(async () => (await completeOne(chapters, chapter.id, content)).ok);
-  };
-
   /**
-   * « Marquer comme non terminé »: the learner ticked the chapter by mistake. Progress is kept per chapter, so one
+   * « Marquer le chapitre comme non terminé »: the learner ticked the chapter by mistake. Progress is kept per chapter, so one
    * content of the chapter is sent with `completed: false` and the service un-completes the whole chapter (only it:
    * the following chapters keep their state). The screen moves once the service confirmed.
    */
@@ -128,7 +123,10 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
     });
   };
 
-  /** « Marquer comme terminé »: every content of the chapter still to do, one after the other (MAIR-925). */
+  /**
+   * « Marquer le chapitre comme terminé »: every content of the chapter still to do, one after the other (MAIR-925).
+   * MAIR-1506: the only completion control of the screen, since the service keeps the progress per chapter.
+   */
   const completeChapter = () => {
     if (!chapter) return;
     void run(async () => {
@@ -201,7 +199,7 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
   }
 
   // RGAA 12.6: the chapter actions and « Chapitre terminé » sit in a named landmark, not loose after the main area.
-  // MAIR-1382 (artifact `.focus-foot`): « Précédent » alone on the left; « Marquer comme terminé » (main action) and
+  // MAIR-1382 (artifact `.focus-foot`): « Précédent » alone on the left; « Marquer le chapitre comme terminé » (main action) and
   // « Suivant » (outlined until the chapter is done) on the right, each with its icon.
   const footer = (
     <div role="region" aria-label="Actions du chapitre" className="flex w-full flex-wrap items-center gap-2.5 px-4 py-3">
@@ -212,11 +210,11 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill dot tone="success" label="Chapitre terminé" />
           {onContentComplete && getChapterContents(chapter).length > 0 ? (
-            <Button variant="outline" tone="neutral" label="Marquer comme non terminé" disabled={busy} onClick={uncompleteChapter} />
+            <Button variant="outline" tone="neutral" label="Marquer le chapitre comme non terminé" disabled={busy} onClick={uncompleteChapter} />
           ) : null}
         </div>
       ) : (
-        <Button icon={Check} label="Marquer comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || locked || remaining.length === 0} onClick={completeChapter} />
+        <Button icon={Check} label="Marquer le chapitre comme terminé" loading={busy && !downloadingId} disabled={!onContentComplete || busy || locked || remaining.length === 0} onClick={completeChapter} />
       )}
       {last ? (
         <Button variant={chapter.completed ? 'solid' : 'outline'} tone={chapter.completed ? 'primary' : 'neutral'} icon={Flag} iconPosition="end"
@@ -243,8 +241,6 @@ export const CoursePlayer = ({ course, onExit, onContentComplete, onContentDownl
         busy={busy}
         downloadingId={downloadingId}
         onDownload={onContentDownload ? download : undefined}
-        onComplete={onContentComplete ? completeContentItem : undefined}
-        canCompleteContent={canCompleteContent || locked ? content => !locked && (canCompleteContent?.(course, content) ?? true) : undefined}
       />
     </AppShell>
   );

@@ -6,7 +6,6 @@ import {
   contentTypeIcons,
   contentTypeLabels,
   getChapterContents,
-  isRequiredContent,
   isStoredFileContent,
   type ElearningCourseChapter,
   type ElearningCourseContentItem,
@@ -19,8 +18,6 @@ export interface PlayerChapterProps {
   busy: boolean;
   downloadingId?: string;
   onDownload?: (content: ElearningCourseContentItem) => void;
-  onComplete?: (content: ElearningCourseContentItem) => void;
-  canCompleteContent?: (content: ElearningCourseContentItem) => boolean;
 }
 
 /** Media played from the round button of the reader. */
@@ -30,15 +27,14 @@ const PLAYABLE = new Set(['video', 'audio']);
  * MAIR-1148: the reader of the current chapter (its main content), « Chapitre x sur y », its contents and supports.
  * MAIR-1382 (artifact `.player`): a round play button in the middle of a video or audio (it opens the media, as
  * « Ouvrir le support » does), « Vidéo · 25 min » at the bottom left, then « CHAPITRE 3 SUR 5 », the 20 px title and the
- * description of the chapter. A chapter with one required content is completed from the footer only; each content
- * keeps its own « Marquer comme terminé » when the chapter holds several.
+ * description of the chapter. MAIR-1506: the contents carry no completion control nor state, the progress is kept per
+ * chapter and the footer completes it.
  */
-export const PlayerChapter = ({ chapter, index, count, busy, downloadingId, onDownload, onComplete, canCompleteContent }: PlayerChapterProps) => {
+export const PlayerChapter = ({ chapter, index, count, busy, downloadingId, onDownload }: PlayerChapterProps) => {
   const contents = getChapterContents(chapter);
   const primary = contents.find(content => content.type === 'video') ?? contents[0];
   const caption = primary ? [contentTypeLabels[primary.type], primary.duration || chapter.duration].filter(Boolean).join(' · ') : '';
   const playable = primary && PLAYABLE.has(primary.type) && isStoredFileContent(primary) && onDownload ? primary : undefined;
-  const perContent = contents.filter(isRequiredContent).length > 1;
   return (
     <article className="mx-auto flex w-full max-w-[860px] flex-col gap-[18px] p-4 sm:px-7 sm:py-7">
       <div data-chapter-player
@@ -75,8 +71,6 @@ export const PlayerChapter = ({ chapter, index, count, busy, downloadingId, onDo
                 busy={busy}
                 downloading={downloadingId === content.id}
                 onDownload={onDownload}
-                onComplete={perContent ? onComplete : undefined}
-                canComplete={!canCompleteContent || canCompleteContent(content)}
               />
             ))}
           </ul>

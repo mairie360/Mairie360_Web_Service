@@ -22,7 +22,8 @@ beforeEach(() => {
   front.reset();
   front.cookies.set('accessToken', jwtFor(1));
 });
-afterEach(() => {
+afterEach(async () => {
+  await front.idle();
   page?.unmount();
   page = undefined;
   assert.deepEqual(front.allViolations(), []);
@@ -33,17 +34,26 @@ function rangeQuery(view, date) {
   return `from=${formatDateForQuery(from)}&to=${formatDateForQuery(to)}`;
 }
 
+/** MAIR-1506: 365 days, today included. */
+function upcomingQuery() {
+  const today = loadTs('app/calendar/date-utils').calendarToday();
+  const last = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 364);
+  return `from=${formatDateForQuery(today)}&to=${formatDateForQuery(last)}`;
+}
+
 async function renderLoadedPage(body = bootstrap()) {
   front.calendarRead({ body });
   page = renderHook(useCalendarPage);
   return page.waitFor((state) => !state.loading);
 }
 
-test('the first render loads the visible month through GET /calendar/bootstrap only', async () => {
+test('the first render loads the visible month through GET /calendar/bootstrap, then the events to come (MAIR-1506)', async () => {
   const state = await renderLoadedPage();
 
-  assert.deepEqual(front.calendarBff.sequence(), [`GET /calendar/bootstrap?${rangeQuery('month', initialDate)}`]);
-  assert.deepEqual(front.browserRequests, [{ method: 'GET', path: `/calendar/bootstrap?${rangeQuery('month', initialDate)}` }]);
+  // The month holds two events only: the horizon of « À venir » is read once.
+  await page.waitFor(() => front.upcomingReads().length === 1);
+  assert.deepEqual(front.calendarBff.sequence(), [`GET /calendar/bootstrap?${rangeQuery('month', initialDate)}`, `GET /calendar/period?${upcomingQuery()}`]);
+  assert.deepEqual(front.browserRequests.map(({ path }) => path), [`/calendar/bootstrap?${rangeQuery('month', initialDate)}`, `/calendar/period?${upcomingQuery()}`]);
   assert.equal(state.error, null);
   assert.deepEqual(state.events.map((event) => event.id), [5, 6]);
   assert.equal(state.people.length, 3);
@@ -67,7 +77,7 @@ test('a dashboard link loads the linked month and opens its event after bootstra
     assert.equal(state.selectedEvent.title, 'Événement 42');
     // MAIR-557: the opened event is completed by its detail read.
     await page.waitFor(() => front.calendarBff.calls('/calendar/events/{id}', 'GET').length === 1);
-    assert.deepEqual(front.calendarBff.sequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`, 'GET /calendar/events/42']);
+    assert.deepEqual(front.pageSequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`, 'GET /calendar/events/42']);
   } finally {
     delete global.window;
   }
@@ -82,7 +92,7 @@ test('a valid linked date still navigates when the event is absent', async () =>
     const state = await renderLoadedPage(bootstrap({ events: [] }));
     assert.equal(formatDateForQuery(state.selectedDate), date);
     assert.equal(state.selectedEvent, null);
-    assert.deepEqual(front.calendarBff.sequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`]);
+    assert.deepEqual(front.pageSequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`]);
   } finally {
     delete global.window;
   }
@@ -95,7 +105,7 @@ test('an invalid linked date falls back to the current month without opening an 
     const state = await renderLoadedPage();
     assert.equal(formatDateForQuery(state.selectedDate), formatDateForQuery(initialDate));
     assert.equal(state.selectedEvent, null);
-    assert.deepEqual(front.calendarBff.sequence(), [`GET /calendar/bootstrap?${rangeQuery('month', initialDate)}`]);
+    assert.deepEqual(front.pageSequence(), [`GET /calendar/bootstrap?${rangeQuery('month', initialDate)}`]);
   } finally {
     delete global.window;
   }
@@ -106,23 +116,24 @@ test('period navigation uses the period contract and a cached return avoids anot
   // MAIR-1380: every view reads the month grid of its date; the week and the day of the displayed month are read.
   page.result.current.setView('week');
   await page.waitFor(state => !state.loading && state.view === 'week');
-  assert.equal(front.calendarBff.requests.length, 1, 'the week of the displayed month needs no read');
+  assert.equal(front.pageRequests().length, 1, 'the week of the displayed month needs no read');
   assert.deepEqual(page.result.current.stats, loaded.stats, 'the statistics do not change with the view');
   assert.deepEqual(page.result.current.upcoming, loaded.upcoming, '« À venir » does not change with the view');
   page.result.current.setView('day');
   await page.waitFor(state => !state.loading && state.view === 'day');
-  assert.equal(front.calendarBff.requests.length, 1, 'nor the day');
+  assert.equal(front.pageRequests().length, 1, 'nor the day');
   assert.deepEqual(page.result.current.stats, loaded.stats);
   page.result.current.setView('month');
   await page.waitFor(state => !state.loading && state.view === 'month');
   const firstRange = rangeQuery('month', page.result.current.currentDate);
   page.result.current.handleNext();
-  await page.waitFor(state => !state.loading && front.calendarBff.requests.length === 2);
-  const requests = front.calendarBff.requests.length;
+  await page.waitFor(state => !state.loading && front.pageRequests().length === 2);
+  const requests = front.pageRequests().length;
   page.result.current.handlePrevious();
   const state = await page.waitFor(state => !state.loading && rangeQuery('month', state.currentDate) === firstRange);
-  assert.equal(front.calendarBff.requests.length, requests, 'the previous period was cached');
+  assert.equal(front.pageRequests().length, requests, 'the previous period was cached');
   assert.ok(front.calendarBff.sequence()[0].startsWith('GET /calendar/bootstrap?'));
+  assert.equal(front.upcomingReads().length, 1, 'MAIR-1506: « À venir » is read once for all these moves');
   assert.ok(front.calendarBff.sequence().slice(1).every(call => call.startsWith('GET /calendar/period?')));
 });
 
@@ -149,7 +160,7 @@ test('MAIR-911: skeletons cover the first read and an explicit refresh, never a 
   assert.equal(page.result.current.panelsLoading, false);
 
   let reply;
-  front.calendarBff.on('get', '/calendar/period', () => new Promise(resolve => { reply = resolve; }));
+  front.calendarRead(() => new Promise(resolve => { reply = resolve; }), { upcoming: { body: bootstrap() } });
   page.result.current.handleNext();
   await page.waitFor(state => state.loading && Boolean(reply));
   assert.equal(page.result.current.panelsLoading, false, 'navigating keeps the grid in place');
@@ -189,17 +200,17 @@ test('day navigation keeps the selected day, statistics, read range and creation
   window.location.search = '?date=2026-12-31';
   try {
     await renderLoadedPage(bootstrap({ events: [calendarEvent(42, { date: '2027-01-01' })] }));
-    const initialRequests = front.calendarBff.requests.length;
+    const initialRequests = front.pageRequests().length;
     page.result.current.setView('day');
     await page.waitFor((state) => !state.loading && state.view === 'day');
-    assert.equal(front.calendarBff.requests.length, initialRequests, 'MAIR-1380: the day of the displayed month is already read');
+    assert.equal(front.pageRequests().length, initialRequests, 'MAIR-1380: the day of the displayed month is already read');
     page.result.current.handleNext();
-    let state = await page.waitFor((current) => !current.loading && front.calendarBff.requests.length === initialRequests + 1);
+    let state = await page.waitFor((current) => !current.loading && front.pageRequests().length === initialRequests + 1);
     assert.equal(formatDateForQuery(state.currentDate), '2027-01-01');
     assert.equal(formatDateForQuery(state.selectedDate), '2027-01-01');
     assert.deepEqual([state.stats.month, state.stats.total], ['janvier', 1], 'MAIR-918: statistics of the displayed month');
     // MAIR-1380: the new day is in another month: its month grid is read.
-    assert.equal(front.calendarBff.sequence().at(-1), 'GET /calendar/period?from=2026-12-28&to=2027-01-31');
+    assert.equal(front.pageSequence().at(-1), 'GET /calendar/period?from=2026-12-28&to=2027-01-31');
     state.openCreateModal();
     state = await page.waitFor((current) => current.createModalOpen);
     assert.equal(state.createInitialValues.date, '01-01-2027');
@@ -236,7 +247,7 @@ test('MAIR-1421 F42: the month statistics stay those of the displayed month in t
       page.result.current.setView(mode);
       state = await page.waitFor((current) => !current.loading && current.view === mode);
       // Every view reads the month grid of its date (MAIR-1380), so the statistics count the whole month.
-      assert.ok(front.calendarBff.sequence().every((call) => !call.startsWith('GET /calendar/period?') || call.endsWith('from=2027-03-01&to=2027-04-04')), mode);
+      assert.ok(front.pageSequence().every((call) => !call.startsWith('GET /calendar/period?') || call.endsWith('from=2027-03-01&to=2027-04-04')), mode);
       assert.deepEqual([state.stats.month, state.stats.total], ['mars', 3], mode);
     }
     page.result.current.setView('month');
@@ -301,7 +312,7 @@ test('opening and closing a form does not clear a failed calendar read without a
   opened.setCreateModalOpen(false);
   const closed = await page.waitFor(current => !current.createModalOpen);
   assert.equal(closed.readError, 'Read unavailable');
-  assert.equal(front.calendarBff.requests.length, 1);
+  assert.equal(front.pageRequests().length, 1);
 });
 
 for (const operation of ['create', 'edit', 'delete', 'approve']) {
@@ -311,7 +322,7 @@ for (const operation of ['create', 'edit', 'delete', 'approve']) {
       state.handleEventClick(state.events[0]);
       await page.waitFor(current => Boolean(current.selectedEvent));
       let reply;
-      front.calendarRead(() => new Promise(resolve => { reply = resolve; }));
+      front.calendarRead(() => new Promise(resolve => { reply = resolve; }), { upcoming: { body: bootstrap() } });
       const read = page.result.current.refreshData();
       await page.waitFor(() => Boolean(reply));
       const refused = { status: 403, body: apiError('FORBIDDEN', `${operation} refused`) };
@@ -401,7 +412,7 @@ test('handleCreateEvent posts the event, appends it and moves the calendar to it
   assert.equal(state.createModalOpen, false);
   assert.equal(state.error, null);
   assert.equal(formatDateForQuery(state.selectedDate), formatDateForQuery(eventDate));
-  assert.equal(front.calendarBff.sequence().at(-1), `GET /calendar/period?${rangeQuery('month', eventDate)}`);
+  assert.equal(front.pageSequence().at(-1), `GET /calendar/period?${rangeQuery('month', eventDate)}`);
 });
 
 test('handleCreateEvent reports a refused creation', async () => {
@@ -506,7 +517,7 @@ test('a confirmed deletion closes even a reopened copy of the deleted event', as
 test('a bootstrap response started before a confirmed edit cannot restore the earlier event', async () => {
   const state = await renderLoadedPage();
   let reply;
-  front.calendarRead(() => new Promise(resolve => { reply = resolve; }));
+  front.calendarRead(() => new Promise(resolve => { reply = resolve; }), { upcoming: { body: bootstrap() } });
   const read = state.refreshData();
   await page.waitFor(() => Boolean(reply));
   front.calendarBff.on('patch', '/calendar/events/{id}', ({ pathParams }) => ({
@@ -523,7 +534,7 @@ test('a bootstrap response started before a confirmed edit cannot restore the ea
 test('MAIR-911: an earlier refresh that ends first keeps the skeletons of the newer refresh', async () => {
   const state = await renderLoadedPage();
   const replies = [];
-  front.calendarRead(() => new Promise(resolve => { replies.push(resolve); }));
+  front.calendarRead(() => new Promise(resolve => { replies.push(resolve); }), { upcoming: { body: bootstrap() } });
   const first = state.refreshData();
   await page.waitFor(() => replies.length === 1);
   const latest = page.result.current.refreshData();
@@ -541,7 +552,7 @@ test('MAIR-911: an earlier refresh that ends first keeps the skeletons of the ne
 test('only the latest retry may update events, errors or the loading state', async () => {
   const state = await renderLoadedPage();
   const replies = [];
-  front.calendarRead(() => new Promise(resolve => { replies.push(resolve); }));
+  front.calendarRead(() => new Promise(resolve => { replies.push(resolve); }), { upcoming: { body: bootstrap() } });
   const first = state.refreshData();
   await page.waitFor(() => replies.length === 1);
   const latest = state.refreshData();
@@ -560,7 +571,7 @@ test('only the latest retry may update events, errors or the loading state', asy
 test('an earlier bootstrap cannot erase a confirmed creation and a fresh read remains authoritative', async () => {
   const state = await renderLoadedPage();
   let reply;
-  front.calendarRead(() => new Promise(resolve => { reply = resolve; }));
+  front.calendarRead(() => new Promise(resolve => { reply = resolve; }), { upcoming: { body: bootstrap() } });
   const read = state.refreshData();
   await page.waitFor(() => Boolean(reply));
   front.calendarBff.on('post', '/calendar/events', { status: 201, body: calendarEvent(42) });
@@ -580,7 +591,7 @@ test('a stale read cannot resurrect a confirmed deletion or undo an approval', a
   for (const operation of ['delete', 'approve']) {
     const state = await renderLoadedPage();
     let reply;
-    front.calendarRead(() => new Promise(resolve => { reply = resolve; }));
+    front.calendarRead(() => new Promise(resolve => { reply = resolve; }), { upcoming: { body: bootstrap() } });
     const read = state.refreshData();
     await page.waitFor(() => Boolean(reply));
     state.handleEventClick(state.events[0]);
@@ -821,4 +832,148 @@ test('MAIR-1122: a refused answer is an error and keeps the previous state', asy
   assert.equal(after.feedback, null);
   assert.equal(after.events[0].myParticipation, before.myParticipation);
   assert.equal(after.events[0].colorClassName, before.colorClassName);
+});
+
+// MAIR-1506: « À venir » lists the next three occurrences from today, whatever period the page displays.
+const inDays = (days) => formatDateForQuery(new Date(initialDate.getFullYear(), initialDate.getMonth(), initialDate.getDate() + days));
+const allDay = { startTime: '00:00', endTime: '23:59' };
+const listed = (state) => state.upcoming.map(({ event, date }) => [event.id, formatDateForQuery(date)]);
+/** Answers each read with the events of its period, a series being listed from its first day to its last one, as the BFF does. */
+function serveEvents(events, options) {
+  front.calendarRead(({ url }) => {
+    const { searchParams } = new URL(url, 'http://calendar.test');
+    return { body: bootstrap({ events: events.filter((event) => event.date <= searchParams.get('to')
+      && (event.recurrence?.endsOn ?? event.endDate ?? event.date) >= searchParams.get('from')) }) };
+  }, options);
+}
+const upcomingSettled = (state) => !state.loading && (state.upcomingState ?? 'default') === 'default' && state.upcoming.length === 3;
+
+test('MAIR-1506: « À venir » keeps the same three events in any month, week or day, without a request on each navigation', async () => {
+  serveEvents([
+    calendarEvent(1, { ...allDay, date: inDays(0) }),
+    calendarEvent(2, { ...allDay, date: inDays(1) }),
+    // Weekly from three weeks ago: its past occurrences are not listed, the next one (in two days) is.
+    calendarEvent(3, { ...allDay, date: inDays(-19), recurrence: { frequency: 'weekly', interval: 1, endsOn: inDays(120) } }),
+    calendarEvent(4, { ...allDay, date: inDays(3) }),
+  ]);
+  page = renderHook(useCalendarPage);
+  const expected = [[1, inDays(0)], [2, inDays(1)], [3, inDays(2)]];
+  assert.deepEqual(listed(await page.waitFor(upcomingSettled)), expected);
+  const reads = front.upcomingReads().length;
+  assert.ok(reads <= 1);
+
+  for (const view of ['month', 'week', 'day']) {
+    page.result.current.setView(view);
+    page.result.current.handleSelectDate(new Date(initialDate.getFullYear(), initialDate.getMonth() + 2, 15));
+    for (const move of ['handleNext', 'handleNext', 'handlePrevious']) {
+      page.result.current[move]();
+      const state = await page.waitFor((current) => !current.loading && current.view === view);
+      assert.deepEqual(listed(state), expected, `${view} ${move}`);
+      assert.equal(state.upcomingState, 'default');
+    }
+  }
+  page.result.current.handleSelectDate(new Date(initialDate.getFullYear(), initialDate.getMonth() - 3, 15));
+  assert.deepEqual(listed(await page.waitFor((current) => !current.loading)), expected, 'a past month');
+  assert.equal(front.upcomingReads().length, reads, 'navigating never reads the events to come again');
+});
+
+test('MAIR-1506: a page opened on another month reads the events to come from today', async () => {
+  const window = installWindow();
+  window.location.search = `?date=${inDays(100)}`;
+  try {
+    serveEvents([calendarEvent(1, { ...allDay, date: inDays(0) }), calendarEvent(2, { ...allDay, date: inDays(1) }), calendarEvent(3, { ...allDay, date: inDays(100) }), calendarEvent(4, { ...allDay, date: inDays(101) })]);
+    page = renderHook(useCalendarPage);
+    const state = await page.waitFor(upcomingSettled);
+    assert.deepEqual(listed(state), [[1, inDays(0)], [2, inDays(1)], [3, inDays(100)]]);
+    assert.deepEqual(front.upcomingReads(), [`GET /calendar/period?${upcomingQuery()}`]);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1506: a series of the displayed month never hides an event past the days that were read', async () => {
+  // The two single events are after the grid of the month, which only gives the series: its second occurrence is later still.
+  serveEvents([
+    calendarEvent(1, { ...allDay, date: inDays(0), recurrence: { frequency: 'daily', interval: 60, endsOn: inDays(300) } }),
+    calendarEvent(2, { ...allDay, date: inDays(50) }),
+    calendarEvent(3, { ...allDay, date: inDays(55) }),
+  ]);
+  page = renderHook(useCalendarPage);
+  assert.deepEqual(listed(await page.waitFor(upcomingSettled)), [[1, inDays(0)], [2, inDays(50)], [3, inDays(55)]]);
+});
+
+test('MAIR-1506: a month that already gives three events to come reads nothing more', async () => {
+  await renderLoadedPage(bootstrap({ events: [1, 2, 3].map((id) => calendarEvent(id, allDay)) }));
+  page.result.current.handleNext();
+  const state = await page.waitFor((current) => !current.loading && front.pageRequests().length === 2);
+  assert.deepEqual(listed(state), [1, 2, 3].map((id) => [id, inDays(0)]));
+  assert.deepEqual(front.upcomingReads(), []);
+});
+
+test('MAIR-1506: fewer than three events within 365 days are all listed, none says so once the days are read', async () => {
+  serveEvents([calendarEvent(1, { ...allDay, date: inDays(200) }), calendarEvent(2, { ...allDay, date: inDays(365) })]);
+  page = renderHook(useCalendarPage);
+  let state = await page.waitFor((current) => !current.loading && current.upcomingState === 'default');
+  assert.deepEqual(listed(state), [[1, inDays(200)]], 'the 366th day is out of the horizon');
+  page.unmount();
+
+  let release;
+  serveEvents([], { upcoming: () => new Promise((resolve) => { release = resolve; }) });
+  page = renderHook(useCalendarPage);
+  state = await page.waitFor((current) => !current.loading && Boolean(release));
+  assert.equal(state.upcomingState, 'loading', 'not « Aucun événement prévu » before the read is confirmed');
+  release({ body: bootstrap({ events: [] }) });
+  state = await page.waitFor((current) => current.upcomingState === 'default');
+  assert.deepEqual(state.upcoming, []);
+});
+
+test('MAIR-1506: a created, edited or deleted event updates « À venir » at once from another month', async () => {
+  const events = [1, 2, 3].map((id) => calendarEvent(id, { ...allDay, date: inDays(id * 40) }));
+  serveEvents(events);
+  page = renderHook(useCalendarPage);
+  await page.waitFor(upcomingSettled);
+
+  front.calendarBff.on('post', '/calendar/events', () => ({ status: 201, body: calendarEvent(9, { ...allDay, date: inDays(1) }) }));
+  await page.result.current.handleCreateEvent({ title: 'X', description: '', date: inDays(1), endDate: '', category: 'other', startTime: '00:00', endTime: '23:59', location: '', assigneeIds: [], recurrence: { frequency: 'none' } });
+  let state = await page.waitFor((current) => !current.saving && upcomingSettled(current));
+  assert.deepEqual(listed(state), [[9, inDays(1)], [1, inDays(40)], [2, inDays(80)]]);
+
+  front.calendarBff.on('patch', '/calendar/events/{id}', () => ({ body: calendarEvent(3, { ...allDay, date: inDays(0) }) }));
+  await page.result.current.handleSaveEvent({ ...events[2], date: inDays(0) });
+  state = await page.waitFor((current) => !current.saving && upcomingSettled(current));
+  assert.deepEqual(listed(state), [[3, inDays(0)], [9, inDays(1)], [1, inDays(40)]]);
+
+  front.calendarBff.on('delete', '/calendar/events/{id}', { status: 204 });
+  await page.result.current.handleDeleteEvent(events[0]);
+  state = await page.waitFor((current) => !current.saving && upcomingSettled(current));
+  assert.deepEqual(listed(state), [[3, inDays(0)], [9, inDays(1)], [2, inDays(80)]]);
+});
+
+test('MAIR-1506: an answer read before a deletion cannot bring the event back', async () => {
+  const replies = [];
+  serveEvents([calendarEvent(5, allDay)], { upcoming: () => new Promise((resolve) => { replies.push(resolve); }) });
+  page = renderHook(useCalendarPage);
+  await page.waitFor(() => replies.length === 1);
+  front.calendarBff.on('delete', '/calendar/events/{id}', { status: 204 });
+  await page.result.current.handleDeleteEvent(calendarEvent(5));
+  await page.waitFor(() => replies.length === 2);
+  replies[1]({ body: bootstrap({ events: [calendarEvent(6, { ...allDay, date: inDays(9) })] }) });
+  replies[0]({ body: bootstrap({ events: [calendarEvent(5, allDay)] }) });
+  await front.idle();
+  const state = await page.waitFor((current) => current.upcomingState === 'default');
+  assert.deepEqual(listed(state), [[6, inDays(9)]]);
+});
+
+test('MAIR-1506: a refused read of the events to come leaves the calendar usable, « Réessayer » reads them again', async () => {
+  serveEvents([], { upcoming: { status: 502, body: apiError('BAD_GATEWAY', 'Indisponible') } });
+  page = renderHook(useCalendarPage);
+  let state = await page.waitFor((current) => current.upcomingState === 'unavailable');
+  assert.equal(state.readError, null);
+  page.result.current.handleNext();
+  await page.waitFor((current) => !current.loading && front.pageRequests().length === 2);
+  assert.equal(front.upcomingReads().length, 1, 'a refusal is not retried on each navigation');
+  serveEvents([calendarEvent(1, { ...allDay, date: inDays(100) })]);
+  await page.result.current.refreshData();
+  state = await page.waitFor((current) => current.upcomingState === 'default' && current.upcoming.length === 1);
+  assert.deepEqual(listed(state), [[1, inDays(100)]]);
 });

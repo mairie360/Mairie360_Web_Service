@@ -163,6 +163,8 @@ test('MAIR-1380: changing the view keeps « À venir » and the statistics of th
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   const sidebar = page.locator('.calendar-sidebar');
   await expect(sidebar).toContainText(/\d+ événements? en /);
+  // MAIR-1506: the events to come may take one more read after the page's own.
+  await page.waitForLoadState('networkidle');
   const before = await sidebar.innerText();
   const reads: string[] = [];
   page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/calendar/')) reads.push(request.url()); });
@@ -174,6 +176,23 @@ test('MAIR-1380: changing the view keeps « À venir » and the statistics of th
   await expect(page.locator('.calendar-day-column')).toBeVisible();
   expect(await sidebar.innerText()).toBe(before);
   expect(reads).toEqual([]);
+});
+
+test('MAIR-1506: « À venir » keeps the next events of today while another month is displayed', async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/calendrier');
+  const upcoming = page.locator('.calendar-upcoming-panel');
+  await expect(upcoming).toContainText(title);
+  await page.waitForLoadState('networkidle');
+  const before = await upcoming.innerText();
+  for (let month = 0; month < 2; month += 1) {
+    const read = page.waitForResponse((r) => new URL(r.url()).pathname === '/calendar/period');
+    await page.getByRole('button', { name: 'Période suivante' }).click();
+    // The next month may have been read ahead: its answer is then already there.
+    await Promise.race([read.catch(() => undefined), page.waitForTimeout(1_000)]);
+    expect(await upcoming.innerText()).toBe(before);
+  }
+  await expect(page.locator('.calendar-panel')).not.toContainText(title);
 });
 
 test('MAIR-1380: the invited agent declines the meeting from its details, then accepts it again', async ({ page, context, baseURL }) => {

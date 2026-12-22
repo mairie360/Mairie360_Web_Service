@@ -187,6 +187,8 @@ export interface CalendarSidebarProps extends React.HTMLAttributes<HTMLElement> 
   state?: CalendarPanelState;
   onRetry?: () => void;
   upcoming: CalendarUpcomingItem[];
+  /** MAIR-1506: « À venir » has its own read, the state of the page by default. */
+  upcomingState?: CalendarPanelState;
   /** « À venir » follows the calendar filters (the statistics do not). */
   upcomingFiltered?: boolean;
   categories?: CalendarCategoryOption[];

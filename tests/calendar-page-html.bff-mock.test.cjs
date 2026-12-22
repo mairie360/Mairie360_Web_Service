@@ -181,9 +181,9 @@ test('MAIR-1235 desktop and mobile navigation expose only active modules and ope
 test('MAIR-884 F9: « Actualiser » rereads the displayed period through skeletons and is disabled meanwhile', async () => {
   await renderLoadedPage();
   await view.act(() => view.props('CalendarToolbar').onNext());
-  await view.waitFor(() => !isCalendarPending() && front.calendarBff.requests.length === 2);
+  await view.waitFor(() => !isCalendarPending() && front.pageRequests().length === 2);
   const title = view.props('CalendarToolbar').title;
-  const reads = front.calendarBff.requests.length;
+  const reads = front.pageRequests().length;
   let reply;
   front.calendarBff.on('get', '/calendar/bootstrap', () => new Promise(resolve => { reply = resolve; }));
   await view.click('Actualiser');
@@ -195,7 +195,7 @@ test('MAIR-884 F9: « Actualiser » rereads the displayed period through skeleto
   assert.match(view.html, /role="status"[^>]*>(?:<[^>]*>)*Chargement des données du calendrier…/);
   await view.act(() => reply({ body: bootstrap() }));
   await view.waitFor(() => !isCalendarPending() && view.find('MonthGrid').length === 1);
-  assert.equal(front.calendarBff.requests.length, reads + 1);
+  assert.equal(front.pageRequests().length, reads + 1);
   assert.equal(view.props('CalendarToolbar').title, title, 'the period does not change');
   assert.equal(view.props('RefreshButton').disabled, false);
 });
@@ -434,14 +434,16 @@ test('MAIR-1180: the type and service filters hide events, combine with the sear
   await view.act(() => filters().onChange({ service: 'direction' }));
   assert.equal(view.find('MonthGrid').length, 0, 'C3: the event without service is hidden too, the grid gives way to the empty state');
   assert.match(view.text(), /Aucun événement ne correspond aux filtres/);
-  assert.match(view.text(), /Aucun événement à venir ne correspond aux filtres\./);
+  // MAIR-1506: it says so once the days past the month are read too.
+  await view.waitFor(() => /Aucun événement à venir ne correspond aux filtres\./.test(view.text()));
   assert.equal(view.find('CalendarLegend').length, 0);
 
   await view.click((props, text, tag) => tag === 'button' && /Effacer les filtres/.test(text) && !props.disabled && view.find('NoMatchingEvents').length > 0);
   await view.waitFor(() => view.find('MonthGrid').length === 1);
   assert.deepEqual(monthIds(), [5, 6], 'C4: « Effacer les filtres » shows every event again');
   assert.deepEqual(view.props('CalendarFilters').filters, { from: '', to: '', categories: [], service: '' });
-  assert.equal(front.calendarBff.requests.length, 1, 'type and service filters need no new BFF read');
+  assert.equal(front.upcomingReads().length, 1, 'MAIR-1506: the days to come are read once, whatever the filters');
+  assert.equal(front.pageRequests().length, 1, 'type and service filters need no new BFF read');
 });
 
 test('MAIR-1180: filters are read from the URL, unknown values ignored, and an out-of-period range reloads that period', async () => {
@@ -477,7 +479,7 @@ test('changing the view re-renders the week grid with the events of the month al
   await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
   const html = await view.waitFor(() => view.find('WeekGrid').length === 1 && !isCalendarPending());
 
-  assert.equal(front.calendarBff.requests.length, 1, 'the week of the displayed month needs no read');
+  assert.equal(front.pageRequests().length, 1, 'the week of the displayed month needs no read');
   assert.deepEqual(view.props('CalendarSidebar').stats, stats, 'the statistics do not change with the view');
   assert.deepEqual(view.props('CalendarSidebar').upcoming.map(({ event }) => event.id), upcoming, '« À venir » does not change with the view');
   assert.equal(view.find('WeekGrid').length, 1);
@@ -628,7 +630,7 @@ test('calendar layout uses responsive grids and a bounded sidebar with BFF-backe
   assert.equal(view.props('MonthGrid').className, 'calendar-month-grid');
   assert.equal(view.props('CalendarSidebar').className, 'calendar-sidebar');
   assert.deepEqual(view.props('CalendarSidebar').stats.items.map((item) => [item.label, item.value]), [['Réunions', 1], ['Autres', 1]]);
-  assert.deepEqual(front.calendarBff.sequence().map((line) => line.split('?')[0]), ['GET /calendar/bootstrap']);
+  assert.deepEqual(front.pageSequence().map((line) => line.split('?')[0]), ['GET /calendar/bootstrap']);
 
   await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
   await view.waitFor(() => Boolean(view.find('WeekGrid').length) && !isCalendarPending());
@@ -636,7 +638,7 @@ test('calendar layout uses responsive grids and a bounded sidebar with BFF-backe
   assert.equal(view.props('WeekGrid').className, 'calendar-week-grid');
   assert.match(view.html, /class="calendar-grid-viewport mt-3.5"/);
   // MAIR-1380: the week of the displayed month is already read: no new request, the statistics do not change.
-  assert.equal(front.calendarBff.requests.length, 1);
+  assert.equal(front.pageRequests().length, 1);
   assert.deepEqual(view.props('CalendarSidebar').stats.items.map((item) => [item.label, item.value]), [['Réunions', 1], ['Autres', 1]]);
 });
 
@@ -744,6 +746,8 @@ test('MAIR-931 F7: a confirmed deletion closes every dialog, updates the page an
   const confirming = view.click(exact('Confirmer la suppression'));
   await view.waitFor(() => Boolean(reply));
   assert.ok(view.find('ConfirmModal').some(({ props }) => props.open && props.busy), 'the confirm button loads during the call');
+  // The BFF no longer lists the deleted event (MAIR-1506: « À venir » is read again, one event is left).
+  front.calendarRead({ body: bootstrap({ events: [calendarEvent(6, { title: 'Permanence', category: 'other' })] }) });
   await view.act(() => reply({ status: 204 }));
   await confirming;
   await view.waitFor(() => view.props('ValidatedEventDetailsModal').isOpen === false && toastTexts().includes('Événement supprimé'));
@@ -794,7 +798,7 @@ for (const [label, method, route, approvalStatus] of [
     await view.act(() => view.props('CalendarToolbar').onViewChange('week'));
     await view.act(() => view.props('CalendarHeader').onRefresh());
     // bootstrap, the opened event's detail (MAIR-557), the refused action and the refresh.
-    await view.waitFor(() => front.calendarBff.requests.length === 4 && !isCalendarPending() && view.find('WeekGrid').length === 1);
+    await view.waitFor(() => front.pageRequests().length === 4 && !isCalendarPending() && view.find('WeekGrid').length === 1);
     assert.ok(toastTexts().includes(`${label} refusé`), 'the error toast stays until dismissed');
     assert.equal(front.calendarBff.calls(route, method.toUpperCase()).length, 1);
     front.calendarBff.on(method, route, approvalStatus
