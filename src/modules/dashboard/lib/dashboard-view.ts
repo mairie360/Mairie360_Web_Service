@@ -1,8 +1,8 @@
 import { getInstanceTimeZone } from '@mairie360/lib-components/shared';
 import type { ComponentProps } from 'react';
 import type { DashboardModule } from '../components/DashboardModule';
-import type { DashboardBootstrap as PublishedBootstrap } from '@mairie360/bff-mairie360-openapi/model';
-import type { TaskAssignee, WithAssignee } from '@/lib/task-assignee';
+import type { DashboardBootstrap as PublishedBootstrap, TaskAssignee } from '@mairie360/bff-mairie360-openapi/model';
+import type { WithAssignee } from '@/lib/task-assignee';
 import type { DashboardProjectStatus } from '../components/dashboard-types';
 
 // Passage de la réponse /dashboard/bootstrap (contrat BFF_Dashboard) aux props de DashboardModule.

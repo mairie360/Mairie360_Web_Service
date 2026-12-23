@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "bff_mairie360",
-    "version": "2.0.0-dev.53"
+    "version": "2.0.0-dev.56"
   },
   "paths": {
     "/health": {
@@ -5764,7 +5764,8 @@
             "type": "string"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[^<>]*$"
           },
           "description": {
             "type": "string"
@@ -11826,6 +11827,16 @@
           },
           "projectId": {
             "type": "string"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskAssignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11834,7 +11845,8 @@
           "dueDate",
           "priority",
           "completed",
-          "projectId"
+          "projectId",
+          "assignee"
         ]
       },
       "DashboardBootstrapTasksItemPriority": {
@@ -24466,7 +24478,8 @@
             "type": "string"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[^<>]*$"
           },
           "description": {
             "type": "string"
@@ -33247,6 +33260,16 @@
           "projectName": {
             "type": "string"
           },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskAssignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "assignedToMe": {
             "type": "boolean"
           }
@@ -33261,6 +33284,7 @@
           "dueDate",
           "projectId",
           "projectName",
+          "assignee",
           "assignedToMe"
         ]
       },
@@ -35409,6 +35433,21 @@
           "members_added",
           "member_removed",
           "member_left"
+        ]
+      },
+      "TaskAssignee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "TaskCollaborationResponse": {

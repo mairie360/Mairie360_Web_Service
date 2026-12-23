@@ -22,7 +22,7 @@ const harness = createFrontHarness();
 const { bffProject } = harness;
 const task = (overrides = {}) => ({
   id: 'task-87', title: 'Consulter les riverains', status: 'in-progress', statusLabel: 'En cours', statusName: 'En cours', priority: 'high', priorityLabel: 'Haute',
-  dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true, ...overrides,
+  dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true, assignee: { id: 'user-2', name: 'Paul Roux' }, ...overrides,
 });
 const answer = (tasks, pagination = {}) => ({ tasks, pagination: { page: 1, limit: 20, total: tasks.length, hasNextPage: false, ...pagination } });
 const reads = () => bffProject.calls('/projects-tasks', 'get').map((call) => call.url.search);
