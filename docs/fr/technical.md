@@ -322,6 +322,10 @@ après `init-test.sql`) et lisent les e-mails envoyés par l’API métier dans 
 (`fake-resend`, WireMock, `E2E_FAKE_RESEND_URL`) ; l’envoi des e-mails et les alertes de connexion y tournent toutes les
 deux secondes.
 
+Le parcours de changement d’adresse e-mail (`e2e/settings.spec.ts`, MAIR-1512) utilise le compte 62 de
+`e2e/seed/settings.sql`, réservé à ce parcours : il demande une nouvelle adresse, prend le lien dans le même journal de
+Resend, le confirme sur l’API d’authentification comme le fait Login, puis relit la nouvelle adresse.
+
 ## Diagnostic
 
 Diagnostic du BFF associé: Examiner `sources.projects`, `sources.tasks` et `sources.calendar` avant d’interpréter une liste vide. Un compteur `null` signifie une donnée indisponible. Tester la même session dans les BFF métier pour comprendre une différence de visibilité.

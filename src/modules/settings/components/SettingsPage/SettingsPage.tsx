@@ -70,7 +70,7 @@ export default function SettingsPage({ initialData, commune }: { initialData?: B
         <section className="settings-page">
           {data && profile ? <SettingsHero data={data} twoFactorEnabled={twoFactorEnabled} onOpen={setActiveTab} photoUrl={form.storedPhotoUrl} /> : <SettingsHeader />}
           <SettingsNotices readError={data ? readError : ""} logoutError={logoutError} recoverable={Boolean(data) && recoverable} hasData={Boolean(data)} reading={reading} saving={form.saving} onReload={reload} />
-          <StatusToast message={form.status} title="Profil enregistré" onShown={form.clearStatus} />
+          <StatusToast message={form.status} title={form.statusTitle} duration={form.emailRequested ? null : undefined} onShown={form.clearStatus} dismiss={form.saving} accountScope={accountScope} />
           <StatusToast message={form.failure?.message ?? ""} title={form.failure?.title} tone="error" onShown={form.clearFailure} dismiss={form.saving} />
           <StatusToast message={notice?.message ?? ""} tone={notice?.tone} onShown={() => setNotice(null)} />
           <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{readAnnouncement}</p>

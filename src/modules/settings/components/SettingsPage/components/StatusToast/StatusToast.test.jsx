@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { ToastProvider } from '@mairie360/lib-components/primitives';
 
 import { StatusToast } from './StatusToast';
@@ -19,6 +19,18 @@ describe('StatusToast', () => {
     render(wrap(<StatusToast message="Votre profil a été enregistré." title="Profil enregistré" onShown={onShown} />));
     expect(onShown).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('group', { name: 'Profil enregistré' })).toBeTruthy();
+  });
+
+  it('MAIR-1512 keeps a success without duration until it is dismissed', async () => {
+    vi.useFakeTimers();
+    try {
+      const toast = (dismiss) => wrap(<StatusToast message="Un lien a été envoyé." title="Confirmez" duration={null} dismiss={dismiss} onShown={() => {}} />);
+      const { rerender } = render(toast(false));
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(screen.getByRole('group', { name: 'Confirmez' })).toBeTruthy();
+      rerender(toast(true));
+      expect(screen.queryByRole('group', { name: 'Confirmez' })).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
 
   it('queues an error toast announced assertively', () => {

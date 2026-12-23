@@ -38,7 +38,7 @@ function signingKey() {
 }
 
 /** Seeded users of init-test.sql, by what they may do in this front. */
-export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider' | 'learner' | 'trainer' | 'notified' | 'watched', SeededUser> = {
+export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outsider' | 'learner' | 'trainer' | 'notified' | 'watched' | 'mover', SeededUser> = {
   /** Admin: owns the project the journeys create, and its task. */
   manager: { id: process.env.E2E_MANAGER_USER_ID ?? '2', role: 'Admin' },
   /** User: is not a member of that project and is not assigned its task. */
@@ -57,6 +57,8 @@ export const users: Record<'manager' | 'member' | 'sender' | 'recipient' | 'outs
   notified: { id: '60', role: 'User' },
   /** Bell journeys, "Léo Veille": one of its sessions was used from another device (sign-in alert). */
   watched: { id: '61', role: 'User' },
+  /** Settings journey (MAIR-1512), "Camille Départ" of e2e/seed/settings.sql: changes its e-mail address. */
+  mover: { id: '62', role: 'User' },
 };
 
 function base64url(value: string | Buffer) {
@@ -111,6 +113,12 @@ export async function signInOnAuthApi(
   const { refresh_token: refreshToken } = await response.json();
   if (!accessToken || typeof refreshToken !== 'string') throw new Error('The authentication API opened no session.');
   return { accessToken, refreshToken };
+}
+
+/** Uses the token of an e-mail change link on the authentication API, as the `/confirm-email` page of Login does. */
+export async function confirmEmailOnAuthApi(request: import('@playwright/test').APIRequestContext, token: string) {
+  const response = await request.post(`${AUTH_API_URL}/api/v1/auth/confirm_email`, { data: { token } });
+  if (response.status() !== 200) throw new Error(`The e-mail confirmation on the authentication API answered ${response.status()}.`);
 }
 
 /** Ends a session on the authentication API (revokes its refresh token and publishes the revocation). */

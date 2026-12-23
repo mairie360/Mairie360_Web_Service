@@ -663,6 +663,28 @@ test('an e-mail change without the current password is refused locally, then sen
   assert.match(passwordInputs()[0], /value=""/);
 });
 
+test('MAIR-1512 an address waiting for its confirmation is announced as such, and named by the field on the next load', async () => {
+  const pending = 'anne.nouvelle@mairie.test';
+  await renderLoadedPage();
+  const current = fixtures.profile().email;
+  await view.fire(isEmailInput, 'onChange', { target: { value: pending } });
+  await view.fire((props) => props.type === 'password', 'onChange', { target: { value: 'current-secret' } });
+  bffSettings.on('PATCH', '/settings/profile', { body: fixtures.profile({ pending_email: pending }) });
+  await view.fire(profileForm, 'onSubmit');
+  await view.waitFor((html) => html.includes(`Un lien de confirmation, valable une heure, a été envoyé à ${pending}.`));
+  assert.doesNotMatch(view.html, /Votre profil a été enregistré/);
+  const hint = new RegExp(`<p id="settings-email-hint"[^>]*>En attente de confirmation : ${pending}</p>`);
+  const field = () => view.html.match(/<input[^>]*type="email"[^>]*>/)[0];
+  assert.match(view.html, hint);
+  assert.ok(field().includes(`value="${current}"`));
+  assert.ok(field().includes('aria-describedby="settings-email-hint"'));
+  assert.equal(passwordInputs().length, 0);
+
+  view.unmount();
+  await renderLoadedPage(fixtures.bootstrap({ profile: fixtures.profile({ pending_email: pending }) }));
+  assert.match(view.html, hint);
+});
+
 test('a save without an e-mail change never sends current_password', async () => {
   await renderLoadedPage();
   await view.fire((props) => props.type === 'text' && props.value === 'Anne Marie', 'onChange', { target: { value: 'Anne' } });

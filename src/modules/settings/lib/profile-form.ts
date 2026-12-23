@@ -56,6 +56,21 @@ export function isEmailChanged(confirmed: SettingsProfile, current: SettingsProf
   return current.email.trim().toLowerCase() !== confirmed.email.trim().toLowerCase();
 }
 
+/** MAIR-1512: hint of the e-mail field while a new address waits for its confirmation. */
+export const pendingEmailHint = (address: string | null | undefined) => address ? `En attente de confirmation : ${address}` : undefined;
+
+export type SaveReceipt = { title: string; message: string };
+export const PROFILE_SAVED: SaveReceipt = { title: 'Profil enregistré', message: 'Votre profil a été enregistré.' };
+
+/**
+ * MAIR-1512: a new e-mail address is not saved, it gets a link and the account keeps its current address until that
+ * link is used (the API gives it one hour). Only the other changes of the same save are said to be saved.
+ */
+export const emailRequestedReceipt = (address: string, othersSaved: boolean): SaveReceipt => ({
+  title: 'Confirmez votre nouvelle adresse e-mail',
+  message: `Un lien de confirmation, valable une heure, a été envoyé à ${address}. Votre adresse actuelle reste active jusqu’à la confirmation.${othersSaved ? ' Vos autres modifications sont enregistrées.' : ''}`,
+});
+
 /**
  * MAIR-1384: a French national number reads in pairs of digits, as in the artifact (« 06 12 34 56 78 »). Core stores it
  * without spaces; any other text (an international number included) is shown as stored.
