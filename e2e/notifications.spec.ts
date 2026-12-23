@@ -28,11 +28,13 @@ async function api(playwright: { request: { newContext: (options: object) => Pro
 
 async function ok<T>(response: import('@playwright/test').APIResponse): Promise<T> {
   expect(response.ok(), `${response.url()} ${response.status()} ${await response.text()}`).toBeTruthy();
-  return response.json() as Promise<T>;
+  // Some writes answer 2xx without a body (adding a member to a project).
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
-/** The header bell, whatever its count. */
-const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ });
+/** The header bell, whatever its count (the profile page also has a « Notifications » tile). */
+const bell = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Notifications/ });
 
 /** Opens a page without the welcome tour (the dashboard shows it to a fresh account) and waits for the shell. */
 async function openShell(page: Page, path = '/parametres') {
@@ -60,6 +62,8 @@ async function openNotification(page: Page, label: string | RegExp, href: string
   // The messaging page removes the transient `message` parameter once it revealed the message: wait for the stable URL.
   const stable = new URL(href, page.url());
   stable.searchParams.delete('message');
+  // Same for the `event` of a calendar link once the event is opened (MAIR-1513).
+  stable.searchParams.delete('event');
   await expect(page).toHaveURL(stable.href);
   await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(0);
 }
@@ -168,6 +172,29 @@ test('mair_1400 an event invitation notifies the invited agent, not its author, 
   await expect(page.getByText(eventName).first()).toBeVisible();
 });
 
+test('mair_1513 the notification of an event deleted since says that it no longer exists', async ({ page, context, baseURL, playwright }) => {
+  const eventName = `Réunion annulée ${stamp()}`;
+  const day = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+  day.setUTCHours(9, 0, 0, 0);
+  await signInAs(context, baseURL!, users.notified);
+  const manager = await api(playwright, users.manager);
+  const event = await ok<{ event_id: number }>(await manager.post('/api/v1/events/', { data: {
+    name: eventName, events_start_time: day.toISOString(), events_end_time: new Date(day.getTime() + 3600 * 1000).toISOString(),
+    members: [Number(users.notified.id), Number(users.manager.id)],
+  } }));
+  // The panel is open, with the invitation, when the event is deleted.
+  await openShell(page);
+  const panel = await openPanel(page);
+  const href = `/calendrier?date=${day.toISOString().slice(0, 10)}&event=${event.event_id}`;
+  await expect(panel.locator(`a[href="${href}"]`)).toContainText(eventName);
+  expect((await manager.delete(`/api/v1/events/${event.event_id}/`)).ok()).toBeTruthy();
+  await manager.dispose();
+
+  await panel.locator(`a[href="${href}"]`).click();
+  await expect(page.getByRole('region', { name: 'Notifications du calendrier' }).getByText('Cet événement n’existe plus ou ne vous est plus accessible.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: eventName })).toHaveCount(0);
+});
+
 test('mair_1400 a training reminder notifies the late agent and opens the course', async ({ page, context, baseURL, playwright }) => {
   // Same template, recipient and course on a serial retry: only an e-mail newer than this baseline is the current attempt's.
   const baseline = await emailCount(playwright, 'notification-training-reminder', NORA_EMAIL, 'Accueil du public');
@@ -210,7 +237,8 @@ test('mair_1400 « Tout marquer comme lu » empties the bell', async ({ page, co
   await expect(bell(page)).toHaveAccessibleName(/^Notifications, 2 non lues/);
   const panel = await openPanel(page);
   await panel.getByRole('button', { name: /Tout marquer comme lu/ }).click();
-  await expect(panel.getByText('Tout est lu')).toBeVisible();
+  // Read notifications are deleted: the list is empty (MAIR-1513, the lib has no « Tout est lu » state any more).
+  await expect(panel.getByText('Aucune notification', { exact: true })).toBeVisible();
   await expect(bell(page)).toHaveAccessibleName('Notifications');
   await page.reload();
   await expect(bell(page)).toHaveAccessibleName('Notifications');

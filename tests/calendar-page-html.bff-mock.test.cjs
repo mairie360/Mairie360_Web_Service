@@ -395,14 +395,16 @@ test('MAIR-1230: a search link « ?date=<day>&event=<id> » shows that day and o
   assert.deepEqual(front.calendarBff.calls('/calendar/events/{id}', 'GET').map((call) => call.pathParams.id), ['42']);
 });
 
-test('MAIR-1230: a search link to an unknown event shows its day without a dialog nor a retry', async () => {
+test('MAIR-1513: a link to an event that no longer exists shows its day and says so, without a dialog nor a retry', async () => {
   window.location.search = '?date=2026-12-03&event=999';
   await renderLoadedPage(bootstrap({ events: [calendarEvent(42, { date: '2026-12-03' })] }));
   await view.waitFor(() => !isCalendarPending());
 
   assert.equal(view.props('CalendarToolbar').title, getPeriodTitle('month', new Date(2026, 11, 3)));
   assert.doesNotMatch(withoutToastRegions(view.html), /role="dialog"/);
-  assert.equal(front.calendarBff.calls('/calendar/events/{id}', 'GET').length, 0);
+  await view.waitFor(() => /Cet événement n’existe plus ou ne vous est plus accessible\./.test(toastTexts()));
+  assert.doesNotMatch(withoutToastRegions(view.html), /role="dialog"/);
+  assert.equal(front.calendarBff.calls('/calendar/events/{id}', 'GET').length, 1);
   assert.equal(front.calendarBff.calls('/calendar/bootstrap', 'GET').length, 1);
 });
 

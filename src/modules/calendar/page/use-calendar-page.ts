@@ -3,7 +3,7 @@ import { getEventOccurrenceStartDate } from '@/modules/calendar/components/Calen
 import { subscribePageReturn } from "@mairie360/lib-components/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePageUrlState } from '@/lib/use-page-url-state';
-import { calendarUrlSchema } from './page-query';
+import { calendarUrlSchema, dropLinkedEventFromUrl } from './page-query';
 import { type InitialCalendarPage, CALENDAR_INITIAL_UNAVAILABLE } from '@/modules/calendar/lib/calendar-bootstrap-receipt';
 import { createCalendarDataCache } from './data-cache';
 import {
@@ -11,6 +11,7 @@ import {
   createCalendarEvent,
   deleteCalendarEvent,
   formatCalendarApiError,
+  isCalendarEventGone,
   loadCalendarEvent,
   updateCalendarEvent,
   updateCalendarEventApproval,
@@ -56,6 +57,8 @@ function calendarDateFromLink(value: string | null): Date | null {
   return formatDateForQuery(date) === value ? date : null;
 }
 
+/** MAIR-1513: a link (notification, search, message) to an event that was deleted, or that this agent may no longer read. */
+export const LINKED_EVENT_GONE = "Cet événement n’existe plus ou ne vous est plus accessible.";
 
 export function useCalendarPage(initial?: InitialCalendarPage) {
   const [initialReceipt] = useState(() => {
@@ -66,6 +69,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   const initialRangeRef = useRef(seedRange ? `${formatDateForQuery(seedRange.from)}:${formatDateForQuery(seedRange.to)}` : null);
   const [view, setViewState] = useState<CalendarViewMode>(initialReceipt?.query.view ?? "month");
   const pageUrl = usePageUrlState(calendarUrlSchema);
+  const { update: updatePageUrl } = pageUrl;
   const [dataCache] = useState(() => createCalendarDataCache({ initial: initialReceipt && seedRange ? { params: { from: formatDateForQuery(seedRange.from), to: formatDateForQuery(seedRange.to) }, value: initialReceipt.data } : undefined }));
   const prefetchRef = useRef<AbortController | null>(null);
   const linkInitialized = useRef(Boolean(initialReceipt));
@@ -117,6 +121,9 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const dismissFeedback = useCallback(() => setFeedback(null), []);
+  // Something the agent must know that is neither a success nor a failure of the page.
+  const [notice, setNotice] = useState<string | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const error = mutationError ?? readError;
   const navigationDateRef = useRef(currentDate);
   const peopleRef = useRef(people);
@@ -148,6 +155,20 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     ready: Boolean(initialReceipt),
     eventId: initialReceipt?.query.eventId ?? null,
   });
+  // MAIR-1513: the read by id of a linked event that the loaded period does not hold.
+  const linkedReadRef = useRef<AbortController | null>(null);
+  const cancelLinkedRead = useCallback(() => {
+    linkedReadRef.current?.abort();
+    linkedReadRef.current = null;
+  }, []);
+  useEffect(() => cancelLinkedRead, [cancelLinkedRead]);
+  /** The link is used once: answered, or given up because the agent went elsewhere (a late answer is then ignored). */
+  const endLink = useCallback(() => {
+    cancelLinkedRead();
+    setLink((current) => current.eventId === null ? current : { ...current, eventId: null });
+    // Left in the address, the event would open again on a reload after the agent browsed to another period.
+    dropLinkedEventFromUrl();
+  }, [cancelLinkedRead]);
 
   // MAIR-918: statistics of the displayed month.
   const stats = useMemo(() => buildStats(events, currentDate, categories), [events, currentDate, categories]);
@@ -204,6 +225,8 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     // Date-dependent UI stays hidden until this browser-local initialization.
     // A server process/module date must not leak into the hydration markup.
     const openingDate = linkedDate ?? calendarToday();
+    // Back or forward to another day: the page's own navigation has already updated the reference.
+    if (linkInitialized.current && formatDateForQuery(openingDate) !== formatDateForQuery(navigationDateRef.current)) endLink();
     selectionFollowsToday.current = !linkedDate;
     navigationDateRef.current = openingDate;
     setCurrentDate(current => formatDateForQuery(current) === formatDateForQuery(openingDate) ? current : openingDate);
@@ -212,7 +235,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
       setLink({ ready: true, eventId: linkedDate ? params.get("event") || null : null });
       linkInitialized.current = true;
     }
-  }, [pageUrl.ready, pageUrl.state.date, pageUrl.state.view]);
+  }, [pageUrl.ready, pageUrl.state.date, pageUrl.state.view, endLink]);
 
   const idlePrefetchRef = useRef<{ browser: Window; id: number } | null>(null);
   const cancelPrefetch = useCallback(() => {
@@ -306,12 +329,44 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   }, [dataCache, cancelPrefetch]);
 
   useEffect(() => {
-    if (loading || readError || !link.eventId) return;
+    // A refresh of the page while the linked event is being read must not read it twice.
+    if (loading || readError || !link.eventId || linkedReadRef.current) return;
+
+    // The event may have been moved since the link was made: the calendar then goes to its real date.
+    const showDayOf = (event: CalendarEventItem) => {
+      if (getEventOccurrenceStartDate(event, navigationDateRef.current)) return;
+      const date = parseDateInput(event.date);
+      if (Number.isNaN(date.getTime())) return;
+      selectionFollowsToday.current = false;
+      navigationDateRef.current = date;
+      setCurrentDate(date);
+      updatePageUrl({ date: formatDateForQuery(date) }, 'replace');
+    };
 
     const linkedEvent = events.find((event) => String(event.id) === link.eventId);
-    if (linkedEvent) openEvent(linkedEvent, navigationDateRef.current);
-    setLink({ ready: true, eventId: null });
-  }, [readError, events, link.eventId, loading, openEvent]);
+    if (linkedEvent) {
+      endLink();
+      showDayOf(linkedEvent);
+      openEvent(linkedEvent, navigationDateRef.current);
+      return;
+    }
+
+    const controller = new AbortController();
+    linkedReadRef.current = controller;
+    loadCalendarEvent(link.eventId, peopleRef.current, controller.signal).then((detail) => {
+      if (controller.signal.aborted) return;
+      endLink();
+      showDayOf(detail);
+      // This is the detail read, rights included: `openEvent` would ask for it again.
+      setSelectedEvent(detail);
+      setSelectedOccurrence(getEventOccurrenceStartDate(detail, navigationDateRef.current));
+    }, (linkError: unknown) => {
+      if (controller.signal.aborted) return;
+      endLink();
+      if (isCalendarEventGone(linkError)) setNotice(LINKED_EVENT_GONE);
+      else setMutationError(formatCalendarApiError(linkError));
+    });
+  }, [readError, events, link.eventId, loading, openEvent, endLink, setSelectedEvent, updatePageUrl]);
 
   // Each refresh takes a token: only the latest one clears `refreshing`, so an earlier refresh that ends while a
   // newer one still loads cannot hide its skeletons.
@@ -325,6 +380,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   }, [loadData]);
 
   const handlePrevious = () => {
+    endLink();
     selectionFollowsToday.current = false;
     const date = getPreviousPeriod(navigationDateRef.current, view);
     navigationDateRef.current = date;
@@ -333,6 +389,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   };
 
   const handleNext = () => {
+    endLink();
     selectionFollowsToday.current = false;
     const date = getNextPeriod(navigationDateRef.current, view);
     navigationDateRef.current = date;
@@ -342,6 +399,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
 
   // MAIR-893: « Aujourd'hui » brings the current view back to the period holding today.
   const handleToday = () => {
+    endLink();
     const date = calendarToday();
     selectionFollowsToday.current = true;
     navigationDateRef.current = date;
@@ -350,6 +408,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   };
 
   const handleSelectDate = (date: Date) => {
+    endLink();
     selectionFollowsToday.current = false;
     navigationDateRef.current = date;
     setCurrentDate(date);
@@ -357,12 +416,14 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   };
 
   const setView = (next: CalendarViewMode) => {
+    endLink();
     setViewState(next);
     pageUrl.update({ view: next, date: formatDateForQuery(navigationDateRef.current) });
   };
 
   // A date range outside the displayed period moves the view to it, which reads that period from the BFF.
   const setFilters = (patch: Partial<CalendarEventFilters>) => {
+    endLink();
     const next = { ...filters, ...patch };
     if (next.from && next.to && next.from > next.to) [next.from, next.to] = [next.to, next.from];
     const urlPatch = calendarFiltersToUrl(next);
@@ -386,6 +447,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
 
   const openCreateModal = (date?: Date, startTime = "09:00") => {
     if (!link.ready) return;
+    endLink();
     setFeedback(null);
     // Refresh an implicit "today" when a tab crosses midnight, but never
     // overwrite a deliberately selected date, deep link or time slot.
@@ -428,6 +490,7 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
   };
 
   const handleEventClick = (event: unknown, day?: Date) => {
+    endLink();
     setFeedback(null);
     setMutationError(null);
     openEvent(event as CalendarEventItem, day);
@@ -638,6 +701,8 @@ export function useCalendarPage(initial?: InitialCalendarPage) {
     setSearchQuery,
     feedback,
     dismissFeedback,
+    notice,
+    dismissNotice,
     stats,
     upcoming: upcoming.items,
     upcomingState: upcoming.state,

@@ -259,8 +259,13 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   par module, les modules qui n'ont pas répondu, et en premier « Rechercher « … » dans Calendrier », qui garde le
   filtre du calendrier ci-dessus. Un résultat ouvre son module ; un événement ouvre cette page sur
   `?date=<YYYY-MM-DD>&event=<id>` : la période de ce jour, le jour sélectionné et la fiche de l'événement ouverte
-  (le même lien que celui du tableau de bord). Un événement inconnu ou non visible n'affiche que le jour, une date
-  invalide le mois courant.
+  (le même lien que celui du tableau de bord). Une date invalide affiche le mois courant.
+- **Événement d'un lien (MAIR-1513).** La cloche, la recherche, le tableau de bord et les messages utilisent tous ce
+  lien. Quand la période chargée ne contient pas l'événement, il est lu une fois par son identifiant. Trouvé : sa
+  fiche s'ouvre et le calendrier va à sa vraie date (il a pu être déplacé). Supprimé ou devenu illisible
+  (404 / 403) : le jour reste affiché et un toast, annoncé par les lecteurs d'écran, dit « Cet événement n’existe
+  plus ou ne vous est plus accessible. ». Tout autre échec est un toast d'erreur ordinaire. Le lien ne sert qu'une
+  fois : `event` quitte ensuite l'adresse, et une réponse arrivée après que l'agent est allé ailleurs est ignorée.
 - **Filtres.** Sous la barre d'outils, « Du » / « Au » (chacun facultatif), « Type » (plusieurs catégories, avec
   leur pastille de couleur) et « Service » (« Tous les services » en tête) masquent les événements qui ne
   correspondent pas, dans toutes les vues ; la recherche continue d'estomper parmi ceux qui restent. Un événement

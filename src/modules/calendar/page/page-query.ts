@@ -3,6 +3,15 @@ import { readPageUrlState, urlChoice, urlDate, urlText } from '@/lib/page-url-st
 import { calendarFilterUrlSchema } from './filters';
 import type { CalendarViewMode } from './types';
 export const calendarUrlSchema = { view: urlChoice(['month', 'week', 'day'], 'month'), date: urlDate, ...calendarFilterUrlSchema };
+/** Removes the `event` of a used link from the address, without a new history entry; the day and the filters stay. */
+export function dropLinkedEventFromUrl() {
+  if (typeof window === 'undefined' || !window.history?.replaceState || !window.location.href) return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('event')) return;
+  url.searchParams.delete('event');
+  // Next owns its history state: kept, so that back and forward stay on this route.
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+}
 export type CalendarPageQuery = { view: CalendarViewMode; date: string; linkedDate: boolean; eventId: string | null };
 export function readCalendarPageQuery(search: string, today: string): CalendarPageQuery {
   const state = readPageUrlState(search, calendarUrlSchema);

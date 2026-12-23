@@ -30,7 +30,7 @@ const searchAnswer = {
 
 const loaded = (overrides: Record<string, unknown> = {}) => ({
   ready: true, readError: null, mutationError: null, loading: false, saving: false, feedback: null,
-  dismissFeedback: vi.fn(), refreshData: vi.fn(), openCreateModal: vi.fn(), view: 'month',
+  dismissFeedback: vi.fn(), notice: null, dismissNotice: vi.fn(), refreshData: vi.fn(), openCreateModal: vi.fn(), view: 'month',
   currentDate: new Date(2026, 9, 21), selectedDate: new Date(2026, 9, 21), events: [], stats: {}, ...overrides,
 });
 
@@ -92,6 +92,16 @@ describe('CalendarPage', () => {
     expect(region).toHaveAttribute('data-placement', 'bottom-end');
     expect(within(region).getByText('Événement « Conseil » créé.')).toBeInTheDocument();
     expect(dismissFeedback).toHaveBeenCalledTimes(1);
+  });
+
+  it('MAIR-1513: a notice is shown until dismissed and announced politely, once', () => {
+    const dismissNotice = vi.fn();
+    page.state = loaded({ notice: 'Cet événement n’existe plus ou ne vous est plus accessible.', dismissNotice });
+    const { container } = render(<CalendarPage />);
+    const region = screen.getByRole('region', { name: 'Notifications du calendrier' });
+    expect(within(region).getByText('Cet événement n’existe plus ou ne vous est plus accessible.')).toBeInTheDocument();
+    expect(container.querySelector('[data-m360-component="ToastProvider"][role="status"]')).toHaveTextContent('Cet événement n’existe plus ou ne vous est plus accessible.');
+    expect(dismissNotice).toHaveBeenCalledTimes(1);
   });
 
   it('MAIR-879: a refused write stays in an error toast, announced once', () => {

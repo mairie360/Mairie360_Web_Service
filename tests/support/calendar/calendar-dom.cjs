@@ -8,7 +8,7 @@ const { loadTs, stubModule, SRC } = require('./load-ts.cjs');
 const fixture = require('./calendar-fixtures.cjs');
 
 /** Mount the actual page and published components with real React hooks and existing contract mocks. */
-async function calendarDom(t, { initial, strict = false } = {}) {
+async function calendarDom(t, { initial, strict = false, search = '', setup } = {}) {
   const keys = ['Date', 'window', 'document', 'HTMLElement', 'Element', 'Node', 'SVGElement',
     'MutationObserver', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent',
     'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame',
@@ -42,10 +42,11 @@ async function calendarDom(t, { initial, strict = false } = {}) {
   front.cookies.set('accessToken', adminCookie);
   front.userBff.on('get', '/me', { body: fixture.sessionResponse() });
   front.calendarRead({ body: fixture.bootstrap() });
+  setup?.(front);
   const console = new VirtualConsole();
   console.on('jsdomError', (error) => errors.push(error.message));
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
-    url: front.origin, pretendToBeVisual: true, virtualConsole: console,
+    url: search ? `${front.origin}/calendrier${search}` : front.origin, pretendToBeVisual: true, virtualConsole: console,
   });
   for (const key of keys.filter((key) => !['Date', 'getComputedStyle', 'requestAnimationFrame',
     'cancelAnimationFrame', 'ResizeObserver', 'IS_REACT_ACT_ENVIRONMENT'].includes(key))) {

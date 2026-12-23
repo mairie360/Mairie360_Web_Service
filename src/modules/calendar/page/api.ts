@@ -204,6 +204,10 @@ export function describeValidationDetail(detail: unknown): string | null {
   return fields.length ? `${fields.join(" › ")} : ${text}` : text;
 }
 
+/** The event was deleted (404) or the agent may no longer read it (403): the BFF does not tell more to the reader. */
+export const isCalendarEventGone = (error: unknown) =>
+  error instanceof BffRequestError && (error.status === 404 || error.status === 403);
+
 export function formatCalendarApiError(error: unknown) {
   if (error instanceof BffRequestError && error.status === 400) {
     const details = (error.details as { error?: { details?: unknown } } | undefined)?.error?.details;
