@@ -192,7 +192,8 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   and the pill changes at once, a refusal gives an error toast and keeps the previous state. The legend shows the
   three looks.
 - **Right column (MAIR-918).** « À venir » comes first: the next three occurrences from now (recurrences
-  included, an event of today stays until its end time), each row with its title, category pill, day
+  included). One stays listed until it is over, whatever day it started, also a running occurrence of a series; it comes
+  first with its own first day (« mar. 22 déc. »), as on the dashboard (MAIR-1515). Each row has its title, category pill, day
   (« Aujourd’hui », « Demain », « ven. 20 nov. ») and hours, and participants; a row opens the event details.
   Then « Statistiques »: « N événements en <mois> » for the displayed month and one metric card per API
   category (Réunions, Animations, Cérémonies, Autres), each with the icon of its type on a chip in the

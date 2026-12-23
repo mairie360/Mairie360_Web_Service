@@ -21,7 +21,7 @@ tab is gone, the sessions of an account live in its record, and the Services and
 from the console (the service of an agent is still chosen in the user modal).
 
 - **Counters**: « Utilisateurs » with « ↗ N actifs » (a one-row read of the active accounts, also done by
-  the server render; MAIR-1421: both count the accounts of the list's search, state and role filters aside), « Rôles » with « Modèles d’accès », « Groupes » with « Équipes de la mairie » (BFF
+  the server render; MAIR-1421: both count the accounts of the list's search, state and role filters aside; MAIR-1515: a search changed under a filter is counted by a one-row read of its own, « — » until the total of the new search is known), « Rôles » with « Modèles d’accès », « Groupes » with « Équipes de la mairie » (BFF
   User gives no member count per group, so the number of assignments of the mockup is not shown).
 - **Header search** « Rechercher un agent… »: BFF User serves no global `/search`, so the field of the
   shared header searches the agents: typing opens the Users tab on that search (page 1).

@@ -157,18 +157,40 @@ export function buildStats(
   };
 }
 
+/** Occurrences started before today and not over: the earliest first, with their own first day (MAIR-1515). */
+function startedOccurrences(events: CalendarEventItem[], today: Date, isOver: (event: CalendarEventItem, lastDay: Date) => boolean) {
+  return events.flatMap((event) => {
+    const span = getEventSpanInDays(event);
+    const running = (date: Date) => date.getTime() < today.getTime() && !isOver(event, addDays(date, span))
+      && !isOccurrenceOutsideWindow(event.occurrenceWindow, date, span);
+    const first = parseDateInput(event.date);
+    const occurrences = running(first) ? [{ event, date: first }] : [];
+    if (!event.recurrence || event.recurrence.frequency === "none") return occurrences;
+    // Another one still running started at most `span` days ago, after the first.
+    for (let date = addDays(today, -Math.min(span, getDayDiff(today, first) - 1)); date.getTime() < today.getTime(); date = addDays(date, 1)) {
+      if (isRecurringOccurrenceStart(event, date) && running(date)) occurrences.push({ event, date });
+    }
+    return occurrences;
+  }).sort((first, second) => first.date.getTime() - second.date.getTime() || byStartTime(first, second));
+}
+
+const byStartTime = (first: CalendarOccurrence, second: CalendarOccurrence) =>
+  (first.event.startTime || "").localeCompare(second.event.startTime || "");
+
 /**
- * MAIR-918 C2: the next `limit` occurrences from now (recurrences included); an event of today stays
- * listed until its end time.
+ * MAIR-918 C2: the next `limit` occurrences from now (recurrences included). MAIR-1515: one stays listed until it is
+ * over, whatever day it started, as on the dashboard; without an end time it lasts until the end of its last day.
  */
 export function getUpcomingOccurrences(events: CalendarEventItem[], now: Date, today: Date, limit = 3, horizonDays = 366) {
   const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  const upcoming: CalendarOccurrence[] = [];
+  const isOver = (event: CalendarEventItem, lastDay: Date) => lastDay.getTime() < today.getTime()
+    || (isSameDay(lastDay, today) && Boolean(event.endTime) && event.endTime! <= time);
+  const upcoming: CalendarOccurrence[] = startedOccurrences(events, today, isOver).slice(0, limit);
   for (let offset = 0; offset < horizonDays && upcoming.length < limit; offset += 1) {
     const date = addDays(today, offset);
     const ofDay = occurrencesBetween(events, date, date)
-      .filter(({ event }) => offset > 0 || !event.endTime || event.endTime > time)
-      .sort((first, second) => (first.event.startTime || "").localeCompare(second.event.startTime || ""));
+      .filter(({ event }) => !isOver(event, addDays(date, getEventSpanInDays(event))))
+      .sort(byStartTime);
     upcoming.push(...ofDay.slice(0, limit - upcoming.length));
   }
   return upcoming;

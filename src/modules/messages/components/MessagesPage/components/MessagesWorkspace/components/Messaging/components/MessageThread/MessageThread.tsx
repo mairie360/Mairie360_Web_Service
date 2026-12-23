@@ -6,7 +6,7 @@ import { MessagingMessageBubble } from './components/MessagingMessageBubble';
 import { NewMessagesSeparator } from './components/NewMessagesSeparator';
 import { SystemNote } from './components/SystemNote';
 import { UnreadMessagesPill } from './components/UnreadMessagesPill';
-import { useUnreadTracking } from './use-unread-tracking';
+import { useUnreadTracking, type ThreadReadResult } from './use-unread-tracking';
 import { messageExcerpt } from '../../messaging-model';
 import type { MessagingAttachment, MessagingBusinessReference, MessagingContactId, MessagingEditPayload, MessagingMention, MessagingMessage, MessagingTagSuggestionSources } from '../../messaging-types';
 
@@ -26,7 +26,7 @@ export interface MessageThreadProps {
   /** MAIR-1160: unread messages of the open conversation, oldest first. */
   unreadIds?: string[];
   /** MAIR-1160: mark the conversation read (end of the thread reached by the agent, or thread without scroll). */
-  onRead?: () => void;
+  onRead?: () => ThreadReadResult;
   /** MAIR-1162: my sends not confirmed yet (« Envoi… », « Non envoyé »), shown after the messages. */
   pendingMessages?: MessagingMessage[];
   onRetrySend?: (message: MessagingMessage) => void;

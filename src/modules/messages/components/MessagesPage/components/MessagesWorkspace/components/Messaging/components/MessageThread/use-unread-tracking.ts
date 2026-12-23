@@ -2,6 +2,8 @@ import React from 'react';
 
 /** Distance under which the thread counts as scrolled to its end. */
 const BOTTOM_TOLERANCE = 4;
+/** MAIR-1515: delay before asking again for a read that was not sent (nothing reaches the server until it is). */
+const READ_RETRY_MS = 500;
 
 const reducedMotion = (view: Window | null) =>
   !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -11,6 +13,9 @@ function scrollRegion(element: HTMLElement, top: number, behavior: ScrollBehavio
   if (typeof element.scrollTo === 'function') element.scrollTo({ top, behavior });
   else element.scrollTop = top;
 }
+
+/** `'dropped'`: no request was sent, the read is still to do. */
+export type ThreadReadResult = void | 'dropped' | Promise<void | 'dropped'>;
 
 export interface UnreadTracking {
   /** First unread message when the conversation was opened: the « Nouveaux messages » separator goes before it. */
@@ -30,6 +35,8 @@ export interface UnreadTracking {
  * - The count of the pill decreases as unread messages come into view.
  * - The conversation is marked read (`onRead`) when the agent reaches the end of the thread (wheel, touch, keyboard,
  *   pointer or the pill), or at once when the thread does not scroll.
+ * - A read that was not sent (`onRead` missing or answering `'dropped'`) is asked again while the thread stays open at
+ *   its end (MAIR-1515). A read that was sent is done, even refused: it is not repeated.
  * - A new message is followed only when the thread was already at its end; otherwise the position is kept and the
  *   pill counts it. My own send (a new pending bubble) always goes to the end.
  */
@@ -38,7 +45,7 @@ export function useUnreadTracking(
   conversationKey: string | null,
   messageIds: string[],
   unreadIds: string[],
-  onRead?: () => void,
+  onRead?: () => ThreadReadResult,
   incomingIds: ReadonlySet<string> = new Set(),
   pendingCount = 0,
 ): UnreadTracking {
@@ -47,7 +54,12 @@ export function useUnreadTracking(
   const [atBottom, setAtBottom] = React.useState(false);
   const openedKey = React.useRef<string | null>(null);
   const agentScroll = React.useRef(false);
+  // The read asked by the rules below, and the one that was sent: `<conversation>:<unread ids>`.
+  const wantedRead = React.useRef<string | null>(null);
   const readFor = React.useRef<string | null>(null);
+  const readAttempt = React.useRef<symbol | null>(null);
+  const readRetry = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sendReadRef = React.useRef<() => void>(() => {});
   // Where the thread was before the last render: a new message has already grown it when the effect runs.
   const atBottomRef = React.useRef(false);
   const followed = React.useRef(false);
@@ -70,11 +82,29 @@ export function useUnreadTracking(
     return { bottom, visible };
   }, [region]);
 
+  const readKey = conversationKey && unreadKey !== '' ? `${conversationKey}:${unreadKey}` : null;
+  const sendRead = React.useCallback(() => {
+    // The unread messages changed before the read asked for this thread was sent: it is still to do.
+    if (readKey && wantedRead.current?.startsWith(`${conversationKey}:`) && readFor.current !== wantedRead.current) wantedRead.current = readKey;
+    if (!readKey || wantedRead.current !== readKey || readFor.current === readKey || !onReadRef.current) return;
+    // Scrolled away since the read was asked: reaching the end again asks for it.
+    if (!measure().bottom) { wantedRead.current = null; return; }
+    const attempt = Symbol('thread-read');
+    readAttempt.current = attempt;
+    readFor.current = readKey;
+    void Promise.resolve(onReadRef.current()).then((result) => {
+      if (result !== 'dropped' || readAttempt.current !== attempt) return;
+      readFor.current = null;
+      // The latest one: it sends nothing once another thread is open.
+      clearTimeout(readRetry.current);
+      readRetry.current = setTimeout(() => sendReadRef.current(), READ_RETRY_MS);
+    });
+  }, [conversationKey, readKey, measure]);
+  React.useLayoutEffect(() => { sendReadRef.current = sendRead; }, [sendRead]);
   const markRead = React.useCallback(() => {
-    if (!conversationKey || unreadKey === '' || !onReadRef.current || readFor.current === `${conversationKey}:${unreadKey}`) return;
-    readFor.current = `${conversationKey}:${unreadKey}`;
-    onReadRef.current?.();
-  }, [conversationKey, unreadKey]);
+    wantedRead.current = readKey;
+    sendRead();
+  }, [readKey, sendRead]);
 
   const update = React.useCallback(() => {
     const { bottom, visible } = measure();
@@ -94,6 +124,7 @@ export function useUnreadTracking(
     openedKey.current = conversationKey;
     agentScroll.current = false;
     readFor.current = null;
+    wantedRead.current = null;
     followed.current = false;
     knownIds.current = new Set(messageIds);
     knownPending.current = pendingCount;
@@ -118,6 +149,13 @@ export function useUnreadTracking(
   React.useEffect(() => {
     if (!conversationKey) openedKey.current = null;
   }, [conversationKey]);
+
+  // A read wanted before the thread could be read (its messages were not confirmed yet) is sent once it can.
+  const readable = Boolean(onRead);
+  React.useEffect(() => {
+    if (readable) sendRead();
+    return () => clearTimeout(readRetry.current);
+  }, [readable, sendRead]);
 
   // New messages or a new unread set: follow the end of the thread if it was there, then measure again.
   React.useLayoutEffect(() => {

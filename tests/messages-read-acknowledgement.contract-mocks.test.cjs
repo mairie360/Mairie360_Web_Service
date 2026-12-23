@@ -224,11 +224,15 @@ test('a counter refresh arriving after another selection cannot overwrite the ne
 test('a hidden document, absent message and foreign message cannot start a read write', async () => {
   const target = await loaded();
   const read = handler();
-  await view.act(() => read(target.conversation, null));
-  await view.act(() => read(target.conversation, { ...target.message, id: 'not-displayed' }));
-  await view.act(() => read(target.conversation, { ...target.message, conversationId: 'conversation-5' }));
+  // MAIR-1515: each one says that nothing was sent, so the thread keeps the read to do.
+  const answers = [];
+  const ask = (conversation, message) => view.act(async () => { answers.push(await read(conversation, message)); });
+  await ask(target.conversation, null);
+  await ask(target.conversation, { ...target.message, id: 'not-displayed' });
+  await ask(target.conversation, { ...target.message, conversationId: 'conversation-5' });
   browser.setHidden(true);
-  await view.act(() => read(target.conversation, target.message));
+  await ask(target.conversation, target.message);
+  assert.deepEqual(answers, ['dropped', 'dropped', 'dropped', 'dropped']);
   assert.equal(reads().length, 0);
   assert.equal(view.props('Messaging').conversations[0].unreadCount, 3);
 });

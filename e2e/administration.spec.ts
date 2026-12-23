@@ -89,6 +89,29 @@ test.describe('administrator', () => {
     await expect(page.getByRole('row').filter({ hasText: email })).toBeVisible();
   });
 
+  test('MAIR-1515 the « Utilisateurs » counter follows the search cleared under a role filter', async ({ page, request }) => {
+    const counted = async (search: string) => {
+      const response = await request.get(`/admin/users?page=1&page_size=1${search}`, { headers: { Cookie: cookieHeader(users.manager), Accept: 'application/json' } });
+      expect(response.status()).toBe(200);
+      return (await response.json()).total as number;
+    };
+    const tab = page.getByRole('tab', { name: /^Utilisateurs/ });
+    const search = page.getByRole('searchbox', { name: 'Rechercher', exact: true });
+    await search.fill(email);
+    await expect(tab).toHaveText(/^Utilisateurs\s*1$/);
+    await page.getByRole('button', { name: 'Rôle : tous' }).click();
+    await page.getByRole('menuitemradio', { name: /Responsable/ }).click();
+    await expect(page).toHaveURL(/[?&]role=\d+/);
+    await expect(tab).toHaveText(/^Utilisateurs\s*1$/);
+
+    await search.fill('');
+    const total = await counted(''), active = await counted('&account_status=active');
+    expect(total).toBeGreaterThan(1);
+    await expect(tab).toHaveText(new RegExp(`^Utilisateurs\\s*${total}$`));
+    await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^Utilisateurs\\s*${total}\\s*${active} actifs$`) })).toBeVisible();
+    await expect(page).toHaveURL(/[?&]role=\d+/);
+  });
+
   test('MAIR-1513 « Ajouter » and « Retirer » of a group name the person', async ({ page }) => {
     await page.getByRole('tab', { name: /Groupes/ }).click();
     await page.getByRole('button', { name: /^Gérer les membres de / }).first().click();

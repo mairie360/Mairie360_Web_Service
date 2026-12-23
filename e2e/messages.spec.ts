@@ -155,3 +155,60 @@ test('MAIR-1181 a project the agent cannot read opens the messaging without a co
   await expect(page.getByRole('dialog', { name: 'Nouveau message' })).toBeHidden();
   expect(new URL(page.url()).searchParams.get('context')).toBeNull();
 });
+
+// MAIR-1515 (ATP F47): the reader has another conversation open when a message arrives in a short one (it fits on the
+// screen). Opening it from the list reads it: the badge is gone, also after a reload.
+// Two agents per window. The other conversation is the last one created, so the first of the list: the page is served
+// with its messages, and those of the short one are read when it is opened. A thread that grows would also scroll, and is
+// then rightly not read by its opening alone.
+for (const [layout, viewport, writer, writerName, other] of [
+  ['wide', { width: 1280, height: 900 }, users.sender, 'Perf Tester', users.trainer],
+  ['narrow', { width: 390, height: 844 }, users.notified, 'Nora Cloche', users.watched],
+] as const) {
+  test(`MAIR-1515 a short conversation opened from the list is marked read (${layout} window)`, async ({ page, context, baseURL, request }) => {
+    const reader = users.mover;
+    const headers = (user: typeof reader) => ({ Cookie: cookieHeader(user), Accept: 'application/json' });
+    type Conversation = { id: string | number; contactId?: string | number; unreadCount?: number };
+    const conversationsOf = async (user: typeof reader) => {
+      const response = await request.get('/conversations', { headers: headers(user) });
+      expect(response.status()).toBe(200);
+      return (await response.json()).conversations as Conversation[];
+    };
+    const conversationWith = async (user: typeof reader, contact: typeof reader) =>
+      (await conversationsOf(user)).find((c) => String(c.contactId) === `user-${contact.id}`);
+    /** Writes in the direct conversation of the two agents, created by the first message. */
+    const write = async (from: typeof reader, text: string) => {
+      const known = await conversationWith(from, reader);
+      const response = known
+        ? await request.post(`/conversations/${known.id}/messages`, { headers: headers(from), data: { content: text, attachmentIds: [], mentionIds: [] } })
+        : await request.post('/direct-messages', { headers: headers(from), data: { recipientId: `user-${reader.id}`, message: text } });
+      expect([200, 201], await response.text()).toContain(response.status());
+    };
+    const run = `${layout} ${Math.random().toString(36).slice(2, 7)}`;
+    await write(writer, `Premier message ${run}`);
+    await write(other, `Autre conversation ${run}`);
+    const short = (await conversationWith(reader, writer))!;
+    const opened = (await conversationWith(reader, other))!;
+    expect((await conversationsOf(reader))[0].id, 'another conversation is the first of the list').toBe(opened.id);
+
+    await page.setViewportSize(viewport);
+    await signInAs(context, baseURL!, reader);
+    await page.goto(`/messagerie?conversation=${opened.id}`);
+    await expect(page.locator('.messages-module-stack[data-hydrated="true"]')).toBeVisible();
+    await expect(page.locator('[data-messaging-message-id]').getByText(`Autre conversation ${run}`)).toBeVisible();
+    await write(writer, `Message à lire ${run}`);
+    if (layout === 'narrow') await page.getByRole('button', { name: 'Voir les conversations' }).click();
+
+    const row = page.locator('[data-messaging-sidebar]').getByText(writerName).first();
+    await expect(page.locator('[data-messaging-sidebar]').getByText(`Message à lire ${run}`)).toBeVisible();
+    const read = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `/conversations/${short.id}/read`, { timeout: 15_000 });
+    await row.click();
+    await expect(page.locator('[data-messaging-message-id]').getByText(`Message à lire ${run}`)).toBeVisible();
+    expect((await read).ok()).toBeTruthy();
+    await expect.poll(async () => (await conversationWith(reader, writer))?.unreadCount).toBe(0);
+
+    await page.goto('/messagerie');
+    await expect(page.locator('[data-messaging-sidebar]')).toBeAttached();
+    expect((await conversationWith(reader, writer))?.unreadCount).toBe(0);
+  });
+}

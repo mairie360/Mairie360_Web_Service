@@ -195,7 +195,9 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   toast « Réponse envoyée » et la pastille change aussitôt, un refus donne un toast d'erreur et garde l'état
   précédent. La légende montre les trois aspects.
 - **Colonne de droite (MAIR-918).** « À venir » d'abord : les trois prochaines occurrences à partir de
-  maintenant (récurrences comprises, un événement du jour reste jusqu'à son heure de fin), chaque ligne avec
+  maintenant (récurrences comprises). Une occurrence reste listée tant qu'elle n'est pas finie, quel que soit son jour
+  de début, y compris l'occurrence en cours d'une série ; elle vient en premier avec son propre jour de début
+  (« mar. 22 déc. »), comme sur le tableau de bord (MAIR-1515). Chaque ligne a
   titre, pastille de catégorie, jour (« Aujourd’hui », « Demain », « ven. 20 nov. ») et horaires, et
   participants ; une ligne ouvre la fiche. Puis « Statistiques » : « N événements en <mois> » pour le mois
   affiché et une carte par catégorie de l'API (Réunions, Animations, Cérémonies, Autres), chacune avec
