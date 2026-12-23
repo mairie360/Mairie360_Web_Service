@@ -1,30 +1,16 @@
 # GDPR simulation risks reviewed and accepted (mairie360/CICD tests/gdpr/simulation/accepted.mjs).
-# A high-risk AI finding whose fingerprint is listed no longer blocks the Prod release.
+# A high-risk AI finding whose fingerprint is listed, or whose database column is in a `scope`, no longer blocks the Prod
+# release. A scope (MAIR-1468) accepts every finding of its column: the fingerprints changed with each schema or data change.
 version: 1
 risks:
-  - fingerprint: 61a29372b605317453c4fac6  # users_audit_log.new_data
+  - scope: { table: users_audit_log, column: new_data }
     reason: >-
-      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
+      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). fn_apply_retention_policies deletes the rows older than the 10-year retention declared in retention_policies (the only deletion the append-only guard lets through), so a row stays at most 10 years. Accepted: an audit trail of the accounts is kept for that period.
     date: 2026-11-25
     author: Quentintnrl
-  - fingerprint: 905ec967c74ee685da4a9c63  # users_audit_log.new_data
+  - scope: { table: users_audit_log, column: previous_data }
     reason: >-
-      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
-    date: 2026-11-25
-    author: Quentintnrl
-  - fingerprint: b75d8e1224026e631ad28c72  # users_audit_log.new_data
-    reason: >-
-      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
-    date: 2026-11-25
-    author: Quentintnrl
-  - fingerprint: bd53b8af29ea5fae6e5aeda5  # users_audit_log.new_data
-    reason: >-
-      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
-    date: 2026-11-25
-    author: Quentintnrl
-  - fingerprint: abad02b45069b7d20d086d2e  # users_audit_log.previous_data
-    reason: >-
-      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). The 10-year retention declared in retention_policies is not applied by fn_apply_retention_policies yet, so the rows stay until then. Accepted for this release.
+      Audit trail of the accounts (users_audit_log): the database trigger copies the users row on every change, and only administrators read it. On erasure, anonymize_user() replaces the identity keys of the user's rows with a salted hash whose salt is never stored (the sha256: values of the findings). fn_apply_retention_policies deletes the rows older than the 10-year retention declared in retention_policies (the only deletion the append-only guard lets through), so a row stays at most 10 years. Accepted: an audit trail of the accounts is kept for that period.
     date: 2026-11-25
     author: Quentintnrl
   - fingerprint: 69a51c4ed94e35e65efbb329  # courses.description

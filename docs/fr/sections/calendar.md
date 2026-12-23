@@ -211,6 +211,8 @@ Le calendrier suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   sur l'onglet la relisent, et une réponse antérieure à une écriture est ignorée. Avec un ou deux événements dans
   l'horizon, seuls ceux-là sont listés ; sans aucun, le panneau affiche « Aucun événement prévu. ». Une lecture refusée
   ne rend indisponible que « À venir », avec « Réessayer ».
+- **Premier affichage (MAIR-1471).** « À venir » montre son squelette dans la page envoyée par le serveur, puis liste les
+  événements dès que le navigateur a pris le relais : ils dépendent de l'heure, et celle du serveur n'est pas la sienne.
 - **Fiche de l'événement (MAIR-929).** La fenêtre a pour titre l'événement ; dessous, la pastille de
   catégorie (et « En attente » / « Refusé » le cas échéant, « Privé » pour un événement privé) et la
   description ; puis cinq lignes avec icône : Date avec la récurrence (« Jeudi 12 novembre 2026 · chaque

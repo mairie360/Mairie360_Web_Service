@@ -3,7 +3,7 @@
 import { DataTable, PriorityPill, StatusBadge, StatusPill, type DataTableColumn } from '@mairie360/lib-components/primitives';
 
 import { formatProjectDueDate, isProjectOverdue, projectStatusBadge } from '@/modules/projects/components/ProjectsWorkspace/project-card-meta';
-import { useInstanceToday } from '@/modules/projects/components/ProjectsWorkspace/use-instance-today';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import type { MyTask } from '@/modules/projects/lib/bffProjectClient';
 import { taskHref } from '@/modules/projects/lib/my-tasks-route';
 

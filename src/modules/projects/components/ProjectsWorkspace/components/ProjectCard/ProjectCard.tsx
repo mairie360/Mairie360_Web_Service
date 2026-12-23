@@ -4,7 +4,7 @@ import { AvatarStack, PriorityPill, ProgressMeter, StatusBadge, StatusPill, TagL
 import { CalendarDays } from 'lucide-react';
 
 import { formatProjectDueDate, getProjectNumber, isProjectOverdue, projectStatusBadge } from '../../project-card-meta';
-import { useInstanceToday } from '../../use-instance-today';
+import { useInstanceToday } from '@/lib/use-instance-today';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import type { ProjectCardProps } from './project-card-types';
 

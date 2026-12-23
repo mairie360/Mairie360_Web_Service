@@ -333,6 +333,9 @@ services:
       # contacting a real Login. Authenticated ZAP requests are unchanged.
       LOGIN_FRONT_URL: http://login.invalid/
       MAIRIE360_FRONT_URL: http://localhost:5000/
+      # MAIR-1469: configured like a deployment (the image runs in production mode): the domain of MAIRIE360_FRONT_URL,
+      # on which the shell keeps the appearance and the sidebar preference and expires the former shared cookies.
+      COOKIE_DOMAIN: localhost
     expose:
       - "5000"
     networks:

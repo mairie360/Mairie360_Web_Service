@@ -272,6 +272,8 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   mentionner, # pour lier un élément) », la barre dessous porte fichier / mention (`user-round`) / lien (`link`) /
   emoji puis le `SendButton` « Envoyer » de la lib. L'en-tête montre l'agent du bootstrap (nom et rôle) dès le
   premier rendu.
+- **Premier affichage (MAIR-1471).** La page envoyée par le serveur nomme chaque jour par sa date (« 28 oct. 2026 ») ;
+  « Aujourd’hui », « Hier » et les jours de la semaine apparaissent dès que le navigateur a pris le relais.
 - **Icônes explicites (MAIR-1158).** Toutes les icônes passent par `Icon` de la lib (`icons` de la lib 2.3 pour les
   glyphes de la messagerie). Saisie : « Joindre un fichier » `file-up`, « Mentionner une personne » `user-round`, « Lier
   un élément » `link`, « Insérer un emoji » `smile-plus`, chacun un `IconButton` de la lib avec son `ToolTip`, puis

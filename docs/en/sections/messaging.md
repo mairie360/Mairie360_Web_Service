@@ -262,6 +262,8 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   mentionner, # pour lier un élément) », the bar below holds file / mention (`user-round`) / link (`link`) / emoji
   then the lib `SendButton` « Envoyer ». The header shows the agent of the bootstrap (name and role) from the first
   render.
+- **First display (MAIR-1471).** The page the server sends names every day by its date (« 28 oct. 2026 »);
+  « Aujourd’hui », « Hier » and the weekdays appear once the browser, which knows the agent's day, has taken over.
 - **Explicit icons (MAIR-1158).** Every icon goes through the lib `Icon` (lib 2.3 `icons` for the Messagerie
   glyphs). Composer: « Joindre un fichier » `file-up`, « Mentionner une personne » `user-round`, « Lier un élément »
   `link`, « Insérer un emoji » `smile-plus`, each a lib `IconButton` with its `ToolTip`, then « Envoyer » (lib `SendButton`). Header:

@@ -206,6 +206,8 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   approved or answered event changes the list at once; « Actualiser » and coming back to the tab read it again, and an
   answer older than a write is dropped. With one or two events within the horizon only those are listed, with none the
   panel says « Aucun événement prévu. ». A refused read only makes « À venir » unavailable, with « Réessayer ».
+- **First display (MAIR-1471).** « À venir » shows its skeleton in the page the server sends and lists the events once
+  the browser has taken over: which events come next depends on the clock, and the server's is not the browser's.
 - **Event details (MAIR-929).** The dialog is titled with the event; under the title the category pill
   (and « En attente » / « Refusé » when relevant, « Privé » for a private event) and the description; then five
   facts with icons: Date with the recurrence (« Jeudi 12 novembre 2026 · chaque mois »), Horaire, Lieu,

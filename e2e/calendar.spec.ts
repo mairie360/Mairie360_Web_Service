@@ -63,6 +63,24 @@ test('an administrator creates an event and invites an agent', async ({ page, co
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 });
 
+// MAIR-1471: « À venir » written from the server's clock made React discard the section (error #418) as soon as the browser
+// listed other events. Both clocks are played: whether the server lists the event or not, one of the two browsers differs.
+for (const days of [0, 2]) {
+  test(`MAIR-1471 a browser ${days} days ahead of the server hydrates the calendar`, async ({ page, context, baseURL }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    if (days > 0) await page.clock.setFixedTime(new Date(Date.now() + days * 24 * 3600 * 1000));
+    await signInAs(context, baseURL!, users.manager);
+    await page.goto('/calendrier');
+    // The skeleton gives way to the events of the browser's day.
+    const upcoming = page.locator('.calendar-upcoming-panel').filter({ visible: true });
+    await expect(upcoming).toContainText(days === 0 ? title : 'Aucun événement prévu');
+    await page.getByRole('button', { name: 'Créer', exact: true }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Nouvel événement' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 test('MAIR-484: the event is read back at the hours it was created with, in the instance time zone', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   const details = await openEvent(page);
@@ -181,7 +199,8 @@ test('MAIR-1380: changing the view keeps « À venir » and the statistics of th
 test('MAIR-1506: « À venir » keeps the next events of today while another month is displayed', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   await page.goto('/calendrier');
-  const upcoming = page.locator('.calendar-upcoming-panel');
+  // While the route streams, the loading screen and the still hidden page both hold the panel: only the visible one counts.
+  const upcoming = page.locator('.calendar-upcoming-panel').filter({ visible: true });
   await expect(upcoming).toContainText(title);
   await page.waitForLoadState('networkidle');
   const before = await upcoming.innerText();
