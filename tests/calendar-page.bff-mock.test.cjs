@@ -13,6 +13,7 @@ const { useCalendarPage } = loadTs('app/calendar/use-calendar-page');
 const { formatDateForQuery, getCalendarPeriodRange } = loadTs('app/calendar/date-utils');
 const initialDate = loadTs('app/calendar/date-utils').calendarToday();
 
+const GONE = 'Cet événement n’existe plus ou ne vous est plus accessible.';
 const front = new FrontHarness();
 let page;
 
@@ -83,17 +84,182 @@ test('a dashboard link loads the linked month and opens its event after bootstra
   }
 });
 
-test('a valid linked date still navigates when the event is absent', async () => {
+test('MAIR-1513: a linked event that no longer exists keeps its day and says so, without a retry', async () => {
   const linkedDate = new Date(initialDate.getFullYear(), initialDate.getMonth() + 1, 7);
   const date = formatDateForQuery(linkedDate);
   const window = installWindow();
-  window.location.search = `?date=${date}&event=missing`;
+  window.location.search = `?date=${date}&event=404`;
   try {
     const state = await renderLoadedPage(bootstrap({ events: [] }));
     assert.equal(formatDateForQuery(state.selectedDate), date);
     assert.equal(state.selectedEvent, null);
-    assert.deepEqual(front.pageSequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`]);
+    const told = await page.waitFor((current) => current.notice);
+    assert.equal(told.notice, GONE);
+    assert.equal(told.mutationError, null);
+    assert.equal(told.readError, null);
+    assert.equal(formatDateForQuery(told.currentDate), date);
+    assert.deepEqual(front.pageSequence(), [`GET /calendar/bootstrap?${rangeQuery('month', linkedDate)}`, 'GET /calendar/events/404']);
   } finally {
+    delete global.window;
+  }
+});
+
+/** Opens `?date=&event=42` on a month whose list is `events`; `detail` answers the read by id. */
+async function openLink(date, events, detail) {
+  const window = installWindow();
+  window.location.search = `?date=${formatDateForQuery(date)}&event=42`;
+  front.calendarRead({ body: bootstrap({ events }) });
+  if (detail) front.calendarBff.on('get', '/calendar/events/{id}', detail);
+  page = renderHook(useCalendarPage);
+}
+const detailReads = () => front.calendarBff.calls('/calendar/events/{id}', 'GET').length;
+const inMonths = (months, day) => new Date(initialDate.getFullYear(), initialDate.getMonth() + months, day);
+/** Lets a late answer land, so that « nothing happened » is really observed. */
+const land = async () => { await front.idle(); await new Promise((resolve) => setTimeout(resolve, 30)); };
+
+test('MAIR-1513: a linked event moved to another month is read once by id and opened on its real date, with its rights', async () => {
+  const moved = formatDateForQuery(inMonths(3, 12));
+  try {
+    await openLink(inMonths(1, 7), [], { body: calendarEvent(42, { date: moved }) });
+    const state = await page.waitFor((current) => !current.loading && current.selectedEvent?.id === 42 && formatDateForQuery(current.currentDate) === moved);
+    assert.equal(state.selectedEvent.date, moved);
+    assert.equal(state.selectedEvent.canEdit, true);
+    assert.equal(formatDateForQuery(state.selectedOccurrence), moved);
+    assert.equal(state.notice, null);
+    await land();
+    assert.equal(detailReads(), 1, 'the detail is not read a second time to open the event');
+    assert.deepEqual(front.pageSequence().map((request) => request.replace(/^GET \/calendar\/(bootstrap|period)/, 'GET list')), [
+      `GET list?${rangeQuery('month', inMonths(1, 7))}`, 'GET /calendar/events/42', `GET list?${rangeQuery('month', inMonths(3, 12))}`]);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1513: a linked event moved within the loaded month moves the calendar to its real date', async () => {
+  const moved = formatDateForQuery(inMonths(1, 20));
+  try {
+    await openLink(inMonths(1, 7), [calendarEvent(42, { date: moved })]);
+    const state = await page.waitFor((current) => current.selectedEvent?.id === 42 && formatDateForQuery(current.currentDate) === moved);
+    assert.equal(formatDateForQuery(state.selectedOccurrence), moved);
+    await land();
+    assert.equal(detailReads(), 1);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1513: a linked occurrence of a series stays on the linked day, not on the start of the series', async () => {
+  const start = inMonths(0, 10);
+  const linked = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 35);
+  try {
+    await openLink(linked, [calendarEvent(42, { date: formatDateForQuery(start), recurrence: { frequency: 'weekly', interval: 1, daysOfWeek: [start.getDay()] } })]);
+    const state = await page.waitFor((current) => current.selectedEvent?.id === 42);
+    assert.equal(formatDateForQuery(state.currentDate), formatDateForQuery(linked));
+    assert.equal(formatDateForQuery(state.selectedOccurrence), formatDateForQuery(linked));
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1513: a linked event the agent may no longer read (403) gives the same message', async () => {
+  try {
+    await openLink(inMonths(1, 7), [], { status: 403, body: apiError('FORBIDDEN', 'Accès refusé'), outOfContract: true });
+    const state = await page.waitFor((current) => current.notice);
+    assert.equal(state.notice, GONE);
+    assert.equal(state.mutationError, null);
+    assert.equal(state.selectedEvent, null);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('MAIR-1513: any other failure of the read is an error, never « n’existe plus », and the period stays', async () => {
+  try {
+    await openLink(inMonths(1, 7), [calendarEvent(5, { date: formatDateForQuery(inMonths(1, 9)) })], { status: 503, body: apiError('SERVICE_UNAVAILABLE', 'Calendrier indisponible'), outOfContract: true });
+    const state = await page.waitFor((current) => current.mutationError);
+    assert.equal(state.mutationError, 'Calendrier indisponible');
+    assert.equal(state.notice, null);
+    assert.equal(state.readError, null);
+    assert.equal(state.events.length, 1);
+    await land();
+    assert.equal(detailReads(), 1);
+  } finally {
+    delete global.window;
+  }
+});
+
+for (const [action, act] of [
+  ['another period', (state) => state.handleNext()],
+  ['another day', (state) => state.handleSelectDate(inMonths(1, 9))],
+  ['another event', (state) => state.handleEventClick(state.events[0])],
+  ['a creation form', (state) => state.openCreateModal()],
+]) {
+  test(`MAIR-1513: the late answer of a link is ignored once the agent opened ${action}`, async () => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const other = calendarEvent(5, { date: formatDateForQuery(inMonths(1, 9)) });
+    try {
+      await openLink(inMonths(1, 7), [other], async ({ pathParams }) => {
+        if (pathParams.id !== '42') return { body: other };
+        await held;
+        return { body: calendarEvent(42, { date: formatDateForQuery(inMonths(4, 3)) }) };
+      });
+      const linkReads = () => front.calendarBff.calls('/calendar/events/{id}', 'GET').filter((call) => call.pathParams.id === '42').length;
+      await page.waitFor((current) => !current.loading && linkReads() === 1);
+      act(page.result.current);
+      const after = await page.waitFor((current) => !current.loading);
+      const date = formatDateForQuery(after.currentDate);
+      release();
+      await land();
+      const state = page.result.current;
+      assert.notEqual(state.selectedEvent?.id, 42);
+      assert.equal(formatDateForQuery(state.currentDate), date);
+      assert.equal(state.notice, null);
+      assert.equal(state.mutationError, null);
+      assert.equal(linkReads(), 1);
+    } finally {
+      release();
+      delete global.window;
+    }
+  });
+}
+
+test('MAIR-1513: a link is given up when the agent leaves its period before the first read ends', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const window = installWindow();
+  window.location.search = `?date=${formatDateForQuery(inMonths(1, 7))}&event=42`;
+  try {
+    front.calendarRead(async () => { await held; return { body: bootstrap({ events: [] }) }; });
+    page = renderHook(useCalendarPage);
+    await page.waitFor((current) => current.ready && front.pageRequests().length === 1);
+    page.result.current.handleNext();
+    release();
+    await page.waitFor((current) => !current.loading);
+    await land();
+    assert.equal(detailReads(), 0);
+    assert.equal(page.result.current.notice, null);
+  } finally {
+    release();
+    delete global.window;
+  }
+});
+
+test('MAIR-1513: a refresh while the linked event is read does not read it twice', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  try {
+    await openLink(inMonths(1, 7), [], async () => { await held; return { body: calendarEvent(42, { date: formatDateForQuery(inMonths(1, 7)) }) }; });
+    await page.waitFor((current) => !current.loading && detailReads() === 1);
+    await page.result.current.refreshData();
+    await page.waitFor((current) => !current.loading);
+    assert.equal(detailReads(), 1);
+    release();
+    await page.waitFor((current) => current.selectedEvent?.id === 42);
+    await land();
+    assert.equal(detailReads(), 1);
+  } finally {
+    release();
     delete global.window;
   }
 });

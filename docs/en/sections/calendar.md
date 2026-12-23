@@ -248,8 +248,14 @@ The calendar follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www
   2 characters and after a 250 ms pause, a list under the field shows the results grouped by module, the modules
   that did not answer, and first « Rechercher « … » dans Calendrier », which keeps the calendar filter above. A
   result opens its module; an event opens this page on `?date=<YYYY-MM-DD>&event=<id>`, the period of that day
-  with the day selected and the event details open (the same link the dashboard uses). An unknown or invisible
-  event only shows the day, an invalid date the current month.
+  with the day selected and the event details open (the same link the dashboard uses). An
+  invalid date shows the current month.
+- **Linked event (MAIR-1513).** The bell, the search, the dashboard and the messages all use this link. When the
+  loaded period does not hold the event, it is read once by id. Found: its details open and the calendar moves to
+  its real date (it may have been moved since). Deleted or no longer readable (404 / 403): the day stays and a toast,
+  announced by screen readers, says « Cet événement n’existe plus ou ne vous est plus accessible. ». Any other
+  failure is an ordinary error toast. The link is used once: `event` then leaves the address, and an answer that
+  arrives after the agent went elsewhere is ignored.
 - **Filters.** Under the toolbar, « Du » / « Au » (each optional), « Type » (several categories, with their
   colour dots) and « Service » (« Tous les services » first) hide the events that do not match, in every view;
   the search still dims inside what is left. An event without service only shows while no service is chosen. A

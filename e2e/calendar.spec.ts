@@ -314,6 +314,55 @@ test('MAIR-1179: the administrator switches the event to public, it stays public
   expect((await request.delete(`/calendar/events/${privateEventId}`, { headers: { Cookie: cookieHeader(users.manager), Accept: 'application/json' }, maxRedirects: 0 })).status()).toBe(204);
 });
 
+// MAIR-1513: the link of a notification outlives its event. `linkedDay` is the day of the link, `movedDay` two months later.
+const isoDay = (months: number) => { const now = new Date(); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, 15)).toISOString().slice(0, 10); };
+const linkedDay = isoDay(1);
+const movedDay = isoDay(3);
+
+async function createLinkedEvent(request: APIRequestContext, name: string) {
+  const response = await request.post('/calendar/events', {
+    headers: { Cookie: cookieHeader(users.manager), Accept: 'application/json' },
+    data: { title: name, date: linkedDay, endDate: linkedDay, startTime: '09:00', endTime: '10:00', category: 'meeting', assigneeIds: [`user-${users.member.id}`], visibility: 'public' },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return String((await response.json()).id);
+}
+
+test('MAIR-1513: the link of a moved event opens it on its real date, read once', async ({ page, context, baseURL, request }) => {
+  const name = `Réunion déplacée ${stamp}`;
+  const id = await createLinkedEvent(request, name);
+  const headers = { Cookie: cookieHeader(users.manager), Accept: 'application/json' };
+  const moved = await request.patch(`/calendar/events/${id}`, { headers, data: { date: movedDay, endDate: movedDay, startTime: '09:00', endTime: '10:00' } });
+  expect(moved.status(), await moved.text()).toBe(200);
+
+  await signInAs(context, baseURL!, users.member);
+  const reads: string[] = [];
+  page.on('request', (sent) => { if (new URL(sent.url()).pathname === `/calendar/events/${id}`) reads.push(sent.method()); });
+  await page.goto(`/calendrier?date=${linkedDay}&event=${id}`);
+  const details = page.getByRole('dialog', { name });
+  await expect(details).toBeVisible();
+  await expect(details).toContainText(new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(movedDay)));
+  // The calendar follows, and the used link leaves the address.
+  await expect(page).toHaveURL(new URL(`/calendrier?date=${movedDay}`, baseURL!).href);
+  await expect(page.locator('.calendar-month-grid')).toContainText(name);
+  expect(reads).toEqual(['GET']);
+  expect((await request.delete(`/calendar/events/${id}`, { headers })).status()).toBe(204);
+});
+
+test('MAIR-1513: the link of a deleted event says so, visibly and to screen readers', async ({ page, context, baseURL, request }) => {
+  const name = `Réunion supprimée ${stamp}`;
+  const id = await createLinkedEvent(request, name);
+  expect((await request.delete(`/calendar/events/${id}`, { headers: { Cookie: cookieHeader(users.manager), Accept: 'application/json' } })).status()).toBe(204);
+
+  await signInAs(context, baseURL!, users.member);
+  const gone = 'Cet événement n’existe plus ou ne vous est plus accessible.';
+  await page.goto(`/calendrier?date=${linkedDay}&event=${id}`);
+  await expect(page.getByRole('region', { name: 'Notifications du calendrier' }).getByText(gone)).toBeVisible();
+  await expect(page.locator('[data-m360-component="ToastProvider"][role="status"]').filter({ hasText: gone })).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(new URL(`/calendrier?date=${linkedDay}`, baseURL!).href);
+});
+
 test('without a session, the calendar is not served', async ({ request }) => {
   const response = await request.get('/', { maxRedirects: 0 });
   expect(response.status()).toBe(307);

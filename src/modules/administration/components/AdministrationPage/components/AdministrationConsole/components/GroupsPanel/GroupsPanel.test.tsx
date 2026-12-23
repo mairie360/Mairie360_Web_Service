@@ -126,20 +126,20 @@ describe('GroupsPanel', () => {
 
   it('F20 adds a candidate that is not a member yet', async () => {
     const drawer = await openDrawer();
-    const add = await within(drawer).findByRole('button', { name: 'Ajouter' }, { timeout: 2000 });
+    const add = await within(drawer).findByRole('button', { name: 'Ajouter Paul Bernard au groupe' }, { timeout: 2000 });
     // The owner is already a member: only Paul is offered.
-    expect(within(drawer).getAllByRole('button', { name: 'Ajouter' })).toHaveLength(1);
+    expect(within(drawer).getAllByRole('button', { name: /^Ajouter / })).toHaveLength(1);
     // The readback after the write lists Paul among the members.
     api.listGroupUsers.mockResolvedValue([owner, candidate]);
     await userEvent.click(add);
     expect(api.addUserToGroup).toHaveBeenCalledWith(3, 8);
     expect(runAction).toHaveBeenCalledWith('add-group-user-8', 'Paul Bernard ajouté au groupe', expect.any(Function), expect.any(Function));
-    await waitFor(() => expect(within(drawer).queryAllByRole('button', { name: 'Ajouter' })).toHaveLength(0));
+    await waitFor(() => expect(within(drawer).queryAllByRole('button', { name: /^Ajouter / })).toHaveLength(0));
   });
 
   it('MAIR-1235 a member added while the rename is saving still joins the list of the renamed group', async () => {
     const drawer = await openDrawer();
-    const add = await within(drawer).findByRole('button', { name: 'Ajouter' }, { timeout: 2000 });
+    const add = await within(drawer).findByRole('button', { name: 'Ajouter Paul Bernard au groupe' }, { timeout: 2000 });
     let confirmRename!: () => void;
     api.updateGroup.mockImplementation((id: number, body: Record<string, unknown>) =>
       new Promise((resolve) => { confirmRename = () => resolve({ id, owner_id: 7, ...body }); }));
@@ -161,7 +161,7 @@ describe('GroupsPanel', () => {
 
   it('F20 removes a member only after the confirmation', async () => {
     const drawer = await openDrawer();
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Retirer' }));
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Retirer Odile Martin du groupe' }));
     const confirm = screen.getByRole('alertdialog', { name: 'Retirer ce membre du groupe ?' });
     expect(confirm.textContent).toContain('« Odile Martin » sera retiré du groupe « Voirie »');
     expect(api.removeUserFromGroup).not.toHaveBeenCalled();

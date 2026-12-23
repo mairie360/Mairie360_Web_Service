@@ -11,6 +11,7 @@ import { GroupCreateForm, type GroupDraft } from './components/GroupCreateForm';
 import { GroupEditForm } from './components/GroupEditForm';
 import { GroupMembers } from './components/GroupMembers';
 import { GroupMemberSearch } from './components/GroupMemberSearch';
+import { memberName } from './components/MemberIdentity';
 import { useMemberCandidates } from './use-member-candidates';
 import { useGroupMembers } from './use-group-members';
 import { ProjectsWithoutGroup } from './components/ProjectsWithoutGroup';
@@ -120,7 +121,7 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
   };
 
   const addMember = (group: AdministrationGroup, user: AdministrationUser) => void runAction(
-    "add-group-user-" + user.id, user.first_name + " " + user.last_name + " ajouté au groupe",
+    "add-group-user-" + user.id, memberName(user) + " ajouté au groupe",
     async () => {
       await administrationApi.addUserToGroup(group.id, user.id);
       if (isOpen(group)) {
@@ -216,7 +217,7 @@ export function GroupsPanel({ groups, loading, busyAction, runAction, refreshGro
         open={deletionTarget !== null}
         title={deletionTarget?.kind === "member" ? "Retirer ce membre du groupe ?" : "Supprimer le groupe ?"}
         message={deletionTarget?.kind === "member"
-          ? `« ${deletionTarget.user.first_name} ${deletionTarget.user.last_name} » sera retiré du groupe « ${deletionTarget.group.name} ». Son compte ne sera pas supprimé.`
+          ? `« ${memberName(deletionTarget.user)} » sera retiré du groupe « ${deletionTarget.group.name} ». Son compte ne sera pas supprimé.`
           : deletionTarget ? (deletionTarget.group.project_count
             ? `Le groupe « ${deletionTarget.group.name} » sera supprimé. Ses ${deletionTarget.group.project_count} projet${deletionTarget.group.project_count > 1 ? "s" : ""} perdront leur groupe et passeront dans « Projets sans groupe ».`
             : `Le groupe « ${deletionTarget.group.name} » sera supprimé. Il n’est lié à aucun projet.`) : ""}

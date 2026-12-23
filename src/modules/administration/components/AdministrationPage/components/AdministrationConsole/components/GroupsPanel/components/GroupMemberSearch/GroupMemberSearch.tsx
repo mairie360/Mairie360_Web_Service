@@ -6,7 +6,7 @@ import type { AdministrationUser } from '@/modules/administration/lib/administra
 import { ActionButton } from '@/modules/administration/components/AdministrationPage/components/ActionButton';
 import { Field } from '@/modules/administration/components/AdministrationPage/components/Field';
 import { inputClassName } from '@/modules/administration/components/AdministrationPage/controls';
-import { memberIdentity } from '../MemberIdentity';
+import { memberIdentity, memberName } from '../MemberIdentity';
 
 /** Search field and the users that can still join the group. */
 export const GroupMemberSearch = ({ search, onSearch, candidates, loading, error, busyAction, onAdd }: {
@@ -28,7 +28,7 @@ export const GroupMemberSearch = ({ search, onSearch, candidates, loading, error
             {candidates.map((user) => (
               <div key={user.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 {memberIdentity({ firstName: user.first_name, lastName: user.last_name, email: user.email })}
-                <ActionButton variant="secondary" size="s" className="shrink-0" icon={Plus} busy={busyAction === "add-group-user-" + user.id} onClick={() => onAdd(user)}>Ajouter</ActionButton>
+                <ActionButton variant="secondary" size="s" className="shrink-0" icon={Plus} busy={busyAction === "add-group-user-" + user.id} aria-label={`Ajouter ${memberName(user)} au groupe`} onClick={() => onAdd(user)}>Ajouter</ActionButton>
               </div>
             ))}
           </div>

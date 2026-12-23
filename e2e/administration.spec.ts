@@ -89,6 +89,23 @@ test.describe('administrator', () => {
     await expect(page.getByRole('row').filter({ hasText: email })).toBeVisible();
   });
 
+  test('MAIR-1513 « Ajouter » and « Retirer » of a group name the person', async ({ page }) => {
+    await page.getByRole('tab', { name: /Groupes/ }).click();
+    await page.getByRole('button', { name: /^Gérer les membres de / }).first().click();
+    const drawer = page.getByRole('dialog');
+    await drawer.getByLabel('Ajouter un utilisateur').fill(email);
+    await drawer.getByRole('button', { name: `Ajouter ${fullName} au groupe`, exact: true }).click();
+    const remove = drawer.getByRole('button', { name: `Retirer ${fullName} du groupe`, exact: true });
+    await expect(remove).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /^(Ajouter|Retirer)$/ })).toHaveCount(0);
+
+    await remove.click();
+    const confirm = page.getByRole('alertdialog', { name: 'Retirer ce membre du groupe ?' });
+    await expect(confirm).toContainText(`« ${fullName} »`);
+    await confirm.getByRole('button', { name: 'Retirer du groupe' }).click();
+    await expect(remove).toHaveCount(0);
+  });
+
   test('reads the security tab: the two-factor policy, the agents and the alerts', async ({ page }) => {
     // MAIR-1383: nothing is written, the policy of the stack stays as seeded.
     await page.getByRole('tab', { name: 'Sécurité' }).click();
