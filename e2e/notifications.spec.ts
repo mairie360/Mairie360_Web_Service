@@ -28,11 +28,13 @@ async function api(playwright: { request: { newContext: (options: object) => Pro
 
 async function ok<T>(response: import('@playwright/test').APIResponse): Promise<T> {
   expect(response.ok(), `${response.url()} ${response.status()} ${await response.text()}`).toBeTruthy();
-  return response.json() as Promise<T>;
+  // Some writes answer 2xx without a body (adding a member to a project).
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
-/** The header bell, whatever its count. */
-const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ });
+/** The header bell, whatever its count (the profile page also has a « Notifications » tile). */
+const bell = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Notifications/ });
 
 /** Opens a page without the welcome tour (the dashboard shows it to a fresh account) and waits for the shell. */
 async function openShell(page: Page, path = '/parametres') {
