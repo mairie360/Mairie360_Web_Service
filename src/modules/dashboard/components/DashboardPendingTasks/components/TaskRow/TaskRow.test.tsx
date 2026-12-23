@@ -25,6 +25,13 @@ describe('TaskRow', () => {
     expect(screen.getByText('Échéance : Demain')).toBeInTheDocument();
   });
 
+  it('MAIR-1513 says whose a task is, in the name of the row too, and nothing on the agent’s own', () => {
+    const { rerender } = render(<TaskRow onSelect={() => undefined} task={{ id: 'p:t', title: 'Commander les plants', dueLabel: 'Demain', priority: 'low', assigneeLabel: 'Assignée à Marie Dupont' }} />);
+    expect(screen.getByRole('button', { name: /Commander les plants.*Échéance : Demain.*Assignée à Marie Dupont.*Basse/ })).toBeInTheDocument();
+    rerender(<TaskRow task={{ id: 'p:t', title: 'Commander les plants', dueLabel: 'Demain', priority: 'low' }} />);
+    expect(screen.queryByText(/ssignée/)).not.toBeInTheDocument();
+  });
+
   it('MAIR-1378 centres the priority pill on the row, right of the title and its one-text deadline', () => {
     render(<TaskRow task={{ id: 'p:t', title: 'Valider le budget 2027', dueLabel: 'Aujourd’hui', priority: 'high' }} />);
     const row = screen.getByRole('button');

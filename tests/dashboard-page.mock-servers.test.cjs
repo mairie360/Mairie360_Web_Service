@@ -477,7 +477,7 @@ test('MAIR-1235 the tiles open the projects and calendar sections in place', asy
 test('project links encode the BFF identifiers', async () => {
   await renderLoadedPage(bootstrapResponse({
     projects: [{ id: 'project/42', title: 'Budget', progress: 0, status: 'review', dueDate: '2026-12-01' }],
-    tasks: [{ id: 'task & 2', title: 'Validation', dueDate: '', priority: 'high', completed: false, projectId: 'project/42' }],
+    tasks: [{ id: 'task & 2', title: 'Validation', dueDate: '', priority: 'high', completed: false, projectId: 'project/42', assignee: null }],
   }));
 
   await view.act(() => view.props('DashboardPendingTasks').onSelect(view.props('DashboardPendingTasks').tasks[0]));

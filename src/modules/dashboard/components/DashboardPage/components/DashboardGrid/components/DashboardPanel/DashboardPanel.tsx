@@ -29,7 +29,7 @@ export interface DashboardPanelProps {
  */
 export const panelMessages: Record<DashboardPanelKind, { empty: string; emptyHint: string; unavailable: string; unavailableTitle: string; unavailableHint: string }> = {
   projects: { empty: "Aucun projet récent.", emptyHint: "Les projets que vous suivez apparaîtront ici.", unavailable: "Les projets sont temporairement indisponibles.", unavailableTitle: "Projets indisponibles.", unavailableHint: "Le module Projets ne répond pas." },
-  tasks: { empty: "Aucune tâche en attente.", emptyHint: "Les tâches qui vous sont assignées apparaîtront ici.", unavailable: "Les tâches sont temporairement indisponibles.", unavailableTitle: "Tâches indisponibles.", unavailableHint: "Le module Projets ne répond pas." },
+  tasks: { empty: "Aucune tâche en attente.", emptyHint: "Les tâches à faire apparaîtront ici.", unavailable: "Les tâches sont temporairement indisponibles.", unavailableTitle: "Tâches indisponibles.", unavailableHint: "Le module Projets ne répond pas." },
   events: { empty: "Aucun événement à venir.", emptyHint: "Les prochains rendez-vous de votre agenda apparaîtront ici.", unavailable: "Les événements sont temporairement indisponibles.", unavailableTitle: "Événements indisponibles.", unavailableHint: "Le calendrier ne répond pas." },
   trainings: { empty: "Aucune formation en cours.", emptyHint: "Les formations qui vous sont proposées apparaîtront ici.", unavailable: "Les formations sont temporairement indisponibles.", unavailableTitle: "Formations indisponibles.", unavailableHint: "Le module E-learning ne répond pas." },
 };

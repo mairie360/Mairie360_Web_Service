@@ -1,3 +1,4 @@
+const { forgedSessionJwt, signedSessionJwt } = require('./support/session-key.cjs');
 const assert = require('node:assert/strict');
 const { test, beforeEach, after } = require('node:test');
 const Module = require('node:module');
@@ -90,4 +91,15 @@ test('the real server page renders confirmed HTML before effects and the fallbac
   assert.equal(calls.length,1);
   const fallback=renderToStaticMarkup(require('react').createElement(Loading));
   assert.match(fallback,/aria-busy="true"/);assert.match(fallback,/role="status"/);assert.match(fallback,/aria-hidden="true"/);
+});
+
+test('MAIR-1513 the first render names the assignee of the tasks of others, from the verified session', async () => {
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { createElement } = require('react');
+  const task = (n, assignee) => ({ id: `task-${n}`, projectId: 'project-1', title: `Tâche ${n}`, dueDate: '', priority: 'low', completed: false, assignee });
+  reply = () => Response.json({ ...bootstrap(), tasks: [task(1, { id: 'user-42', name: 'Marie Dupont' }), task(2, { id: 'user-7', name: 'Paul Roux' }), task(3, null)] });
+  const labels = async session => { access = session; return [...renderToStaticMarkup(createElement('div', null, await Home())).matchAll(/Assignée à [^<]+|Non assignée/g)].map(([label]) => label); };
+  assert.deepEqual(await labels(signedSessionJwt({ sub: '7' })), ['Assignée à Marie Dupont', 'Non assignée']);
+  // A forged session names nobody as the reader.
+  assert.deepEqual(await labels(forgedSessionJwt({ sub: '7' })), ['Assignée à Marie Dupont', 'Assignée à Paul Roux', 'Non assignée']);
 });

@@ -22,8 +22,8 @@ function bootstrapResponse(overrides = {}) {
       { id: 'project-7', title: 'Rénovation de la médiathèque', progress: 100, status: 'done', dueDate: '2026-06-30' },
     ],
     tasks: [
-      { id: 'task-2', title: 'Validation', dueDate: '2026-11-01', priority: 'high', completed: false, projectId: 'project-42' },
-      { id: 'task-5', title: 'Relecture', dueDate: '', priority: 'low', completed: false, projectId: 'project-7' },
+      { id: 'task-2', title: 'Validation', dueDate: '2026-11-01', priority: 'high', completed: false, projectId: 'project-42', assignee: null },
+      { id: 'task-5', title: 'Relecture', dueDate: '', priority: 'low', completed: false, projectId: 'project-7', assignee: null },
     ],
     events: [
       { id: 9, title: 'Conseil municipal', date: '2026-09-18', startTime: '09:00', location: 'Mairie' },

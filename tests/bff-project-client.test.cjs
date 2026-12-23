@@ -322,7 +322,7 @@ describe('écritures sur les projets', () => {
   });
 
   test('MAIR-1506 F19: the pending tasks of every project are read page by page, their due date as a day', async () => {
-    const pending = { id: 'task-87', title: 'Consulter les riverains', status: 'todo', statusLabel: 'À faire', priority: 'high', priorityLabel: 'Haute', dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true };
+    const pending = { id: 'task-87', title: 'Consulter les riverains', status: 'todo', statusLabel: 'À faire', priority: 'high', priorityLabel: 'Haute', dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true, assignee: { id: 'user-2', name: 'Paul Roux' } };
     bffProject.on('get', '/projects-tasks', { body: { tasks: [pending, { ...pending, id: 'task-3', dueDate: '' }], pagination: { page: 2, limit: 20, total: 22, hasNextPage: false } } });
 
     const page = await client.getMyTasks({ page: 2, limit: 20 });

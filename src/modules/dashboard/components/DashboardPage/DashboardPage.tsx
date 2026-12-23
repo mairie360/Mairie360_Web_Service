@@ -37,11 +37,12 @@ const TOASTS_LABEL = "Notifications du tableau de bord";
  * browser hydrates the same « Bonjour » / « Bonsoir » as the server even when its clock differs.
  * `fallbackFirstName` (the session's, read by the server page when its bootstrap read failed) keeps « Bonjour Claire »
  * while no confirmed bootstrap names the agent (MAIR-1378, artifact `erreur`).
+ * `agentId` (the signed-in agent, from the verified session): the other tasks name their assignee (MAIR-1513).
  * MAIR-1378 (artifact): the banners sit under the welcome header; a first read that failed shows one card with
  * « Réessayer » in place of the tiles, an unavailable source is retried from its own tile.
  */
-export default function DashboardPage({ initialData, renderedAt, fallbackFirstName }: { initialData?: DashboardBootstrap | null; renderedAt?: string; fallbackFirstName?: string }) {
-  const { data, view, error, loading, reload } = useDashboardData(initialData);
+export default function DashboardPage({ initialData, renderedAt, fallbackFirstName, agentId }: { initialData?: DashboardBootstrap | null; renderedAt?: string; fallbackFirstName?: string; agentId?: string }) {
+  const { data, view, error, loading, reload } = useDashboardData(initialData, agentId);
   const { logoutError } = useAppFrame();
   const userFirstName = data?.userFirstName.trim() || (data ? "" : fallbackFirstName?.trim() ?? "");
   useFrameSlot({ user: dashboardUser(data), commune: data?.communeName?.trim() || undefined, unreadMessages: dashboardUnreadCount(data) });

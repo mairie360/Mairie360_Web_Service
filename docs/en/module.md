@@ -105,7 +105,8 @@ Figma: [feature index](https://www.figma.com/design/U4LxYJ8TDpZxqB8BmpBuRh?node-
 - Tile titles stand alone (« Projets récents », « Événements à venir »): no count after them, although the bootstrap
   still carries `metrics.totalProjects` and `metrics.eventsThisMonth`. The « Voir les… » header links are underlined
   text links (3 px offset, the underline thickens on hover). « Voir les tâches » opens « Mes tâches »
-  (`/projets/mes-taches`), the pending tasks of every project (MAIR-1506 F19). The content takes the full width of the shell.
+  (`/projets/mes-taches`), the pending tasks of every project (MAIR-1506 F19). In the
+  tile, a task of someone else says whose it is after its deadline (« Assignée à Marie Dupont », « Non assignée », MAIR-1513). The content takes the full width of the shell.
 - Compact rows (MAIR-907, F1/F5): at most 3 per tile (first projects and tasks, soonest events), no background, a
   `--mairie-border` rule between rows, 10 px inset, `--mairie-surface-raised` on hover, `--mairie-accent` focus ring.
   Projects: name and status (« À faire », « En cours », « En revue », « Terminé »: the status of the BFF, MAIR-1421

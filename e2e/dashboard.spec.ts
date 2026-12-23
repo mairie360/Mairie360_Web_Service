@@ -83,6 +83,48 @@ test('MAIR-1506 F19 « Voir les tâches » lists the pending tasks across the pr
   await expect(page.getByRole('article', { name: taskName })).toBeVisible();
 });
 
+test('MAIR-1513 a manager sees whose a task is, in the tile and in « Mes tâches », and the agent only their own', async ({ page, context, baseURL, playwright }) => {
+  // Nora (e2e/seed/notifications.sql) is in the group of the project: the manager gives her its most urgent task.
+  const name = `Tâche de Nora ${stamp}`;
+  const api = await playwright.request.newContext({
+    baseURL: PROJECT_API,
+    extraHTTPHeaders: { Authorization: `Bearer ${mintAccessToken(users.manager)}`, Accept: 'application/json' },
+  });
+  const project = await api.post('/api/v1/projects/', { data: { name: `Projet de Nora ${stamp}`, description: 'Projet du parcours des tâches assignées.', group_id: 1 } });
+  expect(project.ok(), await project.text()).toBeTruthy();
+  const { project_id: projectId } = await project.json();
+  const member = await api.post(`/api/v1/projects/${projectId}/users/`, { data: { user_id: Number(users.notified.id) } });
+  expect(member.ok(), await member.text()).toBeTruthy();
+  const task = await api.post(`/api/v1/projects/${projectId}/tasks/`, {
+    data: { name, assigned_to: Number(users.notified.id), due_date: new Date(Date.now() + 3600 * 1000).toISOString(), fields: [] },
+  });
+  expect(task.ok(), await task.text()).toBeTruthy();
+  await api.dispose();
+
+  await signInAs(context, baseURL!, users.manager);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: new RegExp(`${name}.*Assignée à Nora Cloche`) })).toBeVisible();
+  // The manager's own task says nothing more.
+  await expect(page.getByRole('button', { name: new RegExp(taskName) })).not.toContainText('Assignée à');
+
+  await page.getByRole('link', { name: 'Voir les tâches' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Assignée à' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: name }).getByRole('cell', { name: 'Nora Cloche', exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: taskName }).getByRole('cell', { name: 'Vous', exact: true })).toBeVisible();
+  // On a phone the table scrolls in its container, not the page.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Nora only gets her own tasks: no column that would read « Vous » on every row.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await context.clearCookies();
+  await signInAs(context, baseURL!, users.notified);
+  await page.goto('/projets/mes-taches');
+  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Assignée à' })).toHaveCount(0);
+});
+
 test('MAIR-1255 the tile headers show the titles alone, without counters', async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, users.manager);
   await page.goto('/');

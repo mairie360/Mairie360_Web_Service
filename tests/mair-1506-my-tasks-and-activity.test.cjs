@@ -22,7 +22,7 @@ const harness = createFrontHarness();
 const { bffProject } = harness;
 const task = (overrides = {}) => ({
   id: 'task-87', title: 'Consulter les riverains', status: 'in-progress', statusLabel: 'En cours', statusName: 'En cours', priority: 'high', priorityLabel: 'Haute',
-  dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true, ...overrides,
+  dueDate: '2026-10-15T00:00:00Z', projectId: 'project-12', projectName: 'Place du marché', assignedToMe: true, assignee: { id: 'user-2', name: 'Paul Roux' }, ...overrides,
 });
 const answer = (tasks, pagination = {}) => ({ tasks, pagination: { page: 1, limit: 20, total: tasks.length, hasNextPage: false, ...pagination } });
 const reads = () => bffProject.calls('/projects-tasks', 'get').map((call) => call.url.search);
@@ -60,8 +60,8 @@ test('MAIR-1506 F19 the page of the address is the one read, an unusable one is 
 test('MAIR-1506 F19 an unavailable BFF is an error with a retry, never an empty list', async () => {
   bffProject.on('get', '/projects-tasks', { status: 503, body: f.apiError('UNAVAILABLE', 'Service unavailable'), outOfContract: true });
   await open();
-  await view.waitFor((html) => html.includes('Impossible de charger vos tâches'));
-  assert.match(view.text(), /Vos tâches ne peuvent pas être affichées pour le moment/);
+  await view.waitFor((html) => html.includes('Impossible de charger les tâches'));
+  assert.match(view.text(), /Les tâches ne peuvent pas être affichées pour le moment/);
   assert.doesNotMatch(view.text(), /Aucune tâche en attente|Service unavailable/);
   bffProject.on('get', '/projects-tasks', { body: answer([]) });
   await view.click((_props, text, tag) => tag === 'button' && text === 'Réessayer');
@@ -74,7 +74,7 @@ test('MAIR-1506 F19 the page belongs to the projects section, inside the shell, 
   assert.equal(metadata.title, 'Mes tâches');
   const html = renderToStaticMarkup(React.createElement(Loading));
   assert.match(html, /aria-busy="true"/);
-  assert.match(html, /Chargement de vos tâches…/);
+  assert.match(html, /Chargement des tâches…/);
   assert.equal(taskHref({ projectId: 'a&b', id: 'c d' }), '/projets?project=a%26b&task=c+d');
 });
 

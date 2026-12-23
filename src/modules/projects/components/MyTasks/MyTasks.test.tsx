@@ -38,6 +38,19 @@ describe('MyTasks', () => {
     expect(screen.getByRole('link', { name: 'Voir les projets' }).getAttribute('href')).toBe('/projets');
   });
 
+  it('MAIR-1513 its texts are true for a manager, who also sees the tasks of others', async () => {
+    getMyTasks.mockResolvedValueOnce(answer([]));
+    getMyTasks.mockRejectedValue(new Error('panne'));
+    const { container, unmount } = render(<MyTasks initialSearch="" />);
+    await screen.findByText('Les tâches à faire apparaîtront ici.');
+    expect(screen.getByText('Les tâches en attente, de l’échéance la plus proche à la plus lointaine.')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/vos (tâches|projets)/i);
+    unmount();
+    const failed = render(<MyTasks initialSearch="" />);
+    await screen.findByRole('button', { name: /Réessayer/ });
+    expect(failed.container.textContent).not.toMatch(/vos (tâches|projets)/i);
+  });
+
   it('MAIR-1506 F19 says there is no task', async () => {
     getMyTasks.mockResolvedValue(answer([]));
     render(<MyTasks initialSearch="" />);
@@ -57,7 +70,7 @@ describe('MyTasks', () => {
     getMyTasks.mockRejectedValueOnce(new Error('panne'));
     getMyTasks.mockResolvedValue(answer([task(1)]));
     render(<MyTasks initialSearch="" />);
-    expect(await screen.findByRole('heading', { level: 2, name: 'Impossible de charger vos tâches' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Impossible de charger les tâches' })).toBeTruthy();
     expect(screen.queryByText('Aucune tâche en attente')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
     expect(await screen.findByRole('link', { name: 'Tâche 1' })).toBeTruthy();

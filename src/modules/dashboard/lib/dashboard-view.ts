@@ -1,14 +1,15 @@
 import { getInstanceTimeZone } from '@mairie360/lib-components/shared';
 import type { ComponentProps } from 'react';
 import type { DashboardModule } from '../components/DashboardModule';
-import type { DashboardBootstrap } from '@mairie360/bff-mairie360-openapi/model';
+import type { DashboardBootstrap as PublishedBootstrap, TaskAssignee } from '@mairie360/bff-mairie360-openapi/model';
+import type { WithAssignee } from '@/lib/task-assignee';
 import type { DashboardProjectStatus } from '../components/dashboard-types';
 
 // Passage de la réponse /dashboard/bootstrap (contrat BFF_Dashboard) aux props de DashboardModule.
 // Fonctions pures, sans DOM : testées dans tests/dashboard-view.test.cjs.
 
 // Type du contrat publié (paquet @mairie360/bff-mairie360-openapi épinglé en X.X.X).
-export type { DashboardBootstrap };
+export type DashboardBootstrap = Omit<PublishedBootstrap, 'tasks'> & { tasks: WithAssignee<PublishedBootstrap['tasks'][number]>[] };
 type ModuleProps = ComponentProps<typeof DashboardModule>;
 
 // BFF Calendar accepte YYYY-MM-DD ou DD-MM-YYYY, que BFF_Dashboard relaie tels quels.
@@ -99,7 +100,16 @@ function dashboardProjectStatus(status: string): DashboardProjectStatus {
   return status as DashboardProjectStatus;
 }
 
-export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null = new Date()) {
+/**
+ * MAIR-1513: who a task of the tile is assigned to, for an Admin, a Maire or a Responsable, who also see the tasks of
+ * others. Nothing on the agent's own tasks, nor when the BFF does not send the assignee yet.
+ */
+function taskAssigneeLabel(assignee: TaskAssignee | null | undefined, agentId?: string): { assigneeLabel?: string } {
+  if (assignee === null) return { assigneeLabel: 'Non assignée' };
+  return assignee && assignee.id !== agentId ? { assigneeLabel: `Assignée à ${assignee.name}` } : {};
+}
+
+export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null = new Date(), agentId?: string) {
   const events = data.events.flatMap((event) => {
     const date = isoDate(event.date);
     const time = event.startTime ?? '00:00';
@@ -135,6 +145,7 @@ export function toDashboardModuleData(data: DashboardBootstrap, now: Date | null
       title: task.title,
       dueLabel: task.dueDate.trim() ? formatTaskDue(task.dueDate, now) : 'Sans échéance',
       priority: task.priority,
+      ...taskAssigneeLabel(task.assignee, agentId),
     })),
     events: upcoming,
     // MAIR-1110: the BFF orders them (unfinished first) and caps them at 3.

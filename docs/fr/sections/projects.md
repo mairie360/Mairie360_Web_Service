@@ -48,7 +48,8 @@ affiche « Ce projet est clôturé : il est en lecture seule. Rouvrez-le pour le
 `/projets/mes-taches`, ouverte par « Voir les tâches » du tableau de bord : les tâches en attente de tous les projets, de
 l’échéance la plus proche à la plus lointaine, lues par `GET /projects-tasks` (20 par page, `?page=`). Même périmètre que
 la tuile du tableau de bord, décidé par le BFF : toutes les tâches des projets visibles pour Admin, Maire et Responsable
-(les leurs portent « Assignée à vous » quand la page liste aussi celles d’autres agents), les siennes pour les autres. Chaque ligne montre le projet, l’état, la priorité
+(« Assignée à » nomme alors l’agent, « Vous » pour le lecteur, « Non assignée » pour personne ; la colonne n’apparaît que
+si une tâche de la page n’est pas la sienne, MAIR-1513), les siennes pour les autres. Chaque ligne montre le projet, l’état, la priorité
 et l’échéance (« En retard » si elle est passée) et son titre ouvre `/projets?project=…&task=…`. Le chargement, l’absence
 de tâche et la lecture refusée (« Réessayer ») sont trois états distincts. Aucune maquette n’est encore validée pour
 cette page : son emplacement attend la revue de design.

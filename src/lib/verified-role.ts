@@ -10,3 +10,12 @@ export async function verifiedDisplayRole(token: string | undefined): Promise<Di
   const claims = await verifySessionJwt(token, process.env.JWT_PUBLIC_KEY);
   return (claims && normalizeDisplayRole(claims.role)) ?? 'Guest';
 }
+
+/**
+ * MAIR-1513: the public id of the signed-in agent (« user-42 »), as the BFF writes the assignee of a task, from the same
+ * verified claims; `undefined` without a valid session. It only tells the agent's own tasks from those of others.
+ */
+export async function verifiedAgentId(token: string | undefined): Promise<string | undefined> {
+  const claims = await verifySessionJwt(token, process.env.JWT_PUBLIC_KEY);
+  return claims?.sub ? `user-${claims.sub}` : undefined;
+}

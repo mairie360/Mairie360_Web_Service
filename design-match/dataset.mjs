@@ -33,10 +33,10 @@ const dashboard = {
     { id: 'p-4', title: 'Festival d’été 2027', progress: 0, status: 'todo', dueDate: '2027-06-01T00:00:00.000Z' },
   ],
   tasks: [
-    { id: 't-1', title: 'Valider le budget 2027', dueDate: '2026-12-07T17:00:00.000Z', priority: 'high', completed: false, projectId: 'p-1' },
-    { id: 't-2', title: 'Répondre à la préfecture', dueDate: '2026-12-08T17:00:00.000Z', priority: 'high', completed: false, projectId: 'p-2' },
-    { id: 't-3', title: 'Préparer le conseil municipal', dueDate: '2026-12-10T17:00:00.000Z', priority: 'medium', completed: false, projectId: 'p-1' },
-    { id: 't-4', title: 'Mettre à jour le site web', dueDate: '2026-12-11T17:00:00.000Z', priority: 'low', completed: false, projectId: 'p-3' },
+    { id: 't-1', title: 'Valider le budget 2027', dueDate: '2026-12-07T17:00:00.000Z', priority: 'high', completed: false, projectId: 'p-1', assignee: { id: 'user-1', name: 'Claire Martin' } },
+    { id: 't-2', title: 'Répondre à la préfecture', dueDate: '2026-12-08T17:00:00.000Z', priority: 'high', completed: false, projectId: 'p-2', assignee: { id: 'user-1', name: 'Claire Martin' } },
+    { id: 't-3', title: 'Préparer le conseil municipal', dueDate: '2026-12-10T17:00:00.000Z', priority: 'medium', completed: false, projectId: 'p-1', assignee: { id: 'user-1', name: 'Claire Martin' } },
+    { id: 't-4', title: 'Mettre à jour le site web', dueDate: '2026-12-11T17:00:00.000Z', priority: 'low', completed: false, projectId: 'p-3', assignee: { id: 'user-1', name: 'Claire Martin' } },
   ],
   trainings: [
     { id: 'c-1', title: 'Accueil du public en situation de handicap', status: 'in-progress', completedModules: 3, totalModules: 5, progress: 60, dueDate: '2026-11-30' },

@@ -27,7 +27,8 @@
           "dueDate": "2026-11-01",
           "priority": "high",
           "completed": false,
-          "projectId": "project-42"
+          "projectId": "project-42",
+          "assignee": null
         },
         {
           "id": "task-5",
@@ -35,7 +36,8 @@
           "dueDate": "",
           "priority": "low",
           "completed": false,
-          "projectId": "project-7"
+          "projectId": "project-7",
+          "assignee": null
         }
       ],
       "events": [

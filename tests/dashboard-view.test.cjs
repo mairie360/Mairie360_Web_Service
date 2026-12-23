@@ -30,8 +30,8 @@ describe('toDashboardModuleData', () => {
         { id: 'project-7', name: 'Rénovation de la médiathèque', progress: 100, status: 'completed', dueDate: '30 juin 2026' },
       ],
       tasks: [
-        { id: 'project-42:task-2', title: 'Validation', dueLabel: '1 nov. 2026', priority: 'high' },
-        { id: 'project-7:task-5', title: 'Relecture', dueLabel: 'Sans échéance', priority: 'low' },
+        { id: 'project-42:task-2', title: 'Validation', dueLabel: '1 nov. 2026', priority: 'high', assigneeLabel: 'Non assignée' },
+        { id: 'project-7:task-5', title: 'Relecture', dueLabel: 'Sans échéance', priority: 'low', assigneeLabel: 'Non assignée' },
       ],
       events: [
         { id: '9', title: 'Conseil municipal', location: 'Mairie', startsAt: '2026-09-18T09:00:00' },
@@ -81,7 +81,7 @@ describe('toDashboardModuleData', () => {
       { id: 'p2', title: 'Blanc', progress: 0, status: 'todo', dueDate: '  ' },
       { id: 'p3', title: 'Datée', progress: 0, status: 'todo', dueDate: '2026-12-31' },
     ];
-    const tasks = [{ id: 't1', title: 'Sans date', dueDate: '', priority: 'low', completed: false, projectId: 'p1' }];
+    const tasks = [{ id: 't1', title: 'Sans date', dueDate: '', priority: 'low', completed: false, projectId: 'p1', assignee: null }];
     const view = toDashboardModuleData(valid({ projects, tasks }), new Date('2026-12-01T10:00:00Z'));
     assert.deepEqual(view.projects.map((project) => [project.status, project.dueDate]), [['todo', 'Sans échéance'], ['todo', 'Sans échéance'], ['todo', '31 déc. 2026']]);
     assert.equal(view.tasks[0].dueLabel, 'Sans échéance');
@@ -191,7 +191,7 @@ describe('formatDueDate', () => {
   });
 
   test('a blank task due date is shown as having no deadline', () => {
-    const tasks = [{ id: 't', title: 'Sans date', dueDate: '  ', priority: 'medium', completed: false, projectId: 'p' }];
+    const tasks = [{ id: 't', title: 'Sans date', dueDate: '  ', priority: 'medium', completed: false, projectId: 'p', assignee: null }];
     assert.equal(toDashboardModuleData(valid({ tasks })).tasks[0].dueLabel, 'Sans échéance');
   });
 });
@@ -229,7 +229,7 @@ test('unusable event values are distinguished from a confirmed empty event colle
 
 test('MAIR-907: a tile shows the first 3 projects and tasks and the 3 soonest events', () => {
   const projects = Array.from({ length: 6 }, (_, index) => ({ id: `project-${index}`, title: `P${index}`, progress: 10, status: 'todo', dueDate: '2026-01-01' }));
-  const tasks = Array.from({ length: 8 }, (_, index) => ({ id: `task-${index}`, title: `T${index}`, dueDate: '', priority: 'low', completed: false, projectId: 'p' }));
+  const tasks = Array.from({ length: 8 }, (_, index) => ({ id: `task-${index}`, title: `T${index}`, dueDate: '', priority: 'low', completed: false, projectId: 'p', assignee: null }));
   const events = ['2026-10-09', '2026-10-05', '2026-10-07', '2026-10-06', '2026-10-08'].map((date, index) => ({ id: index, title: date, date, startTime: '09:00' }));
   const view = toDashboardModuleData(valid({ projects, tasks, events }));
   assert.deepEqual(view.projects.map((project) => project.name), ['P0', 'P1', 'P2']);
@@ -256,7 +256,7 @@ describe('MAIR-1255 relative task deadlines', () => {
   });
   test('keeps the absolute date without a clock, so the server render and the hydration agree', () => {
     assert.equal(formatTaskDue('2026-11-29', null), formatDueDate('2026-11-29'));
-    const view = toDashboardModuleData(valid({ tasks: [{ id: 't1', projectId: 'p', title: 'Valider', dueDate: '2026-11-28', priority: 'high', completed: false }] }), null);
+    const view = toDashboardModuleData(valid({ tasks: [{ id: 't1', projectId: 'p', title: 'Valider', dueDate: '2026-11-28', priority: 'high', completed: false, assignee: null }] }), null);
     assert.equal(view.tasks[0].dueLabel, formatDueDate('2026-11-28'));
   });
   test('shows an unreadable value as is', () => {
@@ -265,9 +265,20 @@ describe('MAIR-1255 relative task deadlines', () => {
   });
   test('the tasks tile uses the relative label, « Sans échéance » without a deadline', () => {
     const view = toDashboardModuleData(valid({ tasks: [
-      { id: 't1', projectId: 'p', title: 'Valider le budget', dueDate: '2026-11-28', priority: 'high', completed: false },
-      { id: 't2', projectId: 'p', title: 'Relire', dueDate: '', priority: 'low', completed: false },
+      { id: 't1', projectId: 'p', title: 'Valider le budget', dueDate: '2026-11-28', priority: 'high', completed: false, assignee: null },
+      { id: 't2', projectId: 'p', title: 'Relire', dueDate: '', priority: 'low', completed: false, assignee: null },
     ] }), now);
     assert.deepEqual(view.tasks.map((task) => task.dueLabel), ['Aujourd’hui', 'Sans échéance']);
   });
+});
+
+test('MAIR-1513 a task of someone else names its assignee, the agent’s own does not', () => {
+  const data = bootstrapResponse();
+  const [first] = data.tasks;
+  const labels = (assignees, agentId) => toDashboardModuleData({ ...data, tasks: assignees.map((assignee, index) => ({ ...first, id: `task-${index}`, assignee })) }, null, agentId).tasks.map((task) => task.assigneeLabel);
+  const marie = { id: 'user-42', name: 'Marie Dupont' };
+  // Same name, another agent: the id decides.
+  assert.deepEqual(labels([marie, { id: 'user-7', name: 'Marie Dupont' }, null], 'user-7'), ['Assignée à Marie Dupont', undefined, 'Non assignée']);
+  // Without a verified session the name is still true; a BFF that sends no assignee is not « nobody ».
+  assert.deepEqual(labels([marie, undefined], undefined), ['Assignée à Marie Dupont', undefined]);
 });

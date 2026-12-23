@@ -1,4 +1,4 @@
-import type { DashboardBootstrap } from '@mairie360/bff-mairie360-openapi/model';
+import type { DashboardBootstrap } from './dashboard-view';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -7,6 +7,9 @@ const isSourceState = (source: unknown) => source === "available" || source === 
 const isOptionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
 const isCount = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value >= 0;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** MAIR-1513: `{ id, name }`, null for nobody, absent from an older BFF. */
+const isOptionalAssignee = (value: unknown) => value === undefined || value === null ||
+  (isRecord(value) && typeof value.id === "string" && typeof value.name === "string");
 /** A real calendar day (`YYYY-MM-DD`): `2026-11-99` or `2026-02-30` are not. */
 const isCalendarDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !DAY.test(value)) return false;
@@ -76,7 +79,7 @@ export function isUsableBootstrap(value: unknown): value is DashboardBootstrap {
     ["todo", "in-progress", "review", "on-hold", "done"].some(status => project.status === status)) &&
     value.tasks.every(task => isRecord(task) &&
       ["id", "projectId", "title", "dueDate"].every(key => typeof task[key] === "string") &&
-      ["low", "medium", "high"].some(priority => task.priority === priority)) &&
+      ["low", "medium", "high"].some(priority => task.priority === priority) && isOptionalAssignee(task.assignee)) &&
     value.events.every(event => isRecord(event) &&
       (typeof event.id === "string" || (typeof event.id === "number" && Number.isFinite(event.id))) &&
       typeof event.title === "string" && typeof event.date === "string" &&
@@ -119,7 +122,9 @@ export function selectDashboardBootstrap(value: unknown): DashboardBootstrap | n
     unreadMessages: complete.unreadMessages,
     onboardingCompleted: complete.onboardingCompleted,
     projects: value.projects.map(({ id, title, progress, status, dueDate }) => ({ id, title, progress, status, dueDate })),
-    tasks: value.tasks.map(({ id, projectId, title, dueDate, priority, completed }) => ({ id, projectId, title, dueDate, priority, completed })),
+    tasks: value.tasks.map(({ id, projectId, title, dueDate, priority, completed, assignee }) => ({ id, projectId, title, dueDate, priority, completed,
+      // An older BFF sends none: kept absent, never read as « nobody ».
+      ...(assignee === undefined ? {} : { assignee: assignee && { id: assignee.id, name: assignee.name } }) })),
     events: value.events.map(({ id, title, date, startTime, location }) => ({ id, title, date,
       ...(startTime === undefined ? {} : { startTime }), ...(location === undefined ? {} : { location }) })),
     metrics: { totalProjects: value.metrics.totalProjects, ...monthMetrics(value.metrics) },

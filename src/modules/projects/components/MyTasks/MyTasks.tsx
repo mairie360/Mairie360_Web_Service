@@ -34,16 +34,16 @@ export function MyTasks({ initialSearch }: { initialSearch?: string }) {
     <section className="w-full space-y-6 p-6" aria-busy={waiting || undefined}>
       <PageHeader
         title="Mes tâches"
-        subtitle="Les tâches en attente de tous vos projets, de l’échéance la plus proche à la plus lointaine."
+        subtitle="Les tâches en attente, de l’échéance la plus proche à la plus lointaine."
         actions={<LinkButton href="/projets" label="Voir les projets" />}
       />
       <p role="status" className="sr-only">{announcement}</p>
       {logoutError && <ErrorAlert role="alert" title={logoutError} />}
       <div className="overflow-hidden rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)]">
         {error ? (
-          <DataState state="error" titleAs="h2" title="Impossible de charger vos tâches" description={error} onRetry={retry} />
+          <DataState state="error" titleAs="h2" title="Impossible de charger les tâches" description={error} onRetry={retry} />
         ) : !waiting && tasks.length === 0 ? (
-          <DataState state="empty" titleAs="h2" title="Aucune tâche en attente" description="Les tâches à faire de vos projets apparaîtront ici." />
+          <DataState state="empty" titleAs="h2" title="Aucune tâche en attente" description="Les tâches à faire apparaîtront ici." />
         ) : (
           <MyTasksTable tasks={tasks} loading={waiting} />
         )}
