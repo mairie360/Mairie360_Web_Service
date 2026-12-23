@@ -161,9 +161,16 @@ export function buildStats(
 function startedOccurrences(events: CalendarEventItem[], today: Date, isOver: (event: CalendarEventItem, lastDay: Date) => boolean) {
   return events.flatMap((event) => {
     const span = getEventSpanInDays(event);
-    // One still running started at most `span` days ago.
-    return span === 0 ? [] : occurrencesBetween([event], addDays(today, -span), addDays(today, -1))
-      .filter(({ date }) => !isOver(event, addDays(date, span)));
+    const running = (date: Date) => date.getTime() < today.getTime() && !isOver(event, addDays(date, span))
+      && !isOccurrenceOutsideWindow(event.occurrenceWindow, date, span);
+    const first = parseDateInput(event.date);
+    const occurrences = running(first) ? [{ event, date: first }] : [];
+    if (!event.recurrence || event.recurrence.frequency === "none") return occurrences;
+    // Another one still running started at most `span` days ago, after the first.
+    for (let date = addDays(today, -Math.min(span, getDayDiff(today, first) - 1)); date.getTime() < today.getTime(); date = addDays(date, 1)) {
+      if (isRecurringOccurrenceStart(event, date) && running(date)) occurrences.push({ event, date });
+    }
+    return occurrences;
   }).sort((first, second) => first.date.getTime() - second.date.getTime() || byStartTime(first, second));
 }
 

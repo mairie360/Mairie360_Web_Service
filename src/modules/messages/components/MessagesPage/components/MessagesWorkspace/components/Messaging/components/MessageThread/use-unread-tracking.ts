@@ -84,6 +84,8 @@ export function useUnreadTracking(
 
   const readKey = conversationKey && unreadKey !== '' ? `${conversationKey}:${unreadKey}` : null;
   const sendRead = React.useCallback(() => {
+    // The unread messages changed before the read asked for this thread was sent: it is still to do.
+    if (readKey && wantedRead.current?.startsWith(`${conversationKey}:`) && readFor.current !== wantedRead.current) wantedRead.current = readKey;
     if (!readKey || wantedRead.current !== readKey || readFor.current === readKey || !onReadRef.current) return;
     // Scrolled away since the read was asked: reaching the end again asks for it.
     if (!measure().bottom) { wantedRead.current = null; return; }
@@ -93,10 +95,11 @@ export function useUnreadTracking(
     void Promise.resolve(onReadRef.current()).then((result) => {
       if (result !== 'dropped' || readAttempt.current !== attempt) return;
       readFor.current = null;
-      // The latest one: it sends nothing once another thread is open or the unread messages have changed.
+      // The latest one: it sends nothing once another thread is open.
+      clearTimeout(readRetry.current);
       readRetry.current = setTimeout(() => sendReadRef.current(), READ_RETRY_MS);
     });
-  }, [readKey, measure]);
+  }, [conversationKey, readKey, measure]);
   React.useLayoutEffect(() => { sendReadRef.current = sendRead; }, [sendRead]);
   const markRead = React.useCallback(() => {
     wantedRead.current = readKey;

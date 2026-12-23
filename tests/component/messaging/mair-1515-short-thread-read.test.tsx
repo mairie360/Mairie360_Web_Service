@@ -108,6 +108,27 @@ describe('MAIR-1515 the outcome of a read', () => {
     expect(read).toHaveBeenCalledTimes(3);
   });
 
+  it('one that was not sent is still to do when the unread count changes', async () => {
+    const unread = (count: number) => [conversations[0], { ...conversations[1], unreadCount: count }];
+    const read = vi.fn<() => 'dropped' | undefined>().mockReturnValueOnce('dropped').mockReturnValue(undefined);
+    const { rerender } = render(thread({ conversations: unread(2), activeConversationId: 'chat-b', onReadVisibleMessages: read }));
+    await wait();
+    expect(read).toHaveBeenCalledTimes(1);
+    rerender(thread({ conversations: unread(1), activeConversationId: 'chat-b', onReadVisibleMessages: read }));
+    await wait(60_000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('one that was sent is not asked again when the unread count changes', async () => {
+    const unread = (count: number) => [conversations[0], { ...conversations[1], unreadCount: count }];
+    const read = vi.fn(async () => false);
+    const { rerender } = render(thread({ conversations: unread(2), activeConversationId: 'chat-b', onReadVisibleMessages: read }));
+    await wait();
+    rerender(thread({ conversations: unread(1), activeConversationId: 'chat-b', onReadVisibleMessages: read }));
+    await wait(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it('one that the server refused is not repeated', async () => {
     const read = vi.fn(async () => false);
     const { rerender } = render(thread({ activeConversationId: 'chat-b', onReadVisibleMessages: read }));

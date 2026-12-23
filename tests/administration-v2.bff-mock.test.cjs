@@ -455,6 +455,56 @@ test('MAIR-1515 the number of a former search is never shown while the new one i
   assert.equal(pending.length, 1);
 });
 
+test('MAIR-1515 a count read before a confirmed deletion is dropped and read again', async t => {
+  const pending = [];
+  let deleted = false, releaseList;
+  const held = new Promise(resolve => { releaseList = resolve; });
+  const one = total => ({ body: { users: [bob], page: 1, page_size: 1, total, total_pages: 1 } });
+  const dom = await administrationDom(t, { configure: seed(bff => bff
+    .on('get', '/admin/users', request => {
+      const query = new URLSearchParams(request.url.search), search = query.get('search');
+      if (query.get('account_status') === 'active') return one(search ? 1 : 2);
+      if (query.get('page_size') === '1') return new Promise(resolve => { pending.push(total => resolve(one(total))); });
+      // The list read again after the deletion is held: the late count arrives in between.
+      if (deleted) return held.then(() => ({ body: page([]) }));
+      return { body: page(search ? [bob] : [admin, bob, carla]) };
+    })
+    .on('get', '/search', { body: { groups: [], unavailable: [] } })
+    .on('delete', '/admin/users/{userId}', () => { deleted = true; return { status: 204 }; })), expected: 'Bob Martin' });
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  await filterByRole(dom, 'Stagiaire');
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => pending.length === 1 && !dom.document.querySelector('tbody').textContent.includes('Carla'));
+  const listed = listReads(dom).length;
+  await dom.click(dom.button('Supprimer Bob Martin'));
+  await dom.click(within(dom, '[role="alertdialog"]', 'Supprimer'));
+  await dom.waitFor(() => deleted && listReads(dom).length > listed);
+  pending[0](9);
+  await require('react').act(async () => new Promise(resolve => setTimeout(resolve, 200)));
+  assert.equal(usersCounter(dom), 'Utilisateurs——actifs', 'the count of before the deletion is dropped');
+  assert.equal(pending.length, 2, 'and read again');
+  pending[1](1);
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs11actifs');
+  releaseList();
+  await dom.waitFor(() => !dom.document.querySelector('tbody')?.textContent.includes('Bob Martin'));
+  assert.equal(usersCounter(dom), 'Utilisateurs11actifs');
+});
+
+test('MAIR-1515 the active accounts of the former search are never shown beside the new total', async t => {
+  const dom = await administrationDom(t, { configure: countedUsers(), expected: 'Bob Martin' });
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  await filterByRole(dom, 'Stagiaire');
+  // Every text the counter goes through, even for one render.
+  const texts = [];
+  const observer = new dom.window.MutationObserver(records => { for (const record of records) texts.push(record.oldValue); });
+  observer.observe(counter(dom, 'Utilisateurs'), { subtree: true, characterData: true, characterDataOldValue: true });
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs11actifs');
+  observer.disconnect();
+  assert.ok(texts.length > 0);
+  assert.equal(texts.filter(text => /^2\b/.test(text)).length, 1, `« 2 » leaves once and does not come back: ${texts}`);
+});
+
 test('MAIR-1515 removing the filter before the new search is counted does not bring the former number back', async t => {
   const answers = [];
   const hold = body => new Promise(resolve => { answers.push(() => resolve({ body })); });

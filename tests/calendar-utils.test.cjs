@@ -151,6 +151,19 @@ describe('MAIR-1515: « À venir » keeps an event until it is over', () => {
     assert.deepEqual(list([{ ...series, recurrence: { ...series.recurrence, endsOn: '2026-12-22' } }]), [['series', '12-22']], 'its last occurrence too');
   });
 
+  test('a series longer than its interval lists each running occurrence once, its first one included', () => {
+    const series = { id: 's', date: '2026-12-21', endDate: '2026-12-24', ...hours, recurrence: { frequency: 'daily', interval: 1 } };
+    assert.deepEqual(list([series], 4), [['s', '12-21'], ['s', '12-22'], ['s', '12-23'], ['s', '12-24']]);
+    assert.deepEqual(list([{ ...series, occurrenceWindow: { from: '2026-12-25' } }], 1), [['s', '12-22']], 'within the date filter');
+  });
+
+  test('an event of ten years is found without walking through its days', () => {
+    const long = { id: 'decade', date: '2020-01-01', endDate: '2030-01-01', ...hours };
+    const started = performance.now();
+    assert.deepEqual(list(Array.from({ length: 20 }, () => long)), [['decade', '1-1'], ['decade', '1-1'], ['decade', '1-1']]);
+    assert.ok(performance.now() - started < 2_000);
+  });
+
   test('at most the asked number is listed', () => {
     const running = ['a', 'b', 'c', 'd'].map((id, index) => ({ id, date: `2026-12-1${index}`, endDate: '2026-12-30', ...hours }));
     assert.deepEqual(list(running).map(([id]) => id), ['a', 'b', 'c']);

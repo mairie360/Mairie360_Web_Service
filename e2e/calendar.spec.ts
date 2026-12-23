@@ -366,9 +366,12 @@ test('MAIR-1513: the link of a deleted event says so, visibly and to screen read
 test('MAIR-1515: « À venir » lists an event started yesterday until it is over', async ({ page, context, baseURL, request }) => {
   const name = `Salon en cours ${stamp}`;
   const headers = { Cookie: cookieHeader(users.manager), Accept: 'application/json' };
-  const parisDay = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(Date.now() + days * 864e5);
+  // The day before is counted on the calendar: 24 hours earlier is still today on the evening the clocks go back.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  const dayBefore = new Date(`${today}T00:00:00Z`);
+  dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
   const created = await request.post('/calendar/events', {
-    headers, data: { title: name, date: parisDay(-1), endDate: parisDay(0), startTime: '09:00', endTime: '23:59', category: 'activity', assigneeIds: [`user-${users.member.id}`], visibility: 'public' },
+    headers, data: { title: name, date: dayBefore.toISOString().slice(0, 10), endDate: today, startTime: '09:00', endTime: '23:59', category: 'activity', assigneeIds: [`user-${users.member.id}`], visibility: 'public' },
   });
   expect(created.status(), await created.text()).toBe(201);
   const id = String((await created.json()).id);
@@ -381,7 +384,7 @@ test('MAIR-1515: « À venir » lists an event started yesterday until it is ove
   await page.goto(`/calendrier?date=${isoDay(3)}`);
   await expect(entry).toBeVisible();
   // Its own first day, as on the dashboard.
-  await expect(entry).toContainText(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }).format(Date.now() - 864e5));
+  await expect(entry).toContainText(new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(dayBefore));
   await entry.click();
   await expect(page.getByRole('dialog', { name })).toBeVisible();
   expect((await request.delete(`/calendar/events/${id}`, { headers })).status()).toBe(204);

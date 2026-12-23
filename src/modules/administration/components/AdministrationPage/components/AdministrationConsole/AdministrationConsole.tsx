@@ -48,17 +48,24 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
   const outdated = counted.search !== listSearch;
   const uncounted = outdated && Boolean(listQuery.status || listQuery.roleId);
   const usersTotal = outdated ? null : counted.total;
-  const setUsersTotal = useCallback((total: number | null, search = "") => setCounted((current) => {
-    const next = total === null ? { total: null, search: current.search } : { total, search };
-    // The same count read again keeps its object: no second « N actifs » read for an unchanged total.
-    return next.total === current.total && next.search === current.search ? current : next;
-  }), []);
+  // Bumped by a confirmed write (`null`): a count read before it is dropped and read again.
+  const [countRevision, setCountRevision] = useState(0);
+  const setUsersTotal = useCallback((total: number | null, search = "") => {
+    if (total === null) setCountRevision((value) => value + 1);
+    setCounted((current) => {
+      const next = total === null ? { total: null, search: current.search } : { total, search };
+      // The same count read again keeps its object: no second « N actifs » read for an unchanged total.
+      return next.total === current.total && next.search === current.search ? current : next;
+    });
+  }, []);
   const [usersRefresh, setUsersRefresh] = useState(0);
   // Bumped after a users action that may change the active accounts: the « N actifs » read is done again.
   const [activeRevision, setActiveRevision] = useState(0);
   // « N actifs » under the users counter: the total of the active accounts of the same search, read with the same list
   // operation (one row) each time the counted total is known again; « — » until then. The server render's read is kept.
-  const [activeUsers, setActiveUsers] = useState<number | null>(initialCounted.total === null ? null : initial?.activeUsers ?? null);
+  // Kept with its search: it is never shown beside the total of another one.
+  const [activeCount, setActiveCount] = useState({ total: initialCounted.total === null ? null : initial?.activeUsers ?? null, search: initialCounted.search });
+  const activeUsers = activeCount.search === listSearch ? activeCount.total : null;
   // The server render's read covers the first (total, search, refresh) key: keyed rather than a one-shot flag, so the
   // StrictMode effect replay of that same key does not read again from the browser.
   const seededActiveKey = useRef<string | null>(typeof initial?.activeUsers === "number" && initialCounted.total !== null
@@ -67,10 +74,10 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
     const key = JSON.stringify([counted.total, counted.search, usersRefresh, activeRevision]);
     if (seededActiveKey.current === key) return;
     seededActiveKey.current = null;
-    setActiveUsers(null);
+    setActiveCount({ total: null, search: counted.search });
     if (counted.total === null) return;
     let current = true;
-    administrationApi.listUsers({ search: counted.search, status: "active", pageSize: 1 }).then((page) => { if (current) setActiveUsers(page.total); }, () => undefined);
+    administrationApi.listUsers({ search: counted.search, status: "active", pageSize: 1 }).then((page) => { if (current) setActiveCount({ total: page.total, search: counted.search }); }, () => undefined);
     return () => { current = false; };
   }, [counted.total, counted.search, usersRefresh, activeRevision]);
   useEffect(() => {
@@ -78,7 +85,7 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
     let current = true;
     administrationApi.listUsers({ search: listSearch, pageSize: 1 }).then((page) => { if (current) setUsersTotal(page.total, listSearch); }, () => undefined);
     return () => { current = false; };
-  }, [uncounted, listSearch, setUsersTotal, usersRefresh, activeRevision]);
+  }, [uncounted, listSearch, setUsersTotal, usersRefresh, countRevision]);
   const locked = busyAction !== null;
   const runUsersAction: RunAction = async (key, successMessage, action, refresh) => {
     const done = await runAction(key, successMessage, action, refresh);
