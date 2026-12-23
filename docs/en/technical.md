@@ -312,6 +312,10 @@ lu ». They use accounts 60 and 61 of `e2e/seed/notifications.sql` (loaded after
 the business API sent in the journal of the stack's fake Resend (`fake-resend`, WireMock, `E2E_FAKE_RESEND_URL`); the
 mailer and the sign-in alerts run every two seconds there.
 
+The e-mail change journey (`e2e/settings.spec.ts`, MAIR-1512) uses account 62 of `e2e/seed/settings.sql`, which no other
+journey may use: it asks for a new address, takes the link from the same Resend journal, confirms it on the
+authentication API like Login does, and reads the new address back.
+
 ## Troubleshooting
 
 Associated BFF diagnostics: Inspect `sources.projects`, `sources.tasks` and `sources.calendar` before interpreting an empty list. A `null` count means unavailable data. Check the same session in the business BFFs to understand visibility differences.
