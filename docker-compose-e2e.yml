@@ -109,10 +109,12 @@ services:
       - ./init-test.sql:/init-test.sql:ro
       # MAIR-1400: the accounts of the bell journeys (e2e/notifications.spec.ts).
       - ./e2e/seed/notifications.sql:/notifications.sql:ro
+      # MAIR-1512: the account of the e-mail change journey (e2e/settings.spec.ts).
+      - ./e2e/seed/settings.sql:/settings.sql:ro
     environment:
       PGPASSWORD: password
     command: >
-      sh -c "psql -v ON_ERROR_STOP=1 -h postgres -U postgres -d mairie_360_database -f /init-test.sql -f /notifications.sql"
+      sh -c "psql -v ON_ERROR_STOP=1 -h postgres -U postgres -d mairie_360_database -f /init-test.sql -f /notifications.sql -f /settings.sql"
     networks:
       - backend
 

@@ -7,8 +7,8 @@ import { toProfilePhoto } from '../../lib/profile-photo';
 import type { SettingsProfile as Profile } from '../../lib/settings-api';
 import { BffRequestError } from '../../lib/bff-client';
 import { isConfirmedProfile } from '../../lib/settings-bootstrap';
-import { CLEARABLE_FIELDS, PASSWORD_REQUIRED_MESSAGE, PROFILE_FIELDS, detailFieldErrors, isEmailChanged, profilePatch, saveErrorMessage, validateProfile } from '../../lib/profile-form';
-import type { FieldErrors, ProfileField } from '../../lib/profile-form';
+import { CLEARABLE_FIELDS, PASSWORD_REQUIRED_MESSAGE, PROFILE_FIELDS, PROFILE_SAVED, detailFieldErrors, emailRequestedReceipt, isEmailChanged, profilePatch, saveErrorMessage, validateProfile } from '../../lib/profile-form';
+import type { FieldErrors, ProfileField, SaveReceipt } from '../../lib/profile-form';
 import type { SettingsData } from './use-settings-data';
 
 /** A refused save, shown as a toast (MAIR-864): « Profil non enregistré » for fields to fix, « Enregistrement impossible » otherwise. */
@@ -23,6 +23,10 @@ export interface ProfileForm {
   failure: SaveFailure | null;
   clearFailure: () => void;
   status: string;
+  /** Title of the receipt in `status`. */
+  statusTitle: string;
+  /** The receipt asks the agent to open a link (MAIR-1512): it stays until closed. */
+  emailRequested: boolean;
   clearStatus: () => void;
   saving: boolean;
   hasChanges: boolean;
@@ -62,6 +66,7 @@ export function useProfileForm({ data, setData, profile, setProfile, readRef, sa
   // Confirms an e-mail change (MAIR-511); never part of the profile state, cleared once used or no longer needed.
   const [currentPassword, setCurrentPassword] = useState("");
   const [status, setStatus] = useState("");
+  const [statusTitle, setStatusTitle] = useState(PROFILE_SAVED.title);
   const [saving, setSaving] = useState(false);
   const [focusTarget, setFocusTarget] = useState("");
   const [photoDraft, setPhotoDraft] = useState<PhotoDraft>(null);
@@ -104,6 +109,11 @@ export function useProfileForm({ data, setData, profile, setProfile, readRef, sa
     if (!current[field]) return current;
     const next = { ...current }; delete next[field]; return next;
   }), []);
+
+  function announce(receipt: SaveReceipt) {
+    setStatusTitle(receipt.title);
+    setStatus(receipt.message);
+  }
 
   function refuse(errors: FieldErrors, toast: SaveFailure) {
     setFieldErrors(errors);
@@ -174,12 +184,15 @@ export function useProfileForm({ data, setData, profile, setProfile, readRef, sa
     photoPick.current += 1;
     if (photoChanged) setPhotoError(null);
     let saved = data.profile;
+    // MAIR-1512: the address waiting for its confirmation after this save.
+    let requested = "";
     try {
       if (Object.keys(patch).length) {
         saved = await saveProfile(password ? { ...patch, current_password: password } : patch);
         if (!isConfirmedProfile(saved)) {
           throw new Error("L’enregistrement du profil n’a pas été confirmé. Réessayez.");
         }
+        if (emailChanged && isEmailChanged(saved, profile)) requested = saved.pending_email ?? profile.email.trim();
         confirm(saved);
       }
     } catch (reason) {
@@ -205,8 +218,10 @@ export function useProfileForm({ data, setData, profile, setProfile, readRef, sa
         replaceDraft(null);
         setPhotoVersion((version) => version + 1);
       }
-      setStatus("Votre profil a été enregistré.");
+      announce(requested ? emailRequestedReceipt(requested, changedCount > 1) : PROFILE_SAVED);
     } catch (reason) {
+      // The link was sent whatever happened to the photo.
+      if (requested) announce(emailRequestedReceipt(requested, Object.keys(patch).length > 1));
       const message = reason instanceof BffRequestError && reason.status === 413 ? PHOTO_TOO_LARGE
         : reason instanceof BffRequestError && reason.status === 400 ? PHOTO_REFUSED
           : saveErrorMessage(reason, false).message;
@@ -221,7 +236,7 @@ export function useProfileForm({ data, setData, profile, setProfile, readRef, sa
   return {
     profile, currentPassword,
     setCurrentPassword: (value) => { if (!savingRef.current) { setCurrentPassword(value); clearFieldError("current_password"); } },
-    fieldErrors, failure, clearFailure: () => setFailure(null), status, clearStatus: () => setStatus(""),
+    fieldErrors, failure, clearFailure: () => setFailure(null), status, statusTitle, emailRequested: statusTitle !== PROFILE_SAVED.title, clearStatus: () => setStatus(""),
     saving, hasChanges, changedCount, emailChanged, focusTarget, updateProfile, cancel, save,
     photoUrl: photoDraft?.kind === 'set' ? photoDraft.url : photoDraft?.kind === 'remove' ? null : storedPhoto,
     storedPhotoUrl: storedPhoto,
