@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -63,6 +63,20 @@ it("MAIR-1512 keeps the message until it is closed, unlike the receipt of a save
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Enregistrer", exact: true })); });
   await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
   expect(receipt(TITLE)).not.toBeNull();
+});
+
+it.each([
+  ["the link was used in another tab", { email: NEXT }],
+  ["another account signed in", { first_name: "Autre", email: "autre@example.invalid" }],
+])("MAIR-1512 closes the message when the page comes back and %s", async (_, next) => {
+  const { user } = await open();
+  await requestChange(user, profile({ pending_email: NEXT }));
+  await screen.findByRole("group", { name: TITLE });
+  vi.mocked(loadSettings).mockResolvedValue({ profile: profile(next), sessions: [], sources: { sessions: "available" } });
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  await waitFor(() => expect(email().value).toBe(next.email));
+  expect(receipt(TITLE)).toBeNull();
+  expect(screen.queryByText(/En attente de confirmation/)).toBeNull();
 });
 
 it("MAIR-1512 says the other fields of the same request are saved", async () => {

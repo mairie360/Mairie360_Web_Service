@@ -13,14 +13,23 @@ export interface StatusToastProps {
   onShown: () => void;
   /** Closes the last toast this bridge opened (e.g. a refusal once the agent retries). */
   dismiss?: boolean;
+  /** Account the toast is about: a change closes the last toast this bridge opened. */
+  accountScope?: number;
 }
 
 /**
  * Bridges a state message to the lib `ToastProvider` (top right, 5 s for a success, MAIR-851): renders nothing.
  */
-export const StatusToast = ({ message, title, tone = "success", duration, onShown, dismiss = false }: StatusToastProps) => {
+export const StatusToast = ({ message, title, tone = "success", duration, onShown, dismiss = false, accountScope }: StatusToastProps) => {
   const toast = useToast();
   const shown = useRef<string | null>(null);
+  const scope = useRef(accountScope);
+  // Before the effect that opens a toast, so a receipt of the new account is not closed with the old one.
+  useEffect(() => {
+    if (scope.current === accountScope) return;
+    scope.current = accountScope;
+    if (shown.current) { toast.dismiss(shown.current); shown.current = null; }
+  }, [accountScope, toast]);
   useEffect(() => {
     if (!message) return;
     if (shown.current) toast.dismiss(shown.current);
