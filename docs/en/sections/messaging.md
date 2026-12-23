@@ -280,7 +280,9 @@ Messaging follows the agreed V2 mockup ([Figma, journeys F1–F9](https://www.fi
   nouveaux messages » and counts down as they come into view; a click scrolls smoothly to the last message (instant
   under `prefers-reduced-motion`). Reaching the end by the agent (wheel, touch, keyboard, pointer, pill) hides the pill
   and marks the conversation read; a thread that does not scroll is read when opened; the opening placement and other
-  programmatic scrolls never read. The list and navigation counters both follow the refreshed conversation.
+  programmatic scrolls never read. A read that could not be sent (another one is running, the messages are not confirmed
+  yet, the page is hidden) is asked again every 500 ms while the thread stays open at its end; one that was sent, even
+  refused, is not repeated (MAIR-1515). The list and navigation counters both follow the refreshed conversation.
 - **Delayed reception (MAIR-1161).** « Réception automatique active » and the other reception pills are gone: nothing
   is shown while the reception works. Once the real-time connection is lost, `MessagesReceptionDelayed` shows a small
   lib warning `Alert` « Réception des messages retardée » above the module, announced by its polite live region without

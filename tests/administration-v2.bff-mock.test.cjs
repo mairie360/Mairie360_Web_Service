@@ -391,6 +391,92 @@ test('MAIR-1421 the « Utilisateurs » counter and its « N actifs » caption bo
   assert.ok(requests(dom.bff).includes('GET /admin/users?page=1&page_size=1&search=Bob&account_status=active'));
 });
 
+/** Types in the list search, as the agent does. */
+async function searchUsers(dom, value) {
+  const input = dom.document.getElementById('users-search');
+  await require('react').act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+async function filterByRole(dom, role) {
+  await dom.click([...dom.document.querySelectorAll('button')].find(button => button.textContent.trim().startsWith('Rôle : ')));
+  const option = () => [...dom.document.querySelectorAll('[role="menuitemradio"]')].find(item => item.textContent.includes(role));
+  await dom.waitFor(() => Boolean(option()));
+  await dom.click(option());
+}
+/** 3 accounts (2 active), 1 for « Bob » (1 active), 1 per role filter; `count` answers the one-row count of a search. */
+const countedUsers = (count = search => ({ body: { users: [bob], page: 1, page_size: 1, total: search ? 1 : 3, total_pages: 1 } })) => seed(bff => bff
+  .on('get', '/admin/users', request => {
+    const query = new URLSearchParams(request.url.search), search = query.get('search') ?? '';
+    if (query.get('account_status') === 'active') return { body: { users: [bob], page: 1, page_size: 1, total: search ? 1 : 2, total_pages: 1 } };
+    if (query.get('page_size') === '1') return count(search);
+    return { body: page(query.get('role_id') ? [{ ...bob, roles: [{ id: 6, name: 'Stagiaire' }] }] : search ? [bob] : [admin, bob, carla]) };
+  })
+  .on('get', '/search', { body: { groups: [], unavailable: [] } }));
+const usersCounter = (dom) => (counter(dom, 'Utilisateurs')?.textContent ?? '').replace(/\s+/g, '');
+const countReads = (dom) => requests(dom.bff).filter(line => /page_size=1(&search=[^&]*)?$/.test(line));
+
+test('MAIR-1515 clearing the search under a role filter counts the accounts of the new search', async t => {
+  const dom = await administrationDom(t, { configure: countedUsers(), expected: 'Bob Martin' });
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs11actifs');
+  await filterByRole(dom, 'Stagiaire');
+  await dom.waitFor(() => listReads(dom).at(-1).url.search.includes('role_id=6'));
+  assert.equal(usersCounter(dom), 'Utilisateurs11actifs', 'a filter leaves the counter as it is');
+  assert.deepEqual(countReads(dom), [], 'without an extra read');
+
+  await searchUsers(dom, '');
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  assert.equal(tab(dom, 'Utilisateurs').textContent.trim(), 'Utilisateurs3');
+  assert.ok(dom.button('Rôle : Stagiaire'), 'the filter stays');
+  assert.deepEqual(countReads(dom), ['GET /admin/users?page=1&page_size=1'], 'one read of the count');
+
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs11actifs');
+  assert.equal(countReads(dom).length, 2);
+});
+
+test('MAIR-1515 the number of a former search is never shown while the new one is counted, nor when it cannot be', async t => {
+  const pending = [];
+  const dom = await administrationDom(t, { configure: countedUsers(() => new Promise(resolve => { pending.push(resolve); })), expected: 'Bob Martin' });
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  await filterByRole(dom, 'Stagiaire');
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => pending.length === 1);
+  assert.equal(usersCounter(dom), 'Utilisateurs——actifs');
+  pending[0](bffError(503));
+  await dom.waitFor(() => listReads(dom).some(request => request.url.search.includes('search=Bob&role_id=6')));
+  assert.equal(usersCounter(dom), 'Utilisateurs——actifs');
+  // Back to the counted search: its number again, without another read.
+  await searchUsers(dom, '');
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  assert.equal(pending.length, 1);
+});
+
+test('MAIR-1515 removing the filter before the new search is counted does not bring the former number back', async t => {
+  const answers = [];
+  const hold = body => new Promise(resolve => { answers.push(() => resolve({ body })); });
+  const dom = await administrationDom(t, { configure: seed(bff => bff
+    .on('get', '/admin/users', request => {
+      const query = new URLSearchParams(request.url.search), search = query.get('search');
+      if (query.get('account_status') === 'active') return { body: { users: [bob], page: 1, page_size: 1, total: search ? 1 : 2, total_pages: 1 } };
+      if (search && !query.get('role_id')) return hold({ ...page([bob]), page_size: Number(query.get('page_size')) });
+      return { body: page(search ? [] : [admin, bob, carla]) };
+    })
+    .on('get', '/search', { body: { groups: [], unavailable: [] } })), expected: 'Bob Martin' });
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs32actifs');
+  await filterByRole(dom, 'Stagiaire');
+  await searchUsers(dom, 'Bob');
+  await dom.waitFor(() => answers.length === 1);
+  await filterByRole(dom, 'Tous les rôles');
+  await dom.waitFor(() => answers.length === 2);
+  assert.equal(usersCounter(dom), 'Utilisateurs——actifs');
+  answers.forEach(answer => answer());
+  await dom.waitFor(() => usersCounter(dom) === 'Utilisateurs11actifs');
+});
+
 test('MAIR-1259 a suspension or a reactivation reads « N actifs » again', async t => {
   let active = 2;
   const dom = await administrationDom(t, { configure: seed(bff => bff

@@ -757,11 +757,11 @@ export function useMessagingController({ attachmentPort = messageAttachmentPort,
       if (!lifecycle.mounted || navigationStartedRef.current || !pageIsVisible() ||
           readPendingRef.current || mutationCountRef.current > 0 || selectionLoadingRef.current !== null ||
           !idsMatch(activeConversationRef.current, conversation.id) ||
-          !confirmedConversationIds.has(String(conversation.id))) return;
+          !confirmedConversationIds.has(String(conversation.id))) return 'dropped';
       if (!lastVisibleMessage || !hasServerId(lastVisibleMessage.id) ||
           !idsMatch(lastVisibleMessage.conversationId, conversation.id) ||
           !confirmedMessagesRef.current.some(message => idsMatch(message.id, lastVisibleMessage.id) &&
-            idsMatch(message.conversationId, conversation.id))) return;
+            idsMatch(message.conversationId, conversation.id))) return 'dropped';
 
       const request = Symbol("visible-message-read");
       const generation = lifecycle.generation;

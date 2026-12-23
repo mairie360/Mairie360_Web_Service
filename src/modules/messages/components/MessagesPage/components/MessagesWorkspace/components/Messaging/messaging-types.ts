@@ -6,6 +6,8 @@ export type MessagingPresence = 'online' | 'offline' | 'away';
 export type MessagingMessageDirection = 'incoming' | 'outgoing';
 export type MessagingBusinessReferenceKind = 'project' | 'task' | 'event' | 'folder' | 'service';
 export type MessagingSendResult = void | boolean | Promise<void | boolean>;
+/** MAIR-1515: `'dropped'` when no request was sent (another one is running, the page is hidden…): the read is still to do. */
+export type MessagingReadResult = void | boolean | 'dropped' | Promise<void | boolean | 'dropped'>;
 
 export interface MessagingAttachment {
   id: MessagingContactId;

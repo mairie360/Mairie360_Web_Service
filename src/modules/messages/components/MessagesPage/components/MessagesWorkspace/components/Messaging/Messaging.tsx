@@ -27,6 +27,7 @@ import type {
   MessagingMention,
   MessagingMessage,
   MessagingSendMessagePayload,
+  MessagingReadResult,
   MessagingSendResult,
   MessagingMember,
   MessagingMembers,
@@ -68,7 +69,7 @@ export interface MessagingProps extends React.HTMLAttributes<HTMLElement> {
   onConversationDelete?: (conversation: MessagingConversation) => void;
   /** The thread is off screen behind the list (narrow screen): it is opened, and may be read, once shown. */
   threadHidden?: boolean;
-  onReadVisibleMessages?: (conversation: MessagingConversation, lastVisibleMessage: MessagingMessage | null) => MessagingSendResult;
+  onReadVisibleMessages?: (conversation: MessagingConversation, lastVisibleMessage: MessagingMessage | null) => MessagingReadResult;
   onAttachmentDownload?: (attachment: MessagingAttachment, message: MessagingMessage) => Promise<void>;
   onAttach?: (files: File[], attachments: MessagingAttachment[]) => void;
   onEmoji?: (emoji: string) => void;
@@ -466,7 +467,7 @@ export const Messaging = ({
           onBusinessReferenceClick={onBusinessReferenceClick}
           conversationKey={activeConversation && !threadHidden ? String(activeConversation.id) : null}
           unreadIds={activeUnreadIds}
-          onRead={onReadVisibleMessages && activeConversation ? () => void readVisibleMessages(activeConversation) : undefined}
+          onRead={onReadVisibleMessages && activeConversation ? () => readVisibleMessages(activeConversation) : undefined}
           pendingMessages={pendingMessages}
           onRetrySend={(message) => message.conversationId !== undefined && sends.retry(message.conversationId)}
           sendAnnouncement={sends.announcement}

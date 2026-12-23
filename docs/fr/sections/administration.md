@@ -23,7 +23,8 @@ l’utilisateur).
 
 - **Compteurs** : « Utilisateurs » avec « ↗ N actifs » (lecture d’une ligne des comptes actifs, faite aussi
   par le rendu serveur ; MAIR-1421 : les deux comptent les comptes de la recherche de la liste, hors filtres
-  d’état et de rôle), « Rôles » avec « Modèles d’accès », « Groupes » avec « Équipes de la mairie »
+  d’état et de rôle ; MAIR-1515 : une recherche changée sous un filtre est comptée par une lecture d’une ligne, « — »
+  en attendant), « Rôles » avec « Modèles d’accès », « Groupes » avec « Équipes de la mairie »
   (BFF User ne donne pas le nombre de membres par groupe : le nombre d’affectations de la maquette n’est
   pas affiché).
 - **Recherche de l’en-tête** « Rechercher un agent… » : BFF User ne sert pas de `/search` global, le champ

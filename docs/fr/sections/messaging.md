@@ -291,7 +291,10 @@ La messagerie suit la maquette V2 validée ([Figma, parcours F1–F9](https://ww
   annonce « N nouveaux messages » et diminue à mesure qu'ils deviennent visibles ; un clic fait défiler en douceur
   jusqu'au dernier message (instantané avec `prefers-reduced-motion`). Atteindre la fin du fil par l'agent (molette,
   toucher, clavier, pointeur, pastille) retire la pastille et marque la conversation lue ; un fil sans défilement est
-  lu à l'ouverture ; le placement à l'ouverture et les autres défilements programmatiques ne lisent jamais. Les
+  lu à l'ouverture ; le placement à l'ouverture et les autres défilements programmatiques ne lisent jamais. Une lecture
+  qui n'a pas pu partir (une autre est en cours, les messages ne sont pas encore confirmés, la page est masquée) est
+  redemandée toutes les 500 ms tant que le fil reste ouvert à sa fin ; une lecture envoyée, même refusée, n'est pas
+  répétée (MAIR-1515). Les
   compteurs de la liste et de la navigation suivent tous deux la conversation rafraîchie.
 - **Réception retardée (MAIR-1161).** « Réception automatique active » et les autres pastilles de réception
   disparaissent : rien n'est affiché tant que la réception fonctionne. Quand la connexion temps réel est perdue,

@@ -1068,6 +1068,24 @@ test('MAIR-1506: a series of the displayed month never hides an event past the d
   assert.deepEqual(listed(await page.waitFor(upcomingSettled)), [[1, inDays(0)], [2, inDays(50)], [3, inDays(55)]]);
 });
 
+test('MAIR-1515: an event started before the first day read and not over is listed first, with its start date', async () => {
+  const window = installWindow();
+  // Another month is displayed: only the read that starts today can give the event.
+  window.location.search = `?date=${inDays(100)}`;
+  try {
+    serveEvents([
+      calendarEvent(1, { ...allDay, date: inDays(-1), endDate: inDays(0) }),
+      calendarEvent(2, { ...allDay, date: inDays(-3), endDate: inDays(-1) }),
+      calendarEvent(3, { ...allDay, date: inDays(2) }),
+      calendarEvent(4, { ...allDay, date: inDays(5) }),
+    ]);
+    page = renderHook(useCalendarPage);
+    assert.deepEqual(listed(await page.waitFor(upcomingSettled)), [[1, inDays(-1)], [3, inDays(2)], [4, inDays(5)]]);
+  } finally {
+    delete global.window;
+  }
+});
+
 test('MAIR-1506: a month that already gives three events to come reads nothing more', async () => {
   await renderLoadedPage(bootstrap({ events: [1, 2, 3].map((id) => calendarEvent(id, allDay)) }));
   page.result.current.handleNext();

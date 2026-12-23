@@ -41,7 +41,13 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
     return { total: query.status || query.roleId ? null : initial?.users?.total ?? null, search: query.search ?? "" };
   });
   const [counted, setCounted] = useState(initialCounted);
-  const usersTotal = counted.total;
+  // MAIR-1515: the number of a former search is never shown. The list gives the total of the new one, except under a
+  // state or role filter: the search is then counted by a read of its own (below).
+  const listQuery = usersQueryOf(pageUrl.state);
+  const listSearch = listQuery.search ?? "";
+  const outdated = counted.search !== listSearch;
+  const uncounted = outdated && Boolean(listQuery.status || listQuery.roleId);
+  const usersTotal = outdated ? null : counted.total;
   const setUsersTotal = useCallback((total: number | null, search = "") => setCounted((current) => {
     const next = total === null ? { total: null, search: current.search } : { total, search };
     // The same count read again keeps its object: no second « N actifs » read for an unchanged total.
@@ -67,6 +73,12 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
     administrationApi.listUsers({ search: counted.search, status: "active", pageSize: 1 }).then((page) => { if (current) setActiveUsers(page.total); }, () => undefined);
     return () => { current = false; };
   }, [counted.total, counted.search, usersRefresh, activeRevision]);
+  useEffect(() => {
+    if (!uncounted) return;
+    let current = true;
+    administrationApi.listUsers({ search: listSearch, pageSize: 1 }).then((page) => { if (current) setUsersTotal(page.total, listSearch); }, () => undefined);
+    return () => { current = false; };
+  }, [uncounted, listSearch, setUsersTotal, usersRefresh, activeRevision]);
   const locked = busyAction !== null;
   const runUsersAction: RunAction = async (key, successMessage, action, refresh) => {
     const done = await runAction(key, successMessage, action, refresh);
@@ -81,7 +93,7 @@ export function AdministrationConsole({ initialState, initialSearch, currentUser
         onCloseNotice={data.clearNotice} onCloseError={data.clearActionError}
         onRetryRefresh={() => { if (data.refreshFailure) void runAction("retry-refresh", "Données actualisées.", data.refreshFailure.retry); }}
         onReconnect={() => void data.reconnect()} reconnecting={data.reconnecting} />
-      <ConsoleMetrics metrics={consoleMetrics({ users: usersTotal, activeUsers, roles: data.roles?.length, groups: data.groups?.length })} locked={locked} onOpen={setActiveTab} />
+      <ConsoleMetrics metrics={consoleMetrics({ users: usersTotal, activeUsers: outdated ? null : activeUsers, roles: data.roles?.length, groups: data.groups?.length })} locked={locked} onOpen={setActiveTab} />
       <ConsoleTabs value={activeTab} locked={locked} counts={{ users: usersTotal, roles: data.roles?.length, groups: data.groups?.length }} onChange={setActiveTab} />
       {activeTab === "users" && (
         <UsersPanel initialPage={usersSeed?.page} initialError={usersSeed?.error} initialSearch={usersSeed ? initialSearch : undefined} onInitialReadConsumed={consumeUsersSeed}

@@ -95,7 +95,7 @@ export function useUsersList({ initialPage, initialError, initialSearch, onIniti
       setHasReceivedUsers(true);
       setUsersMutationConfirmed(false);
       // MAIR-1421: the « Utilisateurs » metric counts the accounts of the search, like its « N actifs » caption; a
-      // state or role filter leaves both as they are.
+      // state or role filter leaves both as they are. MAIR-1515: a search changed under a filter is counted by the console.
       if (!current.status && !current.roleId) onTotalChange(response.total, current.search);
       if (response.total_pages > 0 && current.page > response.total_pages) pageUrl.update({ usersPage: String(response.total_pages) }, "replace");
       return true;

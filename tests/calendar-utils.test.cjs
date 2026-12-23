@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { describe, test } = require('node:test');
 const { loadTs } = require('./support/calendar/load-ts.cjs');
 
 // Logique pure du calendrier (dates, statistiques, couleurs) et navigation entre modules : aucune requête réseau.
@@ -119,6 +119,42 @@ test('MAIR-918: getUpcomingOccurrences lists the next three occurrences from now
   const upcoming = getUpcomingOccurrences(events, now, today);
   assert.deepEqual(upcoming.map(({ event, date }) => [event.title, date.getDate()]), [['En cours', 18], ['Permanence', 19], ['Permanence', 26]]);
   assert.deepEqual(getUpcomingOccurrences([], now, today), []);
+});
+
+describe('MAIR-1515: « À venir » keeps an event until it is over', () => {
+  const now = new Date(2026, 11, 23, 13, 0), today = new Date(2026, 11, 23);
+  const list = (events, limit) => getUpcomingOccurrences(events, now, today, limit).map(({ event, date }) => [event.id, `${date.getMonth() + 1}-${date.getDate()}`]);
+  const hours = { startTime: '09:00', endTime: '17:00' };
+
+  test('one that started on a former day comes first, with its own first day', () => {
+    assert.deepEqual(list([
+      { id: 'today', date: '2026-12-23', startTime: '15:00', endTime: '16:00' },
+      { id: 'running', date: '2026-12-22', endDate: '2026-12-23', ...hours },
+      { id: 'long', date: '2026-11-20', endDate: '2027-01-05', ...hours },
+    ]), [['long', '11-20'], ['running', '12-22'], ['today', '12-23']]);
+  });
+
+  test('one that ended earlier today or on a former day is not listed, one that ends on a later day is', () => {
+    assert.deepEqual(list([
+      { id: 'ended-at-noon', date: '2026-12-22', endDate: '2026-12-23', startTime: '09:00', endTime: '12:00' },
+      { id: 'ended-at-midnight', date: '2026-12-22', endDate: '2026-12-23', startTime: '20:00', endTime: '00:00' },
+      { id: 'ended-yesterday', date: '2026-12-20', endDate: '2026-12-22', ...hours },
+      // Started today, over tomorrow at ten: its end time is not one of today.
+      { id: 'over-tomorrow', date: '2026-12-23', endDate: '2026-12-24', startTime: '08:00', endTime: '10:00' },
+      { id: 'no-hours', date: '2026-12-22', endDate: '2026-12-23' },
+    ]), [['no-hours', '12-22'], ['over-tomorrow', '12-23']]);
+  });
+
+  test('the running occurrence of a series is listed before the next ones', () => {
+    const series = { id: 'series', date: '2026-12-01', endDate: '2026-12-02', ...hours, recurrence: { frequency: 'weekly', interval: 1 } };
+    assert.deepEqual(list([series]), [['series', '12-22'], ['series', '12-29'], ['series', '1-5']]);
+    assert.deepEqual(list([{ ...series, recurrence: { ...series.recurrence, endsOn: '2026-12-22' } }]), [['series', '12-22']], 'its last occurrence too');
+  });
+
+  test('at most the asked number is listed', () => {
+    const running = ['a', 'b', 'c', 'd'].map((id, index) => ({ id, date: `2026-12-1${index}`, endDate: '2026-12-30', ...hours }));
+    assert.deepEqual(list(running).map(([id]) => id), ['a', 'b', 'c']);
+  });
 });
 
 test('event colours and assignee resolution', () => {
