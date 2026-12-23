@@ -396,7 +396,7 @@ services:
   playwright:
     # Browsers and system dependencies of the pinned @playwright/test (e2e/package.json): keep the
     # two versions identical (the test runner refuses a browser build of another version).
-    image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+    image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
     container_name: mairie360-front-e2e-playwright
     # The host user (exported by e2e_test.sh): the report written in ./e2e-report stays theirs.
     user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
