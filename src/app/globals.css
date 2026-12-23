@@ -105,6 +105,8 @@ button.dashboard-row:disabled { cursor: default; }
 .dashboard-event-row, .dashboard-task-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
 .dashboard-row-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
 .dashboard-row-text > .dashboard-row-meta { align-self: flex-start; }
+/* MAIR-1513: the deadline and the assignee of a task on one line, on two in a narrow tile; a long name wraps. */
+.dashboard-row-metas { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; overflow-wrap: anywhere; text-align: start; }
 /* MAIR-1378 (artifact `.db-date`): 48 px wide, tight lines, a rule around and the calendar colour on top. */
 .dashboard-event-date {
   display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;

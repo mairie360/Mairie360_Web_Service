@@ -6,7 +6,7 @@ import { getMyTasks, type MyTasksPage } from '@/modules/projects/lib/bffProjectC
 export const MY_TASKS_PAGE_SIZE = 20;
 
 /** The one message of a failed read: the BFF relays the generic English text of the services (« Access denied »…). */
-export const MY_TASKS_UNAVAILABLE = 'Vos tâches ne peuvent pas être affichées pour le moment. Réessayez dans un instant.';
+export const MY_TASKS_UNAVAILABLE = 'Les tâches ne peuvent pas être affichées pour le moment. Réessayez dans un instant.';
 
 /**
  * MAIR-1506 (F19): one page of the pending tasks of the agent. A newer read replaces an older one; the last page received

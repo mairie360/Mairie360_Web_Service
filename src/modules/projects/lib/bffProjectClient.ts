@@ -2,6 +2,7 @@ import { parseProjectsPageReceipt } from './project-page-receipt';
 import { sessionFetch } from '@mairie360/lib-components/browser';
 import axios, { type AxiosAdapter } from 'axios';
 import { getBffMairie360 } from '@mairie360/bff-mairie360-openapi/endpoints/bffMairie360';
+import type { WithAssignee } from '@/lib/task-assignee';
 import { describeBffProjectError } from './text-constraints';
 import { parseBudgetInput } from './projectBudget';
 import type {
@@ -382,8 +383,8 @@ export async function getArchivedTasks(projectId: string, query: { page?: number
   }
 }
 
-export type MyTasksPage = ProjectsTasksResponse;
-export type MyTask = ProjectsTasksItem;
+export type MyTask = WithAssignee<ProjectsTasksItem>;
+export type MyTasksPage = Omit<ProjectsTasksResponse, 'tasks'> & { tasks: MyTask[] };
 
 /**
  * MAIR-1506 (F19): one page of the pending tasks of the caller across every project, soonest due first. The BFF decides

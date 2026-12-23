@@ -29,8 +29,9 @@ export interface DashboardData {
 /**
  * Loads /dashboard/bootstrap once (unless a usable server bootstrap was given),
  * reloads on page return, and retains the last confirmed cards when a read fails.
+ * `agentId` is the signed-in agent: only the tasks of others name their assignee.
  */
-export function useDashboardData(initialData?: DashboardBootstrap | null): DashboardData {
+export function useDashboardData(initialData?: DashboardBootstrap | null, agentId?: string): DashboardData {
   const [initial] = useState(() => isUsableBootstrap(initialData) ? withDefaults(initialData) : null);
   const [data, setData] = useState<DashboardBootstrap | null>(initial);
   const [error, setError] = useState("");
@@ -93,5 +94,5 @@ export function useDashboardData(initialData?: DashboardBootstrap | null): Dashb
     const timer = setTimeout(() => setNow(new Date()), Math.max(1000, midnight.getTime() - now.getTime()));
     return () => clearTimeout(timer);
   }, [now]);
-  return { data, view: data ? toDashboardModuleData(data, now) : null, error, loading, reload };
+  return { data, view: data ? toDashboardModuleData(data, now, agentId) : null, error, loading, reload };
 }

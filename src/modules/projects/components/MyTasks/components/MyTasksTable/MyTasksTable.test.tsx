@@ -20,14 +20,36 @@ describe('MyTasksTable', () => {
     // The project's own status name, and no invented deadline.
     for (const text of ['Parc', 'À planifier', 'Basse', 'Sans échéance']) expect(within(undated).getByText(text)).toBeTruthy();
     expect(within(undated).queryByText('En retard')).toBeNull();
-    // Every task is the agent's: nothing to tell apart.
+  });
+
+  const cellOf = (title: string) => {
+    const at = screen.getAllByRole('columnheader').findIndex((header) => header.textContent === 'Assignée à');
+    return within(screen.getByRole('row', { name: new RegExp(title) })).getAllByRole('cell')[at].textContent;
+  };
+
+  it('MAIR-1513 says who each task is assigned to when some are not the reader’s', () => {
+    render(<MyTasksTable loading={false} tasks={[
+      task({ assignee: { id: 'user-7', name: 'Claire Petit' } }),
+      task({ id: 'task-3', title: 'Commander les plants', assignedToMe: false, assignee: { id: 'user-42', name: 'Marie Dupont' } }),
+      task({ id: 'task-4', title: 'Vérifier la sono', assignedToMe: false, assignee: null }),
+    ]} />);
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Tâche', 'Projet', 'Assignée à', 'État', 'Priorité', 'Échéance']);
+    expect(cellOf('Consulter les riverains')).toBe('Vous');
+    expect(cellOf('Commander les plants')).toBe('Marie Dupont');
+    expect(cellOf('Vérifier la sono')).toBe('Non assignée');
+    // The column replaces the note under the title.
     expect(screen.queryByText('Assignée à vous')).toBeNull();
   });
 
-  it('MAIR-1506 F19 marks the tasks of a manager among those of others', () => {
-    render(<MyTasksTable loading={false} tasks={[task(), task({ id: 'task-3', title: 'Commander les plants', assignedToMe: false })]} />);
-    expect(screen.getAllByText('Assignée à vous')).toHaveLength(1);
-    expect(within(screen.getByRole('row', { name: /Consulter les riverains/ })).getByText('Assignée à vous')).toBeTruthy();
+  it('MAIR-1513 an agent who only gets their own tasks has no assignee column', () => {
+    render(<MyTasksTable loading={false} tasks={[task({ assignee: { id: 'user-7', name: 'Claire Petit' } }), task({ id: 'task-3', title: 'Commander les plants' })]} />);
+    expect(screen.queryByRole('columnheader', { name: 'Assignée à' })).toBeNull();
+    expect(screen.queryByText('Vous')).toBeNull();
+  });
+
+  it('MAIR-1513 a BFF that does not send the assignee yet never reads « Non assignée »', () => {
+    render(<MyTasksTable loading={false} tasks={[task({ assignedToMe: false })]} />);
+    expect(cellOf('Consulter les riverains')).toBe('—');
   });
 
   it('keeps the rows while another page is read, skeletons before the first one', () => {

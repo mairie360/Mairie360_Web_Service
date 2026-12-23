@@ -31,6 +31,8 @@ export interface DashboardTask {
   title: string;
   dueLabel: string;
   priority: DashboardTaskPriority;
+  /** MAIR-1513: « Assignée à Marie Dupont », « Non assignée »; absent on the agent's own tasks. */
+  assigneeLabel?: string;
 }
 
 export interface DashboardQuickAction {

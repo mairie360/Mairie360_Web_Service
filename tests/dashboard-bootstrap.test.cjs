@@ -60,3 +60,11 @@ test('mair_1176: the server projection keeps the welcome tour state, and an olde
 for(const[name,modify]of[['textual tour state',v=>v.onboardingCompleted='false'],['numeric tour state',v=>v.onboardingCompleted=0]])
  test(`mair_1176: refuses a ${name}`,()=>{const body=v2();modify(body);assert.equal(isUsableBootstrap(body),false);assert.equal(selectDashboardBootstrap(body),null);});
 test('null, primitive and array bodies remain unavailable',()=>{for(const value of[null,{},[],false])assert.equal(selectDashboardBootstrap(value),null);});
+test('MAIR-1513: the server projection keeps the assignee of a task (id and name only), null and absent apart',()=>{
+ const body=bootstrap();const [task]=body.tasks;
+ body.tasks=[{...task,assignee:{id:'user-42',name:'Marie Dupont',email:'never-serialize'}},{...task,assignee:null},task];
+ const result=selectDashboardBootstrap(body);
+ assert.deepEqual(result.tasks,[{...task,assignee:{id:'user-42',name:'Marie Dupont'}},{...task,assignee:null},task]);
+ assert.equal(isUsableBootstrap(result),true);
+});
+for(const assignee of ['Marie',{id:'user-42'},{id:42,name:'Marie'}])test(`MAIR-1513: refuses the assignee ${JSON.stringify(assignee)}`,()=>{const body=bootstrap();body.tasks[0].assignee=assignee;assert.equal(isUsableBootstrap(body),false);});

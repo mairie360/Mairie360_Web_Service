@@ -271,3 +271,14 @@ describe('MAIR-1255 relative task deadlines', () => {
     assert.deepEqual(view.tasks.map((task) => task.dueLabel), ['Aujourd’hui', 'Sans échéance']);
   });
 });
+
+test('MAIR-1513 a task of someone else names its assignee, the agent’s own does not', () => {
+  const data = bootstrapResponse();
+  const [first] = data.tasks;
+  const labels = (assignees, agentId) => toDashboardModuleData({ ...data, tasks: assignees.map((assignee, index) => ({ ...first, id: `task-${index}`, assignee })) }, null, agentId).tasks.map((task) => task.assigneeLabel);
+  const marie = { id: 'user-42', name: 'Marie Dupont' };
+  // Same name, another agent: the id decides.
+  assert.deepEqual(labels([marie, { id: 'user-7', name: 'Marie Dupont' }, null], 'user-7'), ['Assignée à Marie Dupont', undefined, 'Non assignée']);
+  // Without a verified session the name is still true; a BFF that sends no assignee is not « nobody ».
+  assert.deepEqual(labels([marie, undefined], undefined), ['Assignée à Marie Dupont', undefined]);
+});
